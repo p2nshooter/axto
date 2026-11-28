@@ -63,3 +63,46 @@ if (box) {
   }
   poll().catch(() => render([btn(T.start, request)]));
 }
+
+// Kit logo per alamat (pemilik, 28 Nov 2026: „Jgn lupa logo2 coinaxto, upload semua ke masing2 addressnya“). Hanya di portal
+// admin — alamat wallet internal tidak pernah tampil di halaman publik. Basescan & OpenSea hanya menerima unggahan logo dari
+// pemilik alamat itu sendiri (tanda tangan wallet), jadi di sini setiap alamat diberi logo yang tepat + tautan tujuannya.
+const kit = document.getElementById('kit-logo');
+if (kit) {
+  const id = kit.dataset.lang !== 'en';
+  fetch('/api/admin/setup', { credentials: 'same-origin' }).then((r) => r.json()).then((d) => {
+    const w = d.coin?.wallets ?? {};
+    const rows = [
+      ['coin', id ? 'Kontrak koin AXTO (token)' : 'AXTO coin contract (token)', d.coin?.token, 'token'],
+      ['coin', id ? 'Wallet koin / bank (owner kontrak koin)' : 'Coin wallet / bank (coin contract owner)', w.bank, 'address'],
+      ['presale', 'Presale', w.presale, 'address'],
+      ['vesting', 'Vesting', w.vesting, 'address'],
+      ['hold', 'Hold', w.hold, 'address'],
+      ['treasury', 'Treasury', w.treasury, 'address'],
+      ['coin', id ? 'Wallet toko OpenSea' : 'OpenSea store wallet', d.active?.store, 'address'],
+    ].filter((r) => /^0x[0-9a-fA-F]{40}$/.test(String(r[2] ?? '')));
+    const t = document.createElement('table');
+    t.className = 'split';
+    for (const [k, label, addr, kind] of rows) {
+      const tr = t.insertRow();
+      const a = tr.insertCell();
+      const img = document.createElement('img');
+      img.src = `/brand/axto-${k}-64.png`; img.width = 40; img.height = 40; img.alt = '';
+      a.append(img);
+      const b = tr.insertCell();
+      b.append(Object.assign(document.createElement('strong'), { textContent: label }), document.createElement('br'), Object.assign(document.createElement('code'), { textContent: addr }));
+      const c = tr.insertCell();
+      for (const [txt, href] of [['PNG 256', `/brand/axto-${k}-256.png`], ['PNG 512', `/brand/axto-${k}-512.png`], ['SVG', `/brand/axto-${k}.svg`], ['Basescan', `https://basescan.org/${kind}/${addr}`], ['OpenSea', `https://opensea.io/${addr}`]]) {
+        const l = Object.assign(document.createElement('a'), { textContent: txt, href, target: '_blank', rel: 'noopener' });
+        if (!/^https/.test(href)) l.download = '';
+        c.append(l, ' · ');
+      }
+    }
+    const note = document.createElement('p');
+    note.className = 'muted';
+    note.textContent = id
+      ? 'Basescan: masuk sebagai owner kontrak koin → Update Token Info → unggah PNG 256 (logo AXTO Coin). OpenSea: masuk dengan wallet tiap alamat → Profil → foto = logo alamat itu, banner = /brand/axto-banner-1400x350.png. Daftar token (logoURI) sudah otomatis: /tokenlist.json.'
+      : 'Basescan: sign in as the coin contract owner → Update Token Info → upload PNG 256 (AXTO Coin logo). OpenSea: sign in with each address → Profile → picture = that address’s logo, banner = /brand/axto-banner-1400x350.png. The token list (logoURI) is automatic: /tokenlist.json.';
+    kit.replaceChildren(t, note);
+  }).catch(() => {});
+}

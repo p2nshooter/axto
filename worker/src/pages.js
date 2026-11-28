@@ -315,9 +315,11 @@ export function openseaPage(lang, facets, seo, live, gpu = {}) {
 export function coinPage(lang, sale, paypalOn, a = {}) {
   const t = T[lang].coin;
   const id = lang === 'id';
-  // logo per baris alokasi (#51): presale & perusahaan = AXTO Coin, listing DEX = AXTO Vesting, cadangan 5 tahun = AXTO Hold
-  const LOGO = ['coin', 'vesting', 'hold', 'coin'];
-  const logo = (k, sz = 64, cls = '') => `<img src="/brand/axto-${k}-${sz}.png" alt="AXTO ${k === 'coin' ? 'Coin' : k === 'vesting' ? 'Vesting' : 'Hold'}" width="${sz}" height="${sz}" loading="lazy" class="${cls}">`;
+  // logo per baris alokasi (28 Nov 2026, logo baru bersimbol A — satu varian per alamat): presale = AXTO Presale, listing DEX =
+  // AXTO Vesting, cadangan 5 tahun = AXTO Hold, perusahaan = AXTO Coin (ops/brand/coin-logo.mjs)
+  const LOGO = ['presale', 'vesting', 'hold', 'coin'];
+  const NAME = { coin: 'Coin', presale: 'Presale', vesting: 'Vesting', hold: 'Hold', treasury: 'Treasury', buyback: 'Buyback' };
+  const logo = (k, sz = 64, cls = '') => `<img src="/brand/axto-${k}-${sz}.png" alt="AXTO ${NAME[k] ?? 'Coin'}" width="${sz}" height="${sz}" loading="lazy" class="${cls}">`;
   // promosi (pemilik, 24 Nov 2026: „beritahukan bahwa ini adalah investasi koin komunitas NFT axto.io … kata2 yg elegan,
   // menggairahkan, menyenangkan, indah dan profesional") — tanpa menyebut mitra pembayaran (rahasia perusahaan)
   const hero = id
@@ -445,6 +447,8 @@ export function adminPage(lang, ok) {
   <div id="deploy" data-lang="${lang}"><p class="muted">…</p></div>
   <h2>${id ? 'Kunci wallet toko OpenSea (untuk MetaMask pemilik)' : 'OpenSea store wallet key (for the owner’s MetaMask)'}</h2>
   <div id="kunci-toko" data-lang="${lang}"><p class="muted">…</p></div>
+  <h2>${id ? 'Logo koin AXTO per alamat (unggah ke Basescan & OpenSea)' : 'AXTO coin logo per address (upload to Basescan & OpenSea)'}</h2>
+  <div id="kit-logo" data-lang="${lang}"><p class="muted">…</p></div>
   <section class="np" data-np="admin"><p class="muted">…</p></section></section>`;
 }
 
