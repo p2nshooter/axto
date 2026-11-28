@@ -208,3 +208,8 @@ main p,main td,main th,main dd,main li,main code,main pre{overflow-wrap:anywhere
 .pay-qr{margin:.6em 0;text-align:center}.pay-qr img{background:#fff;border-radius:12px;padding:6px;width:200px;height:200px}
 .pay-st.ok{color:var(--ok,#5fd38d)}.pay-st.warn{color:var(--warn,#f0b45a)}
 @media (max-width:640px){.cart-row{grid-template-columns:56px 1fr;}.cart-row img{width:56px;height:56px}}
+/* pintu admin tersembunyi (ketuk logo 5×) */
+dialog.admin-gate{max-width:420px;width:calc(100% - 32px);border:1px solid rgba(243,197,82,.45);border-radius:16px;background:#14070a;color:#f6ead0;padding:20px}
+dialog.admin-gate::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(3px)}
+dialog.admin-gate input{display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:10px 12px;border-radius:10px;border:1px solid rgba(243,197,82,.35);background:#0c0406;color:inherit;font-size:16px;letter-spacing:.04em}
+dialog.admin-gate .err{color:#ff8a80;min-height:1.2em}

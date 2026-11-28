@@ -94,6 +94,34 @@ export async function siweFinish(env, { message, signature }) {
   return { wallet, cookie: `${COOKIE}=${tok}; Path=/; Max-Age=${SESSION_MS / 1000}; HttpOnly; Secure; SameSite=Strict` };
 }
 
+/**
+ * Masuk admin dengan akun admin ulyah.com (pemilik, 28 Nov 2026: „Bikin kunci husus admin, ketuk logo 5x di axto.io,
+ * username dan password nya samain dengan ulyah.com, pake 2Fa di awal“). axto.io tidak menyimpan sandi apa pun: email,
+ * sandi dan kode 2FA diteruskan ke API admin ulyah.com (sumber kebenaran yang sama); hanya bila ulyah.com menerima
+ * ketiganya (akun pemilik wajib 2FA), sesi admin axto.io dibuat untuk wallet admin. Kode 2FA wajib.
+ */
+export async function adminPasswordLogin(env, { email, password, code }, fetchImpl = fetch) {
+  if (!/^\d{6}$/.test(String(code ?? ''))) throw new Error('kode_2fa');
+  if (!email || !password || String(email).length > 200 || String(password).length > 200) throw new Error('input');
+  const base = env.ULYAH_API ?? 'https://api.ulyah.com';
+  const post = async (path, body) => {
+    const r = await fetchImpl(`${base}${path}`, { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://ulyah.com' }, body: JSON.stringify(body) });
+    let j = {};
+    try { j = await r.json(); } catch { j = {}; }
+    return { status: r.status, j };
+  };
+  const a = await post('/admin/auth/login', { email: String(email).trim(), password: String(password) });
+  if (a.status === 429) throw new Error('rate_limited');
+  // akun tanpa 2FA (admin situs saudara / demo) tidak boleh masuk axto.io: 2FA wajib di awal
+  if (!a.j?.needsTotpCode || !a.j?.pendingToken) throw new Error(a.status === 401 ? 'kredensial' : a.j?.ok ? 'wajib_2fa' : 'kredensial');
+  const b = await post('/admin/auth/totp', { pendingToken: a.j.pendingToken, code: String(code) });
+  if (b.status !== 200 || !b.j?.ok) throw new Error(b.status === 429 ? 'rate_limited' : 'kode_2fa');
+  const tok = randB64u(32);
+  await putJSON(env.STORE, `s/${await sha256(tok)}.json`, { wallet: String(env.ADMIN_WALLET), via: 'ulyah-admin', exp: Date.now() + 12 * 3600_000 });
+  await appendLog(env.STORE, 'admin', { ev: 'login-sandi-2fa', email: String(email).trim().toLowerCase() });
+  return { wallet: String(env.ADMIN_WALLET), cookie: `${COOKIE}=${tok}; Path=/; Max-Age=${12 * 3600}; HttpOnly; Secure; SameSite=Strict` };
+}
+
 export async function logout(env, s) {
   if (s?.tok) await env.STORE.delete(`s/${await sha256(s.tok)}.json`);
   return `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict`;

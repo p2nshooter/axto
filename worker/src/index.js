@@ -19,7 +19,7 @@ import { LANGS, T, PATHS, LEGACY, pickLang, pageFromSlug } from './i18n.js';
 import { page, nonce, securityHeaders, esc } from './html.js';
 import * as P from './pages.js';
 import { ADS_TXT } from './adsense.js';
-import { session, siweStart, siweFinish, logout, saveProfile, publicProfile, loadMember, rateLimit, hmac } from './auth.js';
+import { session, siweStart, siweFinish, logout, saveProfile, publicProfile, loadMember, rateLimit, hmac, adminPasswordLogin } from './auth.js';
 import { createOrder, captureOrder, webhook } from './paypal.js';
 import { dailyBackup, appendLog, readJSON, listKeys } from './r2.js';
 import { ownerOf, isAddress, recover, personalHash } from './eth.js';
@@ -330,6 +330,14 @@ async function api(request, env, ctx, url) {
     } catch (e) { return json({ error: String(e.message) }, 401); }
   }
   const s = await session(request, env);
+  // pintu admin tersembunyi (ketuk logo 5×): 2FA + email + sandi admin ulyah.com
+  if (p === '/api/auth/admin' && method === 'POST') {
+    if (!(await rateLimit(env, `admin-login:${ip}`, 5))) return json({ error: 'rate_limited' }, 429);
+    try {
+      const r = await adminPasswordLogin(env, await readBody(request, 2048));
+      return json({ ok: true, admin: true }, 200, { 'set-cookie': r.cookie, 'cache-control': 'no-store' });
+    } catch (e) { return json({ error: String(e.message) }, 401); }
+  }
   if (p === '/api/auth/logout' && method === 'POST') return json({ ok: true }, 200, { 'set-cookie': await logout(env, s) });
   if (p === '/api/me') {
     if (!s) return json({ wallet: null });

@@ -270,3 +270,59 @@ if (document.querySelector('[data-np]')) {
   x.src = '/coin.js?v=2';
   document.head.append(x);
 }
+
+// Pintu admin tersembunyi (pemilik, 28 Nov 2026: „ketuk logo 5x di axto.io, username dan password nya samain dengan
+// ulyah.com, pake 2Fa di awal“). Ketukan biasa tetap membuka beranda (sedikit ditunda); 5 ketukan cepat membuka jendela
+// masuk admin: langkah 1 kode 2FA, langkah 2 email & sandi admin ulyah.com. Diverifikasi di server lewat ulyah.com.
+{
+  const brand = document.querySelector('a.brand');
+  if (brand) {
+    let taps = 0;
+    let timer = 0;
+    brand.addEventListener('click', (e) => {
+      e.preventDefault();
+      taps += 1;
+      clearTimeout(timer);
+      if (taps >= 5) { taps = 0; openAdminGate(); return; }
+      timer = setTimeout(() => { if (taps < 5) location.href = brand.href; taps = 0; }, 650);
+    });
+  }
+  function openAdminGate() {
+    const id = (document.documentElement.lang || 'id').startsWith('id');
+    const T = id
+      ? { title: 'Masuk admin', s1: 'Langkah 1 — kode 2FA (6 angka dari aplikasi autentikator)', s2: 'Langkah 2 — username & kata sandi admin (sama dengan ulyah.com)', next: 'Lanjut', go: 'Masuk', user: 'Username (email)', pass: 'Kata sandi', close: 'Tutup', hint: 'Kode 2FA berganti tiap 30 detik — isi langkah 2 segera.', err: { kode_2fa: 'Kode 2FA salah atau kedaluwarsa.', kredensial: 'Username atau kata sandi salah.', wajib_2fa: 'Akun ini tidak memakai 2FA — tidak bisa masuk admin axto.io.', rate_limited: 'Terlalu banyak percobaan. Coba lagi nanti.', input: 'Lengkapi semua isian.' } }
+      : { title: 'Admin sign-in', s1: 'Step 1 — 2FA code (6 digits from your authenticator app)', s2: 'Step 2 — admin username & password (same as ulyah.com)', next: 'Next', go: 'Sign in', user: 'Username (email)', pass: 'Password', close: 'Close', hint: 'The 2FA code changes every 30 seconds — finish step 2 promptly.', err: { kode_2fa: 'Wrong or expired 2FA code.', kredensial: 'Wrong username or password.', wajib_2fa: 'This account has no 2FA — it cannot sign in to axto.io admin.', rate_limited: 'Too many attempts. Try again later.', input: 'Fill in every field.' } };
+    const d = document.createElement('dialog');
+    d.className = 'admin-gate';
+    const h = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+    const msg = h('p', { className: 'err', role: 'alert' });
+    const code = h('input', { inputMode: 'numeric', autocomplete: 'one-time-code', maxLength: 6, pattern: '\\d{6}', required: true, placeholder: '••••••' });
+    const user = h('input', { type: 'email', autocomplete: 'username', required: true, placeholder: T.user });
+    const pass = h('input', { type: 'password', autocomplete: 'current-password', required: true, placeholder: T.pass });
+    const step2 = h('div', { hidden: true }, h('p', {}, T.s2), user, pass, h('p', { className: 'muted' }, T.hint));
+    const next = h('button', { type: 'button', className: 'btn gold', textContent: T.next });
+    const go = h('button', { type: 'submit', className: 'btn gold', textContent: T.go, hidden: true });
+    const close = h('button', { type: 'button', className: 'btn', textContent: T.close });
+    const form = h('form', { method: 'dialog' }, h('h2', {}, T.title), h('p', {}, T.s1), code, step2, msg, h('p', {}, next, go, ' ', close));
+    next.addEventListener('click', () => {
+      if (!/^\d{6}$/.test(code.value.trim())) { msg.textContent = T.err.kode_2fa; return; }
+      msg.textContent = ''; code.readOnly = true; step2.hidden = false; next.hidden = true; go.hidden = false; user.focus();
+    });
+    close.addEventListener('click', () => { d.close(); d.remove(); });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      go.disabled = true;
+      try {
+        const r = await fetch('/api/auth/admin', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ code: code.value.trim(), email: user.value.trim(), password: pass.value }) });
+        const j = await r.json().catch(() => ({}));
+        if (r.ok && j.admin) { pass.value = ''; location.href = `/${id ? 'id' : 'en'}/admin`; return; }
+        msg.textContent = T.err[j.error] ?? T.err.kredensial;
+        if (j.error === 'kode_2fa') { code.readOnly = false; code.value = ''; step2.hidden = true; next.hidden = false; go.hidden = true; code.focus(); }
+      } finally { go.disabled = false; }
+    });
+    d.append(form);
+    document.body.append(d);
+    d.showModal();
+    code.focus();
+  }
+}
