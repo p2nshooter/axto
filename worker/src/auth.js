@@ -118,7 +118,9 @@ export async function adminPasswordLogin(env, { email, password, code }, fetchIm
   // akun tanpa 2FA (admin situs saudara / demo) tidak boleh masuk axto.io: 2FA wajib
   if (!a.j?.needsTotpCode || !a.j?.pendingToken) throw new Error(a.j?.ok ? 'wajib_2fa' : 'server_200');
   const b = await post('/admin/auth/totp', { pendingToken: a.j.pendingToken, code: String(code) });
-  if (b.status !== 200 || !b.j?.ok) throw new Error(b.status === 429 ? 'rate_limited' : 'kode_2fa');
+  if (b.status === 429) throw new Error('rate_limited');
+  if (b.status === 401 && /expired/i.test(String(b.j?.error ?? ''))) throw new Error('sesi');
+  if (b.status !== 200 || !b.j?.ok) throw new Error(b.status === 401 ? 'kode_2fa' : `server_${b.status}`);
   const tok = randB64u(32);
   await putJSON(env.STORE, `s/${await sha256(tok)}.json`, { wallet: String(env.ADMIN_WALLET), via: 'ulyah-admin', exp: Date.now() + 12 * 3600_000 });
   await appendLog(env.STORE, 'admin', { ev: 'login-sandi-2fa', email: String(email).trim().toLowerCase() });

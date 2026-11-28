@@ -297,8 +297,8 @@ if (document.querySelector('[data-np]')) {
   function openAdminGate() {
     const id = (document.documentElement.lang || 'id').startsWith('id');
     const T = id
-      ? { title: 'Masuk admin', code: 'Kode 2FA', user: 'Username', pass: 'Kata sandi', show: 'Tampilkan', hide: 'Sembunyikan', go: 'Masuk', close: 'Tutup', err: { kode_2fa: 'Kode 2FA salah atau sudah berganti — masukkan kode terbaru.', email: 'Username tidak dikenali.', sandi: 'Kata sandi salah.', kredensial: 'Username atau kata sandi salah.', wajib_2fa: 'Akun ini belum memakai 2FA.', rate_limited: 'Terlalu banyak percobaan. Coba lagi 10 menit lagi.', input: 'Lengkapi semua isian.', server: 'Server login sedang bermasalah. Coba lagi sebentar.' } }
-      : { title: 'Admin sign-in', code: '2FA code', user: 'Username', pass: 'Password', show: 'Show', hide: 'Hide', go: 'Sign in', close: 'Close', err: { kode_2fa: 'Wrong or expired 2FA code — enter the latest one.', email: 'Unknown username.', sandi: 'Wrong password.', kredensial: 'Wrong username or password.', wajib_2fa: 'This account has no 2FA yet.', rate_limited: 'Too many attempts. Try again in 10 minutes.', input: 'Fill in every field.', server: 'The sign-in server has a problem. Try again shortly.' } };
+      ? { title: 'Masuk admin', code: 'Kode 2FA', user: 'Username', pass: 'Kata sandi', show: 'Tampilkan', hide: 'Sembunyikan', go: 'Masuk', close: 'Tutup', err: { kode_2fa: 'Kode 2FA salah atau sudah berganti — ketik kode yang sedang tampil di aplikasi autentikator, lalu langsung Masuk.', sesi: 'Sesi login habis — tekan Masuk sekali lagi.', email: 'Username tidak dikenali.', sandi: 'Kata sandi salah.', kredensial: 'Username atau kata sandi salah.', wajib_2fa: 'Akun ini belum memakai 2FA.', rate_limited: 'Terlalu banyak percobaan. Coba lagi 10 menit lagi.', input: 'Lengkapi semua isian.', server: 'Server login sedang bermasalah. Coba lagi sebentar.' } }
+      : { title: 'Admin sign-in', code: '2FA code', user: 'Username', pass: 'Password', show: 'Show', hide: 'Hide', go: 'Sign in', close: 'Close', err: { kode_2fa: 'Wrong or expired 2FA code — type the code your authenticator shows now and sign in right away.', sesi: 'The sign-in session expired — press Sign in again.', email: 'Unknown username.', sandi: 'Wrong password.', kredensial: 'Wrong username or password.', wajib_2fa: 'This account has no 2FA yet.', rate_limited: 'Too many attempts. Try again in 10 minutes.', input: 'Fill in every field.', server: 'The sign-in server has a problem. Try again shortly.' } };
     const h = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
     const d = h('dialog', { className: 'admin-gate' });
     const msg = h('p', { className: 'err', role: 'alert' });
@@ -310,7 +310,8 @@ if (document.querySelector('[data-np]')) {
     const go = h('button', { type: 'submit', className: 'btn gold', textContent: T.go });
     const close = h('button', { type: 'button', className: 'btn', textContent: T.close });
     const field = (label, ...el) => h('label', { className: 'f' }, h('span', {}, label), ...el);
-    const form = h('form', {}, h('h2', {}, T.title), field(T.code, code), field(T.user, user), field(T.pass, h('span', { className: 'pw' }, pass, eye)), msg, h('p', { className: 'row' }, go, close));
+    // urutan umum: username, sandi, lalu kode 2FA terakhir (kode berganti tiap 30 detik — diisi tepat sebelum Masuk)
+    const form = h('form', {}, h('h2', {}, T.title), field(T.user, user), field(T.pass, h('span', { className: 'pw' }, pass, eye)), field(T.code, code), msg, h('p', { className: 'row' }, go, close));
     close.addEventListener('click', () => { d.close(); d.remove(); });
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -328,7 +329,7 @@ if (document.querySelector('[data-np]')) {
     d.append(form);
     document.body.append(d);
     d.showModal();
-    code.focus();
+    user.focus();
   }
 }
 
