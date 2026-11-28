@@ -22,7 +22,7 @@ import { ADS_TXT } from './adsense.js';
 import { session, siweStart, siweFinish, logout, saveProfile, publicProfile, loadMember, rateLimit, hmac } from './auth.js';
 import { createOrder, captureOrder, webhook } from './paypal.js';
 import { dailyBackup, appendLog, readJSON, listKeys } from './r2.js';
-import { ownerOf, isAddress } from './eth.js';
+import { ownerOf, isAddress, recover, personalHash } from './eth.js';
 import { Ledger, KEYS } from './ledger.js';
 import { withCfg, saveContracts, NETWORKS } from './config.js';
 import { vault } from './vault.js';
@@ -473,6 +473,47 @@ async function api(request, env, ctx, url) {
     const opensea = { status: await readJSON(env.STORE, 'cfg/opensea.json').catch(() => null), pause: await readJSON(env.STORE, 'cfg/opensea-pause.json').catch(() => null) };
     return json({ admin: env.ADMIN_WALLET, coinWallet: env.COIN_WALLET, treasury: env.TREASURY, signer, networks: NETWORKS, coin, opensea, active: await readJSON(env.STORE, 'cfg/active.json'), deployer: await readJSON(env.STORE, 'cfg/deployer.json') }, 200, { 'cache-control': 'private, no-store' });
   }
+  // Serah-terima kunci wallet toko OpenSea ke pemilik (28 Nov 2026: „Dalam bentuk file txt saja, klo sudah sy download lalu
+  // hapus“). Worker hanya menyimpan permintaan bertanda tangan & sandi untuk browser pemilik; kunci asli tidak pernah lewat
+  // sini (market/serah-kunci.mjs mengenkripsinya di runner untuk kunci publik browser).
+  if (p === '/api/admin/kunci-toko') {
+    if (!s?.admin) return json({ error: 'admin_only' }, 403);
+    const H = { 'cache-control': 'private, no-store' };
+    const REQ = 'private/handover/req.json';
+    const RES = 'private/handover/res.json';
+    const store = (await readJSON(env.STORE, 'cfg/active.json').catch(() => null))?.store ?? '';
+    if (method === 'GET') {
+      const res = await readJSON(env.STORE, RES).catch(() => null);
+      if (res && Date.now() - Date.parse(res.at) > 86_400_000) { await env.STORE.delete(RES); return json({ status: 'kedaluwarsa', store }, 200, H); }
+      if (res?.error) return json({ status: 'ditolak', error: res.error, store }, 200, H);
+      if (res?.ct) return json({ status: 'siap', ct: res.ct, store: res.store }, 200, H);
+      return json({ status: (await env.STORE.head(REQ)) ? 'menunggu' : 'kosong', store }, 200, H);
+    }
+    if (method === 'DELETE') {
+      await env.STORE.delete(RES);
+      await env.STORE.delete(REQ);
+      await appendLog(env.STORE, 'admin', { ev: 'kunci-toko-diunduh-dihapus', by: s.wallet });
+      return json({ ok: true }, 200, H);
+    }
+    if (method === 'POST') {
+      let b;
+      try { b = JSON.parse(await readBody(request, 4096)); } catch { return json({ error: 'body' }, 400); }
+      if (!/^[A-Za-z0-9+/=]{300,900}$/.test(String(b.pub ?? '')) || !/^0x[0-9a-fA-F]{130}$/.test(String(b.sig ?? '')) || !store) return json({ error: 'input' }, 400);
+      const at = String(b.at ?? '');
+      if (!(Math.abs(Date.now() - Date.parse(at)) < 600_000)) return json({ error: 'waktu' }, 400);
+      const raw = Uint8Array.from(atob(b.pub), (c) => c.charCodeAt(0));
+      const sha = [...new Uint8Array(await crypto.subtle.digest('SHA-256', raw))].map((x) => x.toString(16).padStart(2, '0')).join('');
+      const msg = `axto.io — serah-terima kunci wallet toko OpenSea\nWallet toko: ${store}\nSidik kunci browser (SHA-256): ${sha}\nWaktu: ${at}`;
+      let who = '';
+      try { who = recover(personalHash(msg), b.sig); } catch { who = ''; }
+      if (who.toLowerCase() !== String(env.ADMIN_WALLET).toLowerCase()) return json({ error: 'bukan_wallet_pemilik' }, 403);
+      await env.STORE.delete(RES);
+      await env.STORE.put(REQ, JSON.stringify({ pub: b.pub, sig: b.sig, at }), { httpMetadata: { contentType: 'application/json' } });
+      await appendLog(env.STORE, 'admin', { ev: 'kunci-toko-diminta', by: s.wallet });
+      return json({ ok: true, status: 'menunggu', store }, 200, H);
+    }
+    return json({ error: 'method' }, 405);
+  }
   // #48 zero hand: listing OpenSea berjalan sendiri; admin hanya bisa menjeda / melanjutkan
   if (p === '/api/admin/opensea-pause' && method === 'POST') {
     if (!s?.admin) return json({ error: 'admin_only' }, 403);
@@ -861,7 +902,7 @@ async function html(request, env, ctx, url) {
   }
   if (key === 'admin') {
     const s = await session(request, env);
-    const loader = s?.admin ? `${mk}const y=document.createElement('script');y.type='module';y.src='/admin-deploy.js';document.head.append(y);` : '';
+    const loader = s?.admin ? `${mk}const y=document.createElement('script');y.type='module';y.src='/admin-deploy.js';document.head.append(y);const z=document.createElement('script');z.type='module';z.src='/kunci-toko.js';document.head.append(z);` : '';
     return out({ page: key, title: T[lang].admin.title, body: P.adminPage(lang, s?.admin), noindex: true, ads: false, private: true, script: loader });
   }
   if (key === 'verify' && validToken(parts[2], Number(parts[3]))) {

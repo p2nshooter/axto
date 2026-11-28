@@ -1,0 +1,35 @@
+name: Serah-terima kunci wallet toko (pemilik)
+
+# Pemilik, 28 Nov 2026: „sy minta phareses eth akun opense untuk sy pasang di meta … Dalam bentuk file txt saja, klo sudah
+# sy download lalu hapus“. Permintaan dibuat dari Portal admin axto.io dan ditandatangani wallet pemilik; skrip ini
+# mengenkripsi kunci wallet toko UNTUK browser pemilik saja (market/serah-kunci.mjs). Tidak ada kunci di log. Tanpa
+# permintaan, selesai dalam hitungan detik. Dipicu penjaga-produksi tiap 10 menit.
+on:
+  workflow_dispatch: {}
+
+concurrency:
+  group: serah-kunci
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  handover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pasang
+        working-directory: market
+        run: npm ci --omit=dev --no-audit --no-fund || npm install --omit=dev --no-audit --no-fund --no-save
+      - name: Sandikan kunci wallet toko untuk browser pemilik (bila ada permintaan bertanda tangan)
+        working-directory: market
+        env:
+          CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+          CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node serah-kunci.mjs
