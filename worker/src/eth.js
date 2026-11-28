@@ -89,11 +89,37 @@ export function parseSiwe(msg) {
 const SEL = { balanceOf: '70a08231', allowance: 'dd62ed3e', ownerOf: '6352211e' };
 const pad32 = (a) => a.toLowerCase().replace(/^0x/, '').padStart(64, '0');
 
+/**
+ * RPC publik cadangan per jaringan. RPC resmi Base sering menolak/membatasi permintaan dari Worker (429/403) — tanpa
+ * cadangan, pemeriksaan kode kontrak membaca „tidak ada kode“ dan pendaftaran kontrak gagal terus (28 Nov 2026).
+ */
+const FALLBACK_RPC = {
+  'https://mainnet.base.org': ['https://base-rpc.publicnode.com', 'https://base.llamarpc.com', 'https://1rpc.io/base', 'https://base.drpc.org'],
+  'https://sepolia.base.org': ['https://base-sepolia-rpc.publicnode.com'],
+};
+
+/** Satu panggilan JSON-RPC; mencoba RPC utama lalu cadangannya. Galat RPC (bukan galat eksekusi) → RPC berikutnya. */
+export async function rpcSend(rpc, method, params) {
+  let last = 'rpc';
+  for (const url of [rpc, ...(FALLBACK_RPC[rpc] ?? [])]) {
+    try {
+      const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
+      if (!r.ok) { last = `http ${r.status}`; continue; }
+      const j = await r.json();
+      // revert/eksekusi gagal: jawaban sah dari node — jangan dicoba di RPC lain
+      if (j.error && /revert|execution/i.test(String(j.error.message))) throw Object.assign(new Error(`rpc ${j.error.message}`), { final: true });
+      if (j.error || j.result === undefined) { last = String(j.error?.message ?? 'no result'); continue; }
+      return j.result;
+    } catch (e) {
+      if (e.final) throw e;
+      last = String(e.message ?? e);
+    }
+  }
+  throw new Error(`rpc ${last}`);
+}
+
 export async function ethCall(rpc, to, data) {
-  const r = await fetch(rpc, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to, data }, 'latest'] }) });
-  const j = await r.json();
-  if (j.error) throw new Error(`rpc ${j.error.message}`);
-  return j.result;
+  return rpcSend(rpc, 'eth_call', [{ to, data }, 'latest']);
 }
 
 /** min(saldo, allowance ke spender) dalam base unit (BigInt). */

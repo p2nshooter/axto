@@ -3,7 +3,7 @@
  * admin) dan menimpa variabel wrangler. Cache 60 detik per isolate. Tanpa berkas → nilai wrangler.toml.
  */
 import { readJSON, putJSON, appendLog } from './r2.js';
-import { isAddress, ethCall } from './eth.js';
+import { isAddress, ethCall, rpcSend } from './eth.js';
 import { ONE_KEYS } from '../../engine/src/opensea.js';
 
 export const NETWORKS = {
@@ -42,12 +42,10 @@ export async function saveContracts(env, admin, body) {
   const editions = body.standard === 'erc1155' || body.standard === 'erc721-editions';
   const all = [body.token, ...(editions ? [] : [body.sale, body.auctionHouse]), ...(body.vesting ? [body.vesting] : []), ...(body.lock ? [body.lock] : []), ...keys.map((k) => body.collections?.[k])];
   if (!all.every(isAddress)) return { ok: false, error: 'address' };
-  const rpc = async (method, params) => {
-    const r = await fetch(net.rpc, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
-    return (await r.json()).result;
-  };
+  // RPC gagal ≠ „tidak ada kode“: RPC cadangan dicoba (eth.js rpcSend); bila semua gagal, jawabannya „rpc“, bukan no_code
   for (const a of all) {
-    const code = await rpc('eth_getCode', [a, 'latest']);
+    let code;
+    try { code = await rpcSend(net.rpc, 'eth_getCode', [a, 'latest']); } catch (e) { return { ok: false, error: `rpc ${String(e.message).slice(0, 80)}` }; }
     if (!code || code === '0x') return { ok: false, error: `no_code ${a}` };
   }
   // owner(): NFT (AuctionHouse + koleksi) = wallet admin; koin (Token + Sale) = wallet koin

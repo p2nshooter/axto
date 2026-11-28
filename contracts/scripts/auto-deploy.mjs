@@ -352,12 +352,17 @@ async function main() {
       const sig = createHmac('sha256', key).update(`${ts}.${body}`).digest('hex');
       const r = await (await fetch(`${BASE}/internal/contracts`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-axto-ts': String(ts), 'x-axto-sig': sig }, body })).json();
       if (!r.ok) throw new Error(`simpan ke worker gagal: ${JSON.stringify(r)}`);
+      st.registered = createHmac('sha256', 'axto').update(body).digest('hex');
+      save();
       status('selesai', { contracts: JSON.parse(body), ...extra });
     }
     return JSON.parse(body);
   };
   // koin + koleksi inti terdaftar dulu (situs langsung jalan), baru 1/1 tambahan
-  if (fresh || !extraMissing || LOCAL) await register();
+  // Sudah terdaftar dengan alamat yang sama → tidak didaftarkan ulang tiap 10 menit (28 Nov 2026: pendaftaran ulang yang
+  // gagal karena RPC membuat workflow ini merah terus dan mengirim surel „All jobs have failed“ ke pemilik).
+  const sameBody = () => st.registered === createHmac('sha256', 'axto').update(JSON.stringify({ chainId, token, store: STORE, collections: st.collections, standard: 'erc721-editions', works: OS_WORKS })).digest('hex');
+  if ((fresh || !extraMissing || LOCAL) && (LOCAL || fresh || !sameBody())) await register();
   const before = fresh;
   let waitingExtra = null;
   for (const [k, name, sym] of EXTRA_DEPLOY) {
