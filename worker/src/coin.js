@@ -32,6 +32,7 @@
  */
 import { readJSON, getJSON, createOnce, appendLog, listKeys, update } from './r2.js';
 import * as PAY from './pay.js';
+import * as AFF from './aff.js';
 
 export const NP_API = 'https://api.nowpayments.io';
 /** Webhook pembayaran (alamat lama tetap diterima untuk pembayaran yang dibuat sebelum 24 Nov 2026). */
@@ -351,6 +352,8 @@ export async function creditPaid(env, wallet, micro, ref, info = {}, dest = null
   if (!(await createOnce(env.STORE, `coin/credit/${ref.replace(/[^0-9a-z:_-]/gi, '_')}`, { micro: m.toString(), at: Date.now() }))) return;
   await update(env.STORE, 'coin/presale.json', (cur) => ({ soldMicro: (BigInt(cur?.soldMicro ?? '0') + m).toString(), at: Date.now() }));
   await appendLog(env.STORE, 'coin', { ev: 'buy_credit', wallet: wallet.toLowerCase(), micro: m.toString(), ref, ...info });
+  // afiliasi 3 level (pemilik, 28 Nov 2026): 10 % / 5 % / 5 % koin ke upline, dari alokasi perusahaan — pembeli tidak dipotong
+  await AFF.payCommissions(env, wallet, m, ref, adjust).catch((e) => appendLog(env.STORE, 'error', { ev: 'aff_commission', ref, e: String(e?.message ?? e) }));
 }
 
 // penangan pembayaran koin (pay.js): lunas → kredit penuh (kelebihan s.d. 10% ikut dikreditkan); kurang → proporsional

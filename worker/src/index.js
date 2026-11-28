@@ -764,7 +764,7 @@ async function sitemap(env, url) {
   const urls = [];
   if (m[1] === 'pages') {
     const altP = (k) => LANGS.map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${base}/${l}${k ? `/${PATHS[k][l]}` : ''}"/>`).join('');
-    for (const k of ['', 'exclusive', 'market', 'opensea', 'coin']) urls.push(`<url><loc>${base}/id${k ? `/${PATHS[k].id}` : ''}</loc>${altP(k)}</url>`);
+    for (const k of ['', 'exclusive', 'market', 'opensea', 'coin', 'affiliate']) urls.push(`<url><loc>${base}/id${k ? `/${PATHS[k].id}` : ''}</loc>${altP(k)}</url>`);
     for (const c of KEYS) urls.push(`<url><loc>${base}/id/c/${c}</loc>${alt(`/c/${c}`)}</url>`);
   } else if (m[1] === 'gallery') {
     for (const c of SHOWCASE_KEYS) {
@@ -785,6 +785,13 @@ async function sitemap(env, url) {
 }
 
 async function html(request, env, ctx, url) {
+  // tautan rujukan afiliasi (?ref=<kode>): simpan 30 hari, lalu buka alamat yang sama tanpa parameter (tautan bersih)
+  const ref = url.searchParams.get('ref');
+  if (ref && /^[a-z2-9]{7}$/.test(ref)) {
+    const clean = new URL(url);
+    clean.searchParams.delete('ref');
+    return new Response(null, { status: 302, headers: { location: `${clean.pathname}${clean.search}`, 'set-cookie': `axref=${ref}; Path=/; Max-Age=2592000; Secure; SameSite=Lax`, 'cache-control': 'private, no-store' } });
+  }
   const parts = url.pathname.split('/').filter(Boolean);
   const lang = parts[0];
   const n = nonce();
@@ -919,7 +926,7 @@ async function html(request, env, ctx, url) {
   }
   if (key === 'affiliate') {
     const d = T[lang].aff;
-    return out({ page: key, title: d.title, desc: d.desc, image: `${base}/brand/axto-coin-512.png`, body: P.affiliatePage(lang), script: "const x=document.createElement('script');x.type='module';x.src='/aff.js?v=1';document.head.append(x);" });
+    return out({ page: key, title: d.title, desc: d.desc, image: `${base}/brand/axto-coin-512.png`, body: P.affiliatePage(lang), script: "const x=document.createElement('script');x.type='module';x.src='/aff.js?v=1';document.head.append(x);const y=document.createElement('link');y.rel='stylesheet';y.href='/aff.css?v=1';document.head.append(y);" });
   }
   if (key === 'cart') {
     return out({ page: key, title: T[lang].nav.cart, body: P.cartPage(lang), noindex: true, private: true, ads: false, script: "const x=document.createElement('script');x.type='module';x.src='/cart.js?v=1';document.head.append(x);" });

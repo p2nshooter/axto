@@ -347,7 +347,7 @@ export function coinPage(lang, sale, paypalOn, a = {}) {
   const bonus = id
     ? ['Setiap 10 AXTO: +3 NFT Rare', 'Setiap 100 AXTO: +40 NFT Rare', 'Setiap 1.000 AXTO: +400 Rare, 100 Epic & 50 Masterpiece', 'Setiap 10.000 AXTO: +4.000 Rare, 1.000 Epic & 500 Masterpiece']
     : ['Every 10 AXTO: +3 Rare NFTs', 'Every 100 AXTO: +40 Rare NFTs', 'Every 1,000 AXTO: +400 Rare, 100 Epic & 50 Masterpiece', 'Every 10,000 AXTO: +4,000 Rare, 1,000 Epic & 500 Masterpiece'];
-  return `<section class="page coin"><div class="coinhead">${logo('coin', 256, 'coinlogo')}<div><h1>${esc(t.title)}</h1><p class="meta">${id ? 'Token AXTO di jaringan Base · simbol AXTO · 18 desimal' : 'AXTO token on the Base network · symbol AXTO · 18 decimals'}</p></div></div>
+  return `<section class="page coin"><div class="coinhead">${logo('coin', 256, 'coinlogo')}<div><h1>${esc(t.title)}</h1><p class="meta">${id ? 'Token AXTO di jaringan Base · simbol AXTO · 18 desimal' : 'AXTO token on the Base network · symbol AXTO · 18 decimals'}</p></div></div><p><a class="btn gold" href="/${lang}/${PATHS.affiliate[lang]}">${id ? 'Program Afiliasi: komisi 10% · 5% · 5%' : 'Affiliate program: 10% · 5% · 5% commissions'} →</a></p>
   <section class="coin-hero"><h2>${esc(hero.h)}</h2><p class="lead">${esc(hero.p)}</p><ul>${hero.li.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>
   <dl class="counters"><div><dt>${esc(t.supply)}</dt><dd>${fmt(100_000_000, lang)}</dd></div><div><dt>${esc(t.price)}</dt><dd>$10</dd></div><div><dt>${id ? 'Pembelian minimal' : 'Minimum purchase'}</dt><dd>$1</dd></div><div><dt>${esc(t.sold)}</dt><dd>${fmt(sale?.sold ?? 0, lang)} / ${fmt(20_000_000, lang)}</dd></div></dl>
   <table class="split alloc"><tbody>${t.split.map(([x, y], i) => `<tr><th>${logo(LOGO[i] ?? 'coin', 64)}<span>${esc(x)}</span></th><td>${esc(y)}</td></tr>`).join('')}</tbody></table>
@@ -446,6 +446,7 @@ export function memberPage(lang) {
   const t = T[lang].member;
   const id = lang === 'id';
   return `<section class="page"><h1>${esc(t.title)}</h1><div id="member" data-lang="${lang}"><p>${esc(t.connectFirst)}</p></div>
+  <p><a class="btn gold" href="/${lang}/${PATHS.affiliate[lang]}">${id ? 'Program Afiliasi 3 Level — tautan rujukan & komisi saya' : '3-Level Affiliate Program — my referral link & commissions'} →</a></p>
   <section class="np" data-np="member"></section>
   <section class="mk-portal" data-mk="portal" data-lang="${lang}"><h2>${id ? 'Koleksi eksklusif saya' : 'My exclusive collection'}</h2><p class="muted">…</p></section></section>`;
 }
@@ -481,3 +482,30 @@ export function notFound(lang) {
 }
 
 export { PUBLIC, EXCL, PATHS, collName, TIER_NAMES, tierTable };
+
+/** Program afiliasi koin AXTO 3 level: promosi beranimasi, simulasi pendapatan, tautan member (aff.js mengisinya). */
+export function affiliatePage(lang) {
+  const t = T[lang].aff;
+  const id = lang === 'id';
+  const node = (cls, label, delay) => `<span class="an ${cls}" style="animation-delay:${delay}s">${label}</span>`;
+  const tree = `<div class="aff-tree" aria-hidden="true">
+    ${node('you', id ? 'Anda' : 'You', 0)}
+    <div class="aff-row">${[0, 1, 2].map((i) => node('l1', 'L1 · 10%', 0.3 + i * 0.15)).join('')}</div>
+    <div class="aff-row">${[0, 1, 2, 3, 4, 5].map((i) => node('l2', 'L2 · 5%', 0.9 + i * 0.1)).join('')}</div>
+    <div class="aff-row">${Array.from({ length: 9 }, (_, i) => node('l3', 'L3 · 5%', 1.5 + i * 0.07)).join('')}</div>
+    <span class="aff-coin">A</span></div>`;
+  const num = (name, label, v, max) => `<label>${esc(label)}<input type="number" inputmode="numeric" min="0" max="${max}" step="1" name="${name}" value="${v}"></label>`;
+  return `<section class="page aff">
+  <div class="aff-hero"><div><p class="kindline">${esc(id ? 'Koin AXTO · Afiliasi' : 'AXTO coin · Affiliate')}</p><h1>${esc(t.h)}</h1><p class="lead">${esc(t.lead)}</p>
+  <div class="aff-pct">${t.l.map((x, i) => `<div class="pct p${i}"><b>${['10%', '5%', '5%'][i]}</b><span>${esc(x)}</span></div>`).join('')}</div>
+  <div id="aff-me" data-lang="${lang}"><a class="btn gold big" href="/${lang}/${PATHS.member[lang]}">${esc(t.cta)}</a></div></div>${tree}</div>
+  ${shareBar(lang)}
+  <h2>${esc(id ? 'Cara kerjanya' : 'How it works')}</h2>
+  <ol class="aff-how">${t.how.map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ol>
+  <h2>${esc(t.simT)}</h2>
+  <form class="aff-sim" id="aff-sim" data-lang="${lang}">${num('n1', t.simN1, 10, 10000)}${num('n2', t.simN2, 5, 1000)}${num('n3', t.simN3, 5, 1000)}${num('usd', t.simAvg, 100, 1000000)}
+  <output class="aff-out" name="out"></output></form>
+  <p class="muted">${esc(t.simNote)}</p>
+  <p><a class="btn" href="/${lang}/${PATHS.coin[lang]}">${esc(t.stake)} →</a></p>
+</section>`;
+}
