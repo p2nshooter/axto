@@ -497,7 +497,7 @@ async function api(request, env, ctx, url) {
     }
     if (method === 'POST') {
       let b;
-      try { b = JSON.parse(await readBody(request, 4096)); } catch { return json({ error: 'body' }, 400); }
+      try { b = await readBody(request, 4096); } catch { return json({ error: 'body' }, 400); }
       if (!/^[A-Za-z0-9+/=]{300,900}$/.test(String(b.pub ?? '')) || !/^0x[0-9a-fA-F]{130}$/.test(String(b.sig ?? '')) || !store) return json({ error: 'input' }, 400);
       const at = String(b.at ?? '');
       if (!(Math.abs(Date.now() - Date.parse(at)) < 600_000)) return json({ error: 'waktu' }, 400);
