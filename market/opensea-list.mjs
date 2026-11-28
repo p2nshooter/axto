@@ -58,16 +58,36 @@ const CONDUIT = '0x1E0049783F008A0085193E00003D00cd54003c71'; // konduit OpenSea
 
 /**
  * RPC berlapis untuk jaringan nyata: RPC publik Base kadang membalas galat yang tidak dikenali ethers („could not coalesce
- * error“, 28 Nov 2026) dan menghentikan seluruh putaran. Tanpa batch (satu permintaan per panggilan) dan dengan cadangan
- * publik lain — prioritas berurutan, satu jawaban cukup (quorum 1).
+ * error“) atau membatasi permintaan („exceeded maximum retry limit“, 28 Nov 2026) dan menghentikan seluruh putaran.
+ * FallbackProvider ethers dengan quorum 1 menganggap galat sebagai jawaban, jadi dipakai provider berputar sendiri.
  */
-const BACKUP_RPC = { 8453: ['https://base-rpc.publicnode.com', 'https://base.llamarpc.com', 'https://1rpc.io/base'], 84532: ['https://base-sepolia-rpc.publicnode.com'] };
+const BACKUP_RPC = { 8453: ['https://base-rpc.publicnode.com', 'https://mainnet.base.org', 'https://base.llamarpc.com', 'https://1rpc.io/base', 'https://base.drpc.org'], 84532: ['https://base-sepolia-rpc.publicnode.com', 'https://sepolia.base.org'] };
+/** Galat dari isi transaksi/panggilan (bukan dari RPC-nya) — tidak diulang ke RPC lain. */
+const FINAL = new Set(['CALL_EXCEPTION', 'INSUFFICIENT_FUNDS', 'NONCE_EXPIRED', 'REPLACEMENT_UNDERPRICED', 'TRANSACTION_REPLACED', 'INVALID_ARGUMENT']);
+/** Provider berputar: satu permintaan per panggilan; RPC dibatasi/galat → RPC berikutnya, 3 putaran dengan jeda. */
+export class RotatingProvider extends ethers.JsonRpcProvider {
+  constructor(urls, network) {
+    const conn = (u) => { const r = new ethers.FetchRequest(u); r.timeout = 20_000; r.setThrottleParams({ maxAttempts: 2, slotInterval: 400 }); return r; };
+    super(conn(urls[0]), network, { staticNetwork: network, batchMaxCount: 1, cacheTimeout: -1 });
+    this.subs = urls.map((u) => new ethers.JsonRpcProvider(conn(u), network, { staticNetwork: network, batchMaxCount: 1, cacheTimeout: -1 }));
+  }
+  async send(method, params) {
+    let last;
+    for (let round = 0; round < 3; round += 1) {
+      for (const p of this.subs) {
+        try { return await p.send(method, params); } catch (e) {
+          last = e;
+          if (FINAL.has(e?.code) || /execution reverted|already known|nonce too low/i.test(String(e?.message))) throw e;
+        }
+      }
+      await new Promise((r) => setTimeout(r, 1500 * (round + 1)));
+    }
+    throw last;
+  }
+}
 export function baseProvider(net) {
   const chainId = net.chain === 'base_sepolia' ? 84532 : 8453;
-  const network = ethers.Network.from(chainId);
-  const urls = [net.rpc, ...(BACKUP_RPC[chainId] ?? [])];
-  const providers = urls.map((u, i) => ({ provider: new ethers.JsonRpcProvider(u, network, { staticNetwork: network, batchMaxCount: 1, cacheTimeout: -1 }), priority: i + 1, weight: 1, stallTimeout: 2500 }));
-  return new ethers.FallbackProvider(providers, network, { quorum: 1 });
+  return new RotatingProvider(BACKUP_RPC[chainId], ethers.Network.from(chainId));
 }
 
 // ---------------------------------------------------------------- I/O sungguhan (R2 lewat wrangler, RPC, OpenSea SDK)
