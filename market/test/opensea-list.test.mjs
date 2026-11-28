@@ -1,6 +1,6 @@
 /**
  * Uji mesin listing OpenSea (keputusan pemilik 24 Nov 2026: 10 koleksi ERC-721 × 10 juta karya, edisi 1 tercetak saat
- * deploy, edisi berikutnya otomatis saat laku, harga tetap $1–$250, tanpa lelang) di ganache: kontrak AxtoCollection
+ * deploy, edisi berikutnya otomatis saat laku, harga tetap $10–$10.000, tanpa lelang) di ganache: kontrak AxtoCollection
  * sungguhan dengan premint 10 juta, listing lewat SDK tiruan (tanpa jaringan), penjualan dibaca dari event Transfer,
  * edisi berikutnya dicetak wallet toko, karya habis diganti calon berikutnya, hasil jual → treasury dari R2 privat.
  */

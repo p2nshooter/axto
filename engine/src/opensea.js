@@ -7,7 +7,7 @@
  *    kembaran seri G- (versi lukisan GPU dari karya yang sama). Masing-masing 10.000.000 karya.
  *  - EDISI 1 setiap karya tercetak saat deploy ke wallet toko (premint) → 100.000.000 NFT langsung ada di OpenSea.
  *  - Edisi berikutnya dicetak otomatis oleh wallet toko saat edisi sebelumnya laku (gas dari hasil penjualan), sampai
- *    jumlah edisi karya itu (1–10 menurut kelangkaan, engine/src/editions.js); harga tetap $1–$250.
+ *    jumlah edisi karya itu (1–10 menurut kelangkaan, engine/src/editions.js); harga tetap $10–$10.000.
  *  - Nomor token: edisi e karya k = (e − 1) × 10.000.000 + k. Tanpa penyimpanan tambahan di rantai atau di R2.
  * Murni: kontrak deploy, worker (metadata) dan mesin listing memakai fungsi yang sama.
  */
@@ -30,7 +30,7 @@ export const OS_COLS = [
 export const OS_KEYS = OS_COLS.map((c) => c.key);
 /**
  * 100 juta karya 1/1 baru (pemilik 24 Nov 2026, „Ya, 3 koleksi besar"): kaligrafi Al-Qur'an, kaligrafi hadits, prangko —
- * satu edisi per karya, semua tercetak saat deploy, harga tetap menurut tier ($1–$250). Desain unik: engine/src/core.js ONE_SETS.
+ * satu edisi per karya, semua tercetak saat deploy, harga tetap menurut tier ($10–$10.000). Desain unik: engine/src/core.js ONE_SETS.
  * Tiap tema = 2 kontrak (I & II, ±16,7 jt karya) karena batas gas per transaksi Base (EIP-7825, 16.777.216 gas).
  */
 const ONE_NAMES = { quran: "AXTO 1/1 Qur'an Calligraphy", hadith: 'AXTO 1/1 Hadith Calligraphy', stamp: 'AXTO 1/1 Stamps' };
@@ -107,7 +107,7 @@ export function oneContractMetadata(key, base = 'https://axto.io') {
   const what = { quran: ["Qur'an calligraphy", 'kaligrafi Al-Qur\'an'], hadith: ['hadith calligraphy', 'kaligrafi hadits'], stamp: ['stamps from imaginary realms', 'prangko negeri imajiner'] }[c.kind];
   return {
     name: c.name,
-    description: `${c.works.toLocaleString('en-US')} one-of-one living artworks of ${what[0]} by AXTO — every design exists once, never repeated in any other AXTO collection${c.kind === 'stamp' ? '' : ', with the sacred text reproduced unaltered'}. A single edition each, at a fixed price by rarity from $1 (Classic) to $250 (Masterpiece). Part of the axto.io NFT museum and its community coin AXTO, open from $1. / ${c.works.toLocaleString('id-ID')} karya hidup 1/1 ${what[1]} oleh AXTO — setiap desain hanya ada sekali dan tidak pernah terulang di koleksi AXTO mana pun. Satu edisi per karya, harga tetap menurut kelangkaan $1–$250. Bagian dari museum NFT axto.io dan koin komunitasnya, AXTO, mulai dari $1.`,
+    description: `${c.works.toLocaleString('en-US')} one-of-one living artworks of ${what[0]} by AXTO — every design exists once, never repeated in any other AXTO collection${c.kind === 'stamp' ? '' : ', with the sacred text reproduced unaltered'}. A single edition each, at a fixed price by rarity from $10 (Classic) to $10,000 (Masterpiece). Part of the axto.io NFT museum and its community coin AXTO, open from $1. / ${c.works.toLocaleString('id-ID')} karya hidup 1/1 ${what[1]} oleh AXTO — setiap desain hanya ada sekali dan tidak pernah terulang di koleksi AXTO mana pun. Satu edisi per karya, harga tetap menurut kelangkaan $10–$10.000. Bagian dari museum NFT axto.io dan koin komunitasnya, AXTO, mulai dari $1.`,
     image: `${base}/logo-512.png`,
     banner_image: `${base}/og/${key}.svg`,
     external_link: `${base}/en/opensea`,
@@ -121,7 +121,7 @@ export function gContractMetadata(baseMeta, key, base = 'https://axto.io') {
   return {
     ...baseMeta,
     name: `AXTO G- ${baseMeta.name.replace(/^AXTO /, "")}`,
-    description: `G- series: the GPU-painted twin of ${baseMeta.name}. ${WORKS.toLocaleString('en-US')} works, each issued in 1 to 10 editions (the rarer, the fewer) at a fixed price from $1 to $250. Until a work is painted by GPU it shows its original living artwork. / Seri G-: kembaran lukisan GPU dari ${baseMeta.name}; ${WORKS.toLocaleString('id-ID')} karya, 1–10 edisi per karya, harga tetap $1–$250.`,
+    description: `G- series: the GPU-painted twin of ${baseMeta.name}. ${WORKS.toLocaleString('en-US')} works, each issued in 1 to 10 editions (the rarer, the fewer) at a fixed price from $10 to $10,000. Until a work is painted by GPU it shows its original living artwork. / Seri G-: kembaran lukisan GPU dari ${baseMeta.name}; ${WORKS.toLocaleString('id-ID')} karya, 1–10 edisi per karya, harga tetap $10–$10.000.`,
     external_link: `${base}/en/c/${key.replace(/^g-/, '')}?maker=gpu`,
   };
 }

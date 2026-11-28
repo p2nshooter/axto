@@ -211,10 +211,10 @@ test('100 juta karya 1/1 baru: tidak pernah sama dengan karya publik, hadiah sta
     const max = collection(key).max;
     for (let id = max - 2_000 + 1; id <= max; id += 1) add(dna(key, id), `${key} ${id}`);
   }
-  // satu edisi, harga tier $1–$250
+  // satu edisi, harga tier $10–$10.000
   const i = tokenInfo('one-quran', 42);
   assert.equal(i.supply, 1);
-  assert.ok(i.priceUsd >= 1 && i.priceUsd <= 250);
+  assert.ok(i.priceUsd >= 10 && i.priceUsd <= 10_000);
   assert.equal(tokenInfo('one-quran', 16_666_668), null);
   assert.equal(tokenInfo('one-quran-2', 16_666_667).supply, 1);
   assert.equal(tokenInfo('one-stamp-2', 16_666_667), null);

@@ -130,7 +130,7 @@ export function stakeFree(t, pools) {
 }
 /** Urutan etalase pasar untuk sisa hadiah staking. */
 export const stakeShowcase = (i) => permute(i, STAKE_WORKS, 'axto/stake/showcase/v1') + 1;
-/** Satu edisi, harga tetap menurut tier ($1–$250) — sama dengan koleksi 1/1. */
+/** Satu edisi, harga tetap menurut tier ($10–$10.000) — sama dengan koleksi 1/1. */
 export function stakeEdition(t) {
   const s = stakeDesign(t);
   return edition(s.key, s.id);

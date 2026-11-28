@@ -8,7 +8,7 @@
 import { dna } from '../../engine/src/dna.js';
 import { metadata, contractMetadata, renderCtx, animatedSvg, renderPlayerLive, attributesId, attributesFor, hadithBlurb, browse, browseList, listFacets, seriesKey, seriesOptions, quranRef } from '../../engine/src/metadata.js';
 import { showcaseIds, SHOWCASE_KEYS, priceUsd } from '../../engine/src/showcase.js';
-import { edition, designOf } from '../../engine/src/editions.js';
+import { edition, designOf, PRICE_MAX_USD } from '../../engine/src/editions.js';
 import { hadithRef } from '../../engine/src/render/hadith.js';
 import { gpuStatis } from '../../engine/src/render/gpu-player.js';
 import { collectionSeo, seriesSeo, surahSeo, hubSeo, breadcrumb, itemList, seriesLabel, surahInfo, BREAD } from './seo.js';
@@ -99,9 +99,9 @@ async function soldOf(env, c) {
   return map;
 }
 const validToken = (c, id) => COLLECTIONS[c] && Number.isSafeInteger(id) && id >= 1 && id <= COLLECTIONS[c].max;
-/** Saringan harga galeri (?pmin=&pmax=, USD bulat $1–$250; sama = satu harga tertentu). */
+/** Saringan harga galeri (?pmin=&pmax=, USD bulat $10–$10.000 (BANDS); sama = satu harga tertentu). */
 const priceRange = (q) => {
-  const v = (k) => Math.min(250, Math.max(0, Number(q.get(k) ?? 0) | 0));
+  const v = (k) => Math.min(PRICE_MAX_USD, Math.max(0, Number(q.get(k) ?? 0) | 0));
   const pmin = v('pmin');
   const pmax = v('pmax');
   return { pmin, pmax: pmax && pmax < pmin ? pmin : pmax };

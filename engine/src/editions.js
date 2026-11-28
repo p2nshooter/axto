@@ -1,7 +1,7 @@
 /**
  * Edisi & harga (keputusan akhir pemilik, 23 Nov 2026):
  *   „NFT yg akan di upload ke open sea … supply nya dari 1-10 … Harga tetap saja, jgn auction." · „NFT exclusive harganya
- *    tetap aja $1 … Supply 10 setiap NFT". Harga OpenSea dipadatkan 24 Nov 2026 menjadi $1–$250 (lihat BANDS).
+ *    tetap aja $1 … Supply 10 setiap NFT". Harga OpenSea 24 Nov 2026 $10–$10.000; sejak 28 Nov 2026 $10–$10.000 (pemilik; lihat BANDS).
  *
  * Koleksi OpenSea: token id kontrak = urutan rilis k (1, 2, 3, …) dalam urutan acak etalase (permutasi Feistel ber-salt,
  * showcase.js) → karya = showcaseCandidate(c, k − 1). Jumlah edisi & harga diturunkan dari tier DNA karya itu dan
@@ -20,11 +20,12 @@ export const EXCLUSIVE_PRICE_USD = 1;
  * („hingga volume penjualan koleksi mulai terbentuk"). Jumlah edisi tetap 1–10 menurut kelangkaan.
  */
 export const BANDS = [
-  { name: 'Classic', supply: [10, 9], price: [1, 2, 3, 4, 5] },
-  { name: 'Rare', supply: [8, 6], price: [10, 12, 15, 18, 20, 25] },
-  { name: 'Epic', supply: [5, 4], price: [30, 40, 50, 60, 75] },
-  { name: 'Legendary', supply: [3, 2], price: [100, 125, 150, 175] },
-  { name: 'Masterpiece', supply: [1, 1], price: [200, 225, 250] },
+  // pemilik 28 Nov 2026: „ubah harganya semua termasuk yg di axto.io dari $10-$10k“ — harga tetap (Beli sekarang), bukan penawaran
+  { name: 'Classic', supply: [10, 9], price: [10, 12, 15, 18, 20, 25] },
+  { name: 'Rare', supply: [8, 6], price: [30, 40, 50, 60, 75, 90] },
+  { name: 'Epic', supply: [5, 4], price: [100, 150, 200, 250, 300, 400] },
+  { name: 'Legendary', supply: [3, 2], price: [500, 750, 1000, 1500, 2000, 2500] },
+  { name: 'Masterpiece', supply: [1, 1], price: [5000, 7500, 10000] },
 ];
 /** Harga terendah & tertinggi di OpenSea (untuk teks promosi & halaman). */
 export const PRICE_MIN_USD = BANDS[0].price[0];
