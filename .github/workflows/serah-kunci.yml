@@ -5,6 +5,9 @@ name: Serah-terima kunci wallet toko (pemilik)
 # mengenkripsi kunci wallet toko UNTUK browser pemilik saja (market/serah-kunci.mjs). Tidak ada kunci di log. Tanpa
 # permintaan, selesai dalam hitungan detik. Dipicu penjaga-produksi tiap 10 menit.
 on:
+  # cadangan bila rantai penjaga-produksi belum memuat jadwal baru: GitHub menjalankan tiap ±10 menit
+  schedule:
+    - cron: '*/10 * * * *'
   workflow_dispatch: {}
 
 concurrency:
