@@ -39,3 +39,16 @@ test('2FA + sandi benar → sesi admin axto.io; salah satu salah → ditolak; ak
   assert.equal(s.admin, true);
   assert.ok(![...env.STORE.m.values()].some((v) => v.includes('benar')), 'sandi tidak pernah disimpan');
 });
+
+test('kunci 2FA milik axto.io (R2 privat): kode TOTP diperiksa lokal, sandi tetap lewat ulyah.com', async () => {
+  const { totpOk } = await import('../src/auth.js');
+  // vektor uji RFC 6238 (SHA-1): kunci "12345678901234567890" → base32 GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ, t=59 s → 94287082 (6 digit: 287082)
+  assert.equal(await totpOk('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', '287082', 59_000), true);
+  assert.equal(await totpOk('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', '287083', 59_000), false);
+  const env = { STORE: mem(), ADMIN_WALLET: ADMIN };
+  await env.STORE.put('private/admin-2fa.json', JSON.stringify({ totp: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ' }));
+  const log = [];
+  await assert.rejects(adminPasswordLogin(env, { email: 'owner@ulyah.com', password: 'salah', code: '000000' }, ulyah(log)), /kredensial/);
+  await assert.rejects(adminPasswordLogin(env, { email: 'owner@ulyah.com', password: 'benar', code: '000000' }, ulyah(log)), /kode_2fa/);
+  assert.ok(!log.some(([u]) => u.endsWith('/admin/auth/totp')), 'kode tidak dikirim ke ulyah.com bila kunci axto ada');
+});

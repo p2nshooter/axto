@@ -100,6 +100,27 @@ export async function siweFinish(env, { message, signature }) {
  * sandi dan kode 2FA diteruskan ke API admin ulyah.com (sumber kebenaran yang sama); hanya bila ulyah.com menerima
  * ketiganya (akun pemilik wajib 2FA), sesi admin axto.io dibuat untuk wallet admin. Kode 2FA wajib.
  */
+/** TOTP RFC 6238 (SHA-1, 6 angka, 30 detik) dari kunci base32 — jendela ±1 langkah seperti aplikasi autentikator. */
+export async function totpOk(secretB32, code, now = Date.now()) {
+  const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = '';
+  for (const ch of String(secretB32).toUpperCase().replace(/[^A-Z2-7]/g, '')) bits += A.indexOf(ch).toString(2).padStart(5, '0');
+  const key = new Uint8Array(Math.floor(bits.length / 8)).map((_, i) => parseInt(bits.slice(i * 8, i * 8 + 8), 2));
+  if (!key.length || !/^\d{6}$/.test(String(code))) return false;
+  const k = await crypto.subtle.importKey('raw', key, { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+  const step = Math.floor(now / 30_000);
+  for (const d of [0, -1, 1]) {
+    const msg = new Uint8Array(8);
+    let c = step + d;
+    for (let i = 7; i >= 0; i -= 1) { msg[i] = c & 0xff; c = Math.floor(c / 256); }
+    const h = new Uint8Array(await crypto.subtle.sign('HMAC', k, msg));
+    const o = h[19] & 0xf;
+    const v = (((h[o] & 0x7f) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3]) % 1_000_000;
+    if (String(v).padStart(6, '0') === String(code)) return true;
+  }
+  return false;
+}
+
 export async function adminPasswordLogin(env, { email, password, code }, fetchImpl = fetch) {
   if (!/^\d{6}$/.test(String(code ?? ''))) throw new Error('kode_2fa');
   if (!email || !password || String(email).length > 200 || String(password).length > 200) throw new Error('input');
@@ -115,12 +136,20 @@ export async function adminPasswordLogin(env, { email, password, code }, fetchIm
   // alasan ulyah.com diteruskan apa adanya (email tidak dikenali / sandi salah / server) agar pemilik tahu yang salah
   if (a.status === 401) throw new Error(a.j?.code === 'unknown_email' ? 'email' : a.j?.code === 'wrong_password' ? 'sandi' : 'kredensial');
   if (a.status !== 200) throw new Error(`server_${a.status}`);
+  // Kunci 2FA admin axto.io dari pemilik (28 Nov 2026), tersegel di R2 privat (private/admin-2fa.json lewat saluran
+  // privat; tidak pernah ada di GitHub dalam bentuk terbaca). Bila ada: sandi diperiksa ulyah.com (langkah 1 di atas),
+  // kode 2FA diperiksa di sini dengan kunci itu.
+  const own = await readJSON(env.STORE, 'private/admin-2fa.json').catch(() => null);
+  if (own?.totp && (a.j?.needsTotpCode || a.j?.needsTotpSetup || a.j?.ok)) {
+    if (!(await totpOk(own.totp, String(code)))) throw new Error('kode_2fa');
+  } else {
   // akun tanpa 2FA (admin situs saudara / demo) tidak boleh masuk axto.io: 2FA wajib
   if (!a.j?.needsTotpCode || !a.j?.pendingToken) throw new Error(a.j?.ok ? 'wajib_2fa' : 'server_200');
   const b = await post('/admin/auth/totp', { pendingToken: a.j.pendingToken, code: String(code) });
   if (b.status === 429) throw new Error('rate_limited');
   if (b.status === 401 && /expired/i.test(String(b.j?.error ?? ''))) throw new Error('sesi');
   if (b.status !== 200 || !b.j?.ok) throw new Error(b.status === 401 ? 'kode_2fa' : `server_${b.status}`);
+  }
   const tok = randB64u(32);
   await putJSON(env.STORE, `s/${await sha256(tok)}.json`, { wallet: String(env.ADMIN_WALLET), via: 'ulyah-admin', exp: Date.now() + 12 * 3600_000 });
   await appendLog(env.STORE, 'admin', { ev: 'login-sandi-2fa', email: String(email).trim().toLowerCase() });
