@@ -56,6 +56,20 @@ const ABI = [
 const STAKE_ABI = ['function transferBatch(address to, uint256[] tokenIds)', 'function ownerOf(uint256 tokenId) view returns (address)', 'function isApprovedForAll(address owner, address operator) view returns (bool)', 'function setApprovalForAll(address operator, bool approved)'];
 const CONDUIT = '0x1E0049783F008A0085193E00003D00cd54003c71'; // konduit OpenSea (Seaport)
 
+/**
+ * RPC berlapis untuk jaringan nyata: RPC publik Base kadang membalas galat yang tidak dikenali ethers („could not coalesce
+ * error“, 28 Nov 2026) dan menghentikan seluruh putaran. Tanpa batch (satu permintaan per panggilan) dan dengan cadangan
+ * publik lain — prioritas berurutan, satu jawaban cukup (quorum 1).
+ */
+const BACKUP_RPC = { 8453: ['https://base-rpc.publicnode.com', 'https://base.llamarpc.com', 'https://1rpc.io/base'], 84532: ['https://base-sepolia-rpc.publicnode.com'] };
+export function baseProvider(net) {
+  const chainId = net.chain === 'base_sepolia' ? 84532 : 8453;
+  const network = ethers.Network.from(chainId);
+  const urls = [net.rpc, ...(BACKUP_RPC[chainId] ?? [])];
+  const providers = urls.map((u, i) => ({ provider: new ethers.JsonRpcProvider(u, network, { staticNetwork: network, batchMaxCount: 1, cacheTimeout: -1 }), priority: i + 1, weight: 1, stallTimeout: 2500 }));
+  return new ethers.FallbackProvider(providers, network, { quorum: 1 });
+}
+
 // ---------------------------------------------------------------- I/O sungguhan (R2 lewat wrangler, RPC, OpenSea SDK)
 export function realIO() {
   const tmp = mkdtempSync(join(tmpdir(), 'axto-os-'));
@@ -117,7 +131,7 @@ export async function run({ io = realIO(), chainId: chainIn = Number(process.env
   const t0 = Date.now();
   const net = NETS[chainIn] ?? { rpc, feed: null, name: 'lokal', chain: 'base' };
   // tanpa cache permintaan ethers (bawaan 250 ms): saldo & nonce harus segar di antara transaksi berurutan
-  const provider = new ethers.JsonRpcProvider(rpc ?? net.rpc, undefined, { cacheTimeout: -1 });
+  const provider = rpc ? new ethers.JsonRpcProvider(rpc, undefined, { cacheTimeout: -1 }) : baseProvider(net);
   const chainId = Number((await provider.getNetwork()).chainId);
   const cfgText = io.r2get(`axto-nft-data/cfg/contracts-${chainId}.json`);
   const status = { chainId, network: net.name, at: new Date().toISOString() };
