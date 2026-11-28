@@ -204,7 +204,12 @@ jobs:
           for p in 6560360898389273 4906992051458194 5928074389292014 6701063918838796 5092800160376210; do
             echo "$home" | grep -q "name=\"google-adsense-account\" content=\"ca-pub-$p\"" || { echo "::error::meta ca-pub-$p hilang"; exit 1; }
           done
-          [ "$(echo "$home" | grep -o 'adsbygoogle.js?client=' | wc -l)" = "1" ] || { echo "::error::harus tepat satu loader"; exit 1; }
+          # 27 Nov 2026 (pemilik: „bikinin cuplikanya manual“): 5 cuplikan kode, satu per akun, akun utama ca-pub-5928074389292014 dulu
+          [ "$(echo "$home" | grep -o 'adsbygoogle.js?client=' | wc -l)" = "5" ] || { echo "::error::harus 5 cuplikan AdSense (satu per akun)"; exit 1; }
+          [ "$(echo "$home" | grep -o 'adsbygoogle.js?client=ca-pub-[0-9]*' | head -1)" = "adsbygoogle.js?client=ca-pub-5928074389292014" ] || { echo "::error::cuplikan akun utama harus pertama"; exit 1; }
+          for p in 6560360898389273 4906992051458194 5928074389292014 6701063918838796 5092800160376210; do
+            echo "$home" | grep -q "adsbygoogle.js?client=ca-pub-$p\"" || { echo "::error::cuplikan ca-pub-$p hilang"; exit 1; }
+          done
           old=$(echo "$home$ads" | grep -oE 'pub-[0-9]{16}' | sort -u | grep -vE '6560360898389273|4906992051458194|5928074389292014|6701063918838796|5092800160376210' || true)
           [ -z "$old" ] || { echo "::error::akun AdSense lama masih ada: $old"; exit 1; }
           curl -sf https://axto.io/api/meta/time/1 | grep -q '"name"'
@@ -237,5 +242,5 @@ jobs:
           echo "- Callback pembayaran hidup & menolak penarikan · keranjang wajib masuk ✅" >> "$GITHUB_STEP_SUMMARY"
           {
             echo "## axto.io live ✅"
-            echo "- AdSense: loader ca-pub-5928074389292014 · 5 tag meta · ads.txt 5 baris · tanpa akun lama"
+            echo "- AdSense: 5 cuplikan kode (utama ca-pub-5928074389292014 dulu) · 5 tag meta · ads.txt 5 baris · tanpa akun lama"
           } >> "$GITHUB_STEP_SUMMARY"
