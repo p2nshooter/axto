@@ -213,3 +213,24 @@ test('staking ditutup: sisa hadiah yang belum pernah diundikan dilepas ke pasar 
   assert.equal(stakeFree(given, pools), false);
   assert.ok(!listed.includes(given));
 });
+
+test('karya belum terindeks OpenSea („Item … not found“): dilewati & diminta refresh, karya lain tetap terlisting', async () => {
+  // putaran baru dengan state listing kosong
+  delete R2['axto-vault-data/opensea-8453.json'];
+  for (const k of Object.keys(R2)) if (k.startsWith('axto-vault-data/opensea')) delete R2[k];
+  const bad = String(tokenOf(winWorks()[1], 1));
+  const refreshed = [];
+  const x = io();
+  x.feed = await feed.getAddress();
+  posted = [];
+  x.fakeListing = { createBulkListings: async ({ listings, accountAddress }) => {
+    if (listings.some((l) => l.asset.tokenId === bad)) throw new Error(`Server Error: Item with identifier ${bad} not found`);
+    posted.push(...listings.map((l) => ({ ...l, accountAddress })));
+    return { successful: listings, failed: [] };
+  } };
+  x.refresh = async (chain, contract, id) => { refreshed.push([chain, id]); return true; };
+  const r = await run({ io: x, chainId: 8453, rpc: 'http://127.0.0.1:18546', log: () => {}, window: WIN, budgetMs: 60_000 });
+  assert.ok(posted.length >= WIN * 2 - 2 && !posted.some((l) => l.asset.tokenId === bad && l.asset.tokenAddress === posted[0].asset.tokenAddress), `terlisting ${posted.length}`);
+  assert.ok(refreshed.some(([c, id]) => c === 'base' && String(id) === bad), JSON.stringify(refreshed));
+  assert.equal(r.errors.length, 0);
+});

@@ -81,7 +81,12 @@ export function realIO() {
     const r = await fetch(`${base}${path}`, { method, headers: { 'content-type': 'application/json', 'x-axto-ts': String(ts), 'x-axto-sig': sig }, body: method === 'GET' ? undefined : body });
     return r.json();
   };
-  return { r2get, r2put, stakeApi, api: stakeApi, sdk: async (wallet, chain) => { const { OpenSeaSDK } = await import('@opensea/sdk'); return new OpenSeaSDK(wallet, { chain, apiKey: process.env.OPENSEA_API_KEY }); } };
+  // minta OpenSea membaca ulang satu token (agar token ERC-2309 yang belum terindeks bisa dilisting)
+  const refresh = async (chain, contract, id) => {
+    const r = await fetch(`https://api.opensea.io/api/v2/chain/${chain}/contract/${contract}/nfts/${id}/refresh`, { method: 'POST', headers: { 'x-api-key': process.env.OPENSEA_API_KEY ?? '' } });
+    return r.ok;
+  };
+  return { r2get, r2put, stakeApi, refresh, api: stakeApi, sdk: async (wallet, chain) => { const { OpenSeaSDK } = await import('@opensea/sdk'); return new OpenSeaSDK(wallet, { chain, apiKey: process.env.OPENSEA_API_KEY }); } };
 }
 
 const encKey = () => createHmac('sha256', process.env.CLOUDFLARE_API_KEY || 'local').update('axto:DEPLOYER_ENC').digest();
@@ -296,7 +301,24 @@ export async function run({ io = realIO(), chainId: chainIn = Number(process.env
   let made = 0;
   const failed = [];
   const timeLeft = () => Date.now() - t0 < budgetMs;
+  // Karya yang belum diindeks OpenSea (ERC-2309: OpenSea membaca token bertahap) membuat satu panggilan bulk gagal seluruhnya
+  // („Item with identifier … not found“, 28 Nov 2026). Batch dibelah dua sampai karya itu ketemu; karya itu dilewati putaran
+  // ini dan diminta di-refresh agar terindeks — putaran berikutnya ikut terlisting. Satu karya bermasalah tidak menghentikan
+  // listing ribuan karya lain.
+  const notIndexed = [];
   const listBatch = async (k, ts) => {
+    try {
+      await listBatchOnce(k, ts);
+    } catch (e) {
+      const msg = String(e?.message ?? e);
+      if (!/not found|identifier|does not exist|unknown asset/i.test(msg)) { failed.push(`${k}: ${msg.slice(0, 160)}`); return; }
+      if (ts.length === 1) { notIndexed.push([k, ts[0]]); return; }
+      const h = Math.ceil(ts.length / 2);
+      if (timeLeft()) await listBatch(k, ts.slice(0, h));
+      if (timeLeft()) await listBatch(k, ts.slice(h));
+    }
+  };
+  const listBatchOnce = async (k, ts) => {
     const listings = ts.map((t) => listingFor(k, cfg.collections[k], t, ethUsd8, expiration)).map(({ priceUsd, ...l }) => l);
     const r = await sdk.createBulkListings({ listings, accountAddress: wallet.address, continueOnError: true });
     const bad = new Set((r.failed ?? []).map((f) => f.index));
@@ -315,6 +337,11 @@ export async function run({ io = realIO(), chainId: chainIn = Number(process.env
       if (ts.length) await listBatch(c.key, ts);
     }
   }
+  // karya yang belum terindeks: minta OpenSea membacanya (maks. 200 per putaran) — terlisting di putaran berikutnya
+  let refreshed = 0;
+  for (const [k, t] of notIndexed.slice(0, 200)) if (await io.refresh?.(net.chain, cfg.collections[k], t).catch(() => false)) refreshed += 1;
+  if (notIndexed.length) log(`Belum terindeks OpenSea: ${notIndexed.length} karya dilewati, ${refreshed} diminta refresh.`);
+  status.notIndexed = notIndexed.length;
   st.errors = failed.slice(0, 10);
   save();
   const showcase = Object.fromEntries(cols.map((c) => [c.key, Object.keys(st.until[c.key] ?? {}).length]));
