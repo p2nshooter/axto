@@ -112,8 +112,11 @@ export async function adminPasswordLogin(env, { email, password, code }, fetchIm
   };
   const a = await post('/admin/auth/login', { email: String(email).trim(), password: String(password) });
   if (a.status === 429) throw new Error('rate_limited');
-  // akun tanpa 2FA (admin situs saudara / demo) tidak boleh masuk axto.io: 2FA wajib di awal
-  if (!a.j?.needsTotpCode || !a.j?.pendingToken) throw new Error(a.status === 401 ? 'kredensial' : a.j?.ok ? 'wajib_2fa' : 'kredensial');
+  // alasan ulyah.com diteruskan apa adanya (email tidak dikenali / sandi salah / server) agar pemilik tahu yang salah
+  if (a.status === 401) throw new Error(a.j?.code === 'unknown_email' ? 'email' : a.j?.code === 'wrong_password' ? 'sandi' : 'kredensial');
+  if (a.status !== 200) throw new Error(`server_${a.status}`);
+  // akun tanpa 2FA (admin situs saudara / demo) tidak boleh masuk axto.io: 2FA wajib
+  if (!a.j?.needsTotpCode || !a.j?.pendingToken) throw new Error(a.j?.ok ? 'wajib_2fa' : 'server_200');
   const b = await post('/admin/auth/totp', { pendingToken: a.j.pendingToken, code: String(code) });
   if (b.status !== 200 || !b.j?.ok) throw new Error(b.status === 429 ? 'rate_limited' : 'kode_2fa');
   const tok = randB64u(32);

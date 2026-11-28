@@ -225,3 +225,9 @@ li:has(> .tshare){position:relative}
 .tshare:hover{opacity:1;transform:scale(1.06)}
 .share-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:8px 14px;border-radius:999px;background:#14070a;color:#f6ead0;border:1px solid rgba(243,197,82,.45);z-index:70}
 @media (prefers-reduced-motion:reduce){.share .sh,.tshare{transition:none}}
+dialog.admin-gate .f{display:block;margin:10px 0}
+dialog.admin-gate .f>span:first-child{display:block;font-size:.85rem;opacity:.8;margin-bottom:4px}
+dialog.admin-gate .pw{display:flex;gap:6px;align-items:center}
+dialog.admin-gate .pw input{flex:1;margin:0}
+dialog.admin-gate .eye{padding:10px 12px;border-radius:10px;border:1px solid rgba(243,197,82,.35);background:transparent;color:#f3c552;cursor:pointer;white-space:nowrap}
+dialog.admin-gate .row{display:flex;gap:8px;margin-top:6px}

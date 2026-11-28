@@ -297,34 +297,32 @@ if (document.querySelector('[data-np]')) {
   function openAdminGate() {
     const id = (document.documentElement.lang || 'id').startsWith('id');
     const T = id
-      ? { title: 'Masuk admin', s1: 'Langkah 1 — kode 2FA (6 angka dari aplikasi autentikator)', s2: 'Langkah 2 — username & kata sandi admin (sama dengan ulyah.com)', next: 'Lanjut', go: 'Masuk', user: 'Username (email)', pass: 'Kata sandi', close: 'Tutup', hint: 'Kode 2FA berganti tiap 30 detik — isi langkah 2 segera.', err: { kode_2fa: 'Kode 2FA salah atau kedaluwarsa.', kredensial: 'Username atau kata sandi salah.', wajib_2fa: 'Akun ini tidak memakai 2FA — tidak bisa masuk admin axto.io.', rate_limited: 'Terlalu banyak percobaan. Coba lagi nanti.', input: 'Lengkapi semua isian.' } }
-      : { title: 'Admin sign-in', s1: 'Step 1 — 2FA code (6 digits from your authenticator app)', s2: 'Step 2 — admin username & password (same as ulyah.com)', next: 'Next', go: 'Sign in', user: 'Username (email)', pass: 'Password', close: 'Close', hint: 'The 2FA code changes every 30 seconds — finish step 2 promptly.', err: { kode_2fa: 'Wrong or expired 2FA code.', kredensial: 'Wrong username or password.', wajib_2fa: 'This account has no 2FA — it cannot sign in to axto.io admin.', rate_limited: 'Too many attempts. Try again later.', input: 'Fill in every field.' } };
-    const d = document.createElement('dialog');
-    d.className = 'admin-gate';
+      ? { title: 'Masuk admin', code: 'Kode 2FA', user: 'Username', pass: 'Kata sandi', show: 'Tampilkan', hide: 'Sembunyikan', go: 'Masuk', close: 'Tutup', err: { kode_2fa: 'Kode 2FA salah atau sudah berganti — masukkan kode terbaru.', email: 'Username tidak dikenali.', sandi: 'Kata sandi salah.', kredensial: 'Username atau kata sandi salah.', wajib_2fa: 'Akun ini belum memakai 2FA.', rate_limited: 'Terlalu banyak percobaan. Coba lagi 10 menit lagi.', input: 'Lengkapi semua isian.', server: 'Server login sedang bermasalah. Coba lagi sebentar.' } }
+      : { title: 'Admin sign-in', code: '2FA code', user: 'Username', pass: 'Password', show: 'Show', hide: 'Hide', go: 'Sign in', close: 'Close', err: { kode_2fa: 'Wrong or expired 2FA code — enter the latest one.', email: 'Unknown username.', sandi: 'Wrong password.', kredensial: 'Wrong username or password.', wajib_2fa: 'This account has no 2FA yet.', rate_limited: 'Too many attempts. Try again in 10 minutes.', input: 'Fill in every field.', server: 'The sign-in server has a problem. Try again shortly.' } };
     const h = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+    const d = h('dialog', { className: 'admin-gate' });
     const msg = h('p', { className: 'err', role: 'alert' });
-    const code = h('input', { inputMode: 'numeric', autocomplete: 'one-time-code', maxLength: 6, pattern: '\\d{6}', required: true, placeholder: '••••••' });
-    const user = h('input', { type: 'email', autocomplete: 'username', required: true, placeholder: T.user });
-    const pass = h('input', { type: 'password', autocomplete: 'current-password', required: true, placeholder: T.pass });
-    const step2 = h('div', { hidden: true }, h('p', {}, T.s2), user, pass, h('p', { className: 'muted' }, T.hint));
-    const next = h('button', { type: 'button', className: 'btn gold', textContent: T.next });
-    const go = h('button', { type: 'submit', className: 'btn gold', textContent: T.go, hidden: true });
+    const code = h('input', { name: 'code', inputMode: 'numeric', autocomplete: 'one-time-code', maxLength: 6, required: true, placeholder: '123456' });
+    const user = h('input', { name: 'username', type: 'text', autocomplete: 'username', autocapitalize: 'off', required: true });
+    const pass = h('input', { name: 'password', type: 'password', autocomplete: 'current-password', required: true });
+    const eye = h('button', { type: 'button', className: 'eye', textContent: T.show });
+    eye.addEventListener('click', () => { const v = pass.type === 'password'; pass.type = v ? 'text' : 'password'; eye.textContent = v ? T.hide : T.show; });
+    const go = h('button', { type: 'submit', className: 'btn gold', textContent: T.go });
     const close = h('button', { type: 'button', className: 'btn', textContent: T.close });
-    const form = h('form', { method: 'dialog' }, h('h2', {}, T.title), h('p', {}, T.s1), code, step2, msg, h('p', {}, next, go, ' ', close));
-    next.addEventListener('click', () => {
-      if (!/^\d{6}$/.test(code.value.trim())) { msg.textContent = T.err.kode_2fa; return; }
-      msg.textContent = ''; code.readOnly = true; step2.hidden = false; next.hidden = true; go.hidden = false; user.focus();
-    });
+    const field = (label, ...el) => h('label', { className: 'f' }, h('span', {}, label), ...el);
+    const form = h('form', {}, h('h2', {}, T.title), field(T.code, code), field(T.user, user), field(T.pass, h('span', { className: 'pw' }, pass, eye)), msg, h('p', { className: 'row' }, go, close));
     close.addEventListener('click', () => { d.close(); d.remove(); });
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (!/^\d{6}$/.test(code.value.trim())) { msg.textContent = T.err.kode_2fa; code.focus(); return; }
       go.disabled = true;
+      msg.textContent = '';
       try {
         const r = await fetch('/api/auth/admin', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ code: code.value.trim(), email: user.value.trim(), password: pass.value }) });
         const j = await r.json().catch(() => ({}));
         if (r.ok && j.admin) { pass.value = ''; location.href = `/${id ? 'id' : 'en'}/admin`; return; }
-        msg.textContent = T.err[j.error] ?? T.err.kredensial;
-        if (j.error === 'kode_2fa') { code.readOnly = false; code.value = ''; step2.hidden = true; next.hidden = false; go.hidden = true; code.focus(); }
+        msg.textContent = T.err[j.error] ?? (String(j.error ?? '').startsWith('server') ? `${T.err.server} (${j.error})` : T.err.kredensial);
+        if (j.error === 'kode_2fa') { code.value = ''; code.focus(); }
       } finally { go.disabled = false; }
     });
     d.append(form);

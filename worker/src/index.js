@@ -27,6 +27,7 @@ import { Ledger, KEYS } from './ledger.js';
 import { withCfg, saveContracts, NETWORKS } from './config.js';
 import { vault } from './vault.js';
 import * as COIN from './coin.js';
+import * as AFF from './aff.js';
 import * as STAKE from './stake.js';
 import { STAKE_KEY, validStake, stakeDesign, stakeMetadata, stakeContractMetadata } from '../../engine/src/stake.js';
 import * as SHOP from './shop.js';
@@ -326,17 +327,33 @@ async function api(request, env, ctx, url) {
     if (!(await rateLimit(env, `login:${ip}`, 10))) return json({ error: 'rate_limited' }, 429);
     try {
       const r = await siweFinish(env, await readBody(request));
+      // datang lewat tautan rujukan (cookie axref) → sponsor dicatat sekali
+      const ref = /(?:^|;\s*)axref=([a-z2-9]{7})/.exec(request.headers.get('cookie') ?? '')?.[1];
+      if (ref) ctx.waitUntil(AFF.join(env, r.wallet, ref).catch(() => null));
       return json({ wallet: r.wallet }, 200, { 'set-cookie': r.cookie });
     } catch (e) { return json({ error: String(e.message) }, 401); }
   }
   const s = await session(request, env);
+  // afiliasi 3 level: ringkasan & tautan member; bergabung lewat kode
+  if (p === '/api/aff/me') {
+    if (!s) return json({ error: 'auth' }, 401);
+    return json(await AFF.memberView(env, s.wallet, env.BASE_URL || 'https://axto.io'), 200, { 'cache-control': 'private, no-store' });
+  }
+  if (p === '/api/aff/join' && method === 'POST') {
+    if (!s) return json({ error: 'auth' }, 401);
+    const b = await readBody(request, 256).catch(() => ({}));
+    return json(await AFF.join(env, s.wallet, String(b.code ?? '')), 200, { 'cache-control': 'private, no-store' });
+  }
   // pintu admin tersembunyi (ketuk logo 5×): 2FA + email + sandi admin ulyah.com
   if (p === '/api/auth/admin' && method === 'POST') {
     if (!(await rateLimit(env, `admin-login:${ip}`, 5))) return json({ error: 'rate_limited' }, 429);
     try {
       const r = await adminPasswordLogin(env, await readBody(request, 2048));
       return json({ ok: true, admin: true }, 200, { 'set-cookie': r.cookie, 'cache-control': 'no-store' });
-    } catch (e) { return json({ error: String(e.message) }, 401); }
+    } catch (e) {
+      await appendLog(env.STORE, 'admin', { ev: 'login-sandi-ditolak', why: String(e.message).slice(0, 40), ip });
+      return json({ error: String(e.message) }, 401);
+    }
   }
   if (p === '/api/auth/logout' && method === 'POST') return json({ ok: true }, 200, { 'set-cookie': await logout(env, s) });
   if (p === '/api/me') {
@@ -899,6 +916,10 @@ async function html(request, env, ctx, url) {
     // publik hanya kontrak token; wallet internal hanya di Portal admin (perintah pemilik #43)
     const addrs = { token: env.AXTO_TOKEN || '', sale: '' };
     return out({ page: key, title: T[lang].coin.title, image: `${base}/brand/axto-coin-512.png`, jsonld: [P.coinGuideJsonLd(lang, base)], body: P.coinPage(lang, { sold: Number((await COIN.presaleSold(env)) / COIN.MICRO) }, false, addrs) });
+  }
+  if (key === 'affiliate') {
+    const d = T[lang].aff;
+    return out({ page: key, title: d.title, desc: d.desc, image: `${base}/brand/axto-coin-512.png`, body: P.affiliatePage(lang), script: "const x=document.createElement('script');x.type='module';x.src='/aff.js?v=1';document.head.append(x);" });
   }
   if (key === 'cart') {
     return out({ page: key, title: T[lang].nav.cart, body: P.cartPage(lang), noindex: true, private: true, ads: false, script: "const x=document.createElement('script');x.type='module';x.src='/cart.js?v=1';document.head.append(x);" });
