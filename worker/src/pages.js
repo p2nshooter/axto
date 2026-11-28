@@ -112,7 +112,7 @@ export function exclusivePage(lang, d) {
   const x = t.exclusive;
   const total = (c) => COLLECTIONS[c].max * EXCLUSIVE_SUPPLY;
   return `<section class="page shop"><nav class="crumbs"><a href="/${lang}">${esc(BREAD[lang].home)}</a> › <span aria-current="page">${esc(BREAD[lang].ex)}</span></nav>
-  <h1>${esc(x.title)}</h1><p class="kindline">${badge(lang, 'ex-time', true)}</p><p class="lead">${esc(x.lead)}</p>
+  <h1>${esc(x.title)}</h1><p class="kindline">${badge(lang, 'ex-time', true)}</p><p class="lead">${esc(x.lead)}</p>${shareBar(lang)}
   <dl class="counters"><div><dt>${esc(x.price)}</dt><dd>$1 · ${esc(d.priceCoins)} AXTO</dd></div><div><dt>${esc(t.hero.exWorks)}</dt><dd>${fmt(EXCL.reduce((n, c) => n + COLLECTIONS[c].max, 0), lang)}</dd></div><div><dt>${esc(t.hero.exSold)}</dt><dd>${fmt(Object.values(d.sold ?? {}).reduce((a, b) => a + b, 0), lang)}</dd></div></dl>
   ${storyBlock(lang, false)}
   <div class="grid3">${EXCL.map((c) => `<article class="card is-ex"><a class="art" href="/${lang}/c/${c}"><img src="${img(c, 1 + ((Date.now() >> 20) % COLLECTIONS[c].max))}" alt="${esc(collName(lang, c))}" loading="lazy" width="400" height="400"></a>
@@ -137,7 +137,7 @@ export function marketPage(lang, data, f) {
     <span class="meta">${fmt(r.qty, lang)} ${esc(m.left)} · ${esc(m.seller)} ${esc(r.seller)}</span>
     ${r.mode === 'auction' ? `<time data-countdown="${r.ends}"></time>` : ''}</a></li>`;
   return `<section class="page market"><nav class="crumbs"><a href="/${lang}">${esc(BREAD[lang].home)}</a> › <span aria-current="page">${esc(BREAD[lang].mk)}</span></nav>
-  <h1>${esc(m.title)}</h1><p class="kindline">${badge(lang, 'ex-time', false)}</p><p class="lead">${esc(m.lead)}</p>
+  <h1>${esc(m.title)}</h1><p class="kindline">${badge(lang, 'ex-time', false)}</p><p class="lead">${esc(m.lead)}</p>${shareBar(lang)}
   <nav class="tabs">${tabs}</nav><nav class="tabs small">${modes}</nav><nav class="tabs small">${sorts}</nav>
   <p class="meta">${fmt(data.total, lang)} listing</p>
   ${data.rows.length ? `<ul class="lots">${data.rows.map(row).join('')}</ul>` : `<p class="empty">${esc(m.empty)} <a class="link" href="${altPath('exclusive', lang)}">${esc(t.nav.exclusive)} →</a></p>`}</section>`;
@@ -150,6 +150,20 @@ const TIER_NAMES = { id: ['Klasik', 'Langka', 'Epik', 'Legendaris', 'Mahakarya']
  * digulir, penggeser untuk lompat ke nomor mana pun, saringan tier & seri, tiga tampilan (Mozaik · Galeri · Daftar) dan
  * pratinjau cepat yang bisa digeser antar karya. 60 karya pertama dirender server (SEO + tanpa JS tetap jalan).
  */
+/**
+ * Bilah bagikan (pemilik, 28 Nov 2026: „Bikin jg share Linked x, instagram dll dr axto.io buat pengunjung yg mau share di
+ * setiap galeri, di setiap foto“). Tautan per jaringan diisi app.js dari alamat halaman (tanpa skrip pihak ketiga, tanpa
+ * pelacak). Instagram tidak punya tautan bagikan web: di ponsel memakai lembar bagikan perangkat, di desktop menyalin tautan.
+ */
+export const SHARE_NETS = ['whatsapp', 'x', 'facebook', 'linkedin', 'telegram', 'pinterest', 'instagram', 'copy'];
+const SHARE_LABEL = { whatsapp: 'WhatsApp', x: 'X', facebook: 'Facebook', linkedin: 'LinkedIn', telegram: 'Telegram', pinterest: 'Pinterest', instagram: 'Instagram', copy: '' };
+export function shareBar(lang, url = '', title = '') {
+  const id = lang === 'id';
+  return `<div class="share" data-share${url ? ` data-url="${esc(url)}"` : ''}${title ? ` data-title="${esc(title)}"` : ''}><span class="share-l">${id ? 'Bagikan' : 'Share'}</span>${SHARE_NETS.map((n) => n === 'copy'
+    ? `<button type="button" class="sh sh-copy" data-net="copy">${id ? 'Salin tautan' : 'Copy link'}</button>`
+    : `<a class="sh sh-${n}" data-net="${n}" href="#" target="_blank" rel="noopener nofollow">${SHARE_LABEL[n]}</a>`).join('')}</div>`;
+}
+
 export function collectionPage(lang, c, o) {
   const base = c.replace('ex-', '');
   const t = T[lang];
@@ -161,7 +175,7 @@ export function collectionPage(lang, c, o) {
   const pub = !COLLECTIONS[c].exclusive;
   // harga di kartu: eksklusif = $1 + sisa edisi (dari 10); publik = harga tetap OpenSea + jumlah edisi
   const tag = (it) => (pub ? `${it.usd ? `<span class="pr">$${fmt(it.usd, lang)}</span>` : ''}${it.ed ? `<span class="ed">${it.ed}×</span>` : ''}` : `<span class="pr">$1</span><span class="ed${it.left === 0 ? ' out' : ''}">${it.left ?? EXCLUSIVE_SUPPLY}/${EXCLUSIVE_SUPPLY}</span>`);
-  const tile = (it) => `<li data-id="${it.id}" data-tier="${it.tier}"${it.gpu ? ` class="g" data-g="${it.g}"` : ''}><a href="${nftPath(lang, c, it.id)}${it.gpu ? '?v=g' : ''}"><img src="${it.gpu ? `/gpu/${c}/${it.id}.png?v=${it.v ?? 2}` : img(c, it.id)}" alt="${esc(it.gpu ? `${kode(c, it.id, it.g)} · ${it.name.replace(/^(OS|AC)-\d+ · /, '')}` : it.name)}" loading="lazy" width="300" height="300"><span class="id">${it.gpu ? kode(c, it.id, it.g) : kode(c, it.id)}</span><span class="nm">${esc(it.name.replace(/^(OS|AC)-\d+ · /, ''))}</span><span class="tr t${it.tier}">${esc(TIER_NAMES[lang][it.tier])}</span>${tag(it)}</a></li>`;
+  const tile = (it) => `<li data-id="${it.id}" data-tier="${it.tier}"${it.gpu ? ` class="g" data-g="${it.g}"` : ''}><a href="${nftPath(lang, c, it.id)}${it.gpu ? '?v=g' : ''}"><img src="${it.gpu ? `/gpu/${c}/${it.id}.png?v=${it.v ?? 2}` : img(c, it.id)}" alt="${esc(it.gpu ? `${kode(c, it.id, it.g)} · ${it.name.replace(/^(OS|AC)-\d+ · /, '')}` : it.name)}" loading="lazy" width="300" height="300"><span class="id">${it.gpu ? kode(c, it.id, it.g) : kode(c, it.id)}</span><span class="nm">${esc(it.name.replace(/^(OS|AC)-\d+ · /, ''))}</span><span class="tr t${it.tier}">${esc(TIER_NAMES[lang][it.tier])}</span>${tag(it)}</a><button type="button" class="tshare" data-share-url="${nftPath(lang, c, it.id)}" data-share-title="${esc(it.name)}" aria-label="${lang === 'id' ? 'Bagikan' : 'Share'}">↗</button></li>`;
   const crumbs = o.crumbs ? `<nav class="crumbs" aria-label="breadcrumb">${o.crumbs.map(([n, h], i) => (i < o.crumbs.length - 1 ? `<a href="${h}">${esc(n)}</a>` : `<span aria-current="page">${esc(n)}</span>`)).join(' › ')}</nav>` : '';
   const gpuChip = !/model$/.test(c) ? `<a href="/${lang}/c/${c}?maker=gpu"${o.maker === 'gpu' ? ' aria-current="true"' : ''} class="gchip">${esc(t.opensea.gpu)} <small>${fmt(o.gpuCount ?? 0, lang)}</small></a>` : '';
   const exChips = !pub && gpuChip ? `<nav class="chips" aria-label="G-"><a href="/${lang}/c/${c}"${o.maker !== 'gpu' ? ' aria-current="true"' : ''}>${esc(lang === 'id' ? 'Semua' : 'All')} <small>${fmt(COLLECTIONS[c].max, lang)}</small></a>${gpuChip}</nav>` : '';
@@ -183,7 +197,7 @@ export function collectionPage(lang, c, o) {
       + `<optgroup label="${esc(lang === 'id' ? 'Harga tertentu' : 'Exact price')}">${exactPrices.map((x) => priceOpt(`${x}-${x}`, `$${fmt(x, lang)}`)).join('')}</optgroup></select>`
     : '';
   return `<section class="page explorer" id="explorer" data-c="${c}" data-lang="${lang}" data-produced="${o.produced}" data-maker="${o.maker === 'gpu' ? 'gpu' : ''}" data-next="${o.first.next ?? ''}" data-from="${o.from}" data-surah="${o.surah || ''}">
-  ${crumbs}<h1>${esc(o.seo?.h1 ?? collName(lang, c))}</h1><p class="kindline">${badge(lang, c, true)}</p><p class="lead">${esc(o.seo?.intro ?? t.collections[base][1])}</p>${priceRow}${chips}${exChips}${surahs}${gpuNote}
+  ${crumbs}<h1>${esc(o.seo?.h1 ?? collName(lang, c))}</h1><p class="kindline">${badge(lang, c, true)}</p><p class="lead">${esc(o.seo?.intro ?? t.collections[base][1])}</p>${shareBar(lang)}${priceRow}${chips}${exChips}${surahs}${gpuNote}
   <div class="xbar">
     <div class="views" role="group" aria-label="View">${['mosaic', 'gallery', 'list'].map((v, i) => `<button type="button" data-view="${v}"${v === view ? ' aria-pressed="true"' : ' aria-pressed="false"'}>${esc(L.views[i])}</button>`).join('')}</div>
     <label class="jump"><span>${esc(L.jump)}<output>${fmt(o.from, lang)}</output></span><input type="range" min="1" max="${Math.max(1, o.produced)}" step="1" value="${o.from}" aria-label="${esc(L.jump)}"></label>
@@ -254,6 +268,7 @@ export function nftPage(lang, c, id, meta, attrsId, opensea = '', info = null) {
     ${crumbs}
     <p class="kindline">${badge(lang, c, true)}</p>
     <h1>${esc(meta.name)}</h1>
+    ${shareBar(lang, '', meta.name)}
     <p class="meta">${esc(t.nft.rarity)}: ${esc(TIER_NAMES[lang][TIER_NAMES.en.indexOf(rarity)] ?? rarity)} · ${EXCLUSIVE_SUPPLY} ${esc(t.nft.editionOf)}</p>
     ${info.gpuSerial && !info.gpuFirst ? gpuFigure(lang, c, id, meta, info) : ''}
     <div class="buybox shopbox" data-mk="shop" data-c="${c}" data-id="${id}" data-left="${st.left}">
@@ -284,6 +299,7 @@ function nftPublicPage(lang, c, id, meta, attrs, opensea, info) {
     ${crumbs}
     <p class="kindline">${badge(lang, c, true)}</p>
     <h1>${esc(meta.name)}</h1>
+    ${shareBar(lang, '', meta.name)}
     <p class="meta">${esc(t.nft.rarity)}: ${esc(TIER_NAMES[lang][TIER_NAMES.en.indexOf(rarity)] ?? rarity)} · ${info.ed} ${esc(t.nft.editionOf)} · ${lang === 'id' ? 'Galeri' : 'Gallery'}: <a class="link" href="${info.galleryHref}">${esc(info.galleryName)}</a></p>
     ${info.gpuSerial && !info.gpuFirst ? gpuFigure(lang, c, id, meta, info) : ''}
     ${buyBox(lang, c, id, meta, opensea, info)}
@@ -306,7 +322,7 @@ export function openseaPage(lang, facets, seo, live, gpu = {}) {
     ${c === 'quran' ? `<details class="surahs"><summary>${esc(lang === 'id' ? 'Per surah' : 'By surah')}</summary><ol>${Object.keys(f.surah).map(Number).sort((a, b) => a - b).map((n) => `<li><a href="/${lang}/c/quran/surah/${n}">${n}. ${esc(surahInfo(n)[2])} <small>${fmt(f.surah[n], lang)}</small></a></li>`).join('')}</ol></details>` : ''}</section>`;
   };
   return `<section class="page hub"><nav class="crumbs"><a href="/${lang}">${esc(BREAD[lang].home)}</a> › <span aria-current="page">${esc(BREAD[lang].hub)}</span></nav><h1>${esc(seo.h1)}</h1>
-  <p class="kindline">${badge(lang, 'time', true)}</p><p class="lead">${esc(t.opensea.lead)}</p>
+  <p class="kindline">${badge(lang, 'time', true)}</p><p class="lead">${esc(t.opensea.lead)}</p>${shareBar(lang)}
   <p class="osstate ${live ? 'live' : 'soon'}">${esc(live ? t.liveBanner : t.soonBanner)}</p>
   ${tierTable(lang)}
   ${PUBLIC.map(sec).join('')}</section>`;

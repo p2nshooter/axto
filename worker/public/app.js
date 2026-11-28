@@ -164,6 +164,13 @@ if (ex) {
     if (I.ex) { const ed = document.createElement('span'); ed.className = `ed${it.left === 0 ? ' out' : ''}`; ed.textContent = `${it.left ?? I.cap}/${I.cap}`; a.append(ed); }
     else if (it.ed) { const ed = document.createElement('span'); ed.className = 'ed'; ed.textContent = `${it.ed}×`; a.append(ed); }
     li.append(a);
+    // tombol bagikan di setiap foto (pemilik, 28 Nov 2026)
+    const sh = document.createElement('button');
+    Object.assign(sh, { type: 'button', className: 'tshare', textContent: '↗' });
+    sh.dataset.shareUrl = a.getAttribute('href');
+    sh.dataset.shareTitle = it.name;
+    sh.setAttribute('aria-label', lang === 'id' ? 'Bagikan' : 'Share');
+    li.append(sh);
     return li;
   };
   async function load(reset) {
@@ -325,4 +332,72 @@ if (document.querySelector('[data-np]')) {
     d.showModal();
     code.focus();
   }
+}
+
+// Bagikan (pemilik, 28 Nov 2026: „share Linked x, instagram dll … di setiap galeri, di setiap foto“): bilah bagikan
+// halaman/galeri/karya + tombol ↗ di setiap foto. Tanpa skrip pihak ketiga.
+{
+  const id = (document.documentElement.lang || 'id').startsWith('id');
+  const abs = (u) => new URL(u || location.pathname, location.origin).href;
+  const ogImage = () => document.querySelector('meta[property="og:image"]')?.content ?? `${location.origin}/logo-512.png`;
+  const links = (url, title, img) => {
+    const u = encodeURIComponent(url);
+    const t = encodeURIComponent(title);
+    return {
+      whatsapp: `https://wa.me/?text=${encodeURIComponent(`${title} ${url}`)}`,
+      x: `https://twitter.com/intent/tweet?url=${u}&text=${t}`,
+      facebook: `https://www.facebook.com/sharer/sharer.php?u=${u}`,
+      linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${u}`,
+      telegram: `https://t.me/share/url?url=${u}&text=${t}`,
+      pinterest: `https://pinterest.com/pin/create/button/?url=${u}&media=${encodeURIComponent(img)}&description=${t}`,
+    };
+  };
+  const toast = (m) => { const e = document.createElement('div'); e.className = 'share-toast'; e.textContent = m; document.body.append(e); setTimeout(() => e.remove(), 2200); };
+  const copy = async (url) => { try { await navigator.clipboard.writeText(url); toast(id ? 'Tautan disalin' : 'Link copied'); } catch { prompt(id ? 'Salin tautan:' : 'Copy the link:', url); } };
+  const fill = (bar) => {
+    const url = abs(bar.dataset.url);
+    const title = bar.dataset.title || document.title;
+    const L = links(url, title, bar.dataset.img || ogImage());
+    for (const a of bar.querySelectorAll('a[data-net]')) {
+      if (L[a.dataset.net]) a.href = L[a.dataset.net];
+      if (a.dataset.net === 'instagram') {
+        a.href = 'https://www.instagram.com/';
+        a.addEventListener('click', async (e) => {
+          // Instagram: lembar bagikan perangkat (ponsel) — atau salin tautan lalu buka Instagram
+          if (navigator.share) { e.preventDefault(); try { await navigator.share({ title, url }); } catch { /* batal */ } } else await copy(url);
+        });
+      }
+    }
+    bar.querySelector('[data-net="copy"]')?.addEventListener('click', () => copy(url));
+  };
+  document.querySelectorAll('[data-share]').forEach(fill);
+  // tombol ↗ di setiap foto galeri (juga ubin yang dimuat belakangan)
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest?.('.tshare');
+    if (!b) return;
+    e.preventDefault();
+    const url = abs(b.dataset.shareUrl);
+    const title = b.dataset.shareTitle || document.title;
+    if (navigator.share) { try { await navigator.share({ title, url }); } catch { /* batal */ } return; }
+    document.querySelector('.share-pop')?.remove();
+    const pop = document.createElement('div');
+    pop.className = 'share share-pop';
+    pop.dataset.url = url;
+    pop.dataset.title = title;
+    const img = b.closest('li')?.querySelector('img')?.src;
+    if (img) pop.dataset.img = img;
+    for (const [n, label] of [['whatsapp', 'WhatsApp'], ['x', 'X'], ['facebook', 'Facebook'], ['linkedin', 'LinkedIn'], ['telegram', 'Telegram'], ['pinterest', 'Pinterest'], ['instagram', 'Instagram']]) {
+      const a = Object.assign(document.createElement('a'), { className: `sh sh-${n}`, textContent: label, target: '_blank', rel: 'noopener nofollow', href: '#' });
+      a.dataset.net = n;
+      pop.append(a);
+    }
+    const c = Object.assign(document.createElement('button'), { type: 'button', className: 'sh sh-copy', textContent: id ? 'Salin tautan' : 'Copy link' });
+    c.dataset.net = 'copy';
+    pop.append(c);
+    const r = b.getBoundingClientRect();
+    Object.assign(pop.style, { top: `${window.scrollY + r.bottom + 6}px`, left: `${Math.max(8, Math.min(window.scrollX + r.left - 120, window.scrollX + document.documentElement.clientWidth - 300))}px` });
+    document.body.append(pop);
+    fill(pop);
+    setTimeout(() => document.addEventListener('click', function off(ev) { if (!pop.contains(ev.target)) { pop.remove(); document.removeEventListener('click', off); } }), 0);
+  });
 }

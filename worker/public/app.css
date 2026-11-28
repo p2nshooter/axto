@@ -213,3 +213,15 @@ dialog.admin-gate{max-width:420px;width:calc(100% - 32px);border:1px solid rgba(
 dialog.admin-gate::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(3px)}
 dialog.admin-gate input{display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:10px 12px;border-radius:10px;border:1px solid rgba(243,197,82,.35);background:#0c0406;color:inherit;font-size:16px;letter-spacing:.04em}
 dialog.admin-gate .err{color:#ff8a80;min-height:1.2em}
+/* bagikan */
+.share{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 14px}
+.share-l{font-size:.85rem;opacity:.75;margin-right:2px}
+.share .sh{display:inline-flex;align-items:center;padding:5px 11px;border-radius:999px;font-size:.82rem;text-decoration:none;color:inherit;border:1px solid color-mix(in srgb,currentColor 28%,transparent);background:color-mix(in srgb,currentColor 6%,transparent);cursor:pointer;transition:transform .15s ease,background .15s ease}
+.share .sh:hover{transform:translateY(-1px);background:color-mix(in srgb,currentColor 14%,transparent)}
+.share .sh-whatsapp{border-color:#25d36680}.share .sh-x{border-color:#ffffff60}.share .sh-facebook{border-color:#1877f280}.share .sh-linkedin{border-color:#0a66c280}.share .sh-telegram{border-color:#26a5e480}.share .sh-pinterest{border-color:#e6002380}.share .sh-instagram{border-color:#e1306c80}
+.share-pop{position:absolute;z-index:60;max-width:290px;padding:10px;border-radius:14px;background:#14070a;border:1px solid rgba(243,197,82,.4);box-shadow:0 10px 30px rgba(0,0,0,.45)}
+li:has(> .tshare){position:relative}
+.tshare{position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:50%;border:1px solid rgba(243,197,82,.5);background:rgba(20,7,10,.72);color:#f3c552;font-size:15px;line-height:1;cursor:pointer;opacity:.85;z-index:2}
+.tshare:hover{opacity:1;transform:scale(1.06)}
+.share-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:8px 14px;border-radius:999px;background:#14070a;color:#f6ead0;border:1px solid rgba(243,197,82,.45);z-index:70}
+@media (prefers-reduced-motion:reduce){.share .sh,.tshare{transition:none}}
