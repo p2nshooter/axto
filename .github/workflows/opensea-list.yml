@@ -13,6 +13,10 @@ on:
         description: 'Chain id (8453 = Base, 84532 = Base Sepolia)'
         required: false
         default: '8453'
+      budget:
+        description: 'Menit kerja listing (bawaan 45; kecil = diagnosa cepat)'
+        required: false
+        default: '45'
 
 concurrency:
   group: opensea-list
@@ -41,5 +45,5 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           OPENSEA_API_KEY: ${{ secrets.OPENSEA_API_KEY }}
           CHAIN_ID: ${{ inputs.chain || '8453' }}
-          BUDGET_MIN: '45'
+          BUDGET_MIN: ${{ inputs.budget || '45' }}
         run: node opensea-list.mjs

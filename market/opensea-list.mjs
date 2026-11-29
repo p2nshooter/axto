@@ -381,6 +381,8 @@ export async function run({ io = realIO(), chainId: chainIn = Number(process.env
   const showcase = Object.fromEntries(cols.map((c) => [c.key, Object.keys(st.until[c.key] ?? {}).length]));
   putStatus({ step: 'berjalan', listedThisRun: made, listedTotal: st.listed, showcase, showcaseTarget: window, ...base, errors: st.errors });
   log(`Listing baru: ${made} · terlisting ${JSON.stringify(showcase)} · gagal ${failed.length}`);
+  // contoh galat (tanpa rahasia) agar penyebab gagal terbaca di log Actions
+  for (const e of [...new Set(failed.map((x) => x.replace(/#\d+/, '#…')))].slice(0, 6)) log(`  galat: ${e}`);
   return { made, showcase, ...base, swept: status.swept ?? null, errors: failed };
 }
 
