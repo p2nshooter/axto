@@ -121,10 +121,14 @@ export function realIO() {
     return r.ok;
   };
   // sudah terindeks OpenSea? (GET item; 200 = ada)
-  const indexed = async (chain, contract, id) => {
-    const r = await fetch(`https://api.opensea.io/api/v2/chain/${chain}/contract/${contract}/nfts/${id}`, { headers: { 'x-api-key': process.env.OPENSEA_API_KEY ?? '' } });
-    if (r.status === 429) { await new Promise((res) => setTimeout(res, 1500)); return indexed(chain, contract, id); }
-    return r.ok;
+  // 200 = ada, 404 = belum terindeks; status lain (kunci API, gangguan) dilempar agar batas tidak salah jadi 0.
+  const indexed = async (chain, contract, id, coba = 0) => {
+    const r = await fetch(`https://api.opensea.io/api/v2/chain/${chain}/contract/${contract}/nfts/${id}`, { headers: { accept: 'application/json', 'x-api-key': process.env.OPENSEA_API_KEY ?? '' } });
+    if ((r.status === 429 || r.status >= 500) && coba < 4) { await new Promise((res) => setTimeout(res, 1500 * (coba + 1))); return indexed(chain, contract, id, coba + 1); }
+    if (r.ok) return true;
+    const teks = (await r.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 160);
+    if (r.status === 404 || r.status === 400) return false;
+    throw new Error(`OpenSea ${r.status}: ${teks}`);
   };
   return { r2get, r2put, stakeApi, refresh, indexed, api: stakeApi, sdk: async (wallet, chain) => { const { OpenSeaSDK } = await import('@opensea/sdk'); return new OpenSeaSDK(wallet, { chain, apiKey: process.env.OPENSEA_API_KEY }); } };
 }
@@ -270,21 +274,30 @@ export async function run({ io = realIO(), chainId: chainIn = Number(process.env
     for (const c of cols) {
       const k = c.key;
       const f = st.front[k];
-      if (f && Date.now() - f.at < 3_600_000) continue;
-      let lo = Math.max(1, Math.min(f?.n ?? 1, c.works));
-      if (!(await io.indexed(net.chain, cfg.collections[k], lo).catch(() => false))) lo = 0;
-      let hi = c.works;
-      if (lo > 0 && await io.indexed(net.chain, cfg.collections[k], hi).catch(() => false)) lo = hi;
-      while (lo > 0 && hi - lo > 1) {
-        const mid = Math.floor((lo + hi) / 2);
-        if (await io.indexed(net.chain, cfg.collections[k], mid).catch(() => false)) lo = mid; else hi = mid;
+      if (f && f.n > 0 && Date.now() - f.at < 3_600_000) continue;
+      try {
+        const cek = (id) => io.indexed(net.chain, cfg.collections[k], id);
+        // Titik awal: batas sebelumnya, atau nomor kecil pertama yang terindeks (1, 2, 10, 100).
+        let lo = 0;
+        for (const a of [f?.n, 1, 2, 10, 100].filter((x) => x > 0 && x <= c.works)) if (await cek(a)) { lo = a; break; }
+        let hi = c.works;
+        if (lo > 0 && await cek(hi)) lo = hi;
+        while (lo > 0 && hi - lo > 1) {
+          const mid = Math.floor((lo + hi) / 2);
+          if (await cek(mid)) lo = mid; else hi = mid;
+        }
+        // 0 = belum ada satu pun yang terindeks → tanpa batas (perilaku lama: listing + refresh), bukan berhenti total.
+        st.front[k] = { n: lo || Infinity, at: Date.now() };
+        if (!lo) log(`  ${k}: token 1/2/10/100 belum terbaca di API OpenSea — tanpa batas indeks`);
+      } catch (e) {
+        log(`  ${k}: batas indeks tidak bisa dicek (${String(e.message).slice(0, 180)}) — tanpa batas`);
+        st.front[k] = { n: Infinity, at: Date.now() - 3_000_000 };
       }
-      st.front[k] = { n: lo, at: Date.now() };
     }
-    log(`Batas indeks OpenSea: ${JSON.stringify(Object.fromEntries(Object.entries(st.front).map(([k, v]) => [k, v.n])))}`);
+    log(`Batas indeks OpenSea: ${JSON.stringify(Object.fromEntries(Object.entries(st.front).map(([k, v]) => [k, v.n > 0 && Number.isFinite(v.n) ? v.n : '∞'])))}`);
     save();
   }
-  const frontOf = (k) => (st.front?.[k] ? st.front[k].n : Infinity);
+  const frontOf = (k) => { const n = st.front?.[k]?.n; return n > 0 ? n : Infinity; }; // null (∞ tersimpan JSON) = tanpa batas
 
   // 4) etalase: WINDOW karya pertama (urutan acak etalase) yang belum habis DAN sudah terindeks OpenSea; token terlisting =
   // edisi yang sedang dijual
