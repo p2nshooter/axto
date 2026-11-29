@@ -1,7 +1,7 @@
 /**
  * Metadata token (standar OpenSea) + konteks render. Semua deterministik dari dna().
  */
-import { collection, START_USD, OPENSEA_PRICE_USD, kode } from './core.js';
+import { collection, START_USD, kode } from './core.js';
 import { dna, traitNameId } from './dna.js';
 import { SURAH, juzStart, pageStart, globalFromAyah, ayahFromGlobal } from './catalog/quran.js';
 import { timeSvg, timePlayer, TIME_ANIM_CSS } from './render/time.js';

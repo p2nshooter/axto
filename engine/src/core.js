@@ -200,7 +200,6 @@ export const START_USD = 1;
 
 /** Tier kelangkaan (bukan harga). Persentil skor keunikan → tier; rank menentukan fitur player. */
 /** Harga „Buy now" OpenSea per tier untuk koleksi publik, USD (perintah pemilik #44); dikonversi ke ETH saat listing. */
-export const OPENSEA_PRICE_USD = [10, 25, 75, 250, 1000];
 
 export const TIERS = [
   { rank: 0, upTo: 0.5, name: 'Classic' },

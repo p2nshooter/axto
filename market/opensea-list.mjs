@@ -423,9 +423,26 @@ export async function run({ io = realIO(), chainId: chainIn = Number(process.env
       if (ts.length) await listBatch(c.key, ts);
     }
   }
+  // Karya yang SUDAH terlisting sebelumnya juga diperbarui metadatanya (bertahap, maks. 600 per putaran) — sifat
+  // „Price (USD)“ lama (mis. $5) di kotak OpenSea harus sama dengan harga listing & axto.io (pemilik, 29 Nov 2026:
+  // „Sesuaikan jg harganya dengan yg di kotak2nya di opensea dan axto.io agar konsisten“).
+  st.fresh ??= {};
+  for (const c of cols) {
+    const f = (st.fresh[c.key] ??= {});
+    for (const t of Object.keys(st.until[c.key] ?? {})) {
+      if (toRefresh.length >= 600) break;
+      if (!f[t] && !toRefresh.some(([k2, t2]) => k2 === c.key && String(t2) === t)) toRefresh.push([c.key, Number(t)]);
+    }
+  }
   // karya yang belum terindeks: minta OpenSea membacanya (maks. 200 per putaran) — terlisting di putaran berikutnya
   let refreshed = 0;
-  for (const [k, t] of [...notIndexed.slice(0, 200), ...toRefresh]) if (await io.refresh?.(net.chain, cfg.collections[k], t).catch(() => false)) refreshed += 1;
+  for (const [k, t] of notIndexed.slice(0, 200)) if (await io.refresh?.(net.chain, cfg.collections[k], t).catch(() => false)) refreshed += 1;
+  let metaFresh = 0;
+  for (const [k, t] of toRefresh) {
+    if (await io.refresh?.(net.chain, cfg.collections[k], t).catch(() => false)) { metaFresh += 1; (st.fresh[k] ??= {})[t] = 1; }
+  }
+  for (const c of cols) { const keep = st.until[c.key] ?? {}; st.fresh[c.key] = Object.fromEntries(Object.entries(st.fresh[c.key] ?? {}).filter(([t]) => t in keep)); }
+  if (metaFresh) log(`Metadata harga diperbarui di OpenSea: ${metaFresh} karya terlisting.`);
   if (notIndexed.length) log(`Belum terindeks OpenSea: ${notIndexed.length} karya dilewati, ${refreshed} diminta refresh.`);
   status.notIndexed = notIndexed.length;
   st.errors = failed.slice(0, 10);

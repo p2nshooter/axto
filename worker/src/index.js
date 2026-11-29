@@ -7,7 +7,7 @@
  */
 import { dna } from '../../engine/src/dna.js';
 import { metadata, contractMetadata, renderCtx, animatedSvg, renderPlayerLive, attributesId, attributesFor, hadithBlurb, browse, browseList, listFacets, seriesKey, seriesOptions, quranRef } from '../../engine/src/metadata.js';
-import { showcaseIds, SHOWCASE_KEYS, priceUsd } from '../../engine/src/showcase.js';
+import { showcaseIds, SHOWCASE_KEYS } from '../../engine/src/showcase.js';
 import { edition, designOf, PRICE_MAX_USD } from '../../engine/src/editions.js';
 import { hadithRef } from '../../engine/src/render/hadith.js';
 import { gpuStatis } from '../../engine/src/render/gpu-player.js';

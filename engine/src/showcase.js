@@ -4,8 +4,7 @@
  * etalase = 5.000 calon pertama yang BELUM terjual. Yang terjual di OpenSea otomatis diganti calon berikutnya, jadi stok
  * selalu 5.000 per jenis. Murni (tanpa I/O): mesin listing & worker menghitung hasil yang sama.
  */
-import { collection, permute, OPENSEA_PRICE_USD } from './core.js';
-import { dna } from './dna.js';
+import { collection, permute } from './core.js';
 
 export const SHOWCASE_N = 5000;
 export const SHOWCASE_KEYS = ['time', 'stamp', 'quran', 'model', 'hadith'];
@@ -32,9 +31,4 @@ export function showcaseIds(key, sold = new Set(), n = SHOWCASE_N) {
     if (!sold.has(id)) ids.push(id);
   }
   return { ids, scanned: k };
-}
-
-/** Harga tetap OpenSea (USD) untuk sebuah token publik, dari tier DNA-nya. */
-export function priceUsd(key, tokenId) {
-  return OPENSEA_PRICE_USD[dna(key, tokenId).tier.rank];
 }
