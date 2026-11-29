@@ -112,14 +112,25 @@ if (mem) {
   });
 }
 
-// ---- tambahkan AXTO ke MetaMask (wallet_watchAsset) ----
-document.querySelectorAll('[data-watch-axto]').forEach((b) => b.addEventListener('click', async () => {
-  try {
-    const c = await config();
-    if (!c.axto) { b.textContent = lang === 'id' ? 'Kontrak koin belum aktif' : 'Coin contract not live yet'; return; }
-    await eth().request({ method: 'wallet_watchAsset', params: { type: 'ERC20', options: { address: c.axto, symbol: 'AXTO', decimals: 18, image: `${location.origin}/brand/axto-coin-256.png` } } }); // logo AXTO Coin (#51)
-  } catch (e) { b.textContent = `${L.err}: ${e.message ?? e}`; }
-}));
+// ---- tambahkan AXTO (dengan logonya) ke MetaMask (wallet_watchAsset) ----
+// Pemilik, 29 Nov 2026: „logo axto di metamask blm ada“. Token yang diimpor manual (alamat kontrak) tidak membawa logo;
+// lewat tombol ini MetaMask menerima logo AXTO Coin. Jaringan dipindah ke Base dulu; tanpa MetaMask di peramban ini
+// (mis. Chrome di HP) axto.io dibuka di aplikasi MetaMask dan prompt muncul sendiri (?watch=axto).
+const BASE_HEX = '0x2105';
+async function watchAxto(b) {
+  const c = await config();
+  if (!c.axto) { if (b) b.textContent = lang === 'id' ? 'Kontrak koin belum aktif' : 'Coin contract not live yet'; return; }
+  if (!eth()) {
+    const u = new URL(location.href); u.searchParams.set('watch', 'axto');
+    location.href = `https://metamask.app.link/dapp/${u.host}${u.pathname}${u.search}`;
+    return;
+  }
+  try { await eth().request({ method: 'wallet_switchEthereumChain', params: [{ chainId: BASE_HEX }] }); } catch { /* jaringan Base belum ada di wallet: prompt tambah token tetap berjalan */ }
+  const ok = await eth().request({ method: 'wallet_watchAsset', params: { type: 'ERC20', options: { address: c.axto, symbol: 'AXTO', decimals: 18, image: `${location.origin}/brand/axto-coin-256.png` } } });
+  if (b) b.textContent = ok ? (lang === 'id' ? 'AXTO + logo ditambahkan ✓' : 'AXTO + logo added ✓') : (lang === 'id' ? 'Dibatalkan' : 'Cancelled');
+}
+document.querySelectorAll('[data-watch-axto]').forEach((b) => b.addEventListener('click', () => watchAxto(b).catch((e) => { b.textContent = `${L.err}: ${e.message ?? e}`; })));
+if (new URLSearchParams(location.search).get('watch') === 'axto' && eth()) setTimeout(() => watchAxto(document.querySelector('[data-watch-axto]')).catch(() => {}), 800);
 
 // ---- penjelajah koleksi cepat (perintah pemilik #37) ----
 const ex = $('#explorer');

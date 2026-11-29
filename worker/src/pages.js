@@ -354,7 +354,8 @@ export function coinPage(lang, sale, paypalOn, a = {}) {
   <section class="np" id="beli-koin"><h2>${id ? 'Beli koin AXTO dengan kripto' : 'Buy AXTO coins with crypto'}</h2>
   <p class="lead">${id ? 'Mulai dari $1 dengan stablecoin USDT atau USDC (dianjurkan), ETH, BTC dan kripto terkenal lainnya — termasuk jaringan Base yang hemat biaya. Pilih koin dan jaringannya, pindai QR, dan koin masuk ke saldo Anda begitu pembayaran diterima.' : 'From just $1 with the USDT or USDC stablecoins (recommended), ETH, BTC and other well-known crypto — including the low-fee Base network. Choose the coin and its network, scan the QR, and the coins land in your balance as soon as the payment is received.'}</p>
   <div data-np="buy"><p class="muted">…</p></div>
-  <p><button class="btn ghost" type="button" data-watch-axto>${id ? 'Tambahkan AXTO ke wallet' : 'Add AXTO to wallet'}</button></p></section>
+  <p><button class="btn ghost" type="button" data-watch-axto>${logo('coin', 32)} ${id ? 'Tambahkan AXTO + logo ke MetaMask' : 'Add AXTO + logo to MetaMask'}</button></p>
+  <p class="muted">${id ? 'Sudah mengimpor AXTO manual tetapi tanpa logo? Sembunyikan dulu token AXTO di MetaMask, lalu tekan tombol ini.' : 'Imported AXTO by hand and it shows no logo? Hide the AXTO token in MetaMask first, then press this button.'}</p></section>
   <section class="np stake" id="staking"><h2>${id ? 'Staking AXTO — hadiah NFT 1/1 VVIP' : 'AXTO staking — one-of-one VVIP NFT rewards'}</h2>
   <p class="lead">${id ? 'Kunci koin AXTO Anda dan terima karya hidup 1/1 dari galeri AXTO Staking — koleksi khusus yang tidak dijual selama staking dibuka. Hadiah diundi acak dan langsung tampil di Portal member; dikirim tanpa biaya gas ke alamat yang Anda cantumkan begitu kontrak selesai, dan koin Anda kembali utuh ke saldo. Berlaku kelipatan, per 1 AXTO:' : 'Lock your AXTO coins and receive one-of-one living artworks from the AXTO Staking gallery — a collection not sold while staking is open. Rewards are drawn at random and appear in the Member portal at once; they are delivered gas-free to the address you name as soon as the term completes, and your coins return to your balance in full. Multiples apply, per 1 AXTO:'}</p>
   <table class="split"><tbody>${stakeRows.map(([x, y]) => `<tr><th>${esc(x)}</th><td>${esc(y)}</td></tr>`).join('')}</tbody></table>
@@ -447,6 +448,7 @@ export function memberPage(lang) {
   const id = lang === 'id';
   return `<section class="page"><h1>${esc(t.title)}</h1><div id="member" data-lang="${lang}"><p>${esc(t.connectFirst)}</p></div>
   <p><a class="btn gold" href="/${lang}/${PATHS.affiliate[lang]}">${id ? 'Program Afiliasi 3 Level — tautan rujukan & komisi saya' : '3-Level Affiliate Program — my referral link & commissions'} →</a></p>
+  <p><button class="btn ghost" type="button" data-watch-axto><img src="/brand/axto-coin-32.png" alt="" width="20" height="20"> ${id ? 'Tambahkan AXTO + logo ke MetaMask' : 'Add AXTO + logo to MetaMask'}</button></p>
   <section class="np" data-np="member"></section>
   <section class="mk-portal" data-mk="portal" data-lang="${lang}"><h2>${id ? 'Koleksi eksklusif saya' : 'My exclusive collection'}</h2><p class="muted">…</p></section></section>`;
 }
@@ -465,6 +467,7 @@ export function adminPage(lang, ok) {
   <h2>${id ? 'Kunci wallet toko OpenSea (langsung untuk MetaMask)' : 'OpenSea store wallet key (for the owner’s MetaMask)'}</h2>
   <div id="kunci-toko" data-lang="${lang}"><p class="muted">…</p></div>
   <h2>${id ? 'Logo koin AXTO per alamat (unggah ke Basescan & OpenSea)' : 'AXTO coin logo per address (upload to Basescan & OpenSea)'}</h2>
+  <p><button class="btn ghost" type="button" data-watch-axto><img src="/brand/axto-coin-32.png" alt="" width="20" height="20"> ${id ? 'Tambahkan AXTO + logo ke MetaMask' : 'Add AXTO + logo to MetaMask'}</button></p>
   <div id="kit-logo" data-lang="${lang}"><p class="muted">…</p></div>
   <section class="np" data-np="admin"><p class="muted">…</p></section></section>`;
 }
