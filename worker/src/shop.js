@@ -42,6 +42,26 @@ import { vault } from './vault.js';
 
 export const EX_KEYS = Object.keys(COLLECTIONS).filter((c) => COLLECTIONS[c].exclusive);
 export const FEE_PCT = 10n; // fee situs pasar member
+/**
+ * NFT hadiah staking (pemilik, 29 Nov 2026 — aturan internal, tidak dipublikasikan): fee jual kembali menurun per
+ * karya — penjualan ulang ke-1 10 %, ke-2 5 %, ke-3 dan seterusnya 3 %.
+ */
+export const STAKE_FEES = [10n, 5n, 3n];
+export const stakeFeePct = (n) => STAKE_FEES[Math.min(Math.max(0, n), STAKE_FEES.length - 1)];
+
+/** Fee (persen) untuk satu penjualan. Hitungan jual kembali per karya staking dicatat CAS, idempoten per sid. */
+export async function feePctFor(env, L, sid) {
+  if (L.c !== 'stake') return FEE_PCT;
+  let ke = 0;
+  await casMeta(env.STORE, `x/resale/${L.c}/${L.id}.json`, (cur) => {
+    const o = cur ?? { n: 0, sids: {} };
+    if (o.sids[sid] !== undefined) { ke = o.sids[sid]; return undefined; }
+    ke = o.n;
+    const sids = Object.fromEntries([...Object.entries(o.sids), [sid, o.n]].slice(-50));
+    return { n: o.n + 1, sids, at: Date.now() };
+  });
+  return stakeFeePct(ke);
+}
 export const MODES = ['fixed', 'auction', 'offer', 'fixed_offer'];
 export const MIN_STEP_PCT = 5n; // kenaikan tawaran lelang minimum
 const EXTEND_MS = 5 * 60_000; // tawaran di 5 menit terakhir memperpanjang lelang 5 menit
@@ -402,7 +422,7 @@ async function refreshOpen(env, L) {
   else await env.STORE.delete(`x/open/${L.lid}`);
 }
 
-/** Serahkan q edisi dari penjual ke pembeli + bayar penjual 90% / fee 10%. Idempoten per sid. */
+/** Serahkan q edisi dari penjual ke pembeli + bayar penjual (fee 10%; NFT hadiah staking 10/5/3%). Idempoten per sid. */
 async function deliver(env, L, sid, buyer, q, micro) {
   // penjual: kunci listing dan jumlah edisi turun bersama dalam SATU CAS (tidak ada celah edisi „bebas" sesaat)
   await casMeta(env.STORE, ownKey(L.seller, L.c, L.id), (cur) => {
@@ -415,7 +435,7 @@ async function deliver(env, L, sid, buyer, q, micro) {
     return { qty: o.qty - q, locked, refs: [...o.refs, `sell:${sid}`].slice(-200), at: Date.now() };
   }, ownMeta);
   await moveOwn(env, buyer, L.c, L.id, q, `get:${sid}`);
-  const fee = (BigInt(micro) * FEE_PCT) / 100n;
+  const fee = (BigInt(micro) * (await feePctFor(env, L, sid))) / 100n;
   await COIN.adjust(env, L.seller, BigInt(micro) - fee, { ev: 'market_sale', lid: L.lid, sid, c: L.c, id: L.id, qty: q }, `pay:${sid}`);
   await putJSON(env.STORE, `x/rev/${day()}/${sid}`, { sid, lid: L.lid }, { micro: fee.toString(), kind: 'fee' });
   for (const w of [L.seller, buyer]) await putJSON(env.STORE, `x/by/${lw(w)}/t/${sid}`, { sid, lid: L.lid }, { c: L.c, id: String(L.id), qty: String(q), micro: String(micro), side: lw(w) === L.seller ? 'sell' : 'buy', at: String(Date.now()) });

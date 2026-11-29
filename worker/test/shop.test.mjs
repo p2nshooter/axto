@@ -249,3 +249,15 @@ test('hadiah & berbagi: satu karya ke banyak wallet sekaligus, gratis tanpa fee,
   // penerima langsung bisa menjual di pasar member
   assert.equal((await S.createListing(env, B, { c: 'ex-quran', id: 1, qty: 2, mode: 'fixed', price: '1' })).ok, true);
 });
+
+test('NFT hadiah staking: fee jual kembali 10% → 5% → 3% per karya (idempoten per penjualan); koleksi lain tetap 10%', async () => {
+  const env = { STORE: fakeR2() };
+  const L = { c: 'stake', id: 42 };
+  assert.equal(await S.feePctFor(env, L, 's-1'), 10n);
+  assert.equal(await S.feePctFor(env, L, 's-1'), 10n, 'ulang sid yang sama → fee sama');
+  assert.equal(await S.feePctFor(env, L, 's-2'), 5n);
+  assert.equal(await S.feePctFor(env, L, 's-3'), 3n);
+  assert.equal(await S.feePctFor(env, L, 's-4'), 3n);
+  assert.equal(await S.feePctFor(env, { c: 'stake', id: 43 }, 's-9'), 10n, 'karya lain mulai dari 10%');
+  assert.equal(await S.feePctFor(env, { c: 'ex-time', id: 42 }, 's-5'), 10n);
+});
