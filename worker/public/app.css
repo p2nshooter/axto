@@ -231,3 +231,9 @@ dialog.admin-gate .pw{display:flex;gap:6px;align-items:center}
 dialog.admin-gate .pw input{flex:1;margin:0}
 dialog.admin-gate .eye{padding:10px 12px;border-radius:10px;border:1px solid rgba(243,197,82,.35);background:transparent;color:#f3c552;cursor:pointer;white-space:nowrap}
 dialog.admin-gate .row{display:flex;gap:8px;margin-top:6px}
+/* kunci wallet toko di portal admin */
+#kunci-toko .kt{display:block;margin:8px 0}
+#kunci-toko .kt>span:first-child{display:block;font-size:.85rem;opacity:.8;margin-bottom:4px}
+#kunci-toko input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid rgba(243,197,82,.35);background:#0c0406;color:inherit;font-family:ui-monospace,monospace;font-size:14px}
+#kunci-toko .kt-row{display:flex;gap:6px}
+#kunci-toko .kt-row input{flex:1}

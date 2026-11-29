@@ -498,6 +498,23 @@ async function api(request, env, ctx, url) {
     const opensea = { status: await readJSON(env.STORE, 'cfg/opensea.json').catch(() => null), pause: await readJSON(env.STORE, 'cfg/opensea-pause.json').catch(() => null) };
     return json({ admin: env.ADMIN_WALLET, coinWallet: env.COIN_WALLET, treasury: env.TREASURY, signer, networks: NETWORKS, coin, opensea, active: await readJSON(env.STORE, 'cfg/active.json'), deployer: await readJSON(env.STORE, 'cfg/deployer.json') }, 200, { 'cache-control': 'private, no-store' });
   }
+  // Kunci wallet toko langsung di Portal admin (pemilik, 29 Nov 2026: „tulis aja di portal admin, nanti sy hapus manual“)
+  if (p === '/api/admin/kunci-toko/teks') {
+    if (!s?.admin) return json({ error: 'admin_only' }, 403);
+    const H = { 'cache-control': 'private, no-store' };
+    if (method === 'DELETE') {
+      await env.STORE.delete('private/store-key.json');
+      await appendLog(env.STORE, 'admin', { ev: 'kunci-toko-dihapus', by: s.wallet });
+      return json({ ok: true }, 200, H);
+    }
+    const d = await readJSON(env.STORE, 'private/store-key.json').catch(() => null);
+    if (!d?.ct) return json({ ada: false }, 200, H);
+    const k = await crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`axto-store-portal:${env.ENGINE_HMAC_KEY}`)), 'AES-GCM', false, ['decrypt']);
+    const raw = (b) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
+    const [store, key] = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw(d.iv) }, k, raw(d.ct))).split('\n');
+    await appendLog(env.STORE, 'admin', { ev: 'kunci-toko-dilihat', by: s.wallet });
+    return json({ ada: true, store, key, at: d.at }, 200, H);
+  }
   // Serah-terima kunci wallet toko OpenSea ke pemilik (28 Nov 2026: „Dalam bentuk file txt saja, klo sudah sy download lalu
   // hapus“). Worker hanya menyimpan permintaan bertanda tangan & sandi untuk browser pemilik; kunci asli tidak pernah lewat
   // sini (market/serah-kunci.mjs mengenkripsinya di runner untuk kunci publik browser).

@@ -8,7 +8,12 @@ on:
   # cadangan bila rantai penjaga-produksi belum memuat jadwal baru: GitHub menjalankan tiap ±10 menit
   schedule:
     - cron: '*/10 * * * *'
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'portal = taruh kunci toko di Portal admin (langsung tampil & bisa diunduh)'
+        required: false
+        default: ''
 
 concurrency:
   group: serah-kunci
@@ -35,4 +40,6 @@ jobs:
           CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
           CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: node serah-kunci.mjs
+          ENGINE_HMAC_KEY: ${{ secrets.ENGINE_HMAC_KEY }}
+          MODE: ${{ inputs.mode || '' }}
+        run: if [ "$MODE" = "portal" ]; then node serah-kunci.mjs --portal; else node serah-kunci.mjs; fi

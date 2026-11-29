@@ -12,7 +12,7 @@
  *      Tanpa diunduh, sandi kedaluwarsa & dihapus setelah 24 jam.
  * ENV: CLOUDFLARE_API_KEY, CLOUDFLARE_EMAIL, CLOUDFLARE_ACCOUNT_ID
  */
-import { createHash, publicEncrypt, constants } from 'node:crypto';
+import { createHash, createHmac, createCipheriv, randomBytes, publicEncrypt, constants } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { ethers } from 'ethers';
 import { realIO, openSealed } from './opensea-list.mjs';
@@ -62,7 +62,33 @@ export async function run({ io = realIO(), now = Date.now(), log = console.log, 
   return { ok: true, store };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+/**
+ * Mode portal (pemilik, 29 Nov 2026: „tulis aja di portal admin, nanti sy hapus manual … jgn ribet2 … ga usah nunggu2“):
+ * kunci toko disandikan dengan rahasia worker (ENGINE_HMAC_KEY) dan ditaruh di R2 privat; Portal admin (hanya admin)
+ * menampilkannya seketika, pemilik mengunduh .txt lalu menekan Hapus. Hanya berjalan saat dipicu manual.
+ */
+export function sealForWorker(pk, store, hmacKey) {
+  const key = createHash('sha256').update(`axto-store-portal:${hmacKey}`).digest();
+  const iv = randomBytes(12);
+  const c = createCipheriv('aes-256-gcm', key, iv);
+  const ct = Buffer.concat([c.update(`${store}\n${pk}`, 'utf8'), c.final(), c.getAuthTag()]);
+  return { store, iv: iv.toString('base64'), ct: ct.toString('base64'), at: new Date().toISOString() };
+}
+
+export async function portal({ io = realIO(), log = console.log } = {}) {
+  const sealed = io.r2get('axto-vault-data/store.enc');
+  if (!sealed) throw new Error('wallet toko belum ada');
+  const pk = openSealed(sealed);
+  const store = new ethers.Wallet(pk).address;
+  const hmacKey = process.env.ENGINE_HMAC_KEY || createHmac('sha256', process.env.CLOUDFLARE_API_KEY || 'local').update('axto:ENGINE_HMAC_KEY').digest('hex');
+  io.r2put('axto-nft-data/private/store-key.json', JSON.stringify(sealForWorker(pk, store, hmacKey)));
+  log(`Kunci wallet toko ${store} siap di Portal admin (tersandi untuk worker).`);
+  return { ok: true, store };
+}
+
+if (import.meta.url === `file://${process.argv[1]}` && process.argv.includes('--portal')) {
+  portal().catch((e) => { console.error(String(e.message || e).slice(0, 200)); process.exit(1); });
+} else if (import.meta.url === `file://${process.argv[1]}`) {
   const io = realIO();
   io.r2del = (bucketKey) => { try { execFileSync('npx', ['--yes', 'wrangler@4.156.1', 'r2', 'object', 'delete', bucketKey, '--remote'], { stdio: 'pipe' }); } catch { /* sudah tidak ada */ } };
   run({ io }).catch((e) => { console.error(String(e.message || e).slice(0, 200)); process.exit(1); });
