@@ -42,8 +42,10 @@ jobs:
           echo "Zona aisign.my.id: $z"
           if [ "$z" != "tidak-ada" ]; then
             # routes harus kunci tingkat atas (sebelum tabel [vars]/[[r2_buckets]])
-            sed -i 's/^workers_dev = true$/workers_dev = true\nroutes = [{ pattern = "aisign.my.id", custom_domain = true }, { pattern = "www.aisign.my.id", custom_domain = true }]/' wrangler.toml
-            printf '## aisign.my.id\n\nDomain kustom dipasang (zona: %s).\n' "$z" >> "$GITHUB_STEP_SUMMARY"
+            # Rute Worker (bukan custom domain): record DNS yang ada — A ke server hosting, MX/ftp/mail — TIDAK dihapus;
+            # hanya lalu lintas web aisign.my.id & www yang dilayani Worker.
+            sed -i 's/^workers_dev = true$/workers_dev = true\nroutes = [{ pattern = "aisign.my.id\/*", zone_name = "aisign.my.id" }, { pattern = "www.aisign.my.id\/*", zone_name = "aisign.my.id" }]/' wrangler.toml
+            printf '## aisign.my.id\n\nRute aisign.my.id/* dan www.aisign.my.id/* dipasang (zona: %s); record DNS & email yang ada tidak diubah.\n' "$z" >> "$GITHUB_STEP_SUMMARY"
           else
             printf '## aisign.my.id\n\n⚠️ Zona aisign.my.id belum ada di akun Cloudflare ini — situs hidup di workers.dev. Tambahkan domain di Cloudflare (Add a site → aisign.my.id → ganti nameserver di registrar .my.id), lalu jalankan ulang workflow ini.\n' >> "$GITHUB_STEP_SUMMARY"
           fi
