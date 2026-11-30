@@ -39,16 +39,18 @@ jobs:
           node-version: 22
 
       - name: Kumpulkan galat (2 putaran terakhir tiap workflow produksi & listing)
+        shell: bash
         run: |
-          set -uo pipefail
+          # tanpa -e/pipefail: grep tanpa hasil (exit 1) berarti „tidak ada galat“, bukan kegagalan langkah
+          set -u
           : > galat.txt
           for wf in opensea-list.yml engine.yml penjaga-produksi.yml gas-relay.yml gpu-sync.yml gpu-pratinjau.yml pay-sync.yml; do
             gh run list -w "$wf" -L 2 --json databaseId,conclusion,status -q '.[] | select(.status=="completed") | "\(.databaseId) \(.conclusion)"' 2>/dev/null |
             while read -r id hasil; do
               if [ "$hasil" = "failure" ]; then
-                gh run view "$id" --log-failed 2>/dev/null | cut -f3- | tail -60 | sed "s/^/[$wf gagal] /" >> galat.txt
+                gh run view "$id" --log-failed 2>/dev/null | cut -f3- | tail -60 | sed "s/^/[$wf gagal] /" >> galat.txt || true
               else
-                gh run view "$id" --log 2>/dev/null | cut -f3- | grep -E 'galat|GAGAL|gagal [0-9]*[1-9]|Error:|error:|Unhandled|TypeError|RangeError' | grep -viE 'gagal 0\b|DeprecationWarning' | tail -25 | sed "s/^/[$wf] /" >> galat.txt
+                gh run view "$id" --log 2>/dev/null | cut -f3- | grep -E 'galat|GAGAL|gagal [0-9]*[1-9]|Error:|error:|Unhandled|TypeError|RangeError' | grep -viE 'gagal 0\b|DeprecationWarning' | tail -25 | sed "s/^/[$wf] /" >> galat.txt || true
               fi
             done
           done
