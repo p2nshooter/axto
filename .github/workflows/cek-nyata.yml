@@ -8,7 +8,7 @@ on:
     - cron: '53 */6 * * *'
   push:
     branches: [claude/audit-repo-pending-tasks-em7a63]
-    paths: ['ops/cek-nyata.mjs', '.github/workflows/cek-nyata.yml']
+    paths: ['market/cek-nyata.mjs', '.github/workflows/cek-nyata.yml']
 
 permissions:
   contents: read
@@ -29,4 +29,4 @@ jobs:
           node-version: 22
       - working-directory: market
         run: npm ci --omit=dev --no-audit --no-fund || npm install --omit=dev --no-audit --no-fund --no-save
-      - run: node ops/cek-nyata.mjs
+      - run: node market/cek-nyata.mjs
