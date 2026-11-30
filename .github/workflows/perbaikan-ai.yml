@@ -50,7 +50,7 @@ jobs:
               if [ "$hasil" = "failure" ]; then
                 gh run view "$id" --log-failed 2>/dev/null | cut -f3- | tail -60 | sed "s/^/[$wf gagal] /" >> galat.txt || true
               else
-                gh run view "$id" --log 2>/dev/null | cut -f3- | grep -E 'galat|GAGAL|gagal [0-9]*[1-9]|Error:|error:|Unhandled|TypeError|RangeError' | grep -viE 'gagal 0\b|DeprecationWarning' | tail -25 | sed "s/^/[$wf] /" >> galat.txt || true
+                gh run view "$id" --log 2>/dev/null | cut -f3- | grep -E 'galat|GAGAL|gagal [0-9]*[1-9]|Error:|error:|Unhandled|TypeError|RangeError' | grep -viE 'gagal 0\b|DeprecationWarning|# Subtest| ok [0-9]+ - |^ok [0-9]+ - ' | tail -25 | sed "s/^/[$wf] /" >> galat.txt || true
               fi
             done
           done
