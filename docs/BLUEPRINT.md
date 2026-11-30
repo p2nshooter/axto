@@ -137,3 +137,5 @@ Aturan kerja yang terbuka untuk kontributor:
     kerjakan“ → mesin autopost memakai OAuth 2.0 (Client ID/Secret + token dari pemilik / axto.io/x/callback; token disegarkan
     dan disimpan kembali ke R2 privat), OAuth 1.0a hanya cadangan (log 30 Nov: 403 client-not-enrolled). Pembersihan posting
     lama dibatasi pada posting sebelum 30 Nov 2026. Workflow aisign-post diaktifkan kembali.
+15. **X berbayar → dimatikan.** „X jgn di aktifin dulu autopost nya jika berbayar, lupakan dulu... Focus yg gratis dan nyari yg
+    gratis dulu“ → workflow aisign-post dinonaktifkan (1 Des 2026). Kode OAuth 2.0 + mode hemat tetap tersimpan untuk nanti.
