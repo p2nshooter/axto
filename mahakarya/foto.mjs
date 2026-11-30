@@ -27,6 +27,8 @@ export const LEMBAR = 10;
 export const VERSI_FOTO = 2;
 export const MODEL_UTAMA = '@cf/black-forest-labs/flux-2-klein-4b';
 export const MODEL_CADANGAN = '@cf/black-forest-labs/flux-1-schnell';
+/** Cadangan kedua bermutu sama (ukuran bebas). Log nyata 30 Nov 2026: klein-4b sesekali gagal; schnell menolak `seed`. */
+export const MODEL_CADANGAN_9B = '@cf/black-forest-labs/flux-2-klein-9b';
 const LARANG = 'photorealistic, ultra detailed, sharp focus, natural colors, award-winning photography, no text, no letters, no logo, no watermark, no brand names, no signature';
 
 // ── Seri I: satu adegan foto nyata untuk setiap judul (pemilik: „yg nyata … lihat karya2 yg biasa bagus2“) ──
@@ -189,22 +191,26 @@ async function aiRest(model, fields, multipart) {
 }
 
 /** Lukis satu foto: FLUX.2 klein (ukuran bebas) → cadangan FLUX.1 schnell. Gambar hitam/kecil ditolak. */
-export async function lukis(prompt, { w, h, seed, ai = aiRest } = {}) {
-  let galat = '';
-  for (const [model, multipart] of [[MODEL_UTAMA, true], [MODEL_UTAMA, true], [MODEL_CADANGAN, false]]) {
+export async function lukis(prompt, { w, h, seed, ai = aiRest, jeda = 2500 } = {}) {
+  const galat = [];
+  // klein-4b ×3 (jeda bertambah) → klein-9b ×2 → schnell ×1 (schnell: tanpa seed/ukuran — skemanya menolak keduanya)
+  const urutan = [[MODEL_UTAMA, true], [MODEL_UTAMA, true], [MODEL_UTAMA, true], [MODEL_CADANGAN_9B, true], [MODEL_CADANGAN_9B, true], [MODEL_CADANGAN, false]];
+  for (let i = 0; i < urutan.length; i += 1) {
+    const [model, multipart] = urutan[i];
     try {
-      const b = multipart ? await ai(model, { prompt, width: w, height: h, seed }, true) : await ai(model, { prompt, steps: 8, seed }, false);
+      const b = multipart ? await ai(model, { prompt, width: w, height: h, seed }, true) : await ai(model, { prompt, steps: 8 }, false);
       const jenis = jenisGambar(b);
-      if (!jenis) { galat = `${model}: bukan gambar`; continue; }
-      if (b.length < 40_000) { galat = `${model}: gambar terlalu kecil/kosong (${b.length} B)`; continue; }
+      if (!jenis) { galat.push(`${model}: bukan gambar`); continue; }
+      if (b.length < 40_000) { galat.push(`${model}: gambar terlalu kecil/kosong (${b.length} B)`); continue; }
       return { bytes: b, type: jenis[0], ext: jenis[1], model };
     } catch (e) {
-      galat = String(e.message);
-      if (jatahHabis(galat)) throw e;
-      await new Promise((r) => setTimeout(r, 1500));
+      const m = String(e.message);
+      galat.push(m.slice(0, 160));
+      if (jatahHabis(m)) throw e;
+      await new Promise((r) => setTimeout(r, jeda * (i + 1)));
     }
   }
-  throw new Error(galat || 'gagal melukis');
+  throw new Error(galat.join(' | ') || 'gagal melukis');
 }
 
 const B = 'axto-nft-data';
@@ -253,7 +259,7 @@ export async function potretFoto(page, k, berkas, pratinjau) {
   try { return await pratinjau(page, k); } finally { await page.unroute(pola); }
 }
 
-export async function jalankan({ r2 = realR2, browser, seriList = String(process.env.FOTO_SERI || DAFTAR_SERI.join(',')).split(',').map(Number).filter((x) => DAFTAR_SERI.includes(x)), maks = Number(process.env.FOTO_MAKS || JUMLAH * 2), ulang = process.env.FOTO_ULANG === '1', paralel = Number(process.env.FOTO_PARALEL || 4), menit = Number(process.env.FOTO_MENIT || 150), ai, log = console.log } = {}) {
+export async function jalankan({ r2 = realR2, browser, seriList = String(process.env.FOTO_SERI || DAFTAR_SERI.join(',')).split(',').map(Number).filter((x) => DAFTAR_SERI.includes(x)), maks = Number(process.env.FOTO_MAKS || JUMLAH * DAFTAR_SERI.length), ulang = process.env.FOTO_ULANG === '1', paralel = Number(process.env.FOTO_PARALEL || 4), menit = Number(process.env.FOTO_MENIT || 150), ai, log = console.log } = {}) {
   const { pratinjau } = await import('./mutu.mjs');
   const t0 = Date.now();
   const kuota = batas(Math.max(1, paralel));
@@ -301,13 +307,23 @@ export async function jalankan({ r2 = realR2, browser, seriList = String(process
         const tugas = [{ jenis: 'utama', i: 0, w: 1344, h: 832 }, ...Array.from({ length: LEMBAR }, (_, i) => ({ jenis: 'lembar', i, w: 832, h: 832 }))];
         const berkas = {};
         const model = new Set();
+        const gagalFoto = [];
         await Promise.all(tugas.map(async (t) => {
-          const f = await kuota(() => lukis(promptFoto(seri, n, t.jenis, t.i), { w: t.w, h: t.h, seed: benih + (t.jenis === 'utama' ? 0 : t.i + 1), ai }));
-          const nama = `${nomor(n)}-${t.jenis}${t.i}.${f.ext}`;
-          await r2.put(`foto/${J}/${nama}`, f.bytes, f.type);
-          berkas[nama] = f;
-          model.add(f.model);
+          try {
+            const f = await kuota(() => lukis(promptFoto(seri, n, t.jenis, t.i), { w: t.w, h: t.h, seed: benih + (t.jenis === 'utama' ? 0 : t.i + 1), ai }));
+            const nama = `${nomor(n)}-${t.jenis}${t.i}.${f.ext}`;
+            await r2.put(`foto/${J}/${nama}`, f.bytes, f.type);
+            berkas[nama] = f;
+            model.add(f.model);
+          } catch (e) {
+            if (jatahHabis(e.message)) throw e;
+            gagalFoto.push(`${t.jenis}${t.i}: ${String(e.message).slice(0, 200)}`);
+          }
         }));
+        // foto utama wajib; foto detail boleh kurang 1–2 (karya tetap hidup & tetap berbeda per petak)
+        if (!Object.keys(berkas).some((x) => x.includes('-utama0.'))) throw new Error(`foto utama gagal: ${gagalFoto.join(' ; ').slice(0, 400)}`);
+        if (Object.keys(berkas).length < 9) throw new Error(`foto detail terlalu sedikit (${Object.keys(berkas).length - 1}/${LEMBAR}): ${gagalFoto.join(' ; ').slice(0, 400)}`);
+        if (gagalFoto.length) log(`  seri ${seri} #${n}: ${gagalFoto.length} foto detail dilewati — ${gagalFoto[0]}`);
         const utama = Object.keys(berkas).find((x) => x.includes('-utama0.'));
         const lembar = Array.from({ length: LEMBAR }, (_, i) => Object.keys(berkas).find((x) => x.startsWith(`${nomor(n)}-lembar${i}.`))).filter(Boolean);
         const baru = { ...k, seri, versi: VERSI_FOTO, foto: { utama, lembar, grid: 1, model: [...model], dibuat: new Date().toISOString() } };

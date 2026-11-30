@@ -93,8 +93,10 @@ jobs:
           FOTO_PARALEL: '6'
         run: node mahakarya/foto.mjs
 
+  # Pemilik, 1 Des 2026: „dahulukan mahakarya dulu biar listing ke opensea“ — terbit TIDAK menunggu foto selesai: karya
+  # yang sudah lahir langsung dicetak & dilisting; karya berikutnya ikut di putaran berikutnya (cron 3 jam).
   terbit:
-    needs: [produksi, foto]
+    needs: [produksi]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
