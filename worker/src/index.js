@@ -38,6 +38,7 @@ import { QA_V, vGambar, promptFor as gpuPrompt } from '../../engine/src/gpu.js';
 import * as OSX from '../../engine/src/opensea.js';
 import { hadithItem, translateHadith } from './translate.js';
 import * as MH from './mahakarya.js';
+import * as XO from './xoauth.js';
 
 export { Ledger };
 
@@ -1052,6 +1053,9 @@ export default {
       if (m && MH.mahakarya(Number(m[1]))) return await MH.pemutar(env, Number(m[1]));
       m = /^\/mahakarya\/img\/(\d{1,2})\.png$/.exec(p);
       if (m && MH.mahakarya(Number(m[1]))) return await MH.gambar(env, Number(m[1]));
+      // OAuth 2.0 X tiga akun (pemilik, 30 Nov 2026): mulai hanya dari Portal admin; callback universal
+      if (p === '/x/mulai') return await XO.mulai(request, env, url, Boolean((await session(request, env))?.admin));
+      if (p === '/x/callback') return await XO.callback(request, env, url);
       if (p === '/mahakarya' || p === '/masterpieces') return new Response(null, { status: 302, headers: { location: `/${pickLang(request)}/${MH.SLUG[pickLang(request)]}`, 'cache-control': 'private, no-store' } });
       m = /^\/lang\/(id|en)$/.exec(p);
       if (m) {

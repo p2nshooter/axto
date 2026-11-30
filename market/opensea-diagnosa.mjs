@@ -38,6 +38,18 @@ for (const [k, addr] of Object.entries(cfg.collections ?? {})) {
   if (kol) console.log(`  koleksi: ${kol.s} ${kol.s === 200 ? `supply=${kol.j?.total_supply} owner=${String(kol.j?.owner ?? '').slice(0, 10)} fee=${JSON.stringify(kol.j?.fees ?? []).slice(0, 120)}` : kol.t}`);
   if (st) console.log(`  statistik: ${st.s} ${st.s === 200 ? `pemilik=${st.j?.total?.num_owners} floor=${st.j?.total?.floor_price}` : st.t}`);
 }
+for (const slug of ['axto-time', 'axto-stamp', 'axto-quran', 'axto-model']) {
+  const l = await os(`/api/v2/collection/${slug}/nfts?limit=50`);
+  const ids = (l.j?.nfts ?? []).map((n) => Number(n.identifier)).sort((a, b) => a - b);
+  console.log(`\n${slug}: ${l.s} · contoh nomor terindeks: ${ids.slice(0, 12).join(',')} … ${ids.slice(-5).join(',')} (min ${ids[0]}, max ${ids.at(-1)})`);
+  const n0 = (l.j?.nfts ?? [])[0];
+  if (n0) {
+    const it = await os(`/api/v2/chain/base/contract/${n0.contract}/nfts/${n0.identifier}`);
+    console.log(`  item API untuk #${n0.identifier}: ${it.s} ${it.s === 200 ? 'ada' : it.t}`);
+    const lst = await os(`/api/v2/listings/collection/${slug}/all?limit=20`);
+    console.log(`  listing aktif: ${lst.s} ${(lst.j?.listings ?? []).length} contoh ${(lst.j?.listings ?? []).slice(0, 3).map((x) => x.protocol_data?.parameters?.offer?.[0]?.identifierOrCriteria).join(',')}`);
+  }
+}
 const h = await os(`/api/v2/chain/base/account/${PENERBIT}/nfts?limit=200`);
 const per = {};
 for (const n of h.j?.nfts ?? []) per[n.contract] = (per[n.contract] ?? 0) + 1;
