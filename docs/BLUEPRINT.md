@@ -114,3 +114,12 @@ Aturan kerja yang terbuka untuk kontributor:
    interaktif“ (pesan terbaru; menggantikan „sembunyikan semua coinaxto“ dari pesan sebelumnya). SEO ikut disesuaikan.
 7. **Media sosial & aisign.my.id.** „Pastikan kasih hastag autopost di media social, aisign.my.id 2FA nya masih blm bisa“ ·
    „sempurnakan AIsign.my.id sampai 100% siap produksi dan uji postinganya“.
+8. **2FA aisign.my.id sendiri.** „Buatin kode rahasia 2FA buat aisign kirim di sini aja“ → kunci TOTP baru khusus aisign
+   (`private/aisign-2fa.json`, disegel ke R2 lewat saluran privat), tidak lagi memakai kunci Portal admin axto.io; kunci
+   diserahkan ke pemilik di percakapan.
+9. **Staking koin AXTO: hadiah 10% per bulan.** „stalking axtocoin rubah hadiahnya, bukan NFT tp hadiahnya jadi 10% perbulan dari
+   coin yg d staking“ · „Ga ada kontrak lama, ini masih baru semua, dan cuma bisa di cairkan saat masuk dex“ → hadiah 10%/bulan
+   terkumpul tiap bulan, dicadangkan dari kolam hadiah staking (bawaan 10.000.000 AXTO, `cfg/coin.json` `stakeRewardPool`);
+   pokok + hadiah cair ke saldo hanya setelah koin masuk DEX dan masa kunci selesai. Hadiah NFT staking dihapus.
+10. **Logo koin di semua wallet.** „logo yg d metamask masih putih, masukin logonya biar di liat dari wallet manapun“ →
+    `docs/token-logo/README.md` (MetaMask watchAsset, tokenlist, Basescan, Trust Wallet, CoinGecko setelah DEX).

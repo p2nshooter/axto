@@ -1115,7 +1115,7 @@ export default {
     ctx.waitUntil(COIN.processCashouts(env).catch((e) => appendLog(env.STORE, 'error', { path: 'cron:cashout', e: String(e?.message ?? e).slice(0, 300) })));
     // pembayaran kripto: deposit diterima → pembelian berhasil; tidak dibayar → pesanan dilepas
     ctx.waitUntil(PAY.cron(e2).catch((e) => appendLog(env.STORE, 'error', { path: 'cron:pay', e: String(e?.message ?? e).slice(0, 300) })));
-    // staking jatuh tempo: koin kembali ke saldo, NFT hadiah masuk antrean kirim tanpa gas
+    // staking: hadiah 10%/bulan terkumpul; pokok + hadiah cair ke saldo setelah koin masuk DEX & masa kunci selesai
     ctx.waitUntil(STAKE.processDue(env).catch((e) => appendLog(env.STORE, 'error', { path: 'cron:stake', e: String(e?.message ?? e).slice(0, 300) })));
     // seri G- 24 jam: satu karya per tick bila jatah gratis harian terbuka (lihat src/gpu.js)
     ctx.waitUntil(GPUP.gpuTick(env).catch((e) => appendLog(env.STORE, 'error', { path: 'cron:gpu', e: String(e?.message ?? e).slice(0, 300) })));

@@ -3,7 +3,7 @@
  *
  * - Beranda: HANYA login admin + 2FA („Untuk sementara homepage cukup login admin + 2Fa di awal“), dengan animasi
  *   interaktif. Username & sandi sama dengan ulyah.com (diperiksa API admin ulyah.com), kode 2FA diperiksa dengan kunci
- *   2FA pemilik di R2 privat — sama persis dengan Portal admin axto.io.
+ *   2FA KHUSUS aisign di R2 privat (`private/aisign-2fa.json`) — terpisah dari Portal admin axto.io.
  * - Portal: status & riwayat posting setiap akun (rapi per akun per hari), jeda per akun, sambungan Pinterest/Threads/
  *   LinkedIn.
  * - OAuth universal: /oauth/<penyedia>/mulai?kembali=<url situs mana pun> → izin → token disimpan di R2 privat → kembali.
@@ -54,7 +54,9 @@ export async function masuk(env, { email, password, code }, fetchImpl = fetch) {
   if (r.status === 429) throw new Error('rate_limited');
   if (r.status === 401) throw new Error(j?.code === 'unknown_email' ? 'email' : j?.code === 'wrong_password' ? 'sandi' : 'kredensial');
   if (r.status !== 200) throw new Error(`server_${r.status}`);
-  const own = await readJSON(env.STORE, 'private/admin-2fa.json');
+  // kunci 2FA KHUSUS aisign (pemilik, 30 Nov & 1 Des 2026: „2FA nya aisign blm pernah register / blm punya kunci rahasi. bikin
+  // dulu biar ga nyampur situs lain“) — tidak memakai kunci Portal admin axto.io
+  const own = await readJSON(env.STORE, 'private/aisign-2fa.json');
   if (!own?.totp) throw new Error('2fa_belum_ada');
   if (!(await totpOk(own.totp, String(code)))) throw new Error('kode_2fa');
   const tok = b64u(crypto.getRandomValues(new Uint8Array(32)));

@@ -74,7 +74,23 @@ export function stakeRewards(coins, months) {
   }
   return out;
 }
-export const rewardTotal = (r) => (r ? r.classic + r.rare + r.epic + r.masterpiece : 0);
+export const rewardTotal = (r) => (r ? (r.classic ?? 0) + (r.rare ?? 0) + (r.epic ?? 0) + (r.masterpiece ?? 0) : 0);
+
+// ---------------------------------------------------------------- hadiah KOIN (berlaku sejak 1 Des 2026)
+/**
+ * Pemilik, 1 Des 2026: „stalking axtocoin rubah hadiahnya, bukan NFT tp hadiahnya jadi 10% perbulan dari coin yg d staking“.
+ * Staking baru: hadiah 10% per bulan dari jumlah koin yang dikunci, dibayar dalam koin AXTO ke saldo member setiap genap
+ * satu bulan; koin pokok kembali utuh saat kontrak selesai. Lama kunci tetap 3 / 6 / 12 bulan. Staking lama (hadiah NFT)
+ * tetap mengikuti perjanjian yang ditandatangani saat itu.
+ */
+export const STAKE_PERSEN_BULAN = 10;
+/** Hadiah koin untuk `coins` AXTO yang dikunci `months` bulan (unit koin utuh, bisa pecahan 0,1). null bila tidak sah. */
+export function stakeCoinReward(coins, months) {
+  const n = Math.floor(Number(coins));
+  if (!STAKE_TERMS[Number(months)] || !Number.isSafeInteger(n) || n < STAKE_MIN_COINS) return null;
+  const perBulan = (n * STAKE_PERSEN_BULAN) / 100;
+  return { persen: STAKE_PERSEN_BULAN, perBulan, bulan: Number(months), total: perBulan * Number(months) };
+}
 
 // ---------------------------------------------------------------- stok acak per tier
 const poolSalt = (tier) => `axto/stake/pool/${tier}/v1`;

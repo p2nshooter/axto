@@ -72,14 +72,14 @@ export const AGREEMENT = {
     'AXTO adalah koin komunitas NFT axto.io — investasi bersama di dalam ekosistem karya seni digital yang hidup. Seperti setiap aset kripto, nilainya dapat naik maupun turun dan tidak dijamin; tidak ada janji keuntungan. Belilah sesuai kemampuan dan patuhi aturan di negara Anda.',
     'Pembayaran dikirim langsung ke alamat pembayaran axto.io untuk koin dan jaringan yang Anda pilih (stablecoin USDT/USDC dianjurkan). Kirim tepat jumlah yang tertera, lewat jaringan yang tertera — jaringan atau koin lain tidak dapat diterima. Koin masuk ke akun Anda otomatis begitu pembayaran diterima; bila kurang, dikreditkan sesuai jumlah yang diterima.',
     'Alamat wallet yang Anda isi di formulir ini adalah milik Anda sendiri pada jaringan yang sama, dan menjadi satu-satunya tujuan bila kelak Anda menjual kembali koin.',
-    'Koin yang Anda staking terkunci sampai masa kontraknya selesai; hadiah NFT-nya dikirim tanpa biaya gas ke alamat yang Anda cantumkan begitu kontrak selesai.',
+    'Koin yang Anda staking terkunci; hadiah 10% per bulan terkumpul setiap genap satu bulan. Koin pokok beserta seluruh hadiahnya hanya bisa dicairkan setelah koin AXTO masuk DEX dan masa kunci selesai.',
     'Semua transaksi tercatat (alamat, jumlah, waktu, hash transaksi). axto.io dapat menahan transaksi yang terindikasi penipuan atau melanggar hukum.',
   ],
   en: [
     'AXTO is the community coin of the axto.io NFT museum — a shared investment inside an ecosystem of living digital art. Like every crypto asset, its value can rise or fall and is not guaranteed; no profit is promised. Buy within your means and follow the rules of your country.',
     'Payment is sent straight to the axto.io payment address for the coin and network you choose (the USDT/USDC stablecoins are recommended). Send exactly the amount shown, on the network shown — other networks or coins cannot be received. Coins reach your account automatically as soon as the payment is received; if it falls short, you are credited for the amount received.',
     'The wallet address you enter in this form is your own, on the same network, and is the only destination should you ever sell coins back.',
-    'Coins you stake stay locked until the term ends; their NFT rewards are delivered gas-free to the address you name as soon as the term completes.',
+    'Coins you stake stay locked; a 10% monthly reward accrues every full month. The staked coins and all rewards can only be withdrawn after the AXTO coin is listed on a DEX and the lock period has ended.',
     'Every transaction is recorded (addresses, amounts, times, transaction hashes). axto.io may hold transactions that indicate fraud or break the law.',
   ],
 };

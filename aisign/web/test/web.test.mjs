@@ -17,7 +17,7 @@ test('TOTP sesuai vektor RFC 6238; kode salah ditolak', async () => {
 
 test('masuk: sandi diperiksa ulyah.com, 2FA dengan kunci pemilik di R2; sandi salah & kode salah ditolak', async () => {
   const STORE = r2();
-  STORE.m.set('private/admin-2fa.json', JSON.stringify({ totp: RFC }));
+  STORE.m.set('private/aisign-2fa.json', JSON.stringify({ totp: RFC })); // kunci 2FA khusus aisign
   const env = { STORE, ULYAH_API: 'https://api.test' };
   const ulyah = (status, body) => async () => new Response(JSON.stringify(body), { status });
   await assert.rejects(masuk(env, { email: 'a@b.c', password: 'x', code: '000000' }, ulyah(401, { code: 'wrong_password' })), /sandi/);
