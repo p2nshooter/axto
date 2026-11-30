@@ -141,7 +141,19 @@ export function realIO() {
     if (r.status === 404 || r.status === 400) return false;
     throw new Error(`OpenSea ${r.status}: ${teks}`);
   };
-  return { r2get, r2put, stakeApi, refresh, indexed, api: stakeApi, sdk: async (wallet, chain) => { const { OpenSeaSDK } = await import('@opensea/sdk'); return new OpenSeaSDK(wallet, { chain, apiKey: process.env.OPENSEA_API_KEY }); } };
+  // daftar token milik wallet yang SUDAH dikenal OpenSea untuk satu koleksi (200 per halaman) — sumber kebenaran listing
+  const osGet = async (path, coba = 0) => {
+    const r = await fetch(`https://api.opensea.io${path}`, { headers: { accept: 'application/json', 'x-api-key': process.env.OPENSEA_API_KEY ?? '' } });
+    if ((r.status === 429 || r.status >= 500) && coba < 5) { await new Promise((res) => setTimeout(res, 1500 * (coba + 1))); return osGet(path, coba + 1); }
+    if (!r.ok) throw new Error(`OpenSea ${r.status}: ${(await r.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 160)}`);
+    return r.json();
+  };
+  const holdings = async (chain, owner, slug, next) => {
+    const j = await osGet(`/api/v2/chain/${chain}/account/${owner}/nfts?collection=${encodeURIComponent(slug)}&limit=200${next ? `&next=${encodeURIComponent(next)}` : ''}`);
+    return { ids: (j.nfts ?? []).map((n) => Number(n.identifier)).filter((x) => Number.isFinite(x)), next: j.next ?? null };
+  };
+  const slugOf = async (chain, contract) => (await osGet(`/api/v2/chain/${chain}/contract/${contract}`)).collection ?? null;
+  return { r2get, r2put, stakeApi, refresh, indexed, holdings, slugOf, api: stakeApi, sdk: async (wallet, chain) => { const { OpenSeaSDK } = await import('@opensea/sdk'); return new OpenSeaSDK(wallet, { chain, apiKey: process.env.OPENSEA_API_KEY }); } };
 }
 
 const encKey = () => createHmac('sha256', process.env.CLOUDFLARE_API_KEY || 'local').update('axto:DEPLOYER_ENC').digest();
@@ -462,85 +474,61 @@ export async function run({ io = realIO(), chainId: chainIn = Number(process.env
     }
   }
   // 5b) SAPU PENUH (pemilik, 30 Nov 2026: „Pastikan semua yg di opensea sudah dalam kondisi sedang di jual selama 6 bulan,
-  // bukan di listing manual“): SELURUH karya di rentang yang sudah terbaca OpenSea dilisting otomatis bertahap — dari nomor
-  // terbesar ke bawah (arah OpenSea membaca), harga tetap 180 hari, diperbarui 3 hari sebelum habis. Catatan berupa segmen
-  // [dari, sampai, habis] per koleksi (bukan per token) agar status tetap kecil walau jutaan karya terlisting.
-  st.sapu ??= {};
-  const segar = now() + RENEW_BEFORE;
-  const gabung = (segs) => {
-    const a = segs.filter((g) => g[2] > now()).sort((x, y) => x[0] - y[0]);
-    const out = [];
-    for (const g of a) {
-      const p = out[out.length - 1];
-      if (p && g[0] <= p[1] + 1 && Math.abs(g[2] - p[2]) < 86_400) { p[1] = Math.max(p[1], g[1]); p[2] = Math.min(p[2], g[2]); } else out.push([...g]);
-    }
-    return out;
-  };
-  const tutup = (segs, w) => segs.find((g) => w >= g[0] && w <= g[1] && g[2] > segar);
-  const sapuTambah = (S, works, ok, until) => {
-    // works menurun; buat segmen dari karya berurutan yang berhasil
-    let run = null;
-    for (let i = 0; i < works.length; i += 1) {
-      if (ok[i]) { if (run && works[i] === run[0] - 1) run[0] = works[i]; else { if (run) S.seg.push(run); run = [works[i], works[i], until]; } } else if (run) { S.seg.push(run); run = null; }
-    }
-    if (run) S.seg.push(run);
-    S.seg = gabung(S.seg);
-  };
-  const sapuBatch = async (k, works) => {
-    const tok = (w) => st.cur[k][w] ?? tokenOfCol(k, w, 1);
-    const listings = works.map((w) => listingFor(k, cfg.collections[k], tok(w), ethUsd8, expiration)).map(({ priceUsd, ...l }) => l);
+  // bukan di listing manual“ · „cek opensea nyata“): daftar token dibaca LANGSUNG dari OpenSea (holding wallet toko per
+  // koleksi, 200 per halaman) — hanya token yang benar-benar dikenal OpenSea — lalu dilisting harga tetap 180 hari.
+  // Beberapa tanda tangan Seaport dikirim bersamaan (OS_PARALEL). Kursor halaman per koleksi disimpan; setelah satu
+  // putaran penuh selesai, putaran berikutnya dimulai ±170 hari kemudian (perpanjangan sebelum listing habis).
+  st.sapu2 ??= {};
+  st.slug ??= {};
+  const PARALEL = Math.max(1, Number(process.env.OS_PARALEL || 4));
+  let sapuBaru = 0;
+  const sapuKol = !sapu || !io.holdings ? [] : cols.filter((c) => !c.stake);
+  for (const c of sapuKol) {
+    if (!st.slug[c.key] && io.slugOf) { try { st.slug[c.key] = await io.slugOf(net.chain, cfg.collections[c.key]); } catch (e) { log(`  slug ${c.key}: ${String(e.message).slice(0, 120)}`); } }
+  }
+  const tokenWin = Object.fromEntries(cols.map((c) => [c.key, new Set((win[c.key] ?? []).map(String))]));
+  const kirimSapu = async (k, toks) => {
+    const listings = toks.map((t) => listingFor(k, cfg.collections[k], t, ethUsd8, expiration)).map(({ priceUsd, ...l }) => l);
     try {
       const r = await sdk.createBulkListings({ listings, accountAddress: wallet.address, continueOnError: true });
       const bad = new Set((r.failed ?? []).map((f) => f.index));
-      for (const f of r.failed ?? []) { const m = String(f.error?.message ?? f.error); if (!/not found|does not exist|unknown asset/i.test(m) && failed.length < 200) failed.push(`${k}#${tok(works[f.index])}: ${m.slice(0, 160)}`); }
-      return works.map((_, i) => !bad.has(i));
-    } catch (e) {
-      const msg = String(e?.message ?? e);
-      if (works.length > 12 && /not found|identifier|does not exist|unknown asset/i.test(msg) && timeLeft()) {
-        const h = Math.ceil(works.length / 2);
-        return [...await sapuBatch(k, works.slice(0, h)), ...(timeLeft() ? await sapuBatch(k, works.slice(h)) : works.slice(h).map(() => false))];
-      }
-      if (!/not found|identifier|does not exist|unknown asset/i.test(msg) && failed.length < 200) failed.push(`${k} (sapu): ${msg.slice(0, 160)}`);
-      return works.map(() => false);
-    }
+      for (const f of r.failed ?? []) { const m = String(f.error?.message ?? f.error); if (failed.length < 200) failed.push(`${k}#${toks[f.index]} (sapu): ${m.slice(0, 160)}`); }
+      return toks.length - bad.size;
+    } catch (e) { if (failed.length < 200) failed.push(`${k} (sapu): ${String(e?.message ?? e).slice(0, 160)}`); return 0; }
   };
-  const sapuKol = !sapu ? [] : cols.filter((c) => listable.has(c.key) && !c.stake && rangeOf(c.key)?.hi < Infinity);
-  let sapuBaru = 0;
   for (let putar = 0; timeLeft() && putar < 100_000; putar += 1) {
     let ada = false;
     for (const c of sapuKol) {
       if (!timeLeft()) break;
       const k = c.key;
-      const rg = rangeOf(k);
-      const S = (st.sapu[k] ??= { seg: [], next: null, putaran: 0 });
-      if (!(S.next >= rg.lo && S.next <= rg.hi)) S.next = rg.hi;
-      const works = [];
-      const winSet = new Set(win[k].map(String));
-      let lompat = 0;
-      while (works.length < BATCH && lompat < 2) {
-        const w = S.next;
-        if (w < rg.lo) { S.next = rg.hi; S.putaran = (S.putaran ?? 0) + 1; lompat += 1; continue; }
-        const g = tutup(S.seg, w);
-        if (g) { S.next = g[0] - 1; continue; }
-        S.next = w - 1;
-        const t = st.cur[k][w] ?? tokenOfCol(k, w, 1);
-        if (st.out[k][w] || winSet.has(String(t)) || st.pend[k].includes(t)) continue;
-        works.push(w);
-      }
-      if (!works.length) continue;
+      const slug = st.slug[k];
+      if (!slug) continue;
+      const S = (st.sapu2[k] ??= { next: null, putaran: 0, listed: 0, selesai: null });
+      if (S.selesai && now() - S.selesai < 170 * 86_400) continue;
+      if (S.selesai) { S.selesai = null; S.next = null; S.putaran += 1; S.listed = 0; }
+      let page;
+      try { page = await io.holdings(net.chain, wallet.address, slug, S.next); } catch (e) { if (failed.length < 200) failed.push(`${k} (holding): ${String(e.message).slice(0, 160)}`); continue; }
       ada = true;
-      const ok = await sapuBatch(k, works);
-      sapuTambah(S, works, ok, expiration);
-      const n = ok.filter(Boolean).length;
-      sapuBaru += n; made += n; st.listed += n;
+      const toks = page.ids.filter((t) => { const i = tokenInfo(k, t); return i && !st.out[k][i.work] && !tokenWin[k].has(String(t)) && !st.pend[k].includes(t); });
+      const batches = [];
+      for (let i = 0; i < toks.length; i += BATCH) batches.push(toks.slice(i, i + BATCH));
+      for (let i = 0; i < batches.length; i += PARALEL) {
+        const hasil = await Promise.all(batches.slice(i, i + PARALEL).map((b) => kirimSapu(k, b)));
+        const n = hasil.reduce((a2, b2) => a2 + b2, 0);
+        S.listed += n; sapuBaru += n; made += n; st.listed += n;
+      }
+      S.next = page.next;
+      if (!page.next) S.selesai = now();
+      S.at = new Date().toISOString();
       save();
     }
     if (!ada) break;
   }
-  const sapuStatus = Object.fromEntries(cols.map((c) => [c.key, (st.sapu[c.key]?.seg ?? []).filter((g) => g[2] > now()).reduce((a, g) => a + g[1] - g[0] + 1, 0)]));
+  const sapuStatus = Object.fromEntries(cols.map((c) => [c.key, st.sapu2[c.key]?.listed ?? 0]));
   status.sapu = sapuStatus;
-  status.sapuTotal = Object.values(sapuStatus).reduce((a, b) => a + b, 0);
-  if (sapuKol.length) log(`Sapu penuh: +${sapuBaru} listing · total terlisting 180 hari ${status.sapuTotal.toLocaleString('id-ID')} · ${JSON.stringify(sapuStatus)}`);
+  status.sapuTotal = Object.values(sapuStatus).reduce((a, b2) => a + b2, 0);
+  status.sapuSelesai = Object.fromEntries(cols.map((c) => [c.key, Boolean(st.sapu2[c.key]?.selesai)]));
+  if (sapuKol.length) log(`Sapu penuh (holding OpenSea): +${sapuBaru} listing · total putaran ini ${status.sapuTotal.toLocaleString('id-ID')} · ${JSON.stringify(sapuStatus)}`);
 
   // Karya yang SUDAH terlisting sebelumnya juga diperbarui metadatanya (bertahap, maks. 600 per putaran) — sifat
   // „Price (USD)“ lama (mis. $5) di kotak OpenSea harus sama dengan harga listing & axto.io (pemilik, 29 Nov 2026:

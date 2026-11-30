@@ -277,23 +277,27 @@ test('OpenSea membaca dari nomor TERBESAR ke bawah (30 Nov 2026): rentang dicari
   assert.equal(posted.length, 0, 'tanpa karya terindeks tidak ada listing yang pasti gagal');
 });
 
-test('sapu penuh: SEMUA karya terindeks dilisting 180 hari otomatis, putaran berikutnya tidak melisting ulang yang masih segar', async () => {
+test('sapu penuh: token dibaca dari holding OpenSea (sumber nyata) lalu SEMUA dilisting 180 hari; putaran berikutnya tidak melisting ulang', async () => {
   for (const k of Object.keys(R2)) if (k.startsWith('axto-vault-data/opensea')) delete R2[k];
   const x = io();
   x.feed = await feed.getAddress();
   posted = [];
-  const BAWAH = 9_999_701; // 300 karya teratas per koleksi
-  x.indexed = async (chain, contract, id) => id >= BAWAH;
+  // OpenSea mengenal 450 token tersebar (bukan rentang berurutan) per koleksi, dibagi 3 halaman
+  const kenal = Array.from({ length: 450 }, (_, i) => 9_000_000 + i * 997);
+  x.indexed = async () => false; // rentang tidak terdeteksi (seperti Stamp/Qur'an) — sapu tetap jalan lewat holding
   x.refresh = async () => true;
+  x.slugOf = async (chain, contract) => `slug-${contract.slice(2, 8)}`;
+  let panggil = 0;
+  x.holdings = async (chain, owner, slug, next) => { panggil += 1; const p = Number(next || 0); return { ids: kenal.slice(p * 200, p * 200 + 200), next: p < 2 ? String(p + 1) : null }; };
   await run({ io: x, chainId: 8453, rpc: 'http://127.0.0.1:18546', log: () => {}, window: WIN, budgetMs: 120_000 });
   const st = JSON.parse(R2['axto-nft-data/cfg/opensea.json']);
-  const per = Object.values(st.sapu ?? {}).filter((n) => n > 0);
-  assert.ok(per.length > 0, JSON.stringify(st.sapu));
-  for (const n of per) assert.ok(n >= 300 - WIN - 2 && n <= 300, `per koleksi ${n}`);
-  assert.ok(posted.every((l) => Number(l.asset.tokenId) >= BAWAH));
+  const per = Object.values(st.sapu ?? {});
+  assert.ok(per.length > 0 && per.every((n) => n === 450), JSON.stringify(st.sapu));
+  assert.ok(Object.values(st.sapuSelesai).every(Boolean));
   const sekarang = Math.floor(Date.now() / 1000);
+  assert.ok(posted.length >= 450 && posted.every((l) => kenal.includes(Number(l.asset.tokenId))), 'hanya token yang dikenal OpenSea');
   assert.ok(posted.every((l) => Math.abs(l.expirationTime - sekarang - 180 * 86_400) < 3600), 'semua listing 180 hari');
-  const jumlah1 = posted.length;
+  const n1 = posted.length;
   await run({ io: x, chainId: 8453, rpc: 'http://127.0.0.1:18546', log: () => {}, window: WIN, budgetMs: 60_000 });
-  assert.equal(posted.length, jumlah1, 'tidak ada listing ganda untuk karya yang masih terlisting');
+  assert.equal(posted.length, n1, 'putaran selesai: tidak ada listing ganda sebelum masa perpanjangan');
 });
