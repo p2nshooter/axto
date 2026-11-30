@@ -56,3 +56,16 @@ Aturan kerja yang terbuka untuk kontributor:
   - **Promosi sosial media** terpusat di aisign.my.id (riwayat posting per akun); kunci sosial media hanya di R2 privat
     (`private/social-credentials.json`), dibaca server, tidak pernah ke browser atau repo.
   - Hanya `0xc619ed31ee18543431479895ff0c137b1934a94b` yang menerbitkan NFT.
+- **aisign.my.id — hub autopost** (status 30 Nov 2026):
+  - Situs live (rute Worker `aisign-my-id`; record DNS & email domain tidak diubah): beranda login admin + 2FA beranimasi,
+    portal status & riwayat posting per akun, jeda per akun, OAuth universal Pinterest/Threads/LinkedIn.
+  - Mesin X (`aisign/mesin`, workflow `aisign-post.yml` tiap 30 menit): BIO → berhenti-ikuti (@axtodigital) → hapus posting
+    lama → 17 posting/hari per akun dengan gambar karya (SVG dirender ke PNG), tagar kolektor, tanpa kata koin.
+  - Hasil putaran pertama: BIO @axtodigital & @KPinisi ✅. Semua endpoint X API v2 ditolak `client-not-enrolled` (aplikasi
+    belum terpasang di Project) → jalur cadangan v1.1 dipakai. @Flagship_2026: aplikasi masih „Read“ — perlu „Read and write“
+    lalu buat ulang access token.
+  - Yang perlu dilakukan pemilik di console.x.com: pasang tiap aplikasi ke sebuah Project; @Flagship_2026 → izin Read and
+    write + regenerate token. Redirect OAuth yang perlu didaftarkan: Threads `https://aisign.my.id/oauth/threads/callback`,
+    LinkedIn `https://aisign.my.id/oauth/linkedin/callback`; Pinterest tetap `https://xaa.es/pinterest/callback`.
+- **Mesin perbaikan AI** (`ops/ai`, workflow `perbaikan-ai.yml` tiap 6 jam): putaran pertama 30 Nov memakai Claude Fable 5.2
+  (39 rb token masuk, 7 rb keluar), mendiagnosis galat harga OpenSea sudah tertangani; galat yang sama tidak dikirim ulang.
