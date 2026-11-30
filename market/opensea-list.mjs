@@ -102,10 +102,19 @@ export function realIO() {
       return readFileSync(f, 'utf8');
     } catch { return null; }
   };
+  // R2 menerima 1 tulis/detik per kunci; galat sementara (429/5xx) diulang dengan jeda, pesan galat asli dibawa ke log
   const r2put = (bucketKey, text) => {
     const f = join(tmp, 'p');
     writeFileSync(f, text);
-    execFileSync('npx', ['--yes', 'wrangler@4.156.1', 'r2', 'object', 'put', bucketKey, '--file', f, '--content-type', 'application/json', '--remote'], { stdio: 'pipe' });
+    let last;
+    for (let coba = 0; coba < 4; coba += 1) {
+      try { execFileSync('npx', ['--yes', 'wrangler@4.156.1', 'r2', 'object', 'put', bucketKey, '--file', f, '--content-type', 'application/json', '--remote'], { stdio: 'pipe' }); return; } catch (e) {
+        last = e;
+        execFileSync('sleep', [String(1.5 * (coba + 1))]);
+      }
+    }
+    const pesan = `${last?.stderr ?? ''}${last?.stdout ?? ''}`.replace(/\s+/g, ' ').replace(/[0-9a-f]{32,}/gi, '…').slice(-240);
+    throw new Error(`R2 put ${bucketKey} gagal (${(text.length / 1e6).toFixed(1)} MB): ${pesan || last?.message}`);
   };
   // API internal worker (HMAC sama dengan contracts/scripts/auto-deploy.mjs): antrean kirim hadiah staking
   const stakeApi = async (method, path, payload) => {
@@ -274,53 +283,74 @@ export async function run({ io = realIO(), chainId: chainIn = Number(process.env
     }
   }
 
-  // 3c) batas indeks OpenSea per koleksi (29 Nov 2026): token ERC-2309 dibaca OpenSea berurutan dari nomor kecil
-  // (± 280–440 rb per koleksi saat itu). Karya di atas batas ditolak „Item … not found“ — jadi etalase hanya memilih
-  // karya yang sudah terindeks. Batas dicari biner (≈ 24 panggilan API) dan disimpan 1 jam.
+  // 3c) rentang indeks OpenSea per koleksi. 29 Nov 2026 tampak „dari nomor kecil“; 30 Nov 2026 diagnosa membuktikan
+  // OpenSea membaca event ERC-2309 dari nomor TERBESAR ke bawah (holding model: 9.585.145–10.000.000; token 1 → 404).
+  // Karya di luar rentang ditolak „Item … not found“, jadi etalase & listing hanya memilih karya di dalam rentang.
+  // Rentang dicari biner dari kedua ujung (≈ 24 panggilan API per koleksi), disimpan 1 jam.
   st.front ??= {};
   if (io.indexed) {
     for (const c of cols) {
       const k = c.key;
       const f = st.front[k];
-      if (f && f.n > 0 && Date.now() - f.at < 3_600_000) continue;
+      if (f && (f.hi > 0 || f.n > 0) && Date.now() - f.at < 3_600_000) continue;
       try {
         const cek = (id) => io.indexed(net.chain, cfg.collections[k], id);
-        // Titik awal: batas sebelumnya, atau nomor kecil pertama yang terindeks (1, 2, 10, 100).
+        const top = c.works;
         let lo = 0;
-        for (const a of [f?.n, 1, 2, 10, 100].filter((x) => x > 0 && x <= c.works)) if (await cek(a)) { lo = a; break; }
-        let hi = c.works;
-        if (lo > 0 && await cek(hi)) lo = hi;
-        while (lo > 0 && hi - lo > 1) {
-          const mid = Math.floor((lo + hi) / 2);
-          if (await cek(mid)) lo = mid; else hi = mid;
+        let hi = 0;
+        if (await cek(top)) {
+          // terindeks dari atas: cari nomor terkecil L yang masih terindeks (semua ≥ L terbaca)
+          hi = top;
+          if (await cek(1)) lo = 1;
+          else {
+            let a = 1;
+            let b = top;
+            if (f?.lo > 1 && f.lo < top && await cek(f.lo)) b = f.lo; // indeks hanya bertambah ke bawah
+            while (b - a > 1) { const mid = Math.floor((a + b) / 2); if (await cek(mid)) b = mid; else a = mid; }
+            lo = b;
+          }
+        } else {
+          // terindeks dari bawah: cari nomor terbesar yang terbaca mulai dari 1/2/10/100
+          for (const x of [f?.hi, f?.n, 1, 2, 10, 100].filter((v) => v > 0 && v < top)) if (await cek(x)) { lo = 1; hi = x; break; }
+          let b = top;
+          while (hi > 0 && b - hi > 1) { const mid = Math.floor((hi + b) / 2); if (await cek(mid)) hi = mid; else b = mid; }
         }
-        // 0 = belum ada satu pun yang terindeks → tanpa batas (perilaku lama: listing + refresh), bukan berhenti total.
-        st.front[k] = { n: lo || Infinity, at: Date.now() };
-        if (!lo) log(`  ${k}: token 1/2/10/100 belum terbaca di API OpenSea — tanpa batas indeks`);
+        st.front[k] = { lo, hi, at: Date.now() };
+        if (!hi) log(`  ${k}: belum ada satu pun karya yang terbaca API OpenSea (nomor 1/2/10/100 & ${top}) — tidak dilisting`);
       } catch (e) {
-        log(`  ${k}: batas indeks tidak bisa dicek (${String(e.message).slice(0, 180)}) — tanpa batas`);
-        st.front[k] = { n: Infinity, at: Date.now() - 3_000_000 };
+        log(`  ${k}: rentang indeks tidak bisa dicek (${String(e.message).slice(0, 180)})`);
+        st.front[k] = { ...(f ?? {}), at: Date.now() - 3_000_000 };
       }
     }
-    log(`Batas indeks OpenSea: ${JSON.stringify(Object.fromEntries(Object.entries(st.front).map(([k, v]) => [k, v.n > 0 && Number.isFinite(v.n) ? v.n : '∞'])))}`);
+    log(`Rentang terindeks OpenSea: ${JSON.stringify(Object.fromEntries(Object.entries(st.front).map(([k, v]) => [k, v.hi > 0 ? `${v.lo}–${v.hi} (${(v.hi - v.lo + 1).toLocaleString('id-ID')})` : '—'])))}`);
     save();
   }
-  const frontOf = (k) => { const n = st.front?.[k]?.n; return n > 0 ? n : Infinity; }; // null (∞ tersimpan JSON) = tanpa batas
+  /** Rentang karya yang bisa dilisting; null = belum diketahui/kosong. Format lama {n} = 1..n. */
+  const rangeOf = (k) => {
+    const f = st.front?.[k];
+    if (f?.hi > 0) return { lo: Math.max(1, f.lo || 1), hi: f.hi };
+    if (f?.n > 0 && Number.isFinite(f.n)) return { lo: 1, hi: f.n };
+    return io.indexed ? null : { lo: 1, hi: Infinity };
+  };
 
   // 4) etalase: WINDOW karya pertama (urutan acak etalase) yang belum habis DAN sudah terindeks OpenSea; token terlisting =
   // edisi yang sedang dijual
   const win = {};
   const summary = {};
+  const listable = new Set(cols.map((c) => c.key)); // koleksi tanpa satu pun karya terindeks: etalase tetap, listing dilewati
   for (const c of cols) {
     const k = c.key;
     const pend = new Set(st.pend[k]);
     const works = [];
-    const front = frontOf(k);
+    const rg = rangeOf(k);
+    const lo = rg?.lo ?? 1;
+    const hi = rg?.hi ?? Infinity;
     let i = 0;
-    for (; works.length < window && i < 50_000_000 && front > 0; i += 1) {
+    for (; works.length < window && i < 50_000_000; i += 1) {
       const w = c.stake ? stakeShowcase(i) : showcaseCandidate(c.base, i);
-      if (w <= front && !st.out[k][w] && (!c.stake || stakeFree(w, stakePools))) works.push(w);
+      if (w >= lo && w <= hi && !st.out[k][w] && (!c.stake || stakeFree(w, stakePools))) works.push(w);
     }
+    if (!rg) listable.delete(k);
     win[k] = works.map((w) => st.cur[k][w] ?? tokenOfCol(k, w, 1)).filter((t) => !pend.has(t));
     const keep = new Set(win[k].map(String));
     st.until[k] = Object.fromEntries(Object.entries(st.until[k]).filter(([t]) => keep.has(t)));
@@ -423,7 +453,7 @@ export async function run({ io = realIO(), chainId: chainIn = Number(process.env
     save();
   };
   // urutan etalase, bergiliran antar koleksi agar semua koleksi tampil sejak awal
-  const due = Object.fromEntries(cols.map((c) => [c.key, win[c.key].filter((t) => !(st.until[c.key][t] > now() + RENEW_BEFORE))]));
+  const due = Object.fromEntries(cols.map((c) => [c.key, listable.has(c.key) ? win[c.key].filter((t) => !(st.until[c.key][t] > now() + RENEW_BEFORE)) : []]));
   for (let i = 0; timeLeft() && cols.some((c) => due[c.key].length > i); i += BATCH) {
     for (const c of cols) {
       if (!timeLeft()) break;
