@@ -1,0 +1,88 @@
+name: MAHAKARYA — 50 karya → cetak di Base → listing OpenSea $1.000.000 (180 hari otomatis)
+
+# Pemilik 29–30 Nov 2026: „50 mahakarya 100rb NFT foto animasi interaktif dalam 1 canvas … supply setiap mahakarya hanya
+# satu, dengan harga $1M, pastikan auto listing selama 6 bulan … gunakan jaringan yg mendekati gratis“ · „Gunakan api key
+# anthropic untuk bikin engine NFT MAHAKARYA dulu“ · „Focus kerjakan engine NFT mahakarya dulu, jika sudah di pastikan
+# produksi dan Auto Minting dan Listing ke opensea baru pindah“ · „Pastikan tidak ada yg sama“.
+# Job 1 melahirkan karya yang belum ada (Claude Fable 5.2 menulis seni, pemeriksa mutu Chromium menguji, pratinjau PNG →
+# R2). Job 2 (antrean sama dengan mesin OpenSea: satu wallet, satu pengirim) mendeploy kontrak sekali dari wallet penerbit
+# 0xc619…a94b, mencetak karya yang lahir, lalu melisting $1.000.000 selama 180 hari dan memperbaruinya otomatis.
+
+on:
+  workflow_dispatch:
+    inputs:
+      maks:
+        description: 'Maksimal mahakarya baru per putaran'
+        required: false
+        default: '50'
+  schedule:
+    - cron: '23 */3 * * *'
+  push:
+    branches: [claude/audit-repo-pending-tasks-em7a63]
+    paths: ['mahakarya/**', 'engine/src/mahakarya.js', 'market/mahakarya-terbit.mjs', 'contracts/src/AxtoMahakarya.sol', '.github/workflows/mahakarya.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  produksi:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 175
+    concurrency:
+      group: mahakarya-produksi
+      cancel-in-progress: false
+    env:
+      CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+      CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pasang mesin & Chromium (pemeriksa mutu)
+        working-directory: mahakarya
+        run: |
+          npm ci --no-audit --no-fund || npm install --no-audit --no-fund --no-save
+          npx playwright install --with-deps chromium >/dev/null
+      - name: Tes mesin (tanpa jaringan)
+        working-directory: mahakarya
+        run: npm test
+      # Pemilik, 30 Nov 2026: „klo kehabisan saldo langsung anda saja yg menangani dan matikan api key anthropic“ —
+      # kunci API Anthropic TIDAK lagi diberikan ke langkah ini; mesin mandiri (Claude Code) yang melahirkan karya.
+      - name: Lahirkan mahakarya (mesin mandiri + pemeriksa mutu + pratinjau)
+        env:
+          MAHAKARYA_MAKS: ${{ inputs.maks || '50' }}
+          MAHAKARYA_MENIT: '150'
+          MAHAKARYA_MESIN: mandiri
+        run: node mahakarya/produksi.mjs
+
+  terbit:
+    needs: produksi
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    concurrency:
+      group: opensea-list
+      cancel-in-progress: false
+    env:
+      CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+      CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      OPENSEA_API_KEY: ${{ secrets.OPENSEA_API_KEY }}
+      CHAIN_ID: '8453'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Kompilasi kontrak
+        working-directory: contracts
+        run: |
+          npm ci --no-audit --no-fund
+          node scripts/compile.mjs >/dev/null
+      - name: Pasang mesin listing
+        working-directory: market
+        run: npm ci --omit=dev --no-audit --no-fund || npm install --omit=dev --no-audit --no-fund --no-save
+      - name: Deploy sekali, cetak yang lahir, listing $1.000.000 × 180 hari
+        run: node market/mahakarya-terbit.mjs

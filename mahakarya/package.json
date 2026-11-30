@@ -1,0 +1,13 @@
+{
+  "name": "axto-mahakarya",
+  "private": true,
+  "type": "module",
+  "description": "Mesin 50 mahakarya AXTO (API Anthropic + pemeriksa mutu Chromium) — pemilik, 30 Nov 2026",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.8.0",
+    "playwright": "1.63.0"
+  }
+}

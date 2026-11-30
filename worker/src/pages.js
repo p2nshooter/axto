@@ -73,6 +73,7 @@ export function home(lang, d) {
     <div class="showcase">${show.map((c, i) => { const id = c.startsWith('ex-') ? exPick(c) : pick(c); return `<a class="sc" style="--i:${i}" href="${nftPath(lang, c, id)}" tabindex="-1"><img src="${img(c, id)}" alt="" width="400" height="400"><span>${esc(collName(lang, c))}</span></a>`; }).join('')}</div>
   </div>
 </section>
+${d.mahakarya ?? ''}
 ${storyBlock(lang)}
 <section class="markets"><h2>${esc(t.markets.title)}</h2>
   ${market('ex', altPath('exclusive', lang), 'ex', 'ex-quran')}
@@ -469,6 +470,9 @@ export function adminPage(lang, ok) {
   <h2>${id ? 'Logo koin AXTO per alamat (unggah ke Basescan & OpenSea)' : 'AXTO coin logo per address (upload to Basescan & OpenSea)'}</h2>
   <p><button class="btn ghost" type="button" data-watch-axto><img src="/brand/axto-coin-32.png" alt="" width="20" height="20"> ${id ? 'Tambahkan AXTO + logo ke MetaMask' : 'Add AXTO + logo to MetaMask'}</button></p>
   <div id="kit-logo" data-lang="${lang}"><p class="muted">…</p></div>
+  <h2>${id ? 'Akun X — sambungkan OAuth 2.0 (callback axto.io/x/callback)' : 'X accounts — connect OAuth 2.0 (callback axto.io/x/callback)'}</h2>
+  <p class="meta">${id ? 'Masuk ke X dengan akun yang sama di peramban ini, lalu tekan tombolnya. Token disimpan di brankas R2, tidak pernah ditampilkan.' : 'Sign in to X with the same account in this browser, then press its button. Tokens are kept in the R2 vault and never shown.'}</p>
+  <p>${['axtodigital', 'KPinisi', 'Flagship_2026'].map((a) => `<a class="btn ghost" href="/x/mulai?akun=${a}">@${a}</a>`).join(' ')}</p>
   <section class="np" data-np="admin"><p class="muted">…</p></section></section>`;
 }
 

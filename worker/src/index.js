@@ -37,6 +37,8 @@ import * as GPUP from './gpu.js';
 import { QA_V, vGambar, promptFor as gpuPrompt } from '../../engine/src/gpu.js';
 import * as OSX from '../../engine/src/opensea.js';
 import { hadithItem, translateHadith } from './translate.js';
+import * as MH from './mahakarya.js';
+import * as XO from './xoauth.js';
 
 export { Ledger };
 
@@ -219,6 +221,12 @@ async function api(request, env, ctx, url) {
   // koleksi hadiah staking „AXTO Staking" (1/1, tidak dijual; engine/src/stake.js)
   m = /^\/api\/token\/stake\/(\d+)$/.exec(p);
   if (m) return validStake(Number(m[1])) ? json(stakeMetadata(Number(m[1]), env.BASE_URL), 200, { 'cache-control': IMMUTABLE, 'access-control-allow-origin': '*' }) : json({ error: 'not_found' }, 404);
+  // MAHAKARYA: tokenURI & contractURI (dibaca OpenSea)
+  if (p === '/api/mahakarya/koleksi') return json(MH.koleksiJson(env.BASE_URL), 200, { 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*' });
+  {
+    const mm = /^\/api\/mahakarya\/(\d{1,2})$/.exec(p);
+    if (mm && MH.mahakarya(Number(mm[1]))) return json(await MH.metadataJson(env, Number(mm[1]), env.BASE_URL), 200, { 'cache-control': 'public, max-age=300', 'access-control-allow-origin': '*' });
+  }
   if (p === '/api/contract/stake') return json(stakeContractMetadata(env.BASE_URL), 200, { 'cache-control': 'public, max-age=86400', 'access-control-allow-origin': '*' });
   // koleksi 1/1 (3 tema × 2 kontrak, 100 jt karya unik; engine/src/core.js ONE_SETS) — metadata token lewat rute OpenSea di bawah
   m = /^\/api\/contract\/(one-[a-z]+(?:-[2-9])?)$/.exec(p);
@@ -789,7 +797,8 @@ async function sitemap(env, url) {
   const urls = [];
   if (m[1] === 'pages') {
     const altP = (k) => LANGS.map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${base}/${l}${k ? `/${PATHS[k][l]}` : ''}"/>`).join('');
-    for (const k of ['', 'exclusive', 'market', 'opensea', 'coin', 'affiliate']) urls.push(`<url><loc>${base}/id${k ? `/${PATHS[k].id}` : ''}</loc>${altP(k)}</url>`);
+    for (let n = 1; n <= MH.JUMLAH; n += 1) urls.push(`<url><loc>${base}/id/${PATHS.mahakarya.id}/${n}</loc>${LANGS.map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${base}/${l}/${PATHS.mahakarya[l]}/${n}"/>`).join('')}</url>`);
+    for (const k of ['', 'mahakarya', 'exclusive', 'market', 'opensea', 'coin', 'affiliate']) urls.push(`<url><loc>${base}/id${k ? `/${PATHS[k].id}` : ''}</loc>${altP(k)}</url>`);
     for (const c of KEYS) urls.push(`<url><loc>${base}/id/c/${c}</loc>${alt(`/c/${c}`)}</url>`);
   } else if (m[1] === 'gallery') {
     for (const c of SHOWCASE_KEYS) {
@@ -831,7 +840,8 @@ async function html(request, env, ctx, url) {
     for (const c of SHOWCASE_KEYS) showcaseIds2[c] = (await showcase(env, c)).ids;
     let exSold = 0;
     for (const c of SHOP.EX_KEYS) exSold += Object.values(await soldOf(env, c)).reduce((a, b) => a + b, 0);
-    const h = P.home(lang, { showcase: showcaseIds2, exSold, listings: (await SHOP.openListings(env, { limit: 1 })).total });
+    const [mhIndeks, mhCfg] = await Promise.all([MH.indeksOf(env), MH.cfgOf(env)]);
+    const h = P.home(lang, { showcase: showcaseIds2, exSold, listings: (await SHOP.openListings(env, { limit: 1 })).total, mahakarya: MH.bagianBeranda(lang, mhIndeks, mhCfg) });
     return out({ page: 'home', body: h.body, jsonld: h.jsonld, script: h.script });
   }
   if (sub === 'c' && COLLECTIONS[parts[2]] && !COLLECTIONS[parts[2]].exclusive) {
@@ -924,6 +934,17 @@ async function html(request, env, ctx, url) {
     return out({ page: 'home', rest: `/nft/${c}/${id}`, title: `${meta.name} — $1`, desc: `${meta.name}: ${lang === 'id' ? 'karya eksklusif, 10 edisi, $1 per edisi dengan koin AXTO di axto.io' : 'exclusive work, 10 editions, $1 per edition in AXTO coin on axto.io'}.`.slice(0, 160), image: meta.image, jsonld: [product, breadcrumb(base, [...crumbs, [meta.name, `/${lang}/nft/${c}/${id}`]])], body: P.nftPage(lang, c, id, meta, attributesFor(c, id, lang), '', { stock, listings, priceCoins, crumbs, gpuSerial: exgs.serial[id] ? Number(exgs.serial[id]) : 0, gpuAnim: exgs.anim.has(id), gpuFirst: Boolean(exgs.serial[id]) && url.searchParams.get('v') === 'g' }), script: "const x=document.createElement('script');x.type='module';x.src='/market.js?v=2';document.head.append(x);" });
   }
   const key = pageFromSlug(sub);
+  if (key === 'mahakarya') {
+    const [mhIndeks, mhCfg] = await Promise.all([MH.indeksOf(env), MH.cfgOf(env)]);
+    const crumbs = [[BREAD[lang].home, `/${lang}`], [lang === 'id' ? 'Mahakarya' : 'Masterpieces', `/${lang}/${PATHS.mahakarya[lang]}`]];
+    if (!parts[2]) return out({ page: key, title: lang === 'id' ? '50 Mahakarya — 100.000 karya hidup dalam satu kanvas' : '50 Masterpieces — 100,000 living artworks in one canvas', desc: lang === 'id' ? 'Lima puluh mahakarya 1/1 AXTO: setiap kanvas berisi 100.000 petak beranimasi yang bisa dijelajahi. Harga $1.000.000 per karya, tersedia di OpenSea (jaringan Base).' : 'Fifty AXTO one-of-one masterpieces: each canvas holds 100,000 animated tiles you can explore. $1,000,000 each, available on OpenSea (Base network).', image: `${base}/mahakarya/img/1.png`, jsonld: [breadcrumb(base, crumbs)], body: MH.halamanDaftar(lang, mhIndeks, mhCfg) });
+    const n = /^\d{1,2}$/.test(parts[2]) && !parts[3] ? Number(parts[2]) : 0;
+    const mh = MH.mahakarya(n);
+    if (!mh) return out({ page: 'home', title: '404', body: P.notFound(lang), noindex: true }, 404);
+    const k = mhIndeks[n] ? await MH.karyaOf(env, n) : null;
+    const judul = lang === 'id' ? mh.id : mh.en;
+    return out({ page: key, rest: `/${n}`, title: `${judul} — Mahakarya ${mh.kode} · $1.000.000`, desc: (k ? (lang === 'id' ? k.deskripsi_id : k.deskripsi_en) : judul).slice(0, 160), image: k ? `${base}/mahakarya/img/${n}.png` : undefined, noindex: !k, jsonld: [MH.productLd(base, lang, n, k, mhCfg), breadcrumb(base, [...crumbs, [judul, `/${lang}/${PATHS.mahakarya[lang]}/${n}`]])], body: MH.halamanKarya(lang, n, k, mhCfg) });
+  }
   const mk = "const x=document.createElement('script');x.type='module';x.src='/market.js?v=2';document.head.append(x);";
   if (key === 'exclusive' && !parts[2]) {
     const sold = {};
@@ -1028,6 +1049,14 @@ export default {
       if (m && validToken(m[1], Number(m[2]))) return await gpuPlay(env, m[1], Number(m[2]), url.origin);
       m = /^\/play\/([a-z-]+)\/(\d+)$/.exec(p);
       if (m && validToken(m[1], Number(m[2]))) return await player(request, env, ctx, m[1], Number(m[2]), url.origin);
+      m = /^\/mahakarya\/play\/(\d{1,2})$/.exec(p);
+      if (m && MH.mahakarya(Number(m[1]))) return await MH.pemutar(env, Number(m[1]));
+      m = /^\/mahakarya\/img\/(\d{1,2})\.png$/.exec(p);
+      if (m && MH.mahakarya(Number(m[1]))) return await MH.gambar(env, Number(m[1]));
+      // OAuth 2.0 X tiga akun (pemilik, 30 Nov 2026): mulai hanya dari Portal admin; callback universal
+      if (p === '/x/mulai') return await XO.mulai(request, env, url, Boolean((await session(request, env))?.admin));
+      if (p === '/x/callback') return await XO.callback(request, env, url);
+      if (p === '/mahakarya' || p === '/masterpieces') return new Response(null, { status: 302, headers: { location: `/${pickLang(request)}/${MH.SLUG[pickLang(request)]}`, 'cache-control': 'private, no-store' } });
       m = /^\/lang\/(id|en)$/.exec(p);
       if (m) {
         const to = url.searchParams.get('to') ?? `/${m[1]}`;

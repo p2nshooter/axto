@@ -249,9 +249,51 @@ test('etalase hanya memilih karya yang sudah terindeks OpenSea (batas dicari bin
   x.indexed = async (chain, contract, id) => { calls += 1; return id <= FRONT; };
   const refreshed = [];
   x.refresh = async (chain, contract, id) => { refreshed.push(id); return true; };
-  await run({ io: x, chainId: 8453, rpc: 'http://127.0.0.1:18546', log: () => {}, window: WIN, budgetMs: 60_000 });
+  await run({ io: x, chainId: 8453, rpc: 'http://127.0.0.1:18546', log: () => {}, window: WIN, budgetMs: 60_000, sapu: false });
   assert.ok(posted.length > 0);
   assert.ok(posted.every((l) => Number(l.asset.tokenId) <= FRONT), 'tidak ada karya di atas batas indeks');
   assert.ok(calls < 120, `pencarian biner hemat (${calls} panggilan)`);
   assert.ok(refreshed.length > 0, 'metadata karya terlisting diminta diperbarui');
+});
+
+test('OpenSea membaca dari nomor TERBESAR ke bawah (30 Nov 2026): rentang dicari dari atas, listing hanya di dalamnya', async () => {
+  for (const k of Object.keys(R2)) if (k.startsWith('axto-vault-data/opensea')) delete R2[k];
+  const x = io();
+  x.feed = await feed.getAddress();
+  posted = [];
+  const BAWAH = 9_999_000; // 1.000 karya teratas terbaca (koleksi 10 jt)
+  let calls = 0;
+  x.indexed = async (chain, contract, id) => { calls += 1; return id >= BAWAH; };
+  x.refresh = async () => true;
+  await run({ io: x, chainId: 8453, rpc: 'http://127.0.0.1:18546', log: () => {}, window: WIN, budgetMs: 60_000 });
+  assert.ok(posted.length > 0, 'ada listing baru');
+  assert.ok(posted.every((l) => Number(l.asset.tokenId) >= BAWAH), 'tidak ada karya di bawah rentang terindeks');
+  assert.ok(calls < 200, `pencarian biner hemat (${calls} panggilan)`);
+  // koleksi yang sama sekali belum terbaca: tidak ada panggilan listing untuknya
+  posted = [];
+  for (const k of Object.keys(R2)) if (k.startsWith('axto-vault-data/opensea')) delete R2[k];
+  x.indexed = async () => false;
+  await run({ io: x, chainId: 8453, rpc: 'http://127.0.0.1:18546', log: () => {}, window: WIN, budgetMs: 60_000 });
+  assert.equal(posted.length, 0, 'tanpa karya terindeks tidak ada listing yang pasti gagal');
+});
+
+test('sapu penuh: SEMUA karya terindeks dilisting 180 hari otomatis, putaran berikutnya tidak melisting ulang yang masih segar', async () => {
+  for (const k of Object.keys(R2)) if (k.startsWith('axto-vault-data/opensea')) delete R2[k];
+  const x = io();
+  x.feed = await feed.getAddress();
+  posted = [];
+  const BAWAH = 9_999_701; // 300 karya teratas per koleksi
+  x.indexed = async (chain, contract, id) => id >= BAWAH;
+  x.refresh = async () => true;
+  await run({ io: x, chainId: 8453, rpc: 'http://127.0.0.1:18546', log: () => {}, window: WIN, budgetMs: 120_000 });
+  const st = JSON.parse(R2['axto-nft-data/cfg/opensea.json']);
+  const per = Object.values(st.sapu ?? {}).filter((n) => n > 0);
+  assert.ok(per.length > 0, JSON.stringify(st.sapu));
+  for (const n of per) assert.ok(n >= 300 - WIN - 2 && n <= 300, `per koleksi ${n}`);
+  assert.ok(posted.every((l) => Number(l.asset.tokenId) >= BAWAH));
+  const sekarang = Math.floor(Date.now() / 1000);
+  assert.ok(posted.every((l) => Math.abs(l.expirationTime - sekarang - 180 * 86_400) < 3600), 'semua listing 180 hari');
+  const jumlah1 = posted.length;
+  await run({ io: x, chainId: 8453, rpc: 'http://127.0.0.1:18546', log: () => {}, window: WIN, budgetMs: 60_000 });
+  assert.equal(posted.length, jumlah1, 'tidak ada listing ganda untuk karya yang masih terlisting');
 });

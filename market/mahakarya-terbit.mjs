@@ -1,0 +1,160 @@
+/**
+ * Penerbit MAHAKARYA (workflow mahakarya.yml, setelah mesin produksi): jaringan Base (gas mendekati gratis).
+ *  1. Wallet penerbit dibuka dari vault R2 (sama dengan wallet toko mesin OpenSea) dan HARUS 0xc619…a94b — pemilik:
+ *     „hanya address ini yg mengeluarkan NFT“. Bila berbeda, berhenti tanpa menyentuh rantai.
+ *  2. Kontrak AxtoMahakarya dideploy SEKALI dari wallet itu (owner = penerbit). Transaksi deploy dicatat ke R2 sebelum
+ *     ditunggu, jadi putaran yang terputus tidak pernah mendeploy dua kali.
+ *  3. Mahakarya yang sudah lahir (lolos pemeriksa mutu) dicetak ke wallet penerbit (mintBatch, sekali per nomor).
+ *  4. Konduit OpenSea disetujui sekali; metadata di-refresh; setiap karya yang masih milik penerbit dilisting harga tetap
+ *     $1.000.000 (Chainlink ETH/USD, 4 angka penting) selama 180 hari, lalu otomatis dilisting ulang 3 hari sebelum habis.
+ *  5. Status → R2 `axto-nft-data/cfg/mahakarya-<chain>.json` (dibaca worker axto.io & Portal admin).
+ */
+import { readFileSync, writeFileSync } from 'node:fs';
+import { ethers } from 'ethers';
+import { realIO, openSealed, usdToWei, baseProvider } from './opensea-list.mjs';
+import { JUMLAH, HARGA_USD, LIST_HARI } from '../engine/src/mahakarya.js';
+
+export const PENERBIT = (process.env.MAHAKARYA_PENERBIT || '0xc619ed31ee18543431479895ff0c137b1934a94b').toLowerCase();
+const CONDUIT = '0x1E0049783F008A0085193E00003D00cd54003c71';
+const FEED = { 8453: '0x71041dddad3595F9CEd3DcCFBe3D1F4b0a16Bb70', 84532: '0x4aDC67696bA383F43DD60A9e78F2C97Fbbfc7cb1' };
+const PERBARUI = 3 * 86_400;
+const BASE_URL = process.env.AXTO_BASE_URL || 'https://axto.io';
+/** Gas kecil diambil dari saldo wallet deployer (pemilik, 30 Nov 2026: „Ambil dari saldo deployer“). */
+const ISI_MIN = ethers.parseEther(process.env.MAHAKARYA_ISI_ETH || '0.00002');
+const art = () => JSON.parse(readFileSync(new URL('../contracts/out/AxtoMahakarya.json', import.meta.url), 'utf8'));
+
+export async function terbit({ io = realIO(), provider = null, chainId = Number(process.env.CHAIN_ID || 8453), now = () => Math.floor(Date.now() / 1000), log = console.log, sdk: sdkIn = null } = {}) {
+  const prov = provider ?? baseProvider({ chain: chainId === 84532 ? 'base_sepolia' : 'base' });
+  const chain = chainId === 84532 ? 'base_sepolia' : 'base';
+  const cfgKey = `axto-nft-data/cfg/mahakarya-${chainId}.json`;
+  const cfg = JSON.parse(io.r2get(cfgKey) || '{}');
+  cfg.listing ??= {}; cfg.terjual ??= {}; cfg.minted ??= [];
+  const errors = [];
+  const simpan = (step) => { cfg.step = step; cfg.at = new Date().toISOString(); cfg.errors = errors.slice(-10); io.r2put(cfgKey, JSON.stringify(cfg)); };
+
+  const sealed = io.r2get('axto-vault-data/store.enc');
+  if (!sealed) { simpan('menunggu kunci wallet penerbit'); log('Kunci wallet penerbit tidak ada di vault R2.'); return { waiting: 'kunci' }; }
+  const wallet = new ethers.Wallet(openSealed(sealed), prov);
+  if (wallet.address.toLowerCase() !== PENERBIT) {
+    simpan('wallet penerbit tidak cocok');
+    log(`Wallet vault ${wallet.address} BUKAN penerbit resmi ${PENERBIT} — berhenti tanpa transaksi.`);
+    return { waiting: 'penerbit' };
+  }
+  cfg.penerbit = wallet.address;
+  log(`Wallet penerbit ${wallet.address} · saldo ${ethers.formatEther(await prov.getBalance(wallet.address))} ETH`);
+  let indeks = {};
+  try { indeks = JSON.parse(io.r2get('axto-nft-data/mahakarya/indeks.json') || '{}').karya ?? {}; } catch { indeks = {}; }
+  const lahir = Object.keys(indeks).map(Number).filter((n) => n >= 1 && n <= JUMLAH).sort((a, b) => a - b);
+  cfg.lahir = lahir.length;
+  if (!lahir.length) { simpan('menunggu mahakarya lahir'); log('Belum ada mahakarya yang lolos pemeriksa — tidak ada yang diterbitkan.'); return { waiting: 'karya' }; }
+
+  const a = art();
+  const fmt = (x) => ethers.formatEther(x);
+  /** Pastikan wallet penerbit punya `perlu` wei; bila kurang, kirim dari wallet deployer (vault R2). */
+  async function pastikanGas(perlu, untuk) {
+    const saldo = await prov.getBalance(wallet.address);
+    if (saldo >= perlu) return true;
+    const sd = io.r2get('axto-vault-data/deployer.enc');
+    if (!sd) { simpan('gas kurang, kunci deployer tidak ada'); log(`Gas penerbit kurang untuk ${untuk} dan kunci deployer tidak ada di vault.`); return false; }
+    const dep = new ethers.Wallet(openSealed(sd), prov);
+    const fd = await prov.getFeeData();
+    const mf = (fd.maxFeePerGas ?? fd.gasPrice ?? 10_000_000n) * 2n;
+    const kurang = perlu - saldo;
+    const sb = await prov.getBalance(dep.address);
+    const tersedia = sb - 21_000n * mf * 2n; // sisakan biaya kirim
+    let kirim = (kurang * 13n) / 10n; // kebutuhan + 30% cadangan
+    if (kirim < ISI_MIN) kirim = ISI_MIN;
+    if (kirim > tersedia) kirim = tersedia;
+    if (kirim < kurang) {
+      simpan(`gas kurang: saldo deployer ${fmt(sb)} ETH, perlu ${fmt(kurang)} ETH`);
+      log(`Saldo wallet deployer ${fmt(sb)} ETH tidak cukup: perlu ${fmt(kurang)} ETH (${untuk}).`);
+      return false;
+    }
+    const tx = await dep.sendTransaction({ to: wallet.address, value: kirim, gasLimit: 21_000n, maxFeePerGas: mf, maxPriorityFeePerGas: fd.maxPriorityFeePerGas ?? 1_000_000n });
+    cfg.isiGas = [...(cfg.isiGas ?? []), { tx: tx.hash, eth: fmt(kirim), untuk, at: new Date().toISOString() }].slice(-20);
+    simpan('gas diisi dari deployer');
+    log(`Gas ${fmt(kirim)} ETH diambil dari wallet deployer ${dep.address.slice(0, 6)}… → penerbit (${tx.hash}) untuk ${untuk}`);
+    const rc = await tx.wait();
+    return rc.status === 1;
+  }
+  // 2. deploy sekali (transaksi dicatat sebelum ditunggu)
+  if (!cfg.address) {
+    if (cfg.deployTx) {
+      const rc = await prov.getTransactionReceipt(cfg.deployTx);
+      if (!rc) { simpan('menunggu konfirmasi deploy'); log(`Menunggu konfirmasi deploy ${cfg.deployTx}.`); return { waiting: 'deploy' }; }
+      if (rc.status !== 1) { delete cfg.deployTx; delete cfg.calonAddress; errors.push('deploy gagal di rantai — dicoba lagi'); simpan('deploy gagal'); return { waiting: 'deploy-gagal' }; }
+      cfg.address = rc.contractAddress ?? cfg.calonAddress;
+    } else {
+      const f = new ethers.ContractFactory(a.abi, a.bytecode, wallet);
+      const tx = await f.getDeployTransaction(wallet.address, `${BASE_URL}/api/mahakarya/`, `${BASE_URL}/api/mahakarya/koleksi`);
+      const nonce = await prov.getTransactionCount(wallet.address, 'pending');
+      const gas = await prov.estimateGas({ ...tx, from: wallet.address });
+      const fee = await prov.getFeeData();
+      const perlu = gas * (fee.maxFeePerGas ?? fee.gasPrice ?? 0n);
+      // deploy + cetak semua yang lahir + persetujuan konduit, dengan cadangan 50%
+      const semua = perlu + (60_000n * BigInt(lahir.length + 2)) * (fee.maxFeePerGas ?? fee.gasPrice ?? 0n);
+      if (!(await pastikanGas(semua, 'deploy + cetak mahakarya'))) return { waiting: 'gas' };
+      cfg.calonAddress = ethers.getCreateAddress({ from: wallet.address, nonce });
+      const sent = await wallet.sendTransaction({ ...tx, nonce, gasLimit: (gas * 12n) / 10n });
+      cfg.deployTx = sent.hash;
+      simpan('deploy terkirim');
+      log(`Deploy AxtoMahakarya: ${sent.hash} → ${cfg.calonAddress}`);
+      const rc = await sent.wait();
+      if (rc.status !== 1) throw new Error('deploy gagal');
+      cfg.address = rc.contractAddress ?? cfg.calonAddress;
+    }
+    cfg.deployedAt = new Date().toISOString();
+    simpan('kontrak aktif');
+    log(`Kontrak mahakarya aktif: ${cfg.address}`);
+  }
+  const c = new ethers.Contract(cfg.address, a.abi, wallet);
+
+  // 3. cetak yang sudah lahir & belum ada
+  const belum = [];
+  for (const n of lahir) if (!(await c.exists(n))) belum.push(n);
+  if (belum.length) {
+    const fm = await prov.getFeeData();
+    if (!(await pastikanGas(60_000n * BigInt(belum.length + 2) * (fm.maxFeePerGas ?? fm.gasPrice ?? 0n), `cetak ${belum.length} mahakarya`))) return { waiting: 'gas' };
+    const tx = await c.mintBatch(belum);
+    log(`mintBatch ${belum.join(',')}: ${tx.hash}`);
+    await tx.wait();
+  }
+  cfg.minted = [...lahir];
+  simpan('tercetak');
+
+  // 4. konduit OpenSea, refresh, listing $1.000.000 × 180 hari
+  if (!(await c.isApprovedForAll(wallet.address, CONDUIT))) { const fa = await prov.getFeeData(); if (!(await pastikanGas(80_000n * (fa.maxFeePerGas ?? fa.gasPrice ?? 0n), 'persetujuan konduit OpenSea'))) return { waiting: 'gas' }; const tx = await c.setApprovalForAll(CONDUIT, true); await tx.wait(); log('Konduit OpenSea disetujui.'); }
+  if (!process.env.OPENSEA_API_KEY && !sdkIn) { simpan('menunggu OPENSEA_API_KEY'); log('OPENSEA_API_KEY belum ada.'); return { waiting: 'apikey' }; }
+  const feed = new ethers.Contract(io.feed ?? FEED[chainId], ['function latestRoundData() view returns (uint80,int256,uint256,uint256,uint80)'], prov);
+  const [, answer, , updatedAt] = await feed.latestRoundData();
+  if (answer <= 0n || now() - Number(updatedAt) > 86_400) throw new Error('harga ETH/USD Chainlink basi');
+  const ethUsd8 = BigInt(answer);
+  const wei = usdToWei(HARGA_USD, ethUsd8);
+  cfg.ethUsd = Number(ethUsd8) / 1e8;
+  cfg.hargaEth = ethers.formatEther(wei);
+  const sdk = sdkIn ?? await io.sdk(wallet, chain);
+  let dibuat = 0;
+  for (const n of cfg.minted) {
+    const pemilik = (await c.ownerOf(n)).toLowerCase();
+    if (pemilik !== wallet.address.toLowerCase()) { cfg.terjual[n] = pemilik; delete cfg.listing[n]; continue; }
+    if (cfg.listing[n]?.until > now() + PERBARUI) continue;
+    try {
+      if (!(await io.indexed(chain, cfg.address, n))) { await io.refresh(chain, cfg.address, n); errors.push(`#${n}: menunggu diindeks OpenSea`); continue; }
+      const until = now() + LIST_HARI * 86_400;
+      await sdk.createListing({ asset: { tokenAddress: cfg.address, tokenId: String(n) }, accountAddress: wallet.address, amount: ethers.formatEther(wei), expirationTime: until });
+      cfg.listing[n] = { until, eth: ethers.formatEther(wei), usd: HARGA_USD, at: new Date().toISOString() };
+      dibuat += 1;
+      simpan('melisting');
+    } catch (e) { errors.push(`#${n}: ${String(e?.message ?? e).slice(0, 160)}`); }
+  }
+  for (const n of cfg.minted) await io.refresh(chain, cfg.address, n).catch(() => false);
+  simpan('berjalan');
+  log(`Mahakarya: lahir ${lahir.length}, tercetak ${cfg.minted.length}, listing baru ${dibuat}, terlisting ${Object.keys(cfg.listing).length}, terjual ${Object.keys(cfg.terjual).length} · ${cfg.hargaEth} ETH`);
+  return { address: cfg.address, lahir: lahir.length, minted: cfg.minted.length, listed: Object.keys(cfg.listing).length, dibuat, errors };
+}
+
+if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
+  terbit().then((r) => {
+    if (process.env.GITHUB_STEP_SUMMARY) writeFileSync(process.env.GITHUB_STEP_SUMMARY, `## Penerbit mahakarya\n\n${r.waiting ? `Menunggu: ${r.waiting}` : `Kontrak ${r.address} · lahir ${r.lahir} · tercetak ${r.minted} · terlisting ${r.listed} (baru ${r.dibuat})${r.errors.length ? `\n\n${r.errors.slice(0, 10).map((e) => `- ${e}`).join('\n')}` : ''}`}\n`, { flag: 'a' });
+  }).catch((e) => { console.error(e.shortMessage || e.message || e); process.exit(1); });
+}
