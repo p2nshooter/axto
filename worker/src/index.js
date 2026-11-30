@@ -981,7 +981,7 @@ async function html(request, env, ctx, url) {
   const key = pageFromSlug(sub);
   // Layanan · Privasi · Syarat (pemilik: „privacy policy … untuk mendapatkan api key Pinterest“, „kaya xaa.es/services“)
   if (key === 'fee' && !parts[2]) {
-    const script = "const x=document.createElement('script');x.type='module';x.src='/fee.js?v=2';document.head.append(x);";
+    const script = "const x=document.createElement('script');x.type='module';x.src='/fee.js?v=3';document.head.append(x);";
     return out({ page: 'home', rest: `/${PATHS.fee[lang]}`, title: lang === 'id' ? 'Creator fee 2,5% — pemilik koleksi AXTO' : 'Creator fee 2.5% — AXTO collection owner', desc: 'AXTO', noindex: true, ads: false, body: LG.halamanFee(lang), script });
   }
   if ((key === 'services' || key === 'privacy' || key === 'terms') && !parts[2]) {

@@ -156,3 +156,5 @@ Aturan kerja yang terbuka untuk kontributor:
     mahakarya 0,00001 ETH tetap) ke wallet pemilik.
 21. **Creator fee 5% selamanya** („Coba ubah jadi 5% selamanya“) → semua koleksi lewat axto.io/fee (setiap penjualan ulang, tanpa
     batas pembeli). Kontrak mahakarya terkunci 2,5% sampai pembeli ke-10.
+22. **Diganti: creator fee 2,5% selamanya** („2,5% aja selamanya“) → axto.io/fee menyetel 2,5% di semua koleksi, setiap penjualan
+    ulang tanpa batas pembeli.
