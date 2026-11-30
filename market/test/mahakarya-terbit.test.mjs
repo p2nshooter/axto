@@ -82,3 +82,19 @@ test('deploy sekali, cetak karya yang lahir, setujui konduit, listing $1.000.000
   assert.equal(cfg3.terjual[2], w[2].address.toLowerCase());
   assert.equal(cfg3.listing[2], undefined);
 });
+
+test('wallet penerbit kosong → gas diambil dari wallet deployer, lalu deploy & cetak berhasil', async () => {
+  const kosong = ethers.Wallet.createRandom().connect(provider);
+  process.env.MAHAKARYA_PENERBIT = kosong.address;
+  const { terbit: t4 } = await import(`../mahakarya-terbit.mjs?z=${Date.now()}`);
+  const R2 = { 'axto-vault-data/store.enc': seal(kosong.privateKey), 'axto-vault-data/deployer.enc': seal(w[0].privateKey), 'axto-nft-data/mahakarya/indeks.json': JSON.stringify({ karya: { 3: {}, 4: {} } }) };
+  const io = { ...fakeIO(R2), feed: await feed.getAddress() };
+  const sdk = { createListing: async () => ({}) };
+  assert.equal(await provider.getBalance(kosong.address), 0n);
+  const r = await t4({ io, provider, sdk, log: () => {} });
+  assert.equal(r.minted, 2, JSON.stringify(r));
+  const cfg = JSON.parse(R2['axto-nft-data/cfg/mahakarya-8453.json']);
+  assert.ok(cfg.isiGas?.length >= 1, 'pengisian dari deployer tercatat');
+  const c = new ethers.Contract(cfg.address, art('AxtoMahakarya').abi, provider);
+  assert.equal(await c.ownerOf(4), kosong.address);
+});
