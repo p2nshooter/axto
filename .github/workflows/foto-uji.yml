@@ -20,3 +20,8 @@ jobs:
         with:
           node-version: 22
       - run: node mahakarya/foto-uji.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uji-foto
+          path: uji-foto/
+          retention-days: 3
