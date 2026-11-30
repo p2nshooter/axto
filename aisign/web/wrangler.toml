@@ -1,0 +1,13 @@
+# aisign.my.id — hub autopost terpusat (pemilik 29–30 Nov 2026). Penyimpanan: R2 saja (tidak pernah D1).
+# Domain kustom aisign.my.id ditambahkan workflow aisign-web.yml bila zonanya ada di akun Cloudflare ini.
+name = "aisign-my-id"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+workers_dev = true
+
+[vars]
+ULYAH_API = "https://api.ulyah.com"
+
+[[r2_buckets]]
+binding = "STORE"
+bucket_name = "axto-nft-data"

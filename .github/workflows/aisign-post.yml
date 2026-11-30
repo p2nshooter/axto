@@ -41,5 +41,5 @@ jobs:
       - name: Tes mesin (tanpa jaringan)
         working-directory: aisign
         run: npm test
-      - name: Satu putaran: BIO → berhenti-ikuti → bersihkan → posting
+      - name: "Satu putaran — BIO, berhenti-ikuti, bersihkan, posting"
         run: node aisign/mesin/jalan.mjs

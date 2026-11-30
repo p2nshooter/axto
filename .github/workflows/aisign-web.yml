@@ -1,0 +1,53 @@
+name: aisign.my.id — deploy situs (login admin + 2FA, portal riwayat, OAuth universal)
+
+# Pemilik 29–30 Nov 2026: „Gunakan domain aisign.my.id untuk auto posting tercentral … Untuk sementara homepage cukup login
+# admin + 2Fa di awal … gambar2 animasi yg interaktif indah … username dan password sama dengan ulyah.com“ · „kembali ke
+# rancangan awal, gunakan domain aisign.my.id supaya mudah di lihat history nya“.
+# Domain kustom dipasang otomatis bila zona aisign.my.id ada di akun Cloudflare ini; bila belum, situs tetap hidup di
+# workers.dev dan langkah ini mencetak cara menambahkan domainnya.
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [ccr-9ef9a045-gmv4m2, main, claude/audit-repo-pending-tasks-em7a63]
+    paths: ['aisign/web/**', '.github/workflows/aisign-web.yml']
+
+concurrency:
+  group: aisign-web
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+      CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tes situs (tanpa jaringan)
+        working-directory: aisign/web
+        run: node --test test/*.test.mjs
+      - name: Pasang domain aisign.my.id bila zonanya ada di akun ini
+        working-directory: aisign/web
+        run: |
+          z=$(curl -s -H "X-Auth-Email: $CLOUDFLARE_EMAIL" -H "X-Auth-Key: $CLOUDFLARE_API_KEY" "https://api.cloudflare.com/client/v4/zones?name=aisign.my.id" | jq -r '.result[0].status // "tidak-ada"')
+          echo "Zona aisign.my.id: $z"
+          if [ "$z" != "tidak-ada" ]; then
+            # routes harus kunci tingkat atas (sebelum tabel [vars]/[[r2_buckets]])
+            sed -i 's/^workers_dev = true$/workers_dev = true\nroutes = [{ pattern = "aisign.my.id", custom_domain = true }, { pattern = "www.aisign.my.id", custom_domain = true }]/' wrangler.toml
+            printf '## aisign.my.id\n\nDomain kustom dipasang (zona: %s).\n' "$z" >> "$GITHUB_STEP_SUMMARY"
+          else
+            printf '## aisign.my.id\n\n⚠️ Zona aisign.my.id belum ada di akun Cloudflare ini — situs hidup di workers.dev. Tambahkan domain di Cloudflare (Add a site → aisign.my.id → ganti nameserver di registrar .my.id), lalu jalankan ulang workflow ini.\n' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          cat wrangler.toml
+      - name: Deploy
+        working-directory: aisign/web
+        run: set -o pipefail; npx --yes wrangler@4.156.1 deploy 2>&1 | grep -vi telemetry

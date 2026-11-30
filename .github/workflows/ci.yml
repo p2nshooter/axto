@@ -54,7 +54,9 @@ jobs:
           npm test
       - name: aisign — mesin autopost (OAuth X, teks tanpa kata koin, 17/hari)
         working-directory: aisign
-        run: node --test test/*.test.mjs
+        run: |
+          node --test test/*.test.mjs
+          (cd web && node --test test/*.test.mjs)
       - name: Worker (kripto, bundel)
         working-directory: worker
         run: |
