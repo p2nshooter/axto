@@ -147,3 +147,7 @@ Aturan kerja yang terbuka untuk kontributor:
     axto.io. Token tersegel (`private/telegram.json`). Janji airdrop untuk pemegang ≥10 AXTO dicatat sebagai kebijakan pemilik.
 18. **Fee OpenSea masih 10%** (tangkapan AXTO Qur'an, 1 Des 2026) → harus 2,5%: setRoyalty ditandatangani wallet pemilik
     (tombol Portal admin); di OpenSea Studio juga diatur ke 2,5%.
+19. **Jangan banyak tanya, kerjakan sampai selesai** („Jgn banyak tanya, krn akan menghabiskan toket, kerjakan semuanya hingga
+    selesa“) → autopost gratis tambahan di aisign: Pinterest (1/30 menit), Threads (1/60 menit), LinkedIn (1/4 jam) memakai
+    sambungan OAuth portal aisign (`private/oauth/<penyedia>.json`), isi = mahakarya terlisting, bahasa Inggris, tanpa kata koin.
+    axto.io kini punya /services, /privacy, /terms + formulir kontak (R2 `kontak/`, retensi 24 bulan).
