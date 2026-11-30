@@ -62,7 +62,9 @@ export function page(opts) {
     ...jsonld,
   ];
   // tiga pasar terpisah (pemilik 23 Nov 2026): Eksklusif axto.io · Pasar Member · OpenSea — lalu Koin AXTO & Member
-  const nav = [['mahakarya', t.nav.mahakarya], ['exclusive', t.nav.exclusive], ['market', t.nav.market], ['opensea', t.nav.opensea], ['coin', t.nav.coin], ['cart', t.nav.cart], ['member', t.nav.member]];
+  // menu Museum (pemilik, 1 Des 2026: „axto.io cuma nampilin NFT dari opensea … bundle paket di batalkan“): Eksklusif, Pasar Member & Keranjang
+  // tidak lagi di menu utama (halamannya tetap ada untuk member yang sudah memiliki karya di kustodi).
+  const nav = [['home', 'Museum'], ['mahakarya', t.nav.mahakarya], ['opensea', t.nav.opensea], ['coin', t.nav.coin], ['member', t.nav.member]];
   return `<!doctype html>
 <html lang="${t.htmlLang}">
 <head>

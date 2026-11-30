@@ -42,7 +42,7 @@ const RESULT = { Result: [
 before(async () => {
   const mnemonic = 'test test test test test test test test test test test junk';
   const g = ganache.provider({ logging: { quiet: true }, chain: { chainId: 84532, hardfork: 'shanghai' }, wallet: { mnemonic, totalAccounts: 8, defaultBalance: 1000 } });
-  provider = new ethers.BrowserProvider(g);
+  provider = new ethers.BrowserProvider(g, undefined, { cacheTimeout: -1 }); // tanpa cache 250 ms: nonce selalu segar (tes acak gagal „nonce 6 vs 7“)
   // Wallet lokal: transaksi & tanda tangan EIP-712 dibuat di klien, persis seperti MetaMask.
   [owner, treasury, signerW, alice, bob, carol] = [0, 1, 2, 3, 4, 5].map((i) => ethers.HDNodeWallet.fromPhrase(mnemonic, undefined, `m/44'/60'/0'/0/${i}`).connect(provider));
   chainId = (await provider.getNetwork()).chainId;

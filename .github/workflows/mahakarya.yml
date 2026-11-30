@@ -15,6 +15,10 @@ on:
         description: 'Maksimal mahakarya baru per putaran'
         required: false
         default: '50'
+      foto_seri:
+        description: 'Seri yang dilukis foto nyatanya (mis. 1,2,3,4,5)'
+        required: false
+        default: '1,2,3,4,5'
   schedule:
     - cron: '23 */3 * * *'
   push:
@@ -57,11 +61,43 @@ jobs:
           MAHAKARYA_MESIN: mandiri
         run: node mahakarya/produksi.mjs
 
-  terbit:
+  # Pemilik, 30 Nov–1 Des 2026: „rubah semua gambar mahakaryanya … biar lebih nyata dan hidup“ · „skrg bikin lg yg lebih
+  # realistis untuk opensea 50 mahakarya lg di harga $50k, … $100k, … $500k dan … $1M“. Workers AI (FLUX) melukis foto nyata
+  # untuk seri I (diganti) dan seri II–V (lahir langsung), pratinjau dipotret dari pemutar asli, rekaman versi 2 → R2.
+  foto:
     needs: produksi
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 175
+    concurrency:
+      group: mahakarya-foto
+      cancel-in-progress: false
+    env:
+      CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+      CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pasang mesin & Chromium
+        working-directory: mahakarya
+        run: |
+          npm ci --no-audit --no-fund || npm install --no-audit --no-fund --no-save
+          npx playwright install --with-deps chromium >/dev/null
+      - name: Lukis foto nyata (seri I–V) + pratinjau baru
+        env:
+          FOTO_SERI: ${{ inputs.foto_seri || '1,2,3,4,5' }}
+          FOTO_MENIT: '160'
+          FOTO_PARALEL: '6'
+        run: node mahakarya/foto.mjs
+
+  terbit:
+    needs: [produksi, foto]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
     concurrency:
       group: opensea-list
       cancel-in-progress: false
@@ -84,5 +120,13 @@ jobs:
       - name: Pasang mesin listing
         working-directory: market
         run: npm ci --omit=dev --no-audit --no-fund || npm install --omit=dev --no-audit --no-fund --no-save
-      - name: Deploy sekali, cetak yang lahir, listing $1.000.000 × 180 hari
-        run: node market/mahakarya-terbit.mjs
+      # Harga per seri (pemilik, 1 Des 2026): I $25.000 · II $50.000 · III $100.000 · IV $500.000 · V $1.000.000.
+      - name: Deploy sekali per seri, cetak yang lahir, listing harga seri × 180 hari (harga berubah → listing ulang)
+        run: |
+          gagal=0
+          for s in 1 2 3 4 5; do
+            echo "::group::Seri $s"
+            MAHAKARYA_SERI=$s node market/mahakarya-terbit.mjs || gagal=1
+            echo "::endgroup::"
+          done
+          exit $gagal

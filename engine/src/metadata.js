@@ -209,11 +209,11 @@ export function contractMetadata(key, base = 'https://axto.io') {
   const name = `${c.exclusive ? 'AXTO Exclusive — ' : ''}${KIND_NAME[c.kind]}`;
   return {
     name,
-    description: `${name}: ${c.max.toLocaleString('en-US')} unique living artworks by AXTO. Every design is generated from a mathematically unique DNA — no duplicate designs, never reprinted — and issued as a limited edition of ${c.exclusive ? '10' : '1 to 10 (the rarer, the fewer)'}. ${c.exclusive ? 'Exclusive edition: fixed price $1 at axto.io in AXTO coin — a meaningful gift, easy to share with a whole community; members resell at axto.io by auction, offer or fixed price, and withdraw to their wallets one by one or in bulk.' : `Browse by Gallery and Series${seriesOptions(key).length ? ` (${seriesOptions(key).map((x) => x[1]).join(', ')})` : ''}. Fixed price by rarity, from $10 (Classic) to $10,000 (Masterpiece).`} / ${KIND_NAME_ID[c.kind]}: ${c.max.toLocaleString('id-ID')} karya unik, edisi terbatas ${c.exclusive ? '10 per karya, harga tetap $1 di axto.io (koin AXTO).' : '1–10 per karya, harga tetap $10–$10.000 menurut kelangkaan; telusuri per Galeri & Seri.'}`,
+    description: `${name}: ${c.max.toLocaleString('en-US')} unique living artworks by AXTO. Every design is generated from a mathematically unique DNA — no duplicate designs, never reprinted — and issued as a limited edition of ${c.exclusive ? '10' : '1 to 10 (the rarer, the fewer)'}. ${c.exclusive ? 'Exclusive edition: fixed price $1 at axto.io in AXTO coin — a meaningful gift, easy to share with a whole community; members resell at axto.io by auction, offer or fixed price, and withdraw to their wallets one by one or in bulk.' : `Browse by Gallery and Series${seriesOptions(key).length ? ` (${seriesOptions(key).map((x) => x[1]).join(', ')})` : ''}. Fixed price by rarity, from $1,000 (Classic) to $100,000 (Masterpiece).`} / ${KIND_NAME_ID[c.kind]}: ${c.max.toLocaleString('id-ID')} karya unik, edisi terbatas ${c.exclusive ? '10 per karya, harga tetap $1 di axto.io (koin AXTO).' : '1–10 per karya, harga tetap $1.000–$100.000 menurut kelangkaan; telusuri per Galeri & Seri.'}`,
     image: `${base}/logo-512.png`,
     banner_image: `${base}/og/${key}.svg`,
     external_link: `${base}/en/c/${key}`,
-    seller_fee_basis_points: 1000,
+    seller_fee_basis_points: 250, // fee kreator 2,5% sampai pembeli ke-10 (pemilik, 30 Nov & 1 Des 2026)
     fee_recipient: '0xDC39C04E704b1fec2BE648c49c842B2B17AfEBDA',
   };
 }

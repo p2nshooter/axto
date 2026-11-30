@@ -16,7 +16,7 @@ test('10 koleksi: 5 publik + 5 kembaran seri G-, nama & simbol unik', () => {
 test('nomor token ↔ karya & edisi; edisi tidak melebihi jumlah edisi karya; harga & edisi sama dengan editions.js', () => {
   for (const k of [1, 2, 42, 5_000_000, WORKS]) {
     const e = edition('quran', k);
-    assert.ok(e.supply >= 1 && e.supply <= 10 && e.priceUsd >= 10 && e.priceUsd <= 10_000);
+    assert.ok(e.supply >= 1 && e.supply <= 10 && e.priceUsd >= 1_000 && e.priceUsd <= 100_000);
     for (let ed = 1; ed <= e.supply; ed += 1) {
       const t = tokenOf(k, ed);
       assert.deepEqual([tokenInfo('quran', t).work, tokenInfo('quran', t).edition, tokenInfo('quran', t).supply, tokenInfo('quran', t).priceUsd], [k, ed, e.supply, e.priceUsd]);

@@ -52,7 +52,7 @@ function openseaBox(s) {
   if (st.store) say(`${id ? 'Wallet toko' : 'Store wallet'}: ${st.store}`, 'meta');
   say(`${id ? 'Langkah' : 'Step'}: ${st.step ?? (id ? 'belum berjalan' : 'not started')}${st.at ? ` · ${new Date(st.at).toLocaleString()}` : ''}`);
   if (st.listedTotal != null) say(`${id ? 'Listing harga tetap terkirim' : 'Fixed-price listings sent'}: ${Number(st.listedTotal).toLocaleString()}${st.ethUsd ? ` · ETH $${st.ethUsd}` : ''}`, 'meta');
-  // per koleksi: karya dirilis · masih tersedia · habis · edisi terjual (supply 1–10 per karya, harga tetap $10–$10.000)
+  // per koleksi: karya dirilis · masih tersedia · habis · edisi terjual (supply 1–10 per karya, harga tetap $1.000–$100.000)
   // Bidang sesuai yang ditulis mesin listing (market/opensea-list.mjs): window, soldOut, sold, minted + showcase per koleksi.
   // Sebelumnya admin membaca released/available/soldUnits/editions yang tidak pernah ditulis → „NaN“ (laporan pemilik 29 Nov).
   const n = (v) => (Number.isFinite(Number(v)) ? Number(v).toLocaleString() : '0');

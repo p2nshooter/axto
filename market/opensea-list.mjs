@@ -27,6 +27,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHmac, createDecipheriv } from 'node:crypto';
 import { ethers } from 'ethers';
+import { HARGA_VERSI } from '../engine/src/editions.js';
 import { SHOWCASE_N, showcaseCandidate } from '../engine/src/showcase.js';
 import { LIST_COLS, STAKE_COL, tokenOfCol, tokenInfo, nextToken } from '../engine/src/opensea.js';
 import { stakeFree, stakeShowcase } from '../engine/src/stake.js';
@@ -186,6 +187,27 @@ export function listingFor(key, address, tokenId, ethUsd8, expirationTime) {
 }
 
 /** Satu putaran kerja. io disuntikkan agar bisa diuji tanpa R2/OpenSea. */
+export const SEAPORT = '0x0000000000000068F116a894984e2DB1123eB395';
+const SEAPORT_ABI = ['function incrementCounter() returns (uint256)', 'function getCounter(address) view returns (uint256)'];
+/**
+ * Harga berubah (HARGA_VERSI naik) → SEMUA listing lama wallet toko dibatalkan sekaligus lewat Seaport `incrementCounter`
+ * (satu transaksi, gas sangat kecil di Base). Bendera bersama di R2 `cfg/harga-versi-<chain>.json` dipakai juga oleh penerbit
+ * mahakarya: listing yang dibuat sebelum bendera ini dianggap batal dan dibuat ulang. Mengembalikan versi yang berlaku.
+ */
+export async function pastikanVersiHarga({ io, wallet, chainId, versi = HARGA_VERSI, log = console.log, seaport = SEAPORT, overrides = {} }) {
+  const key = `axto-nft-data/cfg/harga-versi-${chainId}.json`;
+  let flag = {};
+  try { flag = JSON.parse(io.r2get(key) || '{}'); } catch { flag = {}; }
+  if (Number(flag.versi) >= versi) return flag;
+  const sp = new ethers.Contract(seaport, SEAPORT_ABI, wallet);
+  const tx = await sp.incrementCounter(overrides);
+  await tx.wait();
+  flag = { versi, counterTx: tx.hash, at: new Date().toISOString() };
+  io.r2put(key, JSON.stringify(flag));
+  log(`Harga versi ${versi}: semua listing lama wallet toko dibatalkan sekaligus (Seaport incrementCounter ${tx.hash}).`);
+  return { ...flag, baru: true };
+}
+
 export async function run({ io = realIO(), chainId: chainIn = Number(process.env.CHAIN_ID || 8453), rpc, now = () => Math.floor(Date.now() / 1000), budgetMs = Number(process.env.BUDGET_MIN || 45) * 60_000, window = WINDOW, log = console.log, sapu = true } = {}) {
   const t0 = Date.now();
   const net = NETS[chainIn] ?? { rpc, feed: null, name: 'lokal', chain: 'base' };
@@ -219,6 +241,9 @@ export async function run({ io = realIO(), chainId: chainIn = Number(process.env
   for (const f of ['from', 'cur', 'out', 'until', 'pend']) st[f] ??= {};
   st.listed ??= 0; st.errors ??= []; st.minted ??= [];
   const save = () => io.r2put(stKey, JSON.stringify(st));
+  // r2put memblokir (wrangler) 1–3 detik: di dalam putaran listing simpan paling sering tiap 30 detik, lalu sekali di akhir
+  let simpanTerakhir = 0;
+  const saveKadang = () => { if (Date.now() - simpanTerakhir > 30_000) { save(); simpanTerakhir = Date.now(); } };
   // 10 koleksi edisi 1–10 + 6 kontrak 1/1 (3 tema × 2; pemilik 24 Nov 2026) — koleksi staking TIDAK pernah dilisting
   const cols = LIST_COLS.filter((c) => ethers.isAddress(cfg.collections?.[c.key] ?? ''));
   const head = await provider.getBlockNumber();
@@ -227,6 +252,17 @@ export async function run({ io = realIO(), chainId: chainIn = Number(process.env
   const maxFee = (fee.maxFeePerGas ?? fee.gasPrice ?? 10_000_000n) * 2n;
   // nonce dikelola sendiri: beberapa transaksi berurutan dalam satu putaran (cetak edisi, teruskan hasil jual)
   let nonce = await provider.getTransactionCount(wallet.address, 'pending');
+
+  // 1a) harga baru (pemilik, 1 Des 2026: $1.000–$100.000) → batalkan semua listing lama sekali, lalu listing ulang semuanya
+  const versi = await pastikanVersiHarga({ io, wallet, chainId, log, overrides: { maxFeePerGas: maxFee, maxPriorityFeePerGas: tip, nonce } });
+  if (versi.baru) nonce += 1;
+  if (Number(st.hargaVersi) !== Number(versi.versi)) {
+    st.until = {}; st.sapu2 = {}; st.fresh = {};
+    st.hargaVersi = Number(versi.versi);
+    st.counterTx = versi.counterTx ?? null;
+    log(`Daftar harga versi ${versi.versi}: semua karya dilisting ulang dengan harga baru.`);
+    save();
+  }
 
   // 1b) sisa hadiah staking → pasar (pemilik 24 Nov 2026): begitu staking ditutup, token yang belum pernah diundikan ikut
   // dilisting harga tetap (1/1, tier). Wallet toko menyetujui konduit OpenSea sekali untuk koleksi staking.
@@ -462,17 +498,16 @@ export async function run({ io = realIO(), chainId: chainIn = Number(process.env
     for (const [i, t] of ts.entries()) if (!bad.has(i) && toRefresh.length < 300) toRefresh.push([k, t]);
     made += ts.length - bad.size;
     st.listed += ts.length - bad.size;
-    save();
+    saveKadang();
   };
   // urutan etalase, bergiliran antar koleksi agar semua koleksi tampil sejak awal
   const due = Object.fromEntries(cols.map((c) => [c.key, listable.has(c.key) ? win[c.key].filter((t) => !(st.until[c.key][t] > now() + RENEW_BEFORE)) : []]));
-  for (let i = 0; timeLeft() && cols.some((c) => due[c.key].length > i); i += BATCH) {
-    for (const c of cols) {
-      if (!timeLeft()) break;
-      const ts = due[c.key].slice(i, i + BATCH);
-      if (ts.length) await listBatch(c.key, ts);
-    }
-  }
+  // antrean batch etalase bergiliran antar koleksi, dikirim OS_PARALEL sekaligus
+  const antreEt = [];
+  for (let i = 0; cols.some((c) => due[c.key].length > i); i += BATCH) for (const c of cols) { const ts = due[c.key].slice(i, i + BATCH); if (ts.length) antreEt.push([c.key, ts]); }
+  const PAR_ET = Math.max(1, Number(process.env.OS_PARALEL || 4));
+  await Promise.all(Array.from({ length: PAR_ET }, async () => { while (antreEt.length && timeLeft()) { const [k, ts] = antreEt.shift(); await listBatch(k, ts); } }));
+  save();
   // 5b) SAPU PENUH (pemilik, 30 Nov 2026: „Pastikan semua yg di opensea sudah dalam kondisi sedang di jual selama 6 bulan,
   // bukan di listing manual“ · „cek opensea nyata“): daftar token dibaca LANGSUNG dari OpenSea (holding wallet toko per
   // koleksi, 200 per halaman) — hanya token yang benar-benar dikenal OpenSea — lalu dilisting harga tetap 180 hari.
@@ -520,10 +555,11 @@ export async function run({ io = realIO(), chainId: chainIn = Number(process.env
       S.next = page.next;
       if (!page.next) S.selesai = now();
       S.at = new Date().toISOString();
-      save();
+      saveKadang();
     }
     if (!ada) break;
   }
+  save();
   const sapuStatus = Object.fromEntries(cols.map((c) => [c.key, st.sapu2[c.key]?.listed ?? 0]));
   status.sapu = sapuStatus;
   status.sapuTotal = Object.values(sapuStatus).reduce((a, b2) => a + b2, 0);
