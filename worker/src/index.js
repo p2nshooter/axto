@@ -611,8 +611,16 @@ async function api(request, env, ctx, url) {
   // blueprint rahasia perusahaan: hanya dari R2 privat (saluran tersegel), hanya untuk wallet admin
   if (p === '/api/admin/blueprint') {
     if (!s?.admin) return json({ error: 'admin_only' }, 403);
-    const o = await env.STORE.get('private/blueprint.md');
-    return o ? new Response(o.body, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' } }) : json({ error: 'not_found' }, 404);
+    // blueprint v5 + tambahan perintah pemilik (29–30 Nov 2026: private/blueprint-perintah.md), keduanya dari saluran tersegel
+    const [o, tambahan] = await Promise.all([env.STORE.get('private/blueprint.md'), env.STORE.get('private/blueprint-perintah.md')]);
+    if (!o && !tambahan) return json({ error: 'not_found' }, 404);
+    const teks = [o ? await o.text() : '', tambahan ? await tambahan.text() : ''].filter(Boolean).join('\n\n---\n\n');
+    return new Response(teks, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' } });
+  }
+  // laporan mesin perbaikan AI (ops/ai, workflow perbaikan-ai.yml) — R2 privat, hanya admin
+  if (p === '/api/admin/perbaikan-ai') {
+    if (!s?.admin) return json({ error: 'admin_only' }, 403);
+    return json((await readJSON(env.STORE, 'private/perbaikan-ai/laporan.json').catch(() => null)) ?? { status: 'belum-pernah-jalan' }, 200, { 'cache-control': 'private, no-store' });
   }
   if (p === '/api/admin/shop') {
     if (!s?.admin) return json({ error: 'admin_only' }, 403);

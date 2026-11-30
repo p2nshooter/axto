@@ -1,0 +1,118 @@
+name: Perbaikan AI mesin produksi NFT (Anthropic)
+
+# Pemilik, 30 Nov 2026: „Jadikan api anthropic untuk memperbaiki kegagalan engine produksi NFT selain membuat mahakarya“.
+# Tiap 6 jam: kumpulkan galat workflow produksi & listing → (hanya bila galatnya berubah) Claude Fable 5.2 mendiagnosis dan
+# memberi patch kecil → patch diperiksa (berkas izin saja), diterapkan, DIUJI, lalu dibuka sebagai PR. Patch AI tidak pernah
+# langsung ke produksi tanpa tes. Kredit Anthropic habis → berhenti aman, dilanjutkan Claude Code. Laporan → R2 privat.
+
+on:
+  workflow_dispatch: {}
+  schedule:
+    - cron: '41 */6 * * *'
+  push:
+    branches: [claude/audit-repo-pending-tasks-em7a63]
+    paths: ['ops/ai/**', '.github/workflows/perbaikan-ai.yml']
+
+concurrency:
+  group: perbaikan-ai
+  cancel-in-progress: false
+
+permissions:
+  actions: read
+  contents: write
+  pull-requests: write
+
+jobs:
+  perbaiki:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+      CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      GH_TOKEN: ${{ github.token }}
+      LAPORAN_R2: axto-nft-data/private/perbaikan-ai/laporan.json
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Kumpulkan galat (2 putaran terakhir tiap workflow produksi & listing)
+        shell: bash
+        run: |
+          # tanpa -e/pipefail: grep tanpa hasil (exit 1) berarti „tidak ada galat“, bukan kegagalan langkah
+          set -u
+          : > galat.txt
+          for wf in opensea-list.yml engine.yml penjaga-produksi.yml gas-relay.yml gpu-sync.yml gpu-pratinjau.yml pay-sync.yml; do
+            gh run list -w "$wf" -L 2 --json databaseId,conclusion,status -q '.[] | select(.status=="completed") | "\(.databaseId) \(.conclusion)"' 2>/dev/null |
+            while read -r id hasil; do
+              if [ "$hasil" = "failure" ]; then
+                gh run view "$id" --log-failed 2>/dev/null | cut -f3- | tail -60 | sed "s/^/[$wf gagal] /" >> galat.txt || true
+              else
+                gh run view "$id" --log 2>/dev/null | cut -f3- | grep -E 'galat|GAGAL|gagal [0-9]*[1-9]|Error:|error:|Unhandled|TypeError|RangeError' | grep -viE 'gagal 0\b|DeprecationWarning|# Subtest| ok [0-9]+ - |^ok [0-9]+ - ' | tail -25 | sed "s/^/[$wf] /" >> galat.txt || true
+              fi
+            done
+          done
+          echo "Baris galat terkumpul: $(wc -l < galat.txt)"
+
+      - name: Sidik galat putaran lalu (R2 privat)
+        id: lalu
+        run: |
+          npx --yes wrangler@4.156.1 r2 object get "$LAPORAN_R2" --file lalu.json --remote >/dev/null 2>&1 || echo '{}' > lalu.json
+          echo "sidik=$(jq -r '.sidik // ""' lalu.json 2>/dev/null)" >> "$GITHUB_OUTPUT"
+
+      - name: Pasang SDK Anthropic
+        working-directory: ops/ai
+        run: npm ci --no-audit --no-fund || npm install --no-audit --no-fund --no-save
+
+      - name: Diagnosis & patch (Claude Fable 5.2, hanya bila galat berubah)
+        id: ai
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SIDIK_LALU: ${{ steps.lalu.outputs.sidik }}
+        run: node ops/ai/perbaikan-ai.mjs galat.txt .
+
+      - name: Terapkan patch, jalankan tes, buka PR
+        if: steps.ai.outputs.ada_patch == '1'
+        env:
+          PAKET: ${{ steps.ai.outputs.paket }}
+        run: |
+          set -euo pipefail
+          git apply --check perbaikan.diff
+          git apply perbaikan.diff
+          lulus=1
+          for p in $PAKET; do
+            case "$p" in
+              market)
+                (cd contracts && (npm ci --no-audit --no-fund || npm install --no-audit --no-fund --no-save) && node scripts/compile.mjs) || lulus=0
+                (cd market && (npm ci --no-audit --no-fund || npm install --no-audit --no-fund --no-save) && npm test) || lulus=0 ;;
+              engine)
+                (cd engine && (npm ci --no-audit --no-fund || npm install --no-audit --no-fund --no-save) && npm test) || lulus=0 ;;
+              ops)
+                node --test ops/test/*.mjs || lulus=0 ;;
+            esac
+          done
+          if [ "$lulus" != 1 ]; then
+            jq '.patch.uji = "gagal — PR tidak dibuat"' laporan-ai.json > l && mv l laporan-ai.json
+            echo "## Patch AI GAGAL tes — tidak ada PR (dilanjutkan Claude Code)" >> "$GITHUB_STEP_SUMMARY"
+            git checkout -- .
+            exit 0
+          fi
+          cabang="perbaikan-ai/$(date -u +%Y%m%d-%H%M)"
+          git config user.name "axto-perbaikan-ai[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$cabang"
+          git add $(git diff --name-only)
+          git commit -q -m "Perbaikan AI: $(jq -r '.ringkasan' laporan-ai.json | head -c 120)" -m "Dibuat mesin perbaikan AI (Claude Fable 5.2), lulus tes paket: $PAKET."
+          git push -q origin "$cabang"
+          url=$(gh pr create --base "${{ github.event.repository.default_branch }}" --head "$cabang" --title "Perbaikan AI: $(jq -r '.ringkasan' laporan-ai.json | head -c 90)" --body-file perbaikan-pr.md)
+          jq --arg u "$url" '.patch.pr = $u | .patch.uji = "lulus"' laporan-ai.json > l && mv l laporan-ai.json
+          echo "PR: $url" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Simpan laporan ke R2 privat (Portal admin)
+        if: always()
+        run: |
+          [ -f laporan-ai.json ] || exit 0
+          npx --yes wrangler@4.156.1 r2 object put "$LAPORAN_R2" --file laporan-ai.json --content-type application/json --remote >/dev/null
+          echo "Laporan tersimpan."

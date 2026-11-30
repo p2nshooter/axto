@@ -59,10 +59,14 @@ const io = () => ({
 const go = async (extra = {}) => { const x = io(); x.feed = await feed.getAddress(); return run({ io: x, chainId: 8453, rpc: 'http://127.0.0.1:18546', log: () => {}, window: WIN, ...extra }); };
 const winWorks = (n = WIN) => Array.from({ length: n }, (_, i) => showcaseCandidate('time', i));
 
-test('USD → ETH dibulatkan ke atas 6 desimal; listing ERC-721 satu token, harga dari edisi karyanya', () => {
+test('USD → ETH dibulatkan ke atas ke 4 angka penting (aturan OpenSea); listing ERC-721 satu token, harga dari edisi karyanya', () => {
   assert.equal(usdToEth(10, 2500n * 10n ** 8n), '0.004');
   assert.equal(usdToEth(25, 3000n * 10n ** 8n), '0.008334');
-  assert.equal(usdToEth(1000, 1700n * 10n ** 8n), '0.588236');
+  // 4 angka penting, dibulatkan ke atas (galat OpenSea 30 Nov 2026: 0,040025 ETH ditolak)
+  assert.equal(usdToEth(66, 1649n * 10n ** 8n), '0.04003');
+  assert.equal(usdToEth(10000, 1649n * 10n ** 8n), '6.065');
+  assert.equal(usdToEth(15, 1649n * 10n ** 8n), '0.009097');
+  assert.equal(usdToEth(1000, 1700n * 10n ** 8n), '0.5883');
   const t = tokenOf(42, 1);
   const l = listingFor('g-quran', '0x' + '11'.repeat(20), t, 3000n * 10n ** 8n, 1);
   assert.deepEqual(l.asset, { tokenAddress: '0x' + '11'.repeat(20), tokenId: String(t) });

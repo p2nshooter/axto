@@ -1,0 +1,45 @@
+name: aisign — autopost NFT ke X (3 akun, 17/hari)
+
+# Pemilik 29–30 Nov 2026: hub autopost aisign.my.id, fokus promosi NFT axto.io & OpenSea ke @axtodigital, @KPinisi,
+# @Flagship_2026. Pekerjaan pertama: hapus semua posting lama sampai bersih + BIO elegan; @axtodigital berhenti mengikuti
+# semua akun; lalu 17 posting per akun per hari (±84 menit sekali) dengan gambar karya, kata-kata elegan, tagar kolektor NFT,
+# tanpa kata koin & rahasia perusahaan. Kunci dari R2 privat; riwayat & status per akun di R2 (aisign/…).
+
+on:
+  workflow_dispatch: {}
+  schedule:
+    - cron: '7,37 * * * *'
+  push:
+    branches: [claude/audit-repo-pending-tasks-em7a63]
+    paths: ['aisign/mesin/**', '.github/workflows/aisign-post.yml']
+
+concurrency:
+  group: aisign-post
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  posting:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+      CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pasang mesin & Chromium (render gambar karya)
+        working-directory: aisign
+        run: |
+          npm install --no-audit --no-fund --no-save
+          npx playwright install --with-deps chromium >/dev/null
+      - name: Tes mesin (tanpa jaringan)
+        working-directory: aisign
+        run: npm test
+      - name: "Satu putaran — BIO, berhenti-ikuti, bersihkan, posting"
+        run: node aisign/mesin/jalan.mjs

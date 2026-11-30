@@ -1,0 +1,51 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHmac } from 'node:crypto';
+import { oauthHeader, klien, GalatX } from '../mesin/x.mjs';
+import { tulisPosting, BIO, AKUN, TERLARANG, POSTING_PER_HARI, JEDA_MENIT, bersihkanJudul } from '../mesin/konten.mjs';
+
+test('tanda tangan OAuth 1.0a sama dengan contoh resmi dokumentasi X', () => {
+  const cred = { consumer_key: 'xvz1evFS4wEEPTGEFPHBog', consumer_secret: 'kAcSOqF21Fu85e7zjz7ZN2U4ZRhfV3WpwPAoE3Z7kBw', access_token: '370773112-GmHxMAgYJQgXv3eEf8PXjAWrPGRdoQ1RkvuoVBpo2Yob', access_token_secret: 'LswwdoUaIvS8ltyTt5jkRh4J50vUPVVHtR2YPi5kE' };
+  const h = oauthHeader('POST', 'https://api.twitter.com/1.1/statuses/update.json?include_entities=true', cred, { status: 'Hello Ladies + Gentlemen, a signed OAuth request!' }, 'kYjzVBB8Y0ZFabxSWbWovY3uYSQ2pTgmZeNu2VS4cg', 1318622958);
+  // string dasar tanda tangan persis seperti dokumentasi X „Creating a signature“
+  const dasar = 'POST&https%3A%2F%2Fapi.twitter.com%2F1.1%2Fstatuses%2Fupdate.json&include_entities%3Dtrue%26oauth_consumer_key%3Dxvz1evFS4wEEPTGEFPHBog%26oauth_nonce%3DkYjzVBB8Y0ZFabxSWbWovY3uYSQ2pTgmZeNu2VS4cg%26oauth_signature_method%3DHMAC-SHA1%26oauth_timestamp%3D1318622958%26oauth_token%3D370773112-GmHxMAgYJQgXv3eEf8PXjAWrPGRdoQ1RkvuoVBpo2Yob%26oauth_version%3D1.0%26status%3DHello%2520Ladies%2520%252B%2520Gentlemen%252C%2520a%2520signed%2520OAuth%2520request%2521';
+  const sig = createHmac('sha1', `${cred.consumer_secret}&${cred.access_token_secret}`).update(dasar).digest('base64');
+  assert.ok(h.includes(`oauth_signature="${encodeURIComponent(sig)}"`), h);
+});
+
+test('17 posting per akun per hari, jeda ±84 menit; 3 akun; BIO ≤160 karakter tanpa kata koin', () => {
+  assert.equal(POSTING_PER_HARI, 17);
+  assert.equal(JEDA_MENIT, 84);
+  assert.deepEqual(AKUN, ['axtodigital', 'KPinisi', 'Flagship_2026']);
+  for (const a of AKUN) { assert.ok(BIO[a].length <= 160); assert.ok(!TERLARANG.test(BIO[a])); }
+});
+
+test('teks posting: elegan, ≤280 karakter (URL = 23), 4 tagar, tanpa koin & rahasia, unik per karya', () => {
+  const seen = new Set();
+  for (let i = 1; i <= 60; i += 1) {
+    const nft = { col: ['time', 'stamp', 'quran', 'model', 'hadith'][i % 5], id: 1000 + i * 37, judul: `AC-${i} · AXTO Time — Very Long Title Of A Living Work Number ${i} With Coin Staking — $1 · AXTO`, harga: [10, 25, 100, 1000, 10000][i % 5], edisi: (i % 10) + 1, url: `https://axto.io/en/nft/time/${1000 + i * 37}` };
+    const t = tulisPosting(nft, AKUN[i % 3], i);
+    assert.ok(t.replace(nft.url, 'x'.repeat(23)).length <= 280, t);
+    assert.equal((t.match(/#\w+/g) ?? []).length, 4);
+    assert.ok(!TERLARANG.test(t.replace(nft.url, '')), t);
+    assert.ok(t.includes(nft.url));
+    seen.add(t);
+  }
+  assert.equal(seen.size, 60);
+  assert.equal(bersihkanJudul('AC-1 · AXTO Time — Black Steel — $1 · AXTO'), 'AC-1 · AXTO Time — Black Steel');
+});
+
+test('klien X: posting dengan gambar, galat 429 membawa info reset', async () => {
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    calls.push([init.method, url]);
+    if (url.endsWith('/2/tweets') && init.method === 'POST') return new Response(JSON.stringify({ data: { id: '99' } }), { status: 201 });
+    if (url.endsWith('/2/media/upload')) return new Response(JSON.stringify({ data: { id: '7' } }), { status: 200 });
+    return new Response(JSON.stringify({ title: 'Too Many Requests' }), { status: 429, headers: { 'x-rate-limit-remaining': '0', 'x-rate-limit-reset': '2000000000' } });
+  };
+  const x = klien({ consumer_key: 'a', consumer_secret: 'b', access_token: 'c', access_token_secret: 'd' }, fetchImpl);
+  assert.equal(await x.unggahGambar(new Uint8Array([1, 2, 3])), '7');
+  assert.equal((await x.tweet('halo', ['7'])).id, '99');
+  await assert.rejects(x.hapus('5'), (e) => e instanceof GalatX && e.status === 429 && e.lim.reset === 2000000000);
+  assert.deepEqual(calls.map((c) => c[0]), ['POST', 'POST', 'DELETE']);
+});

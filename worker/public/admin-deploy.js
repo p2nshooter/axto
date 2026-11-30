@@ -53,9 +53,13 @@ function openseaBox(s) {
   say(`${id ? 'Langkah' : 'Step'}: ${st.step ?? (id ? 'belum berjalan' : 'not started')}${st.at ? ` · ${new Date(st.at).toLocaleString()}` : ''}`);
   if (st.listedTotal != null) say(`${id ? 'Listing harga tetap terkirim' : 'Fixed-price listings sent'}: ${Number(st.listedTotal).toLocaleString()}${st.ethUsd ? ` · ETH $${st.ethUsd}` : ''}`, 'meta');
   // per koleksi: karya dirilis · masih tersedia · habis · edisi terjual (supply 1–10 per karya, harga tetap $10–$10.000)
+  // Bidang sesuai yang ditulis mesin listing (market/opensea-list.mjs): window, soldOut, sold, minted + showcase per koleksi.
+  // Sebelumnya admin membaca released/available/soldUnits/editions yang tidak pernah ditulis → „NaN“ (laporan pemilik 29 Nov).
+  const n = (v) => (Number.isFinite(Number(v)) ? Number(v).toLocaleString() : '0');
   for (const [c, x] of Object.entries(st.collections ?? {})) {
-    say(`${c}: ${id ? 'dirilis' : 'released'} ${Number(x.released).toLocaleString()} · ${id ? 'tersedia' : 'available'} ${Number(x.available).toLocaleString()} · ${id ? 'habis' : 'sold out'} ${Number(x.soldOut).toLocaleString()} · ${id ? 'edisi terjual' : 'editions sold'} ${Number(x.soldUnits).toLocaleString()} / ${Number(x.editions).toLocaleString()}`, 'meta');
+    say(`${c}: ${id ? 'etalase' : 'showcase'} ${n(x.window)} · ${id ? 'terlisting' : 'listed'} ${n(st.showcase?.[c])} · ${id ? 'habis' : 'sold out'} ${n(x.soldOut)} · ${id ? 'edisi terjual' : 'editions sold'} ${n(x.sold)} · ${id ? 'edisi dicetak' : 'editions minted'} ${n(x.minted)}`, 'meta');
   }
+  if (st.errors?.length) say(`${id ? 'Galat listing terakhir' : 'Last listing errors'}: ${st.errors.slice(0, 3).map((e) => (typeof e === 'string' ? e : e?.e ?? JSON.stringify(e))).join(' | ')}`, 'muted');
   for (const r of st.releases ?? []) say(`${id ? 'Rilis' : 'Release'} ${r.c} +${r.n} → ${r.to} · ${r.tx}`, 'muted');
   if (st.release) say(st.release, 'muted');
   if (st.sweep) say(st.sweep, 'muted');

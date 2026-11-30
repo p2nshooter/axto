@@ -47,12 +47,22 @@ jobs:
         run: |
           npm ci --no-audit --no-fund || npm install --no-audit --no-fund --no-save
           node --test test/*.test.mjs
+      - name: Mesin perbaikan AI (tanpa jaringan, tanpa panggilan API)
+        working-directory: ops/ai
+        run: |
+          npm ci --no-audit --no-fund || npm install --no-audit --no-fund --no-save
+          npm test
+      - name: aisign — mesin autopost (OAuth X, teks tanpa kata koin, 17/hari)
+        working-directory: aisign
+        run: |
+          node --test test/*.test.mjs
+          (cd web && node --test test/*.test.mjs)
       - name: Worker (kripto, bundel)
         working-directory: worker
         run: |
           npm test
           npx wrangler deploy --dry-run --outdir dist
-      - name: AdSense axto.io (5 akun, 1 loader)
+      - name: AdSense axto.io (5 akun, 5 cuplikan kode, akun utama dulu)
         working-directory: worker
         run: |
           node -e "
@@ -61,6 +71,10 @@ jobs:
             const want = ['6560360898389273', '4906992051458194', '5928074389292014', '6701063918838796', '5092800160376210'];
             if (ADSENSE_ACCOUNTS.length !== 5 || !want.every((p) => ADSENSE_ACCOUNTS.includes('ca-pub-' + p))) throw new Error('akun AdSense harus tepat 5');
             if (fs.readFileSync('public/ads.txt', 'utf8') !== ADS_TXT) throw new Error('public/ads.txt berbeda dari adsense.js');
-            if ((adsenseHead().match(/adsbygoogle.js/g) || []).length !== 1) throw new Error('harus tepat satu loader');
+            // Pemilik, 27 Nov 2026: cuplikan kode SETIAP akun di setiap halaman (loaders: all), akun utama dulu.
+            const loaders = [...adsenseHead().matchAll(/adsbygoogle\.js\?client=(ca-pub-\d+)/g)].map((m) => m[1]);
+            if (loaders.length !== 5 || new Set(loaders).size !== 5) throw new Error('harus tepat 5 cuplikan kode, satu per akun');
+            if (loaders[0] !== 'ca-pub-5928074389292014') throw new Error('cuplikan pertama harus akun utama axto.io');
+            if ((adsenseHead().match(/google-adsense-account/g) || []).length !== 5) throw new Error('harus tepat 5 tag meta');
             console.log('AdSense OK');
           });"
