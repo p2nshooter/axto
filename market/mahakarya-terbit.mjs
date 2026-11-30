@@ -20,8 +20,29 @@ const CONDUIT = '0x1E0049783F008A0085193E00003D00cd54003c71';
 const FEED = { 8453: '0x71041dddad3595F9CEd3DcCFBe3D1F4b0a16Bb70', 84532: '0x4aDC67696bA383F43DD60A9e78F2C97Fbbfc7cb1' };
 const PERBARUI = 3 * 86_400;
 const BASE_URL = process.env.AXTO_BASE_URL || 'https://axto.io';
-/** Gas kecil diambil dari saldo wallet deployer (pemilik, 30 Nov 2026: „Ambil dari saldo deployer“). */
-const ISI_MIN = ethers.parseEther(process.env.MAHAKARYA_ISI_ETH || '0.00002');
+/**
+ * Gas diambil dari wallet deployer (pemilik, 30 Nov 2026: „Ambil dari saldo deployer“ · 1 Des 2026: „Ambil dari address
+ * deployer aja sampai habis“ · „cari yg paling menghampiri gratis gas fee nya“): bila penerbit kurang, SELURUH saldo
+ * deployer (dikurangi biaya kirimnya sendiri) dipindah ke penerbit. Setiap transaksi memakai biaya nyata Base — base fee
+ * blok terakhir +20% plus tip kecil — bukan bawaan 2× base fee, ditambah biaya data L1 dari GasPriceOracle.
+ */
+const ORACLE = '0x420000000000000000000000000000000000000F';
+const ORACLE_ABI = ['function getL1FeeUpperBound(uint256) view returns (uint256)', 'function getL1Fee(bytes) view returns (uint256)'];
+/** Biaya gas nyata Base untuk dikirim bersama transaksi. */
+export async function biayaNyata(prov) {
+  const blok = await prov.getBlock('latest');
+  const base = blok?.baseFeePerGas ?? (await prov.getFeeData()).gasPrice ?? 10_000_000n;
+  const fd = await prov.getFeeData();
+  let tip = fd.maxPriorityFeePerGas ?? 1_000_000n;
+  if (tip > base) tip = base > 1_000_000n ? base : 1_000_000n; // tip tidak lebih dari base fee (Base: base fee sangat kecil)
+  return { maxFeePerGas: (base * 12n) / 10n + tip, maxPriorityFeePerGas: tip };
+}
+/** Perkiraan biaya data L1 (wei) untuk transaksi berukuran `ukuran` byte; 0 di rantai lokal. */
+export async function biayaL1(prov, ukuran) {
+  try { return await new ethers.Contract(ORACLE, ORACLE_ABI, prov).getL1FeeUpperBound(BigInt(ukuran + 68)); } catch {
+    try { return await new ethers.Contract(ORACLE, ORACLE_ABI, prov).getL1Fee(`0x${'ff'.repeat(ukuran + 68)}`); } catch { return 0n; }
+  }
+}
 const art = () => JSON.parse(readFileSync(new URL('../contracts/out/AxtoMahakarya.json', import.meta.url), 'utf8'));
 
 /** Batalkan listing lama penerbit untuk satu token (off-chain lewat OpenSea, tanpa gas); gagal = dibiarkan (harga baru tetap
@@ -70,32 +91,31 @@ export async function terbit({ seri = Number(process.env.MAHAKARYA_SERI || 1), i
 
   const a = art();
   const fmt = (x) => ethers.formatEther(x);
-  /** Pastikan wallet penerbit punya `perlu` wei; bila kurang, kirim dari wallet deployer (vault R2). */
+  /** Pastikan wallet penerbit punya `perlu` wei; bila kurang, SELURUH saldo deployer dipindah ke penerbit (sampai habis). */
   async function pastikanGas(perlu, untuk) {
     const saldo = await prov.getBalance(wallet.address);
     if (saldo >= perlu) return true;
     const sd = io.r2get('axto-vault-data/deployer.enc');
     if (!sd) { simpan('gas kurang, kunci deployer tidak ada'); log(`Gas penerbit kurang untuk ${untuk} dan kunci deployer tidak ada di vault.`); return false; }
     const dep = new ethers.Wallet(openSealed(sd), prov);
-    const fd = await prov.getFeeData();
-    const mf = (fd.maxFeePerGas ?? fd.gasPrice ?? 10_000_000n) * 2n;
-    const kurang = perlu - saldo;
+    const fee = await biayaNyata(prov);
     const sb = await prov.getBalance(dep.address);
-    const tersedia = sb - 21_000n * mf * 2n; // sisakan biaya kirim
-    let kirim = (kurang * 13n) / 10n; // kebutuhan + 30% cadangan
-    if (kirim < ISI_MIN) kirim = ISI_MIN;
-    if (kirim > tersedia) kirim = tersedia;
-    if (kirim < kurang) {
-      simpan(`gas kurang: saldo deployer ${fmt(sb)} ETH, perlu ${fmt(kurang)} ETH`);
-      log(`Saldo wallet deployer ${fmt(sb)} ETH tidak cukup: perlu ${fmt(kurang)} ETH (${untuk}).`);
+    const ongkos = 21_000n * fee.maxFeePerGas + (await biayaL1(prov, 120)) * 2n; // biaya kirim deployer sendiri
+    const kirim = sb - ongkos;
+    if (kirim <= 0n) {
+      simpan(`gas habis: penerbit ${fmt(saldo)} ETH, deployer ${fmt(sb)} ETH, perlu ${fmt(perlu)} ETH`);
+      log(`Gas habis untuk ${untuk}: penerbit ${fmt(saldo)} ETH + deployer ${fmt(sb)} ETH, perlu ${fmt(perlu)} ETH.`);
       return false;
     }
-    const tx = await dep.sendTransaction({ to: wallet.address, value: kirim, gasLimit: 21_000n, maxFeePerGas: mf, maxPriorityFeePerGas: fd.maxPriorityFeePerGas ?? 1_000_000n });
+    const tx = await dep.sendTransaction({ to: wallet.address, value: kirim, gasLimit: 21_000n, ...fee });
     cfg.isiGas = [...(cfg.isiGas ?? []), { tx: tx.hash, eth: fmt(kirim), untuk, at: new Date().toISOString() }].slice(-20);
-    simpan('gas diisi dari deployer');
-    log(`Gas ${fmt(kirim)} ETH diambil dari wallet deployer ${dep.address.slice(0, 6)}… → penerbit (${tx.hash}) untuk ${untuk}`);
+    simpan('gas diisi dari deployer (seluruh saldo)');
+    log(`Seluruh saldo deployer ${fmt(kirim)} ETH dipindah ke penerbit (${tx.hash}) untuk ${untuk}`);
     const rc = await tx.wait();
-    return rc.status === 1;
+    if (rc.status !== 1) return false;
+    const baru = await prov.getBalance(wallet.address);
+    if (baru < perlu) { simpan(`gas kurang setelah deployer habis: ${fmt(baru)} / ${fmt(perlu)} ETH`); log(`Setelah saldo deployer dipakai habis, penerbit ${fmt(baru)} ETH masih kurang dari ${fmt(perlu)} ETH (${untuk}).`); return false; }
+    return true;
   }
   // 2. deploy sekali (transaksi dicatat sebelum ditunggu)
   if (!cfg.address) {
@@ -109,13 +129,12 @@ export async function terbit({ seri = Number(process.env.MAHAKARYA_SERI || 1), i
       const tx = await f.getDeployTransaction(wallet.address, SERI_INFO[seri].nama, SERI_INFO[seri].simbol, `${BASE_URL}/api/${J}/`, `${BASE_URL}/api/${J}/koleksi`);
       const nonce = await prov.getTransactionCount(wallet.address, 'pending');
       const gas = await prov.estimateGas({ ...tx, from: wallet.address });
-      const fee = await prov.getFeeData();
-      const perlu = gas * (fee.maxFeePerGas ?? fee.gasPrice ?? 0n);
-      // deploy + cetak semua yang lahir + persetujuan konduit, dengan cadangan 50%
-      const semua = perlu + (60_000n * BigInt(lahir.length + 2)) * (fee.maxFeePerGas ?? fee.gasPrice ?? 0n);
-      if (!(await pastikanGas(semua, 'deploy + cetak mahakarya'))) return { waiting: 'gas' };
+      const fee = await biayaNyata(prov);
+      // hanya deploy yang wajib cukup sekarang; cetak & konduit menyusul (dihitung lagi di langkahnya)
+      const perlu = ((gas * 12n) / 10n) * fee.maxFeePerGas + (await biayaL1(prov, (tx.data.length - 2) / 2));
+      if (!(await pastikanGas(perlu, 'deploy kontrak mahakarya'))) return { waiting: 'gas' };
       cfg.calonAddress = ethers.getCreateAddress({ from: wallet.address, nonce });
-      const sent = await wallet.sendTransaction({ ...tx, nonce, gasLimit: (gas * 12n) / 10n });
+      const sent = await wallet.sendTransaction({ ...tx, nonce, gasLimit: (gas * 12n) / 10n, ...fee });
       cfg.deployTx = sent.hash;
       simpan('deploy terkirim');
       log(`Deploy AxtoMahakarya seri ${seri}: ${sent.hash} → ${cfg.calonAddress}`);
@@ -133,9 +152,10 @@ export async function terbit({ seri = Number(process.env.MAHAKARYA_SERI || 1), i
   const belum = [];
   for (const n of lahir) if (!(await c.exists(n))) belum.push(n);
   if (belum.length) {
-    const fm = await prov.getFeeData();
-    if (!(await pastikanGas(60_000n * BigInt(belum.length + 2) * (fm.maxFeePerGas ?? fm.gasPrice ?? 0n), `cetak ${belum.length} mahakarya`))) return { waiting: 'gas' };
-    const tx = await c.mintBatch(belum);
+    const fm = await biayaNyata(prov);
+    const gasCetak = 30_000n * BigInt(belum.length) + 60_000n; // terukur: 50 karya = 1,34 jt gas
+    if (!(await pastikanGas(gasCetak * fm.maxFeePerGas + (await biayaL1(prov, 36 + 32 * belum.length)), `cetak ${belum.length} mahakarya`))) return { waiting: 'gas' };
+    const tx = await c.mintBatch(belum, { gasLimit: gasCetak, ...fm });
     log(`mintBatch ${belum.join(',')}: ${tx.hash}`);
     await tx.wait();
   }
@@ -144,7 +164,7 @@ export async function terbit({ seri = Number(process.env.MAHAKARYA_SERI || 1), i
 
   // 4. konduit OpenSea, refresh, listing harga seri × 180 hari (pemilik, 1 Des 2026: seri I $25k, II $50k, III $100k,
   //    IV $500k, V $1M). Harga berubah → listing baru dibuat dan listing lama dibatalkan off-chain (tanpa gas).
-  if (!(await c.isApprovedForAll(wallet.address, CONDUIT))) { const fa = await prov.getFeeData(); if (!(await pastikanGas(80_000n * (fa.maxFeePerGas ?? fa.gasPrice ?? 0n), 'persetujuan konduit OpenSea'))) return { waiting: 'gas' }; const tx = await c.setApprovalForAll(CONDUIT, true); await tx.wait(); log('Konduit OpenSea disetujui.'); }
+  if (!(await c.isApprovedForAll(wallet.address, CONDUIT))) { const fa = await biayaNyata(prov); if (!(await pastikanGas(60_000n * fa.maxFeePerGas + (await biayaL1(prov, 68)), 'persetujuan konduit OpenSea'))) return { waiting: 'gas' }; const tx = await c.setApprovalForAll(CONDUIT, true, { gasLimit: 60_000n, ...fa }); await tx.wait(); log('Konduit OpenSea disetujui.'); }
   if (!process.env.OPENSEA_API_KEY && !sdkIn) { simpan('menunggu OPENSEA_API_KEY'); log('OPENSEA_API_KEY belum ada.'); return { waiting: 'apikey' }; }
   const feed = new ethers.Contract(io.feed ?? FEED[chainId], ['function latestRoundData() view returns (uint80,int256,uint256,uint256,uint80)'], prov);
   const [, answer, , updatedAt] = await feed.latestRoundData();
@@ -156,7 +176,7 @@ export async function terbit({ seri = Number(process.env.MAHAKARYA_SERI || 1), i
   cfg.hargaEth = ethers.formatEther(wei);
   // daftar harga baru → listing lama dibatalkan sekaligus (bendera bersama dengan mesin listing OpenSea)
   let versiHarga = {};
-  try { versiHarga = io.seaport === false ? JSON.parse(io.r2get(`axto-nft-data/cfg/harga-versi-${chainId}.json`) || '{}') : await pastikanVersiHarga({ io, wallet, chainId, log, ...(io.seaport ? { seaport: io.seaport } : {}) }); } catch (e) { errors.push(`versi harga: ${String(e?.shortMessage ?? e?.message ?? e).slice(0, 120)}`); }
+  try { versiHarga = io.seaport === false ? JSON.parse(io.r2get(`axto-nft-data/cfg/harga-versi-${chainId}.json`) || '{}') : await pastikanVersiHarga({ io, wallet, chainId, log, ...(io.seaport ? { seaport: io.seaport } : {}), overrides: await biayaNyata(prov) }); } catch (e) { errors.push(`versi harga: ${String(e?.shortMessage ?? e?.message ?? e).slice(0, 120)}`); }
   const sdk = sdkIn ?? await io.sdk(wallet, chain);
   let dibuat = 0;
   for (const n of cfg.minted) {

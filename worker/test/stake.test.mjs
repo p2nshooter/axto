@@ -30,8 +30,9 @@ function fakeR2() {
 const W = '0x' + 'ab'.repeat(20);
 const PAYOUT = '0x' + 'cd'.repeat(20);
 const MICRO = C.MICRO;
-const envWith = async (coins) => {
+const envWith = async (coins, cfg = { stakeVisible: true }) => {
   const env = { STORE: fakeR2() };
+  if (cfg) await env.STORE.put('cfg/coin.json', JSON.stringify({ priceCents: 1000, ...cfg }));
   if (coins) await C.adjust(env, W, BigInt(coins) * MICRO, { ev: 'test' });
   return env;
 };
@@ -83,7 +84,7 @@ test('kunci (1 Des 2026): hadiah KOIN 10% per bulan, dicadangkan dari kolam hadi
   const posA = JSON.parse(env.STORE.m.get(`stake/pos/${a.stake.id}.json`).body);
   assert.equal(new Date(posA.end).toISOString().slice(0, 10), '2027-11-25');
   // kolam habis → staking baru ditolak, koin tidak hilang
-  await env.STORE.put('cfg/coin.json', JSON.stringify({ priceCents: 1000, stakeRewardPool: 150 }));
+  await env.STORE.put('cfg/coin.json', JSON.stringify({ priceCents: 1000, stakeVisible: true, stakeRewardPool: 150 }));
   assert.equal((await S.lock(env, W, { coins: 100, months: 6, agree: true, agreementV: S.STAKE_AGREEMENT_V }, T0 + 1)).error, 'pool'); // 120 + 60 > 150
   assert.equal((await C.account(env, W)).micro, String(200n * MICRO));
   // perjanjian lama (hadiah NFT) tidak diterima untuk staking baru
@@ -98,7 +99,7 @@ test('penolakan: saldo kurang, lama kunci salah, tanpa persetujuan; staking ditu
   assert.equal((await S.lock(env, W, { ...base, coins: 1, agree: false })).error, 'agreement');
   assert.equal((await C.account(env, W)).micro, String(5n * MICRO), 'tidak ada koin yang hilang');
   // pemilik: „Staking stop saat release dex"
-  await env.STORE.put('cfg/coin.json', JSON.stringify({ priceCents: 1000, dexReleased: true }));
+  await env.STORE.put('cfg/coin.json', JSON.stringify({ priceCents: 1000, stakeVisible: true, dexReleased: true }));
   assert.equal((await S.lock(env, W, { ...base, coins: 1 })).error, 'closed');
   assert.equal((await S.quote(env, { coins: 1, months: 12 })).error, 'closed');
   assert.equal((await S.memberView(env, W)).open, false);
@@ -125,7 +126,7 @@ test('hadiah 10%/bulan terkumpul tiap bulan (sekali saja); masa selesai sebelum 
   assert.equal(v.stakes[0].hadiah.terkumpul, 3);
   assert.equal((await C.account(env, W)).micro, '0');
   // koin masuk DEX → cair: pokok 10 + hadiah 3 = 13 AXTO, sekali saja
-  await env.STORE.put('cfg/coin.json', JSON.stringify({ priceCents: 1000, dexReleased: true }));
+  await env.STORE.put('cfg/coin.json', JSON.stringify({ priceCents: 1000, stakeVisible: true, dexReleased: true }));
   assert.equal(await S.processDue(env, selesai + 60_000), 1);
   assert.equal((await C.account(env, W)).micro, String(13n * MICRO));
   assert.equal(await S.processDue(env, selesai + 120_000), 0, 'tidak cair dua kali');
@@ -227,4 +228,29 @@ test('100 juta karya 1/1 baru: tidak pernah sama dengan karya publik, hadiah sta
   assert.equal(tokenInfo('one-quran', 16_666_668), null);
   assert.equal(tokenInfo('one-quran-2', 16_666_667).supply, 1);
   assert.equal(tokenInfo('one-stamp-2', 16_666_667), null);
+});
+
+test('staking TERSEMBUNYI bawaan; admin menampilkan & mengubah persen — kontrak lama tetap persennya sendiri', async () => {
+  const env = await envWith(200, null);
+  assert.equal((await S.quote(env, { coins: 10, months: 3 })).error, 'hidden');
+  assert.equal((await S.lock(env, W, { coins: 10, months: 3, agree: true, agreementV: S.STAKE_AGREEMENT_V })).error, 'hidden');
+  assert.equal((await S.memberView(env, W)).visible, false);
+  assert.equal((await C.account(env, W)).micro, String(200n * MICRO), 'tidak ada koin yang terpotong');
+  await C.setCfg(env, '0xadmin', { priceCents: 1000, dexReleased: false, stakeVisible: true, stakePercent: 5 });
+  const q = await S.quote(env, { coins: 100, months: 12 });
+  assert.deepEqual(q.reward, { persen: 5, perBulan: 5, bulan: 12, total: 60 });
+  const a = await S.lock(env, W, { coins: 100, months: 12, agree: true, agreementV: S.STAKE_AGREEMENT_V }, T0);
+  assert.equal(a.stake.hadiah.persen, 5);
+  assert.equal(a.stake.hadiah.total, 60);
+  await C.setCfg(env, '0xadmin', { priceCents: 1000, dexReleased: false, stakeVisible: true, stakePercent: 12.5 });
+  const b = await S.lock(env, W, { coins: 10, months: 3, agree: true, agreementV: S.STAKE_AGREEMENT_V }, T0 + 1);
+  assert.equal(b.stake.hadiah.perBulan, 1.25);
+  const v = await S.memberView(env, W);
+  assert.equal(v.stakes.find((x) => x.id === a.stake.id).hadiah.persen, 5, 'persen kontrak lama tidak berubah');
+  assert.equal(v.persen, 12.5);
+  // admin menyembunyikan lagi: pintu staking baru tertutup, kontrak berjalan tetap tampil di Portal member
+  await C.setCfg(env, '0xadmin', { priceCents: 1000, dexReleased: false, stakeVisible: false });
+  assert.equal((await S.lock(env, W, { coins: 1, months: 3, agree: true, agreementV: S.STAKE_AGREEMENT_V })).error, 'hidden');
+  assert.equal((await S.memberView(env, W)).stakes.length, 2);
+  assert.equal((await C.coinCfg(env)).stakePercent, 12.5, 'persen tersimpan walau disembunyikan');
 });

@@ -123,3 +123,13 @@ Aturan kerja yang terbuka untuk kontributor:
    pokok + hadiah cair ke saldo hanya setelah koin masuk DEX dan masa kunci selesai. Hadiah NFT staking dihapus.
 10. **Logo koin di semua wallet.** „logo yg d metamask masih putih, masukin logonya biar di liat dari wallet manapun“ →
     `docs/token-logo/README.md` (MetaMask watchAsset, tokenlist, Basescan, Trust Wallet, CoinGecko setelah DEX).
+11. **Staking disembunyikan & persen diatur admin.** „Staking di Hiden dulu aja, dan bisa admin rubah brp persennya“ → staking
+    tersembunyi bawaan (`cfg/coin.json` stakeVisible=false); Portal admin: tampilkan/sembunyikan, persen hadiah per bulan,
+    kolam hadiah. Kontrak yang sudah dikunci menyimpan persennya sendiri.
+12. **Gas paling hemat, dari saldo deployer sampai habis.** „Wah kebanyakan 0.01 eth. Pake yg ada aja, cari yg paling menghampiri
+    gratis gas fee nya“ · „Ambil dari address deployer aja sampai habis“ → transaksi memakai biaya nyata Base (base fee +20%,
+    tip kecil, biaya data L1 dari GasPriceOracle); bila kurang, seluruh saldo deployer dipindah ke penerbit. Prioritas:
+    mahakarya dulu. Terukur: satu seri mahakarya ≈ 3,0 jt gas (deploy 1,64 jt + cetak 50 = 1,34 jt); koleksi eksklusif lewat
+    `release` ≈ 2.000 gas/karya + deploy 3,3 jt.
+13. **Trust Wallet**: pengajuan logo berbayar 500 TWT atau 2,5 BNB per pengajuan (tidak dikembalikan) — tidak diajukan; jalur
+    gratis: Basescan (pemilik), tokenlist axto.io, CoinGecko setelah DEX.
