@@ -311,3 +311,6 @@ dialog.admin-gate .row{display:flex;gap:8px;margin-top:6px}
 .mu-koin-li li{padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.03)}.mu-koin-li li::before{content:"◎ ";color:#f3d77a}
 @media (max-width:720px){.mu-koin{grid-template-columns:1fr}.mu-dinding{grid-auto-columns:minmax(170px,72vw)}.mu-mh .mu-dinding{grid-auto-columns:minmax(220px,84vw)}.mu-koin-pita{border-radius:18px}}
 @media (prefers-reduced-motion:reduce){.mu-bingkai,.mu-hero h1,.mu-coin,.mu-koin-ikon,.mu-hantu{animation:none}.mu-bingkai{transition:none}}
+
+/* Halaman detail NFT & mahakarya: panggung menempel saat info digulir (desktop) — tidak ada kolom kosong */
+@media (min-width:821px){.nft{align-items:start}.nft>.stage{position:sticky;top:84px}}

@@ -64,6 +64,8 @@ export function page(opts) {
   // tiga pasar terpisah (pemilik 23 Nov 2026): Eksklusif axto.io · Pasar Member · OpenSea — lalu Koin AXTO & Member
   // menu Museum (pemilik, 1 Des 2026: „axto.io cuma nampilin NFT dari opensea … bundle paket di batalkan“): Eksklusif, Pasar Member & Keranjang
   // tidak lagi di menu utama (halamannya tetap ada untuk member yang sudah memiliki karya di kustodi).
+  // menu yang menyala: halaman koleksi & NFT (page 'home' + rest /c/… atau /nft/…) termasuk OpenSea, 404 tidak menyalakan apa pun
+  const aktif = pg === 'home' && rest ? (/^\/(c|nft)\//.test(rest) ? 'opensea' : '') : pg;
   const nav = [['home', 'Museum'], ['mahakarya', t.nav.mahakarya], ['opensea', t.nav.opensea], ['coin', t.nav.coin], ['member', t.nav.member]];
   return `<!doctype html>
 <html lang="${t.htmlLang}">
@@ -97,7 +99,7 @@ ${ld.map((x) => `<script type="application/ld+json" nonce="${n}">${JSON.stringif
 <body>
 <header class="top">
   <a class="brand" href="/${lang}" aria-label="AXTO"><img src="/logo-192.png" width="36" height="36" alt=""><span>AXTO</span></a>
-  <nav>${nav.map(([k, label]) => `<a href="${altPath(k, lang)}"${k === pg ? ' aria-current="page"' : ''}>${esc(label)}</a>`).join('')}</nav>
+  <nav>${nav.map(([k, label]) => `<a href="${altPath(k, lang)}"${k === aktif ? ' aria-current="page"' : ''}>${esc(label)}</a>`).join('')}</nav>
   <div class="actions">
     <a class="lang" href="/lang/${other}?to=${encodeURIComponent(altPath(pg, other, rest))}" hreflang="${other}">${esc(t.langSwitch)}</a>
     <button class="btn" id="connect" type="button">${esc(t.nav.connect)}</button>
