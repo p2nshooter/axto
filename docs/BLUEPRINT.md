@@ -91,3 +91,26 @@ Aturan kerja yang terbuka untuk kontributor:
   (`mahakarya/mandiri.mjs`, ditulis Claude Code: 10 keluarga tema × 5 komposisi) dengan pemeriksa mutu yang sama.
 - **Semua NFT di OpenSea dijual otomatis 180 hari, bukan listing manual** (pemilik, 30 Nov 2026). Mesin `opensea-list.yml`
   melisting karya yang sudah terbaca OpenSea dan memperbarui listing 3 hari sebelum habis.
+
+## Perintah pemilik 1 Desember 2026 (dicatat sebelum dibangun)
+
+1. **Mahakarya — harga & seri baru.** „Mahakarya yg sudah ada rubah saja harganya semua jadi $25k, dan bahasanya di rubah jadi
+   bahasa Inggris, skrg bikin lg yg lebih realistis untuk opensea 50 mahakarya lg di harga $50k, 50 mahakarya di harga $100k,
+   50 mahakarya di harga $500k dan 50 mahakarya di harga $1M. Bikin yg realistis gambar dan animasinya dan interaktif, bikin yg
+   seru, fantastic, indah, temanya terserah anda aja“. → Seri I (50 karya lama) $25.000 · Seri II Vehicles $50.000 · Seri III
+   Wild Earth $100.000 · Seri IV Ocean Worlds $500.000 · Seri V Cosmos $1.000.000; semuanya foto nyata hidup (Workers AI FLUX),
+   listing OpenSea 180 hari; harga berubah → listing ulang otomatis + listing lama dibatalkan off-chain.
+2. **Mahakarya bahasa Inggris & detail seragam.** „Untuk mahakarya gunakan bahasa Inggris semua nya, yg konsisten dan seragam kaya
+   yg sudah ada di karya2 yg biasa“ · „kenapa mahakarya yg di axto.io ga ada detil nya? Tolong bikinin biar seragam semuanya, biar
+   kotak detilnya sama“. → Halaman karya memakai susunan halaman NFT (panggung · kotak harga · Traits · deskripsi).
+3. **Fee kreator 2,5% sampai pembeli ke-10 di semua koleksi** (tangkapan layar OpenSea masih 10%).
+4. **Laporan ke OpenSea dikirim sendiri** („anda saja yg ngirim, klo mau lewat gmail jg sudah sy koneksikan“) — terkirim 1 Des
+   2026 dari Gmail pemilik ke support@opensea.io.
+5. **Harga NFT $1.000–$100.000** di OpenSea maupun axto.io, sesuaikan detail, refresh semuanya; lanjut cek listing 100 jt / 258 jt
+   termasuk mahakarya.
+6. **axto.io jadi Museum Galeri NFT miliknya sendiri di OpenSea.** „Semua NFT exclusive axto.io kirim aja semuanya ke opensea, jadi
+   axto.io cuma nampilin NFT dari opensea, untuk bundle paket di batalkan … Bikin yg bagus, indah, menarik CSS nya, supaya R2 nya
+   kosong dari foto2 NFT dan lebih ringan, tetep design yg indah dengan axtocoin dengan promosi2nya, design nya yg bagus, yg
+   interaktif“ (pesan terbaru; menggantikan „sembunyikan semua coinaxto“ dari pesan sebelumnya). SEO ikut disesuaikan.
+7. **Media sosial & aisign.my.id.** „Pastikan kasih hastag autopost di media social, aisign.my.id 2FA nya masih blm bisa“ ·
+   „sempurnakan AIsign.my.id sampai 100% siap produksi dan uji postinganya“.

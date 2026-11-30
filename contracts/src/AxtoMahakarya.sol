@@ -9,7 +9,7 @@ import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
 
 /**
  * @title AxtoMahakarya
- * @notice 50 mahakarya AXTO, masing-masing 1/1 (pemilik, 29–30 Nov 2026): satu kanvas 100.000 petak beranimasi per karya,
+ * @notice 50 mahakarya AXTO per seri (seri I: seni, seri II: kendaraan), masing-masing 1/1 (pemilik, 29–30 Nov 2026): satu kanvas 100.000 petak beranimasi per karya,
  *  harga $1.000.000, dilisting di OpenSea 6 bulan. Jaringan Base (gas mendekati gratis). Diterbitkan, dimiliki & dicetak
  *  HANYA oleh wallet penerbit (owner) — pemilik: „hanya address ini yg mengeluarkan NFT“.
  *  Token hanya lahir lewat `mintBatch` owner, nomor 1–50, sekali (ERC-721 menolak nomor ganda).
@@ -34,7 +34,8 @@ contract AxtoMahakarya is ERC721, IERC2981, Ownable {
     event MetadataUpdate(uint256 _tokenId);
     event BatchMetadataUpdate(uint256 _fromTokenId, uint256 _toTokenId);
 
-    constructor(address owner_, string memory base_, string memory contract_) ERC721("AXTO Mahakarya", "AXTOM") Ownable(owner_) {
+    /// @dev Seri I dideploy 30 Nov 2026 dengan nama tetap „AXTO Mahakarya“; seri berikutnya memberi nama & simbolnya sendiri.
+    constructor(address owner_, string memory name_, string memory symbol_, string memory base_, string memory contract_) ERC721(name_, symbol_) Ownable(owner_) {
         _base = base_;
         _contract = contract_;
         feeReceiver = owner_;

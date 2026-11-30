@@ -13,7 +13,7 @@ before(async () => {
   await server.listen(18561);
   provider = new ethers.JsonRpcProvider('http://127.0.0.1:18561');
   w = Array.from({ length: 14 }, (_, i) => ethers.HDNodeWallet.fromPhrase(mnemonic, undefined, `m/44'/60'/0'/0/${i}`).connect(provider));
-  c = await new ethers.ContractFactory(art.abi, art.bytecode, w[0]).deploy(w[0].address, 'https://axto.io/api/mahakarya/', 'https://axto.io/api/mahakarya/koleksi');
+  c = await new ethers.ContractFactory(art.abi, art.bytecode, w[0]).deploy(w[0].address, 'AXTO Mahakarya II — Vehicles', 'AXTOM2', 'https://axto.io/api/mahakarya2/', 'https://axto.io/api/mahakarya2/koleksi');
   await c.waitForDeployment();
 });
 after(async () => { await server.close(); });
@@ -28,8 +28,10 @@ test('owner mencetak 1–50 ke dirinya sendiri; nomor ganda/di luar batas & buka
   await assert.rejects(c.mintBatch([51]));
   await assert.rejects(c.mintBatch([0]));
   await assert.rejects(c.connect(w[1]).mintBatch([4]));
-  assert.equal(await c.tokenURI(2), 'https://axto.io/api/mahakarya/2');
-  assert.equal(await c.contractURI(), 'https://axto.io/api/mahakarya/koleksi');
+  assert.equal(await c.tokenURI(2), 'https://axto.io/api/mahakarya2/2');
+  assert.equal(await c.contractURI(), 'https://axto.io/api/mahakarya2/koleksi');
+  assert.equal(await c.name(), 'AXTO Mahakarya II — Vehicles');
+  assert.equal(await c.symbol(), 'AXTOM2');
   assert.equal(await c.supportsInterface('0x2a55205a'), true); // ERC-2981
   assert.equal(await c.supportsInterface('0x80ac58cd'), true); // ERC-721
   assert.equal(await c.supportsInterface('0x49064906'), true); // ERC-4906

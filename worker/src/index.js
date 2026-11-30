@@ -222,10 +222,12 @@ async function api(request, env, ctx, url) {
   m = /^\/api\/token\/stake\/(\d+)$/.exec(p);
   if (m) return validStake(Number(m[1])) ? json(stakeMetadata(Number(m[1]), env.BASE_URL), 200, { 'cache-control': IMMUTABLE, 'access-control-allow-origin': '*' }) : json({ error: 'not_found' }, 404);
   // MAHAKARYA: tokenURI & contractURI (dibaca OpenSea)
-  if (p === '/api/mahakarya/koleksi') return json(MH.koleksiJson(env.BASE_URL), 200, { 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*' });
   {
-    const mm = /^\/api\/mahakarya\/(\d{1,2})$/.exec(p);
-    if (mm && MH.mahakarya(Number(mm[1]))) return json(await MH.metadataJson(env, Number(mm[1]), env.BASE_URL), 200, { 'cache-control': 'public, max-age=300', 'access-control-allow-origin': '*' });
+    const mk = /^\/api\/(mahakarya[2-5]?)\/koleksi$/.exec(p);
+    if (mk) return json(MH.koleksiJson(env.BASE_URL, MH.seriDariJalur(mk[1])), 200, { 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*' });
+    const mm = /^\/api\/(mahakarya[2-5]?)\/(\d{1,2})$/.exec(p);
+    const sr = mm ? MH.seriDariJalur(mm[1]) : 1;
+    if (mm && MH.mahakarya(Number(mm[2]), sr)) return json(await MH.metadataJson(env, Number(mm[2]), env.BASE_URL, sr), 200, { 'cache-control': 'public, max-age=300', 'access-control-allow-origin': '*' });
   }
   if (p === '/api/contract/stake') return json(stakeContractMetadata(env.BASE_URL), 200, { 'cache-control': 'public, max-age=86400', 'access-control-allow-origin': '*' });
   // koleksi 1/1 (3 tema × 2 kontrak, 100 jt karya unik; engine/src/core.js ONE_SETS) — metadata token lewat rute OpenSea di bawah
@@ -673,6 +675,15 @@ async function api(request, env, ctx, url) {
     return json({ ok: true, ...(await PAY.ingest(env, JSON.parse(body))) });
   }
   // Pratinjau seri G- (ops/gpu-pratinjau.mjs): lukis + periksa mutu TANPA disimpan, untuk melihat hasil sebelum produksi.
+  // MAHAKARYA foto nyata (mahakarya/foto.mjs): satu lukisan AI per panggilan, disimpan ke R2
+  if (p === '/internal/mahakarya/lukis' && method === 'POST') {
+    const body = await request.text();
+    if (!(await engineAuth(request, env, body))) return json({ error: 'auth' }, 401);
+    try { return json(await MH.lukisFoto(env, JSON.parse(body))); } catch (e) {
+      const m = String(e?.message ?? e);
+      return json({ error: MH.jatahHabis(m) ? 'jatah' : m === 'input' ? 'input' : 'ai', detail: m.slice(0, 300) }, MH.jatahHabis(m) ? 429 : m === 'input' ? 400 : 502);
+    }
+  }
   if (p === '/internal/gpu/pratinjau' && method === 'POST') {
     const body = await request.text();
     if (!(await engineAuth(request, env, body))) return json({ error: 'auth' }, 401);
@@ -840,8 +851,8 @@ async function html(request, env, ctx, url) {
     for (const c of SHOWCASE_KEYS) showcaseIds2[c] = (await showcase(env, c)).ids;
     let exSold = 0;
     for (const c of SHOP.EX_KEYS) exSold += Object.values(await soldOf(env, c)).reduce((a, b) => a + b, 0);
-    const [mhIndeks, mhCfg] = await Promise.all([MH.indeksOf(env), MH.cfgOf(env)]);
-    const h = P.home(lang, { showcase: showcaseIds2, exSold, listings: (await SHOP.openListings(env, { limit: 1 })).total, mahakarya: MH.bagianBeranda(lang, mhIndeks, mhCfg) });
+    const mhSemua = await MH.semuaSeri(env);
+    const h = P.home(lang, { showcase: showcaseIds2, exSold, listings: (await SHOP.openListings(env, { limit: 1 })).total, mahakarya: MH.bagianBeranda(lang, mhSemua) });
     return out({ page: 'home', body: h.body, jsonld: h.jsonld, script: h.script });
   }
   if (sub === 'c' && COLLECTIONS[parts[2]] && !COLLECTIONS[parts[2]].exclusive) {
@@ -935,16 +946,22 @@ async function html(request, env, ctx, url) {
   }
   const key = pageFromSlug(sub);
   if (key === 'mahakarya') {
-    const [mhIndeks, mhCfg] = await Promise.all([MH.indeksOf(env), MH.cfgOf(env)]);
+    const semua = await MH.semuaSeri(env);
     const crumbs = [[BREAD[lang].home, `/${lang}`], [lang === 'id' ? 'Mahakarya' : 'Masterpieces', `/${lang}/${PATHS.mahakarya[lang]}`]];
-    if (!parts[2]) return out({ page: key, title: lang === 'id' ? '50 Mahakarya — 100.000 karya hidup dalam satu kanvas' : '50 Masterpieces — 100,000 living artworks in one canvas', desc: lang === 'id' ? 'Lima puluh mahakarya 1/1 AXTO: setiap kanvas berisi 100.000 petak beranimasi yang bisa dijelajahi. Harga $1.000.000 per karya, tersedia di OpenSea (jaringan Base).' : 'Fifty AXTO one-of-one masterpieces: each canvas holds 100,000 animated tiles you can explore. $1,000,000 each, available on OpenSea (Base network).', image: `${base}/mahakarya/img/1.png`, jsonld: [breadcrumb(base, crumbs)], body: MH.halamanDaftar(lang, mhIndeks, mhCfg) });
-    const n = /^\d{1,2}$/.test(parts[2]) && !parts[3] ? Number(parts[2]) : 0;
-    const mh = MH.mahakarya(n);
-    if (!mh) return out({ page: 'home', title: '404', body: P.notFound(lang), noindex: true }, 404);
-    const k = mhIndeks[n] ? await MH.karyaOf(env, n) : null;
-    const judul = lang === 'id' ? mh.id : mh.en;
-    return out({ page: key, rest: `/${n}`, title: `${judul} — Mahakarya ${mh.kode} · $1.000.000`, desc: (k ? (lang === 'id' ? k.deskripsi_id : k.deskripsi_en) : judul).slice(0, 160), image: k ? `${base}/mahakarya/img/${n}.png` : undefined, noindex: !k, jsonld: [MH.productLd(base, lang, n, k, mhCfg), breadcrumb(base, [...crumbs, [judul, `/${lang}/${PATHS.mahakarya[lang]}/${n}`]])], body: MH.halamanKarya(lang, n, k, mhCfg) });
+    if (!parts[2]) return out({ page: key, title: '250 AXTO Masterpieces — 100,000 living artworks in one canvas', desc: 'Five series of AXTO one-of-one masterpieces: art & nature, vehicles, wild earth, ocean worlds and cosmos. Each living canvas holds 100,000 tiles you can explore, with sound. From $25,000 to $1,000,000 on OpenSea (Base).', image: `${base}/mahakarya/img/1.png`, jsonld: [breadcrumb(base, crumbs)], body: MH.halamanDaftar(lang, semua) });
+    const srSlug = MH.seriDariSlug(parts[2]);
+    const sr = srSlug ?? 1;
+    const nTeks = srSlug ? parts[3] : parts[2];
+    const n = /^\d{1,2}$/.test(nTeks ?? '') && !(srSlug ? parts[4] : parts[3]) ? Number(nTeks) : 0;
+    const mh = MH.mahakarya(n, sr);
+    if (!mh) return srSlug && !parts[3] ? new Response(null, { status: 302, headers: { location: `/${lang}/${PATHS.mahakarya[lang]}#seri-${srSlug}` } }) : out({ page: 'home', title: '404', body: P.notFound(lang), noindex: true }, 404);
+    const { indeks, cfg } = semua[sr];
+    const k = indeks[n] ? await MH.karyaOf(env, n, sr) : null;
+    const rest = srSlug ? `/${parts[2]}/${n}` : `/${n}`;
+    const hargaTeks = `$${MH.hargaSeri(sr).toLocaleString('en-US')}`;
+    return out({ page: key, rest, title: `${mh.en} — AXTO Masterpiece ${mh.kode} · ${hargaTeks}`, desc: (k?.deskripsi_en ?? `${mh.en} — ${mh.tema.en}. One-of-one AXTO masterpiece, ${hargaTeks}.`).slice(0, 160), image: k ? `${base}/${MH.jalurSeri(sr)}/img/${n}.png` : undefined, noindex: !k, jsonld: [MH.productLd(base, lang, n, k, cfg, sr), breadcrumb(base, [...crumbs, [mh.en, `/${lang}/${PATHS.mahakarya[lang]}${rest}`]])], body: MH.halamanKarya(lang, n, k, cfg, sr, base) });
   }
+
   const mk = "const x=document.createElement('script');x.type='module';x.src='/market.js?v=2';document.head.append(x);";
   if (key === 'exclusive' && !parts[2]) {
     const sold = {};
@@ -1049,10 +1066,12 @@ export default {
       if (m && validToken(m[1], Number(m[2]))) return await gpuPlay(env, m[1], Number(m[2]), url.origin);
       m = /^\/play\/([a-z-]+)\/(\d+)$/.exec(p);
       if (m && validToken(m[1], Number(m[2]))) return await player(request, env, ctx, m[1], Number(m[2]), url.origin);
-      m = /^\/mahakarya\/play\/(\d{1,2})$/.exec(p);
-      if (m && MH.mahakarya(Number(m[1]))) return await MH.pemutar(env, Number(m[1]));
-      m = /^\/mahakarya\/img\/(\d{1,2})\.png$/.exec(p);
-      if (m && MH.mahakarya(Number(m[1]))) return await MH.gambar(env, Number(m[1]));
+      m = /^\/(mahakarya[2-5]?)\/foto\/([\w.-]{1,40})$/.exec(p);
+      if (m) return await MH.fotoPublik(env, MH.seriDariJalur(m[1]), m[2]);
+      m = /^\/(mahakarya[2-5]?)\/play\/(\d{1,2})$/.exec(p);
+      if (m && MH.mahakarya(Number(m[2]), MH.seriDariJalur(m[1]))) return await MH.pemutar(env, Number(m[2]), MH.seriDariJalur(m[1]));
+      m = /^\/(mahakarya[2-5]?)\/img\/(\d{1,2})\.png$/.exec(p);
+      if (m && MH.mahakarya(Number(m[2]), MH.seriDariJalur(m[1]))) return await MH.gambar(env, Number(m[2]), MH.seriDariJalur(m[1]));
       // OAuth 2.0 X tiga akun (pemilik, 30 Nov 2026): mulai hanya dari Portal admin; callback universal
       if (p === '/x/mulai') return await XO.mulai(request, env, url, Boolean((await session(request, env))?.admin));
       if (p === '/x/callback') return await XO.callback(request, env, url);

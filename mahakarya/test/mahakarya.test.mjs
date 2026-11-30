@@ -34,13 +34,31 @@ test('pemutar: HTML lengkap, kode seni tersisip, tanpa teks di karya', () => {
   assert.throws(() => pemainHtml({ ...CONTOH, mikro: 'fetch(1)' }));
 });
 
-test('metadata ERC-721: gambar, animation_url, harga $1.000.000, 1/1', () => {
+test('metadata ERC-721: gambar, animation_url, harga per seri, 1/1, bahasa Inggris saja', () => {
   const m = metadataMahakarya(7, { ...CONTOH, deskripsi_en: 'A', deskripsi_id: 'B', teknik: 'x' }, 'https://axto.io');
   assert.equal(m.name, 'Crystal Colossus');
   assert.equal(m.image, 'https://axto.io/mahakarya/img/7.png');
   assert.equal(m.animation_url, 'https://axto.io/mahakarya/play/7');
-  assert.ok(m.attributes.some((a) => a.trait_type === 'Price (USD)' && a.value === 1_000_000));
+  assert.ok(m.attributes.some((a) => a.trait_type === 'Price (USD)' && a.value === 25_000)); // seri I: $25k (pemilik, 1 Des 2026)
   assert.ok(m.attributes.some((a) => a.trait_type === 'Edition' && a.value === '1 of 1'));
+  assert.ok(!m.description.includes('B') && !m.attributes.some((a) => /Indonesian/.test(a.trait_type)), 'tanpa teks Indonesia');
+  // foto nyata versi 2: URL gambar & pemutar membawa ?v=2 agar OpenSea memuat ulang
+  const v2 = metadataMahakarya(7, { ...CONTOH, deskripsi_en: 'A', versi: 2, foto: { utama: '07-utama0.jpg' } }, 'https://axto.io', 5);
+  assert.equal(v2.image, 'https://axto.io/mahakarya5/img/7.png?v=2');
+  assert.equal(v2.name, 'Eye of the Helix');
+  assert.ok(v2.attributes.some((a) => a.trait_type === 'Price (USD)' && a.value === 1_000_000));
+  for (const [s, h] of [[2, 50_000], [3, 100_000], [4, 500_000]]) assert.ok(metadataMahakarya(1, null, 'https://axto.io', s).attributes.some((a) => a.trait_type === 'Price (USD)' && a.value === h));
+});
+
+test('foto nyata: 2.750 prompt unik untuk 5 seri, tanpa teks/logo, deskripsi bahasa Inggris', async () => {
+  const F = await import('../foto.mjs');
+  const semua = new Set();
+  for (const s of [1, 2, 3, 4, 5]) for (let n = 1; n <= 50; n += 1) { semua.add(F.promptFoto(s, n, 'utama')); for (let i = 0; i < F.LEMBAR; i += 1) semua.add(F.promptFoto(s, n, 'lembar', i)); }
+  assert.equal(semua.size, 5 * 50 * (1 + F.LEMBAR));
+  for (const p of semua) assert.match(p, /no text, no letters, no logo, no watermark/);
+  assert.match(F.deskripsiFoto(4, 1), /^Blue Whale Ascending — Series IV — Ocean Worlds/);
+  assert.equal(F.jenisGambar(Buffer.from([0xff, 0xd8, 0xff, 0xe0]))[1], 'jpg');
+  assert.equal(F.jenisGambar(Buffer.from('nope')), null);
 });
 
 test('prompt: judul, tema, daftar karya lain, umpan balik penolakan', () => {

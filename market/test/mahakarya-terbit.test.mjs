@@ -48,7 +48,7 @@ test('berhenti tanpa transaksi bila wallet vault bukan penerbit resmi', async ()
   assert.equal(await provider.getTransactionCount(w[2].address), 0);
 });
 
-test('deploy sekali, cetak karya yang lahir, setujui konduit, listing $1.000.000 selama 180 hari', async () => {
+test('deploy sekali, cetak karya yang lahir, setujui konduit, listing $25.000 (seri I) selama 180 hari', async () => {
   process.env.MAHAKARYA_PENERBIT = w[1].address;
   const { terbit: t3 } = await import(`../mahakarya-terbit.mjs?y=${Date.now()}`);
   const R2 = { 'axto-vault-data/store.enc': seal(w[1].privateKey), 'axto-nft-data/mahakarya/indeks.json': JSON.stringify({ karya: { 1: {}, 2: {}, 5: {} } }) };
@@ -64,8 +64,8 @@ test('deploy sekali, cetak karya yang lahir, setujui konduit, listing $1.000.000
   assert.equal(await c.owner(), w[1].address);
   assert.equal(await c.ownerOf(5), w[1].address);
   assert.equal(await c.isApprovedForAll(w[1].address, CONDUIT), true);
-  assert.equal(listings[0].amount, ethers.formatEther(usdToWei(1_000_000, 3000n * 10n ** 8n)));
-  assert.equal(listings[0].amount, '333.4');
+  assert.equal(listings[0].amount, ethers.formatEther(usdToWei(25_000, 3000n * 10n ** 8n))); // seri I: $25k (pemilik, 1 Des 2026)
+  assert.equal(listings[0].amount, '8.334');
   assert.ok(Math.abs(listings[0].expirationTime - now() - 180 * 86_400) < 60);
   // putaran kedua: tidak deploy ulang, tidak listing ulang, karya baru #9 ikut dicetak & dilisting
   R2['axto-nft-data/mahakarya/indeks.json'] = JSON.stringify({ karya: { 1: {}, 2: {}, 5: {}, 9: {} } });
@@ -97,4 +97,16 @@ test('wallet penerbit kosong → gas diambil dari wallet deployer, lalu deploy &
   assert.ok(cfg.isiGas?.length >= 1, 'pengisian dari deployer tercatat');
   const c = new ethers.Contract(cfg.address, art('AxtoMahakarya').abi, provider);
   assert.equal(await c.ownerOf(4), kosong.address);
+});
+
+test('harga seri berubah ($1M → $25k): dilisting ulang dengan harga baru dan listing lama dibatalkan off-chain', async () => {
+  const { batalkanLama } = await import('../mahakarya-terbit.mjs');
+  const batal = [];
+  const sdk = { offchainCancelOrder: async (pa, h, chain, sig, derive) => { batal.push([pa, h, chain, derive]); return {}; } };
+  const ambil = async (q) => { assert.equal(q.n, '7'); return [{ orderHash: '0xlama', protocolAddress: '0xp' }, { orderHash: '0xbaru', protocolAddress: '0xp' }]; };
+  const n = await batalkanLama(sdk, { address: '0xc', n: 7, maker: '0xm', chain: 'base', kecuali: '0xbaru', ambil });
+  assert.equal(n, 1);
+  assert.deepEqual(batal, [['0xp', '0xlama', 'base', true]]);
+  // gagal membaca daftar → tidak melempar galat (harga baru tetap tampil karena termurah)
+  assert.equal(await batalkanLama(sdk, { address: '0xc', n: 1, maker: '0xm', chain: 'base', ambil: async () => { throw new Error('x'); } }), 0);
 });

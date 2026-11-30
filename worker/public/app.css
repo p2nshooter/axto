@@ -263,3 +263,12 @@ dialog.admin-gate .row{display:flex;gap:8px;margin-top:6px}
 .mh-grid-home .mh-card p.meta{display:none}
 @media (max-width:860px){.mh-home{grid-template-columns:1fr}.mh-grid-home{grid-template-columns:repeat(2,1fr)}}
 @media (prefers-reduced-motion:reduce){.mh-ph{animation:none}.mh-card,.mh-art img{transition:none}}
+/* Mahakarya: halaman karya seragam dengan halaman NFT (pemilik, 1 Des 2026: „biar kotak detilnya sama“) */
+.mh-stage iframe{aspect-ratio:16/10;border-color:#3b3220;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 60px rgba(243,215,122,.08);background:#05060a}
+.mh-stage .mh-ph.big{border-radius:var(--radius);aspect-ratio:16/10;min-height:0}
+.mh-nft .info h1{margin:.2em 0}.badge.gold{background:linear-gradient(135deg,#f3d77a,#d4af37);color:#16120a;border:0}
+.mh-serinav{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin:18px 0 6px}
+.mh-serinav a{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(160deg,#1a1a33,#0f0f1d);color:var(--text);text-decoration:none;transition:transform .3s,border-color .3s}
+.mh-serinav a:hover{transform:translateY(-3px);border-color:#6b5316}.mh-serinav span{color:#f3d77a;font-weight:800}
+.mh-seri small{font-size:.6em;color:#f3d77a;font-weight:700;margin-left:6px}.mh-tema h3{margin:18px 0 10px;color:var(--muted);font-size:1rem;text-transform:uppercase;letter-spacing:.06em}
+@media (max-width:720px){.mh-grid-home{grid-template-columns:repeat(2,1fr)}}

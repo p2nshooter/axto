@@ -99,7 +99,7 @@ async function attestAndClaim({ lot, winnerWallet, winBid, colAddr, tokenId, cur
 before(async () => {
   const mnemonic = 'test test test test test test test test test test test junk';
   const g = ganache.provider({ logging: { quiet: true }, chain: { chainId: 84532, hardfork: 'shanghai' }, wallet: { mnemonic, totalAccounts: 8, defaultBalance: 1000 } });
-  provider = new ethers.BrowserProvider(g);
+  provider = new ethers.BrowserProvider(g, undefined, { cacheTimeout: -1 }); // tanpa cache 250 ms: nonce selalu segar (tes acak gagal „nonce 6 vs 7“)
   [owner, treasury, signerW, alice, bob, carol] = [0, 1, 2, 3, 4, 5].map((i) => ethers.HDNodeWallet.fromPhrase(mnemonic, undefined, `m/44'/60'/0'/0/${i}`).connect(provider));
   chainId = (await provider.getNetwork()).chainId;
   usdc = await deploy('MockUSDC');
