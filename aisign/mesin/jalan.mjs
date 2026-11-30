@@ -13,7 +13,7 @@ import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { klien, GalatX } from './x.mjs';
+import { klien, GalatX, belumProject } from './x.mjs';
 import { AKUN, BIO, POSTING_PER_HARI, JEDA_MENIT, tulisPosting } from './konten.mjs';
 
 const BUCKET = 'axto-nft-data';
@@ -81,6 +81,9 @@ async function render(browser, svgUrl) {
   } finally { await page.close(); }
 }
 
+/** Coba v2; bila aplikasi belum di Project (403 client-not-enrolled) pakai v1.1. */
+async function v2atauV1(v2, v1) { try { return await v2(); } catch (e) { if (belumProject(e)) return v1(); throw e; } }
+
 async function satuAkun(nama, cred, ctx) {
   const st = r2json(`aisign/status/${nama}.json`) ?? { akun: nama, fase: 'bio', dihapus: 0, berhentiIkuti: 0, totalPosting: 0 };
   const log = [];
@@ -91,17 +94,26 @@ async function satuAkun(nama, cred, ctx) {
     if (!st.userId) st.userId = String(cred.access_token).split('-')[0];
     if (!st.username) { try { const me = await x.saya(); st.username = me.username; } catch (e) { if (e?.status === 429) throw e; log.push(`profil: ${catat(e)}`); } }
 
+    // Fase yang dulu dilewati karena v2 ditolak dicoba lagi (kini ada jalur v1.1): pembersihan & berhenti-ikuti tetap
+    // pekerjaan pertama pemilik; BIO yang gagal dicoba ulang paling cepat 6 jam sekali.
+    if (st.fase === 'posting' && st.berhentiIkutiGalat && nama === 'axtodigital') { delete st.berhentiIkutiGalat; st.fase = 'berhenti-ikuti'; }
+    else if (st.fase === 'posting' && st.bersihkanGalat && !st.bersihSelesai) { delete st.bersihkanGalat; st.fase = 'bersihkan'; }
+    if (st.bio && !st.bio.ok && st.fase !== 'bio' && Date.now() - Date.parse(st.bio.at ?? 0) > 6 * 3600_000) {
+      try { await x.bio(BIO[nama]); st.bio = { ok: true, at: new Date().toISOString() }; log.push('BIO diperbarui'); }
+      catch (e) { if (e?.status === 429) throw e; st.bio = { ok: false, galat: catat(e), at: new Date().toISOString() }; }
+    }
+
     if (st.fase === 'bio') {
       try { await x.bio(BIO[nama]); st.bio = { ok: true, at: new Date().toISOString() }; log.push('BIO diperbarui'); }
-      catch (e) { if (e?.status === 429) throw e; st.bio = { ok: false, galat: catat(e) }; log.push(`BIO gagal: ${catat(e)}`); }
+      catch (e) { if (e?.status === 429) throw e; st.bio = { ok: false, galat: catat(e), at: new Date().toISOString() }; log.push(`BIO gagal: ${catat(e)}`); }
       st.fase = nama === 'axtodigital' ? 'berhenti-ikuti' : 'bersihkan';
     }
 
     if (st.fase === 'berhenti-ikuti') {
       try {
-        const { data } = await x.mengikuti(st.userId, BERHENTI_IKUTI_PER_PUTARAN);
+        const data = await v2atauV1(async () => (await x.mengikuti(st.userId, BERHENTI_IKUTI_PER_PUTARAN)).data, () => x.v1.mengikuti(st.userId));
         if (!data.length) { st.fase = 'bersihkan'; log.push('following sudah kosong'); }
-        for (const u of data.slice(0, BERHENTI_IKUTI_PER_PUTARAN)) { await x.berhentiIkuti(st.userId, u.id); st.berhentiIkuti += 1; }
+        for (const u of data.slice(0, BERHENTI_IKUTI_PER_PUTARAN)) { await v2atauV1(() => x.berhentiIkuti(st.userId, u.id), () => x.v1.berhentiIkuti(u.id)); st.berhentiIkuti += 1; }
         if (data.length) log.push(`berhenti mengikuti ${data.length} akun (total ${st.berhentiIkuti})`);
       } catch (e) {
         if (e?.status === 429) throw e;
@@ -111,10 +123,10 @@ async function satuAkun(nama, cred, ctx) {
 
     if (st.fase === 'bersihkan') {
       try {
-        const { data } = await x.posting(st.userId, 100);
+        const data = await v2atauV1(async () => (await x.posting(st.userId, 100)).data, () => x.v1.posting(st.userId));
         const lama = data.filter((t) => !(st.milikMesin ?? []).includes(t.id));
         if (!lama.length) { st.fase = 'posting'; st.bersihSelesai = new Date().toISOString(); log.push(`posting lama bersih (total dihapus ${st.dihapus})`); }
-        for (const t of lama.slice(0, HAPUS_PER_PUTARAN)) { await x.hapus(t.id); st.dihapus += 1; }
+        for (const t of lama.slice(0, HAPUS_PER_PUTARAN)) { await v2atauV1(() => x.hapus(t.id), () => x.v1.hapus(t.id)); st.dihapus += 1; }
         if (lama.length) log.push(`hapus ${Math.min(lama.length, HAPUS_PER_PUTARAN)} posting lama (total ${st.dihapus})`);
       } catch (e) {
         if (e?.status === 429) throw e;
@@ -129,9 +141,9 @@ async function satuAkun(nama, cred, ctx) {
         const nft = await pilihKarya(ctx.stats, st.totalPosting + AKUN.indexOf(nama));
         const teks = tulisPosting(nft, nama, st.totalPosting);
         let media = [];
-        try { media = [await x.unggahGambar(await render(ctx.browser(), nft.gambar))].filter(Boolean); }
+        try { const png = await render(ctx.browser(), nft.gambar); media = [await v2atauV1(() => x.unggahGambar(png), () => x.v1.unggahGambar(png))].filter(Boolean); }
         catch (e) { if (e?.status === 429) throw e; log.push(`gambar gagal (${catat(e)}) — posting tanpa gambar`); }
-        const { id } = await x.tweet(teks, media);
+        const { id } = await v2atauV1(() => x.tweet(teks, media), () => x.v1.tweet(teks, media));
         st.hariIni += 1; st.totalPosting += 1;
         st.milikMesin = [id, ...(st.milikMesin ?? [])].slice(0, 300);
         st.berikutnya = Date.now() + JEDA_MENIT * 60_000;

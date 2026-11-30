@@ -36,6 +36,9 @@ export function batas(h) {
   return { sisa: n('x-rate-limit-remaining'), reset: n('x-rate-limit-reset'), sisa24: n('x-user-limit-24hour-remaining'), reset24: n('x-user-limit-24hour-reset') };
 }
 
+/** v2 ditolak karena aplikasi belum terpasang di Project → coba jalur v1.1. */
+export const belumProject = (e) => e?.status === 403 && /client-not-enrolled/.test(JSON.stringify(e?.isi ?? ''));
+
 export class GalatX extends Error {
   constructor(status, isi, lim) {
     super(`X ${status}: ${typeof isi === 'string' ? isi : JSON.stringify(isi).slice(0, 300)}`);
@@ -82,6 +85,25 @@ export function klien(cred, fetchImpl = fetch) {
     tweet: async (text, mediaIds = []) => {
       const { isi, lim } = await minta('POST', `${API}/2/tweets`, { json: mediaIds.length ? { text, media: { media_ids: mediaIds } } : { text } });
       return { id: isi?.data?.id, lim };
+    },
+    // Jalur v1.1 — dipakai bila aplikasi belum terpasang di Project (v2 → 403 client-not-enrolled). 30 Nov 2026: BIO lewat
+    // v1.1 berhasil di @axtodigital & @KPinisi sementara v2 ditolak.
+    v1: {
+      posting: async (id, n = 200) => (await minta('GET', `${API}/1.1/statuses/user_timeline.json?user_id=${id}&count=${Math.min(200, n)}&trim_user=true&include_rts=true`)).isi.map((t) => ({ id: t.id_str })),
+      hapus: async (tweetId) => minta('POST', `${API}/1.1/statuses/destroy/${tweetId}.json`, { form: {} }),
+      mengikuti: async (id) => ((await minta('GET', `${API}/1.1/friends/ids.json?user_id=${id}&stringify_ids=true&count=5000`)).isi.ids ?? []).map((x) => ({ id: x })),
+      berhentiIkuti: async (target) => minta('POST', `${API}/1.1/friendships/destroy.json`, { form: { user_id: target } }),
+      unggahGambar: async (png) => {
+        const fd = new FormData();
+        fd.append('media', new Blob([png], { type: 'image/png' }), 'karya.png');
+        const { isi } = await minta('POST', 'https://upload.twitter.com/1.1/media/upload.json', { multipart: fd });
+        return isi?.media_id_string ?? '';
+      },
+      tweet: async (text, mediaIds = []) => {
+        const form = mediaIds.length ? { status: text, media_ids: mediaIds.join(',') } : { status: text };
+        const { isi, lim } = await minta('POST', `${API}/1.1/statuses/update.json`, { form });
+        return { id: isi?.id_str, lim };
+      },
     },
   };
 }
