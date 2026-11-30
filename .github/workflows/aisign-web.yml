@@ -48,6 +48,12 @@ jobs:
             printf '## aisign.my.id\n\n⚠️ Zona aisign.my.id belum ada di akun Cloudflare ini — situs hidup di workers.dev. Tambahkan domain di Cloudflare (Add a site → aisign.my.id → ganti nameserver di registrar .my.id), lalu jalankan ulang workflow ini.\n' >> "$GITHUB_STEP_SUMMARY"
           fi
           cat wrangler.toml
+      - name: Periksa record DNS aisign.my.id (baca saja)
+        run: |
+          api() { curl -s -H "X-Auth-Email: $CLOUDFLARE_EMAIL" -H "X-Auth-Key: $CLOUDFLARE_API_KEY" "https://api.cloudflare.com/client/v4/$1"; }
+          zid=$(api "zones?name=aisign.my.id" | jq -r '.result[0].id // empty')
+          [ -n "$zid" ] || exit 0
+          api "zones/$zid/dns_records?per_page=100" | jq -r '.result[] | "\(.type)\t\(.name)\t\(.content)\tproxied=\(.proxied)"' | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Deploy
         working-directory: aisign/web
         run: set -o pipefail; npx --yes wrangler@4.156.1 deploy 2>&1 | grep -vi telemetry
