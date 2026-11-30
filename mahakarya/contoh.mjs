@@ -1,0 +1,33 @@
+/** Karya contoh buatan tangan — untuk tes cangkang pemutar & pemeriksa mutu (bukan untuk dijual). */
+export const CONTOH = {
+  n: 1,
+  palet: ['#0b1d3a', '#1f6feb', '#f7c948', '#ff5d8f', '#3ddc97'],
+  teknik: 'contoh uji: matahari fbm + orbit',
+  deskripsi_en: 'Test artwork.',
+  deskripsi_id: 'Karya uji.',
+  makro: [
+    'const dx = u - 0.62, dy = (v - 0.42) * 0.625;',
+    'const d = Math.sqrt(dx * dx + dy * dy);',
+    'const n = H.fbm(u * 5 + 3, v * 3.2, 4);',
+    'const sky = H.mixc(H.pal[0], H.pal[1], H.smooth(0, 1, 1 - v + n * 0.4));',
+    'const sun = H.mixc(H.pal[2], H.pal[3], H.smooth(0.02, 0.2, d));',
+    'const glow = H.smooth(0.28, 0.0, d);',
+    'const sea = v > 0.68 + Math.sin(u * 18) * 0.01 ? H.mixc(H.pal[1], H.pal[4], H.fbm(u * 30, v * 9, 3) * 0.6) : null;',
+    'const base = sea ? sea : H.mixc(sky, sun, glow);',
+    'return [base[0], base[1], base[2]];',
+  ].join('\n'),
+  mikro: [
+    'g.fillStyle = H.rgb(H.mixc(c, [0, 0, 0], 0.3));',
+    'g.fillRect(0, 0, s, s);',
+    'const a = t * (0.6 + H.rnd(k, 1) * 1.4) + H.rnd(k, 2) * H.TAU;',
+    'const r = s * (0.12 + H.rnd(k, 3) * 0.14);',
+    'const acc = H.pal[Math.floor(H.rnd(k, 4) * H.pal.length)];',
+    'g.fillStyle = H.rgb(H.mixc(c, [255, 255, 255], 0.35));',
+    'g.beginPath(); g.arc(s / 2 + Math.cos(a) * s * 0.22, s / 2 + Math.sin(a) * s * 0.22, r, 0, H.TAU); g.fill();',
+    'if (s >= 20) {',
+    '  g.strokeStyle = H.rgb(H.mixc(c, acc, 0.5), 0.8);',
+    '  g.lineWidth = Math.max(1, s * 0.05);',
+    '  g.beginPath(); g.arc(s / 2, s / 2, s * (0.3 + 0.08 * Math.sin(t * 2 + k)), a, a + 2 + H.rnd(k, 5) * 3); g.stroke();',
+    '}',
+  ].join('\n'),
+};

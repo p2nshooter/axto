@@ -73,6 +73,7 @@ export function home(lang, d) {
     <div class="showcase">${show.map((c, i) => { const id = c.startsWith('ex-') ? exPick(c) : pick(c); return `<a class="sc" style="--i:${i}" href="${nftPath(lang, c, id)}" tabindex="-1"><img src="${img(c, id)}" alt="" width="400" height="400"><span>${esc(collName(lang, c))}</span></a>`; }).join('')}</div>
   </div>
 </section>
+${d.mahakarya ?? ''}
 ${storyBlock(lang)}
 <section class="markets"><h2>${esc(t.markets.title)}</h2>
   ${market('ex', altPath('exclusive', lang), 'ex', 'ex-quran')}

@@ -69,3 +69,19 @@ Aturan kerja yang terbuka untuk kontributor:
     LinkedIn `https://aisign.my.id/oauth/linkedin/callback`; Pinterest tetap `https://xaa.es/pinterest/callback`.
 - **Mesin perbaikan AI** (`ops/ai`, workflow `perbaikan-ai.yml` tiap 6 jam): putaran pertama 30 Nov memakai Claude Fable 5.2
   (39 rb token masuk, 7 rb keluar), mendiagnosis galat harga OpenSea sudah tertangani; galat yang sama tidak dikirim ulang.
+- **Perintah pemilik 30 Nov 2026 (sore) — urutan kerja terbaru**:
+  1. Autopost sosial media & pekerjaan aisign.my.id **dihentikan dulu** (workflow `aisign-post.yml` dinonaktifkan). Token
+     OAuth 2.0 X tiga akun tersegel ke R2 privat (`private/x-oauth2-awal.json`); callback `https://axto.io/x/callback`.
+  2. Repo **sairan dimatikan permanen** (semua workflow dinonaktifkan) — „jgn pernah hidupin sairan lagi“.
+  3. **Fokus pertama: mesin MAHAKARYA** (API Anthropic dulu, baru mesin perbaikan): 50 karya 1/1, satu kanvas 100.000 petak
+     beranimasi, zoom otomatis berurutan + jeda/zoom manual, $1.000.000, listing OpenSea 180 hari otomatis, jaringan Base,
+     hanya wallet `0xc619…a94b` yang menerbitkan, tidak ada yang sama. Menu khusus + tampil di beranda axto.io.
+     Mesin: `mahakarya/` (Claude Fable 5.2 menulis seni, pemeriksa mutu Chromium), kontrak `AxtoMahakarya` (fee kreator 2,5%
+     sampai pembeli ke-10), penerbit `market/mahakarya-terbit.mjs`, workflow `mahakarya.yml`.
+  4. Lalu **OpenSea**: 100 juta NFT benar-benar ada & terlisting (holding OpenSea baru ±1,7 juta; angka 16,4 juta sebelumnya
+     adalah karya yang desainnya sudah dibuat mesin di database axto.io, BUKAN yang sudah terbaca OpenSea).
+  5. Sesudahnya: CSS baru axto.io; semua tentang koin disembunyikan; harga axto.io $10–$10.000; NFT axto.io dijual **per
+     bundel** — 500 NFT $500 (isi harga $10–$500, stok terbanyak), 1.000 NFT $1.000 (isi $10–$1.000, dominan $100–$1.000),
+     5.000 NFT $5.000 (isi $500–$5.000), 10.000 NFT $10.000 (isi $100–$10.000); mesin 10 juta NFT baru (tidak ada yang sama);
+     privacy policy & /services; pembayaran Indodax; mesin artikel 1.500 kata + animasi tutorial; 2FA aisign dengan kunci
+     rahasia sendiri.

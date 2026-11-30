@@ -62,7 +62,7 @@ export function page(opts) {
     ...jsonld,
   ];
   // tiga pasar terpisah (pemilik 23 Nov 2026): Eksklusif axto.io · Pasar Member · OpenSea — lalu Koin AXTO & Member
-  const nav = [['exclusive', t.nav.exclusive], ['market', t.nav.market], ['opensea', t.nav.opensea], ['coin', t.nav.coin], ['cart', t.nav.cart], ['member', t.nav.member]];
+  const nav = [['mahakarya', t.nav.mahakarya], ['exclusive', t.nav.exclusive], ['market', t.nav.market], ['opensea', t.nav.opensea], ['coin', t.nav.coin], ['cart', t.nav.cart], ['member', t.nav.member]];
   return `<!doctype html>
 <html lang="${t.htmlLang}">
 <head>
@@ -88,7 +88,7 @@ ${noindex ? '<meta name="robots" content="noindex, nofollow">' : '<meta name="ro
 <link rel="icon" href="/logo-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/app.css?v=20261130">
 ${ads ? adsenseHead().replace('<script async', `<script nonce="${n}" async`) : ''}
 ${ld.map((x) => `<script type="application/ld+json" nonce="${n}">${JSON.stringify(x).replace(/</g, '\\u003c')}</script>`).join('\n')}
 </head>
