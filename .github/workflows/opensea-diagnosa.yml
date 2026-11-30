@@ -25,5 +25,5 @@ jobs:
         with:
           node-version: 22
       - working-directory: market
-        run: npm ci --omit=dev --no-audit --no-fund
+        run: npm ci --omit=dev --no-audit --no-fund || npm install --omit=dev --no-audit --no-fund --no-save
       - run: node market/opensea-diagnosa.mjs
