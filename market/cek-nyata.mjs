@@ -5,7 +5,7 @@
  * Catatan mesin di R2 hanya dipakai untuk mengetahui alamat kontrak — angkanya TIDAK dilaporkan sebagai hasil.
  */
 import { ethers } from 'ethers';
-import { realIO, baseProvider } from '../market/opensea-list.mjs';
+import { realIO, baseProvider } from './opensea-list.mjs';
 
 const KEY = process.env.OPENSEA_API_KEY ?? '';
 const os = async (path) => {
@@ -42,19 +42,21 @@ async function hitungListing(slug, maksHal = 60) {
 
 const cfg = JSON.parse(io.r2get('axto-nft-data/cfg/contracts-8453.json') || '{}');
 tulis('# Hasil NYATA di OpenSea (API OpenSea langsung)');
-let totIdx = 0; let totList = 0;
+let totIdx = 0; let totList = 0; let totRantai = 0;
 for (const [k, addr] of Object.entries(cfg.collections ?? {})) {
   const kon = await os(`/api/v2/chain/base/contract/${addr}`);
   const slug = kon.j?.collection;
   if (!slug) { tulis(`- ${k}: kontrak belum dikenal OpenSea (${kon.s})`); continue; }
   const kol = await os(`/api/v2/collections/${slug}`);
   const sup = Number(kol.j?.total_supply ?? 0);
-  const L = await hitungListing(slug);
-  totIdx += sup; totList += L.n;
+  const L = await hitungListing(slug, 150);
+  const C = new ethers.Contract(addr, ['function premint() view returns (uint256)'], prov);
+  const rantai = Number(await C.premint().catch(() => 0n));
+  totIdx += sup; totList += L.n; totRantai += rantai;
   const rentang = L.habis?.length ? ` · listing berakhir ${tgl(Math.min(...L.habis))} s/d ${tgl(Math.max(...L.habis))}` : '';
-  tulis(`- ${k} (${slug}): terbaca OpenSea ${sup.toLocaleString('id-ID')} item · listing aktif ${L.n}${L.lebih ? '+' : ''}${L.galat ? ` (galat ${L.galat})` : ''}${rentang}${L.harga?.length ? ` · contoh harga ${L.harga.join(', ')}` : ''}`);
+  tulis(`- ${k} (${slug}): di rantai ${rantai.toLocaleString('id-ID')} · terbaca OpenSea ${sup.toLocaleString('id-ID')} item · listing aktif ${L.n}${L.lebih ? '+' : ''}${L.galat ? ` (galat ${L.galat})` : ''}${rentang}${L.harga?.length ? ` · contoh harga ${L.harga.join(', ')}` : ''}`);
 }
-tulis(`\nTOTAL: terbaca OpenSea ${totIdx.toLocaleString('id-ID')} item · listing aktif ${totList.toLocaleString('id-ID')}`);
+tulis(`\nTOTAL: di rantai Base ${totRantai.toLocaleString('id-ID')} token · terbaca OpenSea ${totIdx.toLocaleString('id-ID')} item · listing aktif ${totList.toLocaleString('id-ID')}`);
 
 tulis('\n# Mahakarya (rantai Base + OpenSea)');
 const mk = JSON.parse(io.r2get('axto-nft-data/cfg/mahakarya-8453.json') || '{}');
