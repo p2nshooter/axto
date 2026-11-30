@@ -617,6 +617,11 @@ async function api(request, env, ctx, url) {
     const teks = [o ? await o.text() : '', tambahan ? await tambahan.text() : ''].filter(Boolean).join('\n\n---\n\n');
     return new Response(teks, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' } });
   }
+  // laporan mesin perbaikan AI (ops/ai, workflow perbaikan-ai.yml) — R2 privat, hanya admin
+  if (p === '/api/admin/perbaikan-ai') {
+    if (!s?.admin) return json({ error: 'admin_only' }, 403);
+    return json((await readJSON(env.STORE, 'private/perbaikan-ai/laporan.json').catch(() => null)) ?? { status: 'belum-pernah-jalan' }, 200, { 'cache-control': 'private, no-store' });
+  }
   if (p === '/api/admin/shop') {
     if (!s?.admin) return json({ error: 'admin_only' }, 403);
     return json(await SHOP.adminView(env), 200, { 'cache-control': 'private, no-store' });

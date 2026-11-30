@@ -47,6 +47,11 @@ jobs:
         run: |
           npm ci --no-audit --no-fund || npm install --no-audit --no-fund --no-save
           node --test test/*.test.mjs
+      - name: Mesin perbaikan AI (tanpa jaringan, tanpa panggilan API)
+        working-directory: ops/ai
+        run: |
+          npm ci --no-audit --no-fund || npm install --no-audit --no-fund --no-save
+          npm test
       - name: Worker (kripto, bundel)
         working-directory: worker
         run: |
