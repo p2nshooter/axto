@@ -861,7 +861,9 @@ async function html(request, env, ctx, url) {
     const mhSemua = await MH.semuaSeri(env);
     // Beranda = AXTO MUSEUM (pemilik, 1 Des 2026). Beranda lama tetap ada di kode untuk halaman lain (P.home tidak dipakai).
     void showcaseIds2; void exSold; void mhSemua;
-    const h = museumHome(lang, { coinHref: altPath('coin', lang), faq: T[lang]?.faq?.items?.slice(0, 6) ?? [] });
+    // channel Telegram (pemilik, 1 Des 2026: „Channel2 TELEGRAM nya di promosiin jg“) — tautan publik dari mesin Telegram
+    const tg = await readJSON(env.STORE, 'cfg/telegram-publik.json').catch(() => null);
+    const h = museumHome(lang, { coinHref: altPath('coin', lang), faq: T[lang]?.faq?.items?.slice(0, 6) ?? [], tg });
     return out({ page: 'home', title: lang === 'id' ? 'AXTO Museum — museum NFT hidup di OpenSea' : 'AXTO Museum — the living NFT museum on OpenSea', desc: lang === 'id' ? 'Museum NFT AXTO di OpenSea: 250 mahakarya foto nyata 1/1, kaligrafi Al-Qur\'an & hadits, jam hidup, prangko & figur. Harga $1.000–$1 juta, jaringan Base. Koin AXTO mulai $1.' : 'The AXTO NFT museum on OpenSea: 250 photoreal 1/1 masterpieces, Qur\'an & hadith calligraphy, living clocks, stamps & figures. $1,000–$1M on Base. AXTO Coin from $1.', body: h.body, jsonld: h.jsonld, script: "import('/museum.js');" });
   }
   if (sub === 'c' && COLLECTIONS[parts[2]] && !COLLECTIONS[parts[2]].exclusive) {

@@ -39,8 +39,10 @@ const DESK = {
   mh: (s) => `${SERI[s].judul} · 50 × 1/1 · $${hargaSeri(s).toLocaleString('en-US')}`,
 };
 
-export function museumHome(lang, { coinHref, faq = [] }) {
+export function museumHome(lang, { coinHref, faq = [], tg = null }) {
   const x = T[lang];
+  const tgNft = tg?.nft?.url && /^https:\/\/t\.me\/[A-Za-z0-9_]{4,40}$/.test(tg.nft.url) ? tg.nft.url : null;
+  const tgKoin = tg?.koin?.url && /^https:\/\/t\.me\/[A-Za-z0-9_]{4,40}$/.test(tg.koin.url) ? tg.koin.url : null;
   const ruang = RUANG.map(([k, en, id, jenis], i) => {
     const nama = lang === 'id' ? id : en;
     const sub = jenis === 'mahakarya' ? DESK.mh(Number(k.slice(2))) : (lang === 'id' ? 'Edisi 1–10 · $1.000 – $100.000 menurut kelangkaan' : '1–10 editions · $1,000 – $100,000 by rarity');
@@ -59,7 +61,7 @@ export function museumHome(lang, { coinHref, faq = [] }) {
     <p class="kicker">${esc(x.kicker)}</p>
     <h1>${esc(x.h1)}</h1>
     <p class="lead">${esc(x.lead)}</p>
-    <p class="cta"><a class="btn gold big" href="#ruang">${esc(x.masuk)} ↓</a> <a class="btn ghost" href="${esc(coinHref)}">◎ ${esc(x.koin)}</a></p>
+    <p class="cta"><a class="btn gold big" href="#ruang">${esc(x.masuk)} ↓</a> <a class="btn ghost" href="${esc(coinHref)}">◎ ${esc(x.koin)}</a>${tgNft ? ` <a class="btn ghost tg" href="${esc(tgNft)}" target="_blank" rel="noopener">✈ ${lang === 'id' ? 'Channel Telegram NFT' : 'NFT Telegram channel'}</a>` : ''}</p>
     <dl class="counters mu-stat">${x.stat.map(([dt, dd]) => `<div><dt>${esc(dt)}</dt><dd>${esc(dd)}</dd></div>`).join('')}</dl>
   </div>
 </section>
@@ -71,7 +73,7 @@ ${ruang}
   <div class="mu-koin-visual" aria-hidden="true"><span class="mu-coin"><b>AXTO</b></span></div>
   <div><p class="kicker">AXTO COIN</p><h2>${esc(x.koinH)}</h2><p class="lead">${esc(x.koinP)}</p>
   <ul class="mu-koin-li">${x.koinLi.map((li) => `<li>${esc(li)}</li>`).join('')}</ul>
-  <p class="cta"><a class="btn gold big" href="${esc(coinHref)}">${esc(x.koinCta)} →</a> <a class="btn ghost" href="${esc(coinHref)}#tentang">${esc(x.koinCta2)}</a></p></div>
+  <p class="cta"><a class="btn gold big" href="${esc(coinHref)}">${esc(x.koinCta)} →</a> <a class="btn ghost" href="${esc(coinHref)}#tentang">${esc(x.koinCta2)}</a>${tgKoin ? ` <a class="btn ghost tg" href="${esc(tgKoin)}" target="_blank" rel="noopener">✈ ${lang === 'id' ? 'Channel Telegram koin AXTO' : 'AXTO Coin Telegram channel'}</a>` : ''}</p></div>
 </section>
 <section class="how"><h2>${esc(x.cara)}</h2><ol>${x.caraLi.map(([h, p]) => `<li><h3>${esc(h)}</h3><p>${esc(p)}</p></li>`).join('')}</ol></section>
 ${faq.length ? `<section class="faq"><h2>FAQ</h2>${faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</section>` : ''}

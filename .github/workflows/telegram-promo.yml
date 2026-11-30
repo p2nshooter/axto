@@ -1,0 +1,39 @@
+name: Telegram — promosi NFT OpenSea & koin AXTO (gratis)
+
+# Pemilik, 1 Des 2026: „Ini buat channel TELEGRAM Husus promosi NFT dr opensea ya … maximalin aja postingan harganya mengikuti
+# kebijakan social medianya“ · „Ini buat promosi coin axto … Pemegang 10 axto coin berhak ikut airdrop NFT“. Telegram gratis;
+# channel NFT 1 posting / 10 menit (karya yang benar-benar terlisting di OpenSea), channel koin 1 posting / ±30 menit.
+
+on:
+  workflow_dispatch: {}
+  schedule:
+    - cron: '*/10 * * * *'
+
+concurrency:
+  group: telegram-promo
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  posting:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    env:
+      CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+      CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      OPENSEA_API_KEY: ${{ secrets.OPENSEA_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pasang mesin & Chromium (render gambar karya)
+        working-directory: aisign
+        run: |
+          npm ci --no-audit --no-fund || npm install --no-audit --no-fund --no-save
+          npx playwright install --with-deps chromium >/dev/null
+      - name: Satu putaran posting Telegram
+        run: node aisign/mesin/telegram.mjs

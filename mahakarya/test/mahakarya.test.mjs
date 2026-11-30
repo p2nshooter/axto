@@ -139,21 +139,22 @@ test('pemeriksa mutu meloloskan karya mandiri contoh dari 3 tema', { skip: !chro
   } finally { await b.close(); }
 });
 
-test('lukis: klein-4b gagal → klein-9b; cadangan schnell TANPA seed/ukuran (log nyata 30 Nov 2026)', async () => {
+test('lukis: detail klein-9b → dev → klein-4b → schnell TANPA seed/ukuran; utama dimulai FLUX.2 dev (uji nyata 30 Nov 2026)', async () => {
   const F = await import('../foto.mjs');
   const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(50_000, 7)]);
   const panggil = [];
   const ai = async (model, f, multipart) => {
     panggil.push([model, Object.keys(f).sort().join(',')]);
-    if (model === F.MODEL_UTAMA) throw new Error('500 sementara');
-    if (model === F.MODEL_CADANGAN_9B) throw new Error('500 sementara');
+    if (model !== F.MODEL_CADANGAN) throw new Error('500 sementara');
     assert.equal(multipart, false);
     assert.ok(!('seed' in f) && !('width' in f), 'schnell menolak seed/width');
     return jpg;
   };
   const r = await F.lukis('x', { w: 832, h: 832, seed: 5, ai, jeda: 1 });
   assert.equal(r.model, F.MODEL_CADANGAN);
-  assert.deepEqual(panggil.map((p) => p[0]), [F.MODEL_UTAMA, F.MODEL_UTAMA, F.MODEL_UTAMA, F.MODEL_CADANGAN_9B, F.MODEL_CADANGAN_9B, F.MODEL_CADANGAN]);
+  assert.deepEqual(panggil.map((p) => p[0]), [F.MODEL_CADANGAN_9B, F.MODEL_CADANGAN_9B, F.MODEL_DEV, F.MODEL_UTAMA, F.MODEL_CADANGAN]);
   const r2 = await F.lukis('x', { w: 832, h: 832, seed: 5, ai: async () => jpg, jeda: 1 });
-  assert.equal(r2.model, F.MODEL_UTAMA);
+  assert.equal(r2.model, F.MODEL_CADANGAN_9B);
+  const r3 = await F.lukis('x', { w: 1344, h: 832, seed: 5, ai: async () => jpg, jeda: 1, utama: true });
+  assert.equal(r3.model, F.MODEL_DEV, 'foto utama: FLUX.2 dev (mutu tertinggi)');
 });
