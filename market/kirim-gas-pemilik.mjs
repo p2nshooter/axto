@@ -12,7 +12,8 @@ import { biayaNyata, biayaL1 } from './mahakarya-terbit.mjs';
 import { writeFileSync } from 'node:fs';
 
 export const PEMILIK = '0x38Cd3F76a132f70b12C9E4ea6aDAFaCF62483166';
-export const TARGET = ethers.parseEther('0.00004'); // cukup untuk setRoyalty di ±25 koleksi + cadangan (Base)
+export const TARGET = ethers.parseEther('0.00003'); // cukup untuk setRoyalty di ±25 koleksi + cadangan (Base)
+export const CADANGAN_MAHAKARYA = ethers.parseEther('0.00001'); // selalu tersisa di penerbit (25 mahakarya ±0,000005 ETH)
 const out = [];
 const tulis = (s) => { console.log(s); out.push(s); };
 const fmt = (x) => ethers.formatEther(x);
@@ -35,7 +36,7 @@ async function main() {
     const w = new ethers.Wallet(openSealed(sealed), prov);
     const saldo = await prov.getBalance(w.address);
     const kurang = TARGET - pemilik;
-    let nilai = bisaKirim(saldo, ongkos);
+    let nilai = bisaKirim(saldo, ongkos + (nama === 'penerbit' ? CADANGAN_MAHAKARYA : 0n));
     if (nama === 'penerbit' && nilai > kurang) nilai = kurang; // dari penerbit hanya secukupnya
     tulis(`- ${nama} ${w.address}: saldo ${fmt(saldo)} ETH → kirim ${fmt(nilai)} ETH`);
     if (nilai === 0n) continue;
