@@ -222,6 +222,7 @@ export const PATHS = {
   services: { id: 'layanan', en: 'services' },
   privacy: { id: 'privasi', en: 'privacy' },
   terms: { id: 'syarat', en: 'terms' },
+  fee: { id: 'fee', en: 'fee' },
 };
 
 /** Alamat lama (sebelum desain akhir 23 Nov 2026) → halaman baru (301). */
