@@ -16,7 +16,7 @@ import { COLLECTIONS, sha256Hex, kode, ONE_SETS } from '../../engine/src/core.js
 import { canonical } from '../../engine/src/dna.js';
 import { MODELS } from '../../engine/src/catalog/model.js';
 import { LANGS, T, PATHS, LEGACY, pickLang, pageFromSlug } from './i18n.js';
-import { page, nonce, securityHeaders, esc } from './html.js';
+import { page, nonce, securityHeaders, esc, altPath } from './html.js';
 import * as P from './pages.js';
 import { ADS_TXT } from './adsense.js';
 import { session, siweStart, siweFinish, logout, saveProfile, publicProfile, loadMember, rateLimit, hmac, adminPasswordLogin } from './auth.js';
@@ -38,6 +38,8 @@ import { QA_V, vGambar, promptFor as gpuPrompt } from '../../engine/src/gpu.js';
 import * as OSX from '../../engine/src/opensea.js';
 import { hadithItem, translateHadith } from './translate.js';
 import * as MH from './mahakarya.js';
+import { isiRuang } from './museum.js';
+import { museumHome } from './museum-page.js';
 import * as XO from './xoauth.js';
 
 export { Ledger };
@@ -221,6 +223,11 @@ async function api(request, env, ctx, url) {
   // koleksi hadiah staking „AXTO Staking" (1/1, tidak dijual; engine/src/stake.js)
   m = /^\/api\/token\/stake\/(\d+)$/.exec(p);
   if (m) return validStake(Number(m[1])) ? json(stakeMetadata(Number(m[1]), env.BASE_URL), 200, { 'cache-control': IMMUTABLE, 'access-control-allow-origin': '*' }) : json({ error: 'not_found' }, 404);
+  // MUSEUM: isi ruang dari OpenSea (pemilik, 1 Des 2026: „axto.io cuma nampilin NFT dari opensea“)
+  {
+    const mu = /^\/api\/museum\/([a-z0-9-]{2,20})$/.exec(p);
+    if (mu) return json(await isiRuang(env, mu[1], url.searchParams.get('next') ?? ''), 200, { 'cache-control': 'public, max-age=300' });
+  }
   // MAHAKARYA: tokenURI & contractURI (dibaca OpenSea)
   {
     const mk = /^\/api\/(mahakarya[2-5]?)\/koleksi$/.exec(p);
@@ -852,8 +859,10 @@ async function html(request, env, ctx, url) {
     let exSold = 0;
     for (const c of SHOP.EX_KEYS) exSold += Object.values(await soldOf(env, c)).reduce((a, b) => a + b, 0);
     const mhSemua = await MH.semuaSeri(env);
-    const h = P.home(lang, { showcase: showcaseIds2, exSold, listings: (await SHOP.openListings(env, { limit: 1 })).total, mahakarya: MH.bagianBeranda(lang, mhSemua) });
-    return out({ page: 'home', body: h.body, jsonld: h.jsonld, script: h.script });
+    // Beranda = AXTO MUSEUM (pemilik, 1 Des 2026). Beranda lama tetap ada di kode untuk halaman lain (P.home tidak dipakai).
+    void showcaseIds2; void exSold; void mhSemua;
+    const h = museumHome(lang, { coinHref: altPath('coin', lang), faq: T[lang]?.faq?.items?.slice(0, 6) ?? [] });
+    return out({ page: 'home', title: lang === 'id' ? 'AXTO Museum — museum NFT hidup di OpenSea' : 'AXTO Museum — the living NFT museum on OpenSea', desc: lang === 'id' ? 'Museum NFT AXTO di OpenSea: 250 mahakarya foto nyata 1/1, kaligrafi Al-Qur\'an & hadits, jam hidup, prangko & figur. Harga $1.000–$1 juta, jaringan Base. Koin AXTO mulai $1.' : 'The AXTO NFT museum on OpenSea: 250 photoreal 1/1 masterpieces, Qur\'an & hadith calligraphy, living clocks, stamps & figures. $1,000–$1M on Base. AXTO Coin from $1.', body: h.body, jsonld: h.jsonld, script: "import('/museum.js');" });
   }
   if (sub === 'c' && COLLECTIONS[parts[2]] && !COLLECTIONS[parts[2]].exclusive) {
     const c = parts[2];

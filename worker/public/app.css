@@ -272,3 +272,42 @@ dialog.admin-gate .row{display:flex;gap:8px;margin-top:6px}
 .mh-serinav a:hover{transform:translateY(-3px);border-color:#6b5316}.mh-serinav span{color:#f3d77a;font-weight:800}
 .mh-seri small{font-size:.6em;color:#f3d77a;font-weight:700;margin-left:6px}.mh-tema h3{margin:18px 0 10px;color:var(--muted);font-size:1rem;text-transform:uppercase;letter-spacing:.06em}
 @media (max-width:720px){.mh-grid-home{grid-template-columns:repeat(2,1fr)}}
+/* ───────────── AXTO MUSEUM (pemilik, 1 Des 2026: museum galeri NFT dari OpenSea, indah & interaktif) ───────────── */
+.mu-hero{position:relative;overflow:hidden;margin:18px 0 12px;padding:clamp(28px,6vw,72px) clamp(18px,5vw,56px);border-radius:28px;border:1px solid #3b3220;background:radial-gradient(900px 420px at 15% 10%,rgba(243,215,122,.18),transparent 60%),radial-gradient(800px 500px at 100% 100%,rgba(110,140,255,.18),transparent 60%),linear-gradient(160deg,#0b0b18,#05060a 70%)}
+.mu-hero canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.9}
+.mu-hero-copy{position:relative;max-width:760px}.mu-hero h1{font-size:clamp(2rem,5.4vw,3.6rem);line-height:1.05;margin:.15em 0 .3em;background:linear-gradient(100deg,#fff 10%,#f3d77a 45%,#fff 80%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:mu-kilau 9s ease-in-out infinite}
+@keyframes mu-kilau{0%,100%{background-position:0 0}50%{background-position:100% 0}}
+.mu-stat{margin-top:22px}.btn.big{padding:14px 22px;font-size:1.05rem}
+.mu-koin-pita{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 18px;padding:12px 18px;border-radius:999px;border:1px solid #6b5316;background:linear-gradient(90deg,rgba(243,215,122,.14),rgba(243,215,122,.04))}
+.mu-koin-pita p{margin:0;flex:1;min-width:200px}.mu-koin-ikon{font-size:1.6rem;color:#f3d77a;animation:mu-putar 6s linear infinite;display:inline-block}
+@keyframes mu-putar{to{transform:rotateY(360deg)}}
+.mu-peta{position:sticky;top:0;z-index:5;display:flex;gap:8px;overflow-x:auto;padding:10px 2px;margin:0 0 8px;background:linear-gradient(#05060a,rgba(5,6,10,.85));backdrop-filter:blur(8px);scrollbar-width:none}
+.mu-peta::-webkit-scrollbar{display:none}.mu-peta a{flex:0 0 auto;padding:7px 14px;border-radius:999px;border:1px solid var(--line);color:var(--text);text-decoration:none;font-size:.85rem;white-space:nowrap;transition:border-color .3s,background .3s}
+.mu-peta a:hover{border-color:#6b5316;background:rgba(243,215,122,.08)}
+.mu-ruang{position:relative;margin:30px 0 40px;padding:22px clamp(12px,3vw,26px) 18px;border-radius:24px;background:linear-gradient(180deg,#121222,#0a0a14);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.04);scroll-margin-top:64px}
+.mu-ruang::before{content:"";position:absolute;inset:0 0 auto;height:120px;border-radius:24px 24px 0 0;background:radial-gradient(60% 120px at 50% 0,rgba(255,240,200,.10),transparent);pointer-events:none}
+.mu-mh{border-color:#3b3220;background:linear-gradient(180deg,#17140c,#0a0a10)}
+.mu-label h2{margin:.1em 0;font-size:clamp(1.25rem,2.6vw,1.8rem)}.mu-no{margin:0;color:#f3d77a;font:700 .75rem/1 ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase}
+.mu-dinding{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(200px,260px);gap:22px;overflow-x:auto;scroll-snap-type:x mandatory;padding:22px 6px 26px;perspective:1100px;scrollbar-color:#3b3220 transparent}
+.mu-bingkai{--rx:0deg;--ry:0deg;--gx:50%;--gy:50%;scroll-snap-align:start;display:block;color:var(--text);text-decoration:none;border-radius:6px;padding:12px;background:linear-gradient(145deg,#3a2f12,#d4af37 30%,#7a5c14 55%,#f3d77a 80%,#4a3a10);box-shadow:0 22px 40px rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.5);transform:rotateX(var(--rx)) rotateY(var(--ry));transform-style:preserve-3d;transition:transform .25s ease-out,box-shadow .4s;animation:mu-masuk .7s both;animation-delay:var(--d,0ms)}
+.mu-bingkai:hover,.mu-bingkai:focus-visible{box-shadow:0 34px 60px rgba(0,0,0,.65),0 0 40px rgba(243,215,122,.25);outline:none}
+.mu-bingkai figure{position:relative;margin:0;background:#05060a;padding:8px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.6)}
+.mu-bingkai figure::after{content:"";position:absolute;inset:8px;background:radial-gradient(circle at var(--gx) var(--gy),rgba(255,255,255,.22),transparent 45%);mix-blend-mode:screen;opacity:0;transition:opacity .3s;pointer-events:none}
+.mu-bingkai:hover figure::after{opacity:1}
+.mu-bingkai img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#0b0b14}
+.mu-mh .mu-bingkai img{aspect-ratio:16/10}.mu-mh .mu-dinding{grid-auto-columns:minmax(260px,360px)}
+.mu-bingkai figcaption{display:flex;flex-direction:column;gap:2px;padding:10px 4px 2px;color:var(--text)}
+.mu-bingkai figcaption b{font-size:.88rem;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mu-bingkai figcaption span{font-size:.8rem;font-weight:800;color:#f3d77a}
+.mu-hantu{height:300px;background:linear-gradient(100deg,#1a1a2a 30%,#26263a 50%,#1a1a2a 70%);background-size:300% 100%;animation:mu-hantu 1.6s infinite linear;box-shadow:none}
+@keyframes mu-hantu{to{background-position:-300% 0}}
+@keyframes mu-masuk{from{opacity:0;transform:translateY(18px) rotateX(8deg)}to{opacity:1}}
+.mu-lagi{margin:4px auto 0;display:block}
+.mu-koin{display:grid;grid-template-columns:minmax(180px,.8fr) 2fr;gap:28px;align-items:center;margin:40px 0;padding:clamp(20px,4vw,40px);border-radius:28px;border:1px solid #6b5316;background:radial-gradient(600px 300px at 0 50%,rgba(243,215,122,.18),transparent),linear-gradient(160deg,#16120a,#0a0a12)}
+.mu-koin-visual{display:grid;place-items:center;perspective:800px}
+.mu-coin{width:min(220px,40vw);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#fff6cf,#f3d77a 30%,#b8902a 65%,#6b5316);box-shadow:0 0 0 10px rgba(243,215,122,.15),0 30px 60px rgba(0,0,0,.5),inset 0 -10px 20px rgba(0,0,0,.25);animation:mu-koin 7s ease-in-out infinite}
+.mu-coin b{font:900 clamp(1.4rem,4vw,2.2rem)/1 system-ui,sans-serif;color:#3a2a06;letter-spacing:.06em;text-shadow:0 1px 0 rgba(255,255,255,.5)}
+@keyframes mu-koin{0%,100%{transform:rotateY(-18deg) translateY(0)}50%{transform:rotateY(18deg) translateY(-10px)}}
+.mu-koin-li{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));padding:0;list-style:none;margin:14px 0}
+.mu-koin-li li{padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.03)}.mu-koin-li li::before{content:"◎ ";color:#f3d77a}
+@media (max-width:720px){.mu-koin{grid-template-columns:1fr}.mu-dinding{grid-auto-columns:minmax(170px,72vw)}.mu-mh .mu-dinding{grid-auto-columns:minmax(220px,84vw)}.mu-koin-pita{border-radius:18px}}
+@media (prefers-reduced-motion:reduce){.mu-bingkai,.mu-hero h1,.mu-coin,.mu-koin-ikon,.mu-hantu{animation:none}.mu-bingkai{transition:none}}
