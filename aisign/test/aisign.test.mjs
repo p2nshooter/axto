@@ -20,13 +20,14 @@ test('17 posting per akun per hari, jeda ±84 menit; 3 akun; BIO ≤160 karakter
   for (const a of AKUN) { assert.ok(BIO[a].length <= 160); assert.ok(!TERLARANG.test(BIO[a])); }
 });
 
-test('teks posting: elegan, ≤280 karakter (URL = 23), 4 tagar, tanpa koin & rahasia, unik per karya', () => {
+test('teks posting: elegan, ≤280 karakter (URL = 23), 6 tagar (#AXTO + topik + kolektor), tanpa koin & rahasia, unik per karya', () => {
   const seen = new Set();
   for (let i = 1; i <= 60; i += 1) {
     const nft = { col: ['time', 'stamp', 'quran', 'model', 'hadith'][i % 5], id: 1000 + i * 37, judul: `AC-${i} · AXTO Time — Very Long Title Of A Living Work Number ${i} With Coin Staking — $1 · AXTO`, harga: [10, 25, 100, 1000, 10000][i % 5], edisi: (i % 10) + 1, url: `https://axto.io/en/nft/time/${1000 + i * 37}` };
     const t = tulisPosting(nft, AKUN[i % 3], i);
     assert.ok(t.replace(nft.url, 'x'.repeat(23)).length <= 280, t);
-    assert.equal((t.match(/#\w+/g) ?? []).length, 4);
+    assert.equal((t.match(/#\w+/g) ?? []).length, 6);
+    assert.match(t, /#AXTO\b/);
     assert.ok(!TERLARANG.test(t.replace(nft.url, '')), t);
     assert.ok(t.includes(nft.url));
     seen.add(t);

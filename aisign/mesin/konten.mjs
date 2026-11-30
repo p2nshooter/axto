@@ -1,7 +1,7 @@
 /**
  * Kata-kata promosi aisign.my.id: elegan, hangat, jujur, sesuai karya — tanpa membuka rahasia perusahaan dan TANPA satu
  * kata pun tentang koin (pemilik 29 Nov 2026: „axto.io focus penjualan NFT … jgn ada satu pun kata promosi axtocoin“).
- * Tagar kolektor NFT terkuat dirotasi (4 per posting) agar tidak dianggap spam; setiap teks unik per karya.
+ * Setiap posting membawa 6 tagar: #AXTO, 2 tagar topik seri, 3 tagar kolektor NFT bergilir; setiap teks unik per karya.
  */
 export const AKUN = ['axtodigital', 'KPinisi', 'Flagship_2026'];
 export const POSTING_PER_HARI = 17; // pemilik 30 Nov 2026: „Bikin 17 postingan ke setiap akun setiap hari“
@@ -16,6 +16,13 @@ export const BIO = {
 
 /** Tagar kolektor NFT terkuat (rotasi). */
 export const TAGAR = ['#NFT', '#NFTs', '#NFTCommunity', '#NFTCollector', '#NFTArt', '#DigitalArt', '#CryptoArt', '#OpenSea', '#Base', '#Web3', '#NFTCollectors', '#ArtCollector'];
+/** Tagar merek (selalu ada) & tagar topik per seri (pemilik, 1 Des 2026: „Pastikan kasih hastag autopost di media social“). */
+export const TAGAR_MEREK = '#AXTO';
+export const TAGAR_TOPIK = {
+  time: ['#DigitalClock', '#GenerativeArt'], stamp: ['#Philately', '#StampArt'], quran: ['#IslamicArt', '#Calligraphy'], model: ['#3DArt', '#CharacterArt'], hadith: ['#IslamicArt', '#ArabicCalligraphy'],
+  mahakarya: ['#Masterpiece', '#FineArt'],
+};
+const topik = (col) => TAGAR_TOPIK[String(col ?? '').replace(/^ex-|^g-/, '').replace(/^mahakarya\d?$/, 'mahakarya')] ?? ['#GenerativeArt', '#ArtCollector'];
 
 const NAMA_SERI = {
   time: 'Living Timepieces', stamp: 'Postage Stamps of Imaginary Realms', quran: "Qur'an Calligraphy", model: 'Living Figures', hadith: 'Hadith Calligraphy',
@@ -76,8 +83,9 @@ export function tulisPosting(nft, akun, urutan = 0) {
   const judul = bersihkanJudul(nft.judul) || `${seri} #${nft.id}`;
   const harga = nft.harga ? ` · $${Number(nft.harga).toLocaleString('en-US')}` : '';
   const edisi = nft.edisi ? ` · ${nft.edisi} edition${nft.edisi > 1 ? 's' : ''}` : '';
-  const tagar = [];
-  for (let i = 0; tagar.length < 4; i += 1) { const t = TAGAR[(h + i * 7) % TAGAR.length]; if (!tagar.includes(t)) tagar.push(t); }
+  // 6 tagar: merek + 2 topik seri + 3 kolektor NFT bergilir (tetap ≤ 280 karakter)
+  const tagar = [TAGAR_MEREK, ...topik(nft.col)];
+  for (let i = 0; tagar.length < 6; i += 1) { const t = TAGAR[(h + i * 7) % TAGAR.length]; if (!tagar.includes(t)) tagar.push(t); }
   const susun = (pakaiPenutup) => [
     PEMBUKA[h % PEMBUKA.length],
     '',

@@ -28,7 +28,7 @@
  *   coin/out/<id>.json           pencairan
  *   coin/queue/<id>              antrean payout (dihapus setelah payout diverifikasi)
  *   log/coin/<hari>/…            peristiwa koin (buy_credit, cashout, cashout_paid, cashout_refund, …)
- *   cfg/coin.json                {priceCents, dexReleased} — diubah admin
+ *   cfg/coin.json                {priceCents, dexReleased, stakeVisible, stakePercent, stakeRewardPool} — diubah admin
  */
 import { readJSON, getJSON, createOnce, appendLog, listKeys, update } from './r2.js';
 import * as PAY from './pay.js';
@@ -72,14 +72,14 @@ export const AGREEMENT = {
     'AXTO adalah koin komunitas NFT axto.io — investasi bersama di dalam ekosistem karya seni digital yang hidup. Seperti setiap aset kripto, nilainya dapat naik maupun turun dan tidak dijamin; tidak ada janji keuntungan. Belilah sesuai kemampuan dan patuhi aturan di negara Anda.',
     'Pembayaran dikirim langsung ke alamat pembayaran axto.io untuk koin dan jaringan yang Anda pilih (stablecoin USDT/USDC dianjurkan). Kirim tepat jumlah yang tertera, lewat jaringan yang tertera — jaringan atau koin lain tidak dapat diterima. Koin masuk ke akun Anda otomatis begitu pembayaran diterima; bila kurang, dikreditkan sesuai jumlah yang diterima.',
     'Alamat wallet yang Anda isi di formulir ini adalah milik Anda sendiri pada jaringan yang sama, dan menjadi satu-satunya tujuan bila kelak Anda menjual kembali koin.',
-    'Koin yang Anda staking terkunci; hadiah 10% per bulan terkumpul setiap genap satu bulan. Koin pokok beserta seluruh hadiahnya hanya bisa dicairkan setelah koin AXTO masuk DEX dan masa kunci selesai.',
+    'Bila staking dibuka: koin yang Anda staking terkunci; hadiah per bulan sesuai persen yang tertera saat Anda mengunci terkumpul setiap genap satu bulan. Koin pokok beserta seluruh hadiahnya hanya bisa dicairkan setelah koin AXTO masuk DEX dan masa kunci selesai.',
     'Semua transaksi tercatat (alamat, jumlah, waktu, hash transaksi). axto.io dapat menahan transaksi yang terindikasi penipuan atau melanggar hukum.',
   ],
   en: [
     'AXTO is the community coin of the axto.io NFT museum — a shared investment inside an ecosystem of living digital art. Like every crypto asset, its value can rise or fall and is not guaranteed; no profit is promised. Buy within your means and follow the rules of your country.',
     'Payment is sent straight to the axto.io payment address for the coin and network you choose (the USDT/USDC stablecoins are recommended). Send exactly the amount shown, on the network shown — other networks or coins cannot be received. Coins reach your account automatically as soon as the payment is received; if it falls short, you are credited for the amount received.',
     'The wallet address you enter in this form is your own, on the same network, and is the only destination should you ever sell coins back.',
-    'Coins you stake stay locked; a 10% monthly reward accrues every full month. The staked coins and all rewards can only be withdrawn after the AXTO coin is listed on a DEX and the lock period has ended.',
+    'When staking is open: coins you stake stay locked; the monthly reward shown when you lock accrues every full month. The staked coins and all rewards can only be withdrawn after the AXTO coin is listed on a DEX and the lock period has ended.',
     'Every transaction is recorded (addresses, amounts, times, transaction hashes). axto.io may hold transactions that indicate fraud or break the law.',
   ],
 };
@@ -238,7 +238,14 @@ export const payoutReady = (env) => legacyOn(env) && !!(env.NOWPAYMENTS_API_KEY 
 // ---------------------------------------------------------------- konfigurasi & akun
 export async function coinCfg(env) {
   const c = (await readJSON(env.STORE, 'cfg/coin.json').catch(() => null)) ?? {};
-  return { priceCents: Number.isInteger(c.priceCents) && c.priceCents > 0 ? c.priceCents : DEFAULT_PRICE_CENTS, dexReleased: c.dexReleased === true };
+  // staking (pemilik, 1 Des 2026: „Staking di Hiden dulu aja, dan bisa admin rubah brp persennya“): tersembunyi bawaan
+  return {
+    priceCents: Number.isInteger(c.priceCents) && c.priceCents > 0 ? c.priceCents : DEFAULT_PRICE_CENTS,
+    dexReleased: c.dexReleased === true,
+    stakeVisible: c.stakeVisible === true,
+    stakePercent: Number.isFinite(c.stakePercent) && c.stakePercent > 0 && c.stakePercent <= 100 ? c.stakePercent : 10,
+    stakeRewardPool: Number.isSafeInteger(c.stakeRewardPool) && c.stakeRewardPool >= 0 ? c.stakeRewardPool : 10_000_000,
+  };
 }
 
 const acctKey = (w) => `coin/acct/${w.toLowerCase()}.json`;
@@ -681,7 +688,10 @@ export async function adminCashout(env, admin, b) {
 export async function setCfg(env, admin, b) {
   const cur = await coinCfg(env);
   const priceCents = Number.isInteger(b.priceCents) && b.priceCents >= 1 && b.priceCents <= 1_000_000 ? b.priceCents : cur.priceCents;
-  const v = { priceCents, dexReleased: b.dexReleased === true, by: admin, at: new Date().toISOString() };
+  const pct = Number(b.stakePercent);
+  const stakePercent = Number.isFinite(pct) && pct > 0 && pct <= 100 ? Math.round(pct * 100) / 100 : cur.stakePercent;
+  const stakeRewardPool = Number.isSafeInteger(b.stakeRewardPool) && b.stakeRewardPool >= 0 && b.stakeRewardPool <= 100_000_000 ? b.stakeRewardPool : cur.stakeRewardPool;
+  const v = { priceCents, dexReleased: b.dexReleased === true, stakeVisible: typeof b.stakeVisible === 'boolean' ? b.stakeVisible : cur.stakeVisible, stakePercent, stakeRewardPool, by: admin, at: new Date().toISOString() };
   await env.STORE.put('cfg/coin.json', JSON.stringify(v), JSONH);
   await appendLog(env.STORE, 'admin', { ev: 'coin-cfg', ...v });
   return v;

@@ -85,11 +85,12 @@ export const rewardTotal = (r) => (r ? (r.classic ?? 0) + (r.rare ?? 0) + (r.epi
  */
 export const STAKE_PERSEN_BULAN = 10;
 /** Hadiah koin untuk `coins` AXTO yang dikunci `months` bulan (unit koin utuh, bisa pecahan 0,1). null bila tidak sah. */
-export function stakeCoinReward(coins, months) {
+export function stakeCoinReward(coins, months, persen = STAKE_PERSEN_BULAN) {
   const n = Math.floor(Number(coins));
-  if (!STAKE_TERMS[Number(months)] || !Number.isSafeInteger(n) || n < STAKE_MIN_COINS) return null;
-  const perBulan = (n * STAKE_PERSEN_BULAN) / 100;
-  return { persen: STAKE_PERSEN_BULAN, perBulan, bulan: Number(months), total: perBulan * Number(months) };
+  const p = Number(persen);
+  if (!STAKE_TERMS[Number(months)] || !Number.isSafeInteger(n) || n < STAKE_MIN_COINS || !(p > 0 && p <= 100)) return null;
+  const perBulan = (n * p) / 100;
+  return { persen: p, perBulan, bulan: Number(months), total: perBulan * Number(months) };
 }
 
 // ---------------------------------------------------------------- stok acak per tier

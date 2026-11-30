@@ -994,7 +994,7 @@ async function html(request, env, ctx, url) {
   if (key === 'coin') {
     // publik hanya kontrak token; wallet internal hanya di Portal admin (perintah pemilik #43)
     const addrs = { token: env.AXTO_TOKEN || '', sale: '' };
-    return out({ page: key, title: T[lang].coin.title, image: `${base}/brand/axto-coin-512.png`, jsonld: [P.coinGuideJsonLd(lang, base)], body: P.coinPage(lang, { sold: Number((await COIN.presaleSold(env)) / COIN.MICRO) }, false, addrs) });
+    return out({ page: key, title: T[lang].coin.title, image: `${base}/brand/axto-coin-512.png`, jsonld: [P.coinGuideJsonLd(lang, base)], body: P.coinPage(lang, { sold: Number((await COIN.presaleSold(env)) / COIN.MICRO) }, false, addrs, await COIN.coinCfg(env).then((c) => ({ visible: c.stakeVisible, persen: c.stakePercent }))) });
   }
   if (key === 'affiliate') {
     const d = T[lang].aff;

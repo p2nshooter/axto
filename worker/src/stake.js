@@ -1,6 +1,9 @@
 /**
  * Staking koin AXTO di worker.
  *
+ * Pemilik, 1 Des 2026: „Staking di Hiden dulu aja, dan bisa admin rubah brp persennya“ — staking TERSEMBUNYI sampai admin
+ * menampilkannya (`cfg/coin.json` stakeVisible) dan persen hadiah per bulan diatur admin (`stakePercent`, bawaan 10).
+ *
  * Aturan (pemilik, 1 Des 2026): „stalking axtocoin rubah hadiahnya, bukan NFT tp hadiahnya jadi 10% perbulan dari coin yg d
  * staking“ · „Ga ada kontrak lama, ini masih baru semua, dan cuma bisa di cairkan saat masuk dex“.
  *
@@ -21,6 +24,8 @@ import { getJSON, readJSON, createOnce, update, casMeta, listKeys, appendLog } f
 import { adjust, MICRO, account, coinCfg } from './coin.js';
 import { STAKE_TERMS, stakeCoinReward, STAKE_PERSEN_BULAN } from '../../engine/src/stake.js';
 
+void STAKE_PERSEN_BULAN; // persen bawaan (10) kini diatur admin di cfg/coin.json `stakePercent`
+
 /** Perjanjian staking hadiah koin 10%/bulan, cair saat DEX (pemilik, 1 Des 2026). */
 export const STAKE_AGREEMENT_V = '2026-12-01.2';
 /** Kolam hadiah staking bawaan (AXTO) bila admin belum mengatur `stakeRewardPool` di cfg/coin.json. */
@@ -39,15 +44,15 @@ export function endOf(start, months) {
   return d.getTime();
 }
 
-/** Staking baru masih dibuka? (ditutup saat koin AXTO dirilis ke DEX) */
+/** Staking baru dibuka? Hanya bila admin menampilkannya (bawaan tersembunyi) dan koin belum dirilis ke DEX. */
 export async function isOpen(env) {
-  return !(await coinCfg(env)).dexReleased;
+  const c = await coinCfg(env);
+  return c.stakeVisible && !c.dexReleased;
 }
 
 /** Kolam hadiah staking: batas (cfg/coin.json `stakeRewardPool`, AXTO), dicadangkan, terkumpul & dicairkan (micro). */
 async function kolam(env) {
-  const c = (await readJSON(env.STORE, 'cfg/coin.json').catch(() => null)) ?? {};
-  const capCoins = Number.isSafeInteger(c.stakeRewardPool) && c.stakeRewardPool >= 0 ? c.stakeRewardPool : KOLAM_BAWAAN;
+  const capCoins = (await coinCfg(env)).stakeRewardPool ?? KOLAM_BAWAAN;
   const k = (await readJSON(env.STORE, KOLAM).catch(() => null)) ?? {};
   return { capMicro: BigInt(capCoins) * MICRO, reservedMicro: BigInt(k.reservedMicro ?? '0'), accruedMicro: BigInt(k.accruedMicro ?? '0'), paidMicro: BigInt(k.paidMicro ?? '0') };
 }
@@ -55,11 +60,13 @@ const tambahKolam = (env, field, micro) => update(env.STORE, KOLAM, (cur) => ({ 
 
 /** Pratinjau publik: hadiah 10%/bulan untuk jumlah & lama kunci. */
 export async function quote(env, { coins, months }) {
-  if (!(await isOpen(env))) return { error: 'closed' };
-  const r = stakeCoinReward(coins, Number(months));
+  const c = await coinCfg(env);
+  if (!c.stakeVisible) return { error: 'hidden' };
+  if (c.dexReleased) return { error: 'closed' };
+  const r = stakeCoinReward(coins, Number(months), c.stakePercent);
   if (!r) return { error: 'amount' };
   const k = await kolam(env);
-  return { coins: Math.floor(Number(coins)), months: Number(months), reward: r, persen: STAKE_PERSEN_BULAN, kolamSisa: koin(k.capMicro - k.reservedMicro), cairSaatDex: true };
+  return { coins: Math.floor(Number(coins)), months: Number(months), reward: r, persen: c.stakePercent, kolamSisa: koin(k.capMicro - k.reservedMicro), cairSaatDex: true };
 }
 
 /** Kunci koin. b = {coins, months, agree, agreementV}. */
@@ -69,8 +76,12 @@ export async function lock(env, wallet, b, now = Date.now()) {
   if (!STAKE_TERMS[months]) return { error: 'months' };
   if (!Number.isSafeInteger(coins) || coins < 1 || coins > 20_000_000) return { error: 'amount' };
   if (b.agree !== true || b.agreementV !== STAKE_AGREEMENT_V) return { error: 'agreement' };
-  if (!(await isOpen(env))) return { error: 'closed' }; // staking berhenti saat rilis DEX
-  const perBulanMicro = (BigInt(coins) * MICRO * BigInt(STAKE_PERSEN_BULAN)) / 100n;
+  const cc = await coinCfg(env);
+  if (!cc.stakeVisible) return { error: 'hidden' };
+  if (cc.dexReleased) return { error: 'closed' }; // staking berhenti saat rilis DEX
+  // persen ditetapkan admin; kontrak yang sudah dikunci menyimpan persennya sendiri (perubahan berikutnya tidak mengubahnya)
+  const persen = cc.stakePercent;
+  const perBulanMicro = (BigInt(coins) * MICRO * BigInt(Math.round(persen * 100))) / 10_000n;
   const totalMicro = perBulanMicro * BigInt(months);
   const micro = BigInt(coins) * MICRO;
   const id = `${now.toString(36)}${hex(crypto.getRandomValues(new Uint8Array(5)))}`;
@@ -89,7 +100,7 @@ export async function lock(env, wallet, b, now = Date.now()) {
     return { error: e.message === 'balance' ? 'balance' : 'retry' };
   }
   const end = endOf(now, months);
-  const pos = { id, wallet: wallet.toLowerCase(), coins, micro: micro.toString(), months, start: now, end, hadiah: { persen: STAKE_PERSEN_BULAN, perBulanMicro: perBulanMicro.toString(), totalMicro: totalMicro.toString(), terkumpul: 0 }, status: 'locked', agreement: { v: STAKE_AGREEMENT_V, at: now }, at: now };
+  const pos = { id, wallet: wallet.toLowerCase(), coins, micro: micro.toString(), months, start: now, end, hadiah: { persen, perBulanMicro: perBulanMicro.toString(), totalMicro: totalMicro.toString(), terkumpul: 0 }, status: 'locked', agreement: { v: STAKE_AGREEMENT_V, at: now }, at: now };
   await createOnce(env.STORE, posKey(id), pos, meta(pos));
   await createOnce(env.STORE, `coin/by/${pos.wallet}/k/${id}`, { id });
   await createOnce(env.STORE, `stake/due/${ymd(end)}/${id}`, { id }, { end: String(end) });
@@ -118,7 +129,7 @@ export async function memberView(env, wallet) {
   list.sort((a, b) => b.start - a.start);
   const acct = await account(env, wallet);
   const cfg = await coinCfg(env);
-  return { open: !cfg.dexReleased, dex: cfg.dexReleased, stakes: list, lockedCoins: list.filter((p) => p.status !== 'done').reduce((a, p) => a + p.coins, 0), balanceMicro: acct.micro, agreementV: STAKE_AGREEMENT_V };
+  return { open: cfg.stakeVisible && !cfg.dexReleased, visible: cfg.stakeVisible, persen: cfg.stakePercent, dex: cfg.dexReleased, stakes: list, lockedCoins: list.filter((p) => p.status !== 'done').reduce((a, p) => a + p.coins, 0), balanceMicro: acct.micro, agreementV: STAKE_AGREEMENT_V };
 }
 
 /** Rute lama daftar NFT hadiah: staking tidak lagi berhadiah NFT. */
@@ -207,7 +218,8 @@ export async function adminView(env) {
     t.byMonths[m.m] = (t.byMonths[m.m] ?? 0) + 1;
   }
   const k = await kolam(env);
-  return { open: await isOpen(env), totals: t, kolam: { persenBulan: STAKE_PERSEN_BULAN, batas: koin(k.capMicro), dicadangkan: koin(k.reservedMicro), terkumpul: koin(k.accruedMicro), dicairkan: koin(k.paidMicro) } };
+  const cc = await coinCfg(env);
+  return { open: await isOpen(env), visible: cc.stakeVisible, totals: t, kolam: { persenBulan: cc.stakePercent, batas: koin(k.capMicro), dicadangkan: koin(k.reservedMicro), terkumpul: koin(k.accruedMicro), dicairkan: koin(k.paidMicro) } };
 }
 
 export { getJSON };
