@@ -478,11 +478,20 @@ export function metadataMahakarya(n, k, base, seri = 1) {
       ...(k ? [{ trait_type: 'Medium', value: foto ? 'Photoreal living canvas' : 'Generative living canvas' }] : []),
       { trait_type: 'Masterpiece No.', value: n, display_type: 'number', max_value: JUMLAH },
       { trait_type: 'Price (USD)', value: hargaSeri(seri), display_type: 'number' },
-      ...(m.suara ? [{ trait_type: 'Sound', value: m.suara }] : []),
+      ...(m.suara ? [{ trait_type: 'Sound', value: SUARA_EN[m.suara] ?? 'Ambient soundscape' }] : []),
       ...(k?.teknik ? [{ trait_type: 'Technique', value: String(k.teknik).slice(0, 60) }] : []),
     ],
   };
 }
+
+/** Nama suara dalam bahasa Inggris untuk trait „Sound“ (pemilik: mahakarya seluruhnya berbahasa Inggris). */
+export const SUARA_EN = {
+  jet: 'Jet engine roar', baling: 'Propeller hum', angin: 'Rushing wind', rotor: 'Helicopter rotor', drone: 'Drone buzz',
+  balon: 'Hot-air burner and wind', roket: 'Rocket launch', ufo: 'Otherworldly hum', ombak: 'Ocean waves', layar: 'Sails and sea',
+  motor: 'Motorcycle engine', kayuh: 'Paddle strokes', sonar: 'Deep-sea sonar', mesin: 'Engine rumble', balap: 'Racing engine',
+  sirene: 'Siren', diesel: 'Diesel engine', konstruksi: 'Heavy machinery', sepeda: 'Bicycle ride', kereta: 'Train on the rails',
+  uap: 'Steam locomotive', hutan: 'Wild forest and birdsong', kosmos: 'Deep-space soundscape',
+};
 
 /** Metadata koleksi (contractURI). */
 const KOLEKSI_TEKS = {
