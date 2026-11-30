@@ -44,7 +44,7 @@ test('kredit habis dikenali (402 billing, 429 batas belanja) — galat lain tida
 
 test('berkas dipilih dari peta sumber galat, total dibatasi', () => {
   const g = rapikanGalat(LOG);
-  const f = pilihBerkas(g, '/home/user/axto');
+  const f = pilihBerkas(g, new URL('../../../', import.meta.url).pathname); // akar repo, di mana pun dijalankan
   assert.ok(f.some((x) => x.path === 'market/opensea-list.mjs'));
   assert.ok(f.some((x) => x.path === 'engine/src/core.js'));
   assert.ok(f.reduce((s, x) => s + x.isi.length, 0) <= 80_000);
