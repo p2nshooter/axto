@@ -1,0 +1,12 @@
+{
+  "name": "aisign-autopost",
+  "private": true,
+  "type": "module",
+  "description": "Hub autopost aisign.my.id — promosi NFT axto.io & OpenSea ke akun sosial media (pemilik, 29–30 Nov 2026)",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.63.0"
+  }
+}

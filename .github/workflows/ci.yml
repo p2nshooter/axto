@@ -52,6 +52,9 @@ jobs:
         run: |
           npm ci --no-audit --no-fund || npm install --no-audit --no-fund --no-save
           npm test
+      - name: aisign — mesin autopost (OAuth X, teks tanpa kata koin, 17/hari)
+        working-directory: aisign
+        run: node --test test/*.test.mjs
       - name: Worker (kripto, bundel)
         working-directory: worker
         run: |
