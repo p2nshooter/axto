@@ -54,5 +54,18 @@ const h = await os(`/api/v2/chain/base/account/${PENERBIT}/nfts?limit=200`);
 const per = {};
 for (const n of h.j?.nfts ?? []) per[n.contract] = (per[n.contract] ?? 0) + 1;
 console.log(`\nHolding penerbit (halaman 1, maks 200): ${h.s} · ${JSON.stringify(per)} · next=${h.j?.next ? 'ada' : 'tidak'}`);
+const hid = (h.j?.nfts ?? []).map((n) => Number(n.identifier)).sort((a, b) => a - b);
+console.log(`  nomor di holding: ${hid.slice(0, 15).join(',')} … ${hid.slice(-5).join(',')}`);
+for (const n of (h.j?.nfts ?? []).slice(0, 3)) {
+  const it = await os(`/api/v2/chain/base/contract/${n.contract}/nfts/${n.identifier}`);
+  console.log(`  item API #${n.identifier}: ${it.s} ${it.s === 200 ? `ada · ${it.j?.nft?.name}` : it.t}`);
+}
+let cur = h.j?.next; let tot = (h.j?.nfts ?? []).length; const perK = { ...per };
+for (let i = 0; i < 20 && cur; i += 1) {
+  const x = await os(`/api/v2/chain/base/account/${PENERBIT}/nfts?limit=200&next=${encodeURIComponent(cur)}`);
+  for (const n of x.j?.nfts ?? []) perK[n.contract] = (perK[n.contract] ?? 0) + 1;
+  tot += (x.j?.nfts ?? []).length; cur = x.j?.next;
+}
+console.log(`  21 halaman holding: ${tot} item · per kontrak ${JSON.stringify(perK)}`);
 const kol = await os(`/api/v2/collections?creator_username=${encodeURIComponent(me.j?.username ?? '')}&chain=base&limit=50`);
 console.log(`Koleksi milik akun: ${kol.s} ${(kol.j?.collections ?? []).map((c) => `${c.collection}`).join(', ').slice(0, 900)}`);
