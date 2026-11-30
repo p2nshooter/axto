@@ -38,7 +38,12 @@ const ringkas = (s) => { console.log(s); if (process.env.GITHUB_STEP_SUMMARY) wr
 const hariIni = () => new Date().toISOString().slice(0, 10);
 
 /** Galat X → catatan singkat tanpa isi rahasia. */
-const catat = (e) => (e instanceof GalatX ? `${e.status} ${JSON.stringify(e.isi?.title ?? e.isi?.detail ?? e.isi?.errors?.[0]?.message ?? e.isi).slice(0, 160)}` : String(e?.message ?? e).slice(0, 160));
+const catat = (e) => {
+  if (!(e instanceof GalatX)) return String(e?.message ?? e).slice(0, 200);
+  const i = e.isi ?? {};
+  // X mengirim title + reason (mis. client-not-enrolled, oauth1-permissions) + detail — tidak memuat kunci
+  return `${e.status} ${[i.title, i.reason, i.detail ?? i.errors?.[0]?.message].filter(Boolean).join(' · ') || JSON.stringify(i)}`.slice(0, 300);
+};
 /** 429 → jeda sampai reset X (detik epoch), minimal 15 menit. */
 function jedaDari(e) {
   const r = e?.lim?.reset24 && e?.lim?.sisa24 === 0 ? e.lim.reset24 : e?.lim?.reset;
@@ -82,7 +87,9 @@ async function satuAkun(nama, cred, ctx) {
   if (st.jedaSampai && st.jedaSampai > Date.now()) { ringkas(`- **@${nama}**: jeda batas laju X sampai ${new Date(st.jedaSampai).toISOString()}`); return; }
   const x = klien(cred);
   try {
-    if (!st.userId) { const me = await x.saya(); st.userId = me.id; st.username = me.username; }
+    // ID pengguna = angka di depan access token OAuth 1.0a („<id>-…“) — tidak perlu memanggil /2/users/me
+    if (!st.userId) st.userId = String(cred.access_token).split('-')[0];
+    if (!st.username) { try { const me = await x.saya(); st.username = me.username; } catch (e) { if (e?.status === 429) throw e; log.push(`profil: ${catat(e)}`); } }
 
     if (st.fase === 'bio') {
       try { await x.bio(BIO[nama]); st.bio = { ok: true, at: new Date().toISOString() }; log.push('BIO diperbarui'); }
