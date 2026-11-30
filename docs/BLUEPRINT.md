@@ -85,3 +85,9 @@ Aturan kerja yang terbuka untuk kontributor:
      5.000 NFT $5.000 (isi $500–$5.000), 10.000 NFT $10.000 (isi $100–$10.000); mesin 10 juta NFT baru (tidak ada yang sama);
      privacy policy & /services; pembayaran Indodax; mesin artikel 1.500 kata + animasi tutorial; 2FA aisign dengan kunci
      rahasia sendiri.
+- **API Anthropic DIMATIKAN** (pemilik, 30 Nov 2026: „Kayanya anthropic kehabisan saldo, klo kehabisan saldo langsung anda
+  saja yg menangani dan matikan api key anthropic“): kredit habis setelah 3 mahakarya (#1, #3, #4). Workflow `perbaikan-ai.yml`
+  dinonaktifkan; `mahakarya.yml` tidak lagi memberi kunci API — 47 mahakarya lain dilahirkan **mesin mandiri**
+  (`mahakarya/mandiri.mjs`, ditulis Claude Code: 10 keluarga tema × 5 komposisi) dengan pemeriksa mutu yang sama.
+- **Semua NFT di OpenSea dijual otomatis 180 hari, bukan listing manual** (pemilik, 30 Nov 2026). Mesin `opensea-list.yml`
+  melisting karya yang sudah terbaca OpenSea dan memperbarui listing 3 hari sebelum habis.

@@ -72,6 +72,8 @@ export function kreditHabis(e) {
   if (s === 402 || t === 'billing_error') return true;
   if (s === 429 && /spend|credit|billing|limit reached|usage limit/i.test(String(e?.message))) return true;
   if (s === 400 && /credit balance|billing/i.test(String(e?.message))) return true;
+  // galat dari stream kadang tanpa status: kenali dari isi pesannya
+  if (/credit balance is too low|purchase credits|billing_error/i.test(String(e?.message))) return true;
   return false;
 }
 
@@ -80,7 +82,7 @@ export async function tulisKarya(client, n, { lain = [], ulang = null, model = M
   // streaming + finalMessage(): keluaran panjang (kode + pemikiran) tanpa batas waktu HTTP non-streaming
   const stream = client.beta.messages.stream({
     model,
-    max_tokens: 32000,
+    max_tokens: 64000,
     betas: ['server-side-fallback-2026-07-01'],
     fallbacks: 'default', // bila Fable menolak (kebijakan), API meneruskan ke model cadangan pada panggilan yang sama
     system: [{ type: 'text', text: SISTEM, cache_control: { type: 'ephemeral' } }],

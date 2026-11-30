@@ -90,3 +90,33 @@ test('pemeriksa mutu meloloskan karya contoh & pratinjau PNG 1600×1000', { skip
     assert.equal(png.readUInt32BE(20), 1000);
   } finally { await b.close(); }
 });
+
+test('mesin mandiri: 50 karya, kode aman, palet & deskripsi dua bahasa, parameter bergeser per percobaan', async () => {
+  const { karyaMandiri } = await import('../mandiri.mjs');
+  const kode = new Set();
+  for (let n = 1; n <= 50; n += 1) {
+    const k = karyaMandiri(n, 0);
+    assert.equal(periksaKode(k.makro, 4500), null, `makro #${n}`);
+    assert.equal(periksaKode(k.mikro, MAKS_MIKRO), null, `mikro #${n}`);
+    assert.equal(k.palet.length, 5);
+    assert.ok(k.deskripsi_id.length > 40 && k.deskripsi_en.length > 40);
+    kode.add(k.makro);
+    assert.notEqual(karyaMandiri(n, 1).makro, k.makro);
+  }
+  assert.equal(kode.size, 50, 'tidak ada dua lukisan besar dengan kode sama');
+});
+
+test('pemeriksa mutu meloloskan karya mandiri contoh dari 3 tema', { skip: !chromium }, async () => {
+  const { periksaMutu } = await import('../mutu.mjs');
+  const { karyaMandiri } = await import('../mandiri.mjs');
+  const b = await chromium.launch();
+  try {
+    const p = await b.newPage();
+    const lain = [];
+    for (const n of [7, 22, 38]) {
+      const r = await periksaMutu(p, { n, ...karyaMandiri(n, 0) }, lain);
+      assert.ok(r.ok, `#${n}: ${r.alasan}`);
+      lain.push({ n, dhash: r.dhash });
+    }
+  } finally { await b.close(); }
+});

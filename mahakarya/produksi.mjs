@@ -14,6 +14,7 @@ import { join } from 'node:path';
 import { JUMLAH, mahakarya, nomor } from '../engine/src/mahakarya.js';
 import { tulisKarya, kreditHabis, MODEL } from './mesin.mjs';
 import { periksaMutu, pratinjau } from './mutu.mjs';
+import { karyaMandiri } from './mandiri.mjs';
 
 const B = 'axto-nft-data';
 const tmp = mkdtempSync(join(tmpdir(), 'axto-mk-'));
@@ -58,8 +59,36 @@ export async function jalankan({ client, browser, maks = Number(process.env.MAHA
   const antrian = (fn) => { const p = kunci.then(fn, fn); kunci = p.catch(() => {}); return p; };
   const lain = () => Object.entries(indeks.karya).map(([n, o]) => ({ n: Number(n), ...o }));
 
+  async function lahirkan(n, k, cek, model, coba) {
+    const m = mahakarya(n);
+    const png = await antrian(() => pratinjau(page, k));
+    const rekaman = { versi: 1, ...k, dhash: cek.dhash, stat: cek.stat, model, dibuat: new Date().toISOString() };
+    r2put(`mahakarya/karya/${nomor(n)}.png`, png, 'image/png');
+    r2put(`mahakarya/karya/${nomor(n)}.json`, JSON.stringify(rekaman), 'application/json');
+    indeks.karya[n] = { en: m.en, teknik: k.teknik, palet: k.palet, dhash: cek.dhash, dibuat: rekaman.dibuat, model };
+    r2put('mahakarya/indeks.json', JSON.stringify(indeks), 'application/json');
+    log(`✓ #${n} "${m.en}" lahir (${model}, percobaan ${coba}; ${k.teknik})`);
+    ringkas(`- ✅ #${n} **${m.en}** — ${k.teknik} (${model})`);
+  }
+
+  // Mesin mandiri (Claude Code): dipakai bila kredit Anthropic habis / tanpa kunci / Claude gagal 3 kali. Pemeriksa sama.
+  async function mandiri(n) {
+    const m = mahakarya(n);
+    let alasan = '';
+    for (let coba = 0; coba < 4; coba += 1) {
+      const k = { n, en: m.en, id: m.id, tema: m.tema.key, ...karyaMandiri(n, coba) };
+      const cek = await antrian(() => periksaMutu(page, k, lain()));
+      if (cek.ok) { await lahirkan(n, k, cek, 'axto-mandiri (Claude Code)', coba + 1); return true; }
+      alasan = cek.alasan;
+    }
+    gagal.push({ n, alasan: `mandiri: ${alasan.slice(0, 280)}` });
+    ringkas(`- ❌ #${n} ${m.en} (mandiri): ${alasan.slice(0, 200)}`);
+    return false;
+  }
+
   async function satu(n) {
     const m = mahakarya(n);
+    if (!client) { await mandiri(n); return; }
     let ulang = null;
     for (let coba = 1; coba <= 3; coba += 1) {
       if (berhenti || Date.now() - t0 > menit * 60_000) return;
@@ -82,24 +111,24 @@ export async function jalankan({ client, browser, maks = Number(process.env.MAHA
       // cek lagi terhadap karya yang lahir selama karya ini diperiksa (paralel)
       const cek2 = lain().filter((o) => o.n !== n).length ? await antrian(() => periksaMutu(page, k, lain())) : cek;
       if (!cek2.ok) { ulang = { alasan: cek2.alasan, makro: k.makro, mikro: k.mikro }; continue; }
-      const png = await antrian(() => pratinjau(page, k));
-      const rekaman = { versi: 1, ...k, dhash: cek.dhash, stat: cek.stat, model: r.model, dibuat: new Date().toISOString() };
-      r2put(`mahakarya/karya/${nomor(n)}.png`, png, 'image/png');
-      r2put(`mahakarya/karya/${nomor(n)}.json`, JSON.stringify(rekaman), 'application/json');
-      indeks.karya[n] = { en: m.en, teknik: k.teknik, palet: k.palet, dhash: cek.dhash, dibuat: rekaman.dibuat };
-      r2put('mahakarya/indeks.json', JSON.stringify(indeks), 'application/json');
-      log(`✓ #${n} "${m.en}" lahir (percobaan ${coba}; ${k.teknik})`);
-      ringkas(`- ✅ #${n} **${m.en}** — ${k.teknik}`);
+      await lahirkan(n, k, cek, r.model, coba);
       return;
     }
-    gagal.push({ n, alasan: ulang?.alasan?.slice(0, 300) ?? 'galat API / ditolak' });
-    ringkas(`- ❌ #${n} ${m.en}: ${ulang?.alasan?.slice(0, 200) ?? 'galat API'}`);
+    if (berhenti) return; // sisa dikerjakan mesin mandiri di bawah
+    log(`#${n}: Claude gagal 3 kali (${ulang?.alasan?.slice(0, 160) ?? 'galat API'}) — dikerjakan mesin mandiri`);
+    await mandiri(n);
   }
 
   const sisa = [...target];
   await Promise.all(Array.from({ length: Math.max(1, paralel) }, async () => {
     while (sisa.length && !berhenti) await satu(sisa.shift());
   }));
+  // kredit habis → kembali ke mesin mandiri (pemilik: „jika anthropic habis maka kembali ke anda“)
+  const belum = target.filter((n) => !indeks.karya[n] && !gagal.some((x) => x.n === n));
+  if (belum.length && (berhenti || !client)) {
+    log(`Mesin mandiri melanjutkan ${belum.length} mahakarya${berhenti ? ` (${berhenti})` : ''}.`);
+    for (const n of belum) { if (Date.now() - t0 > menit * 60_000) break; await mandiri(n); }
+  }
   await page.close();
   simpanStatus(berhenti ? 'berhenti' : Object.keys(indeks.karya).length >= JUMLAH ? 'selesai' : 'sebagian');
   ringkas(`\n**${Object.keys(indeks.karya).length}/${JUMLAH}** mahakarya lahir · token masuk ${usage.masuk}, keluar ${usage.keluar}, cache ${usage.cacheBaca}${berhenti ? ` · ⚠️ ${berhenti}` : ''}`);
@@ -107,10 +136,10 @@ export async function jalankan({ client, browser, maks = Number(process.env.MAHA
 }
 
 if (process.argv[1] && /produksi\.mjs$/.test(process.argv[1])) {
-  if (!process.env.ANTHROPIC_API_KEY) { console.log('ANTHROPIC_API_KEY belum ada — mesin mahakarya menunggu.'); process.exit(0); }
-  const { default: Anthropic } = await import('@anthropic-ai/sdk');
   const { chromium } = await import('playwright');
-  const client = new Anthropic({ maxRetries: 3 });
+  let client = null;
+  if (process.env.ANTHROPIC_API_KEY && process.env.MAHAKARYA_MESIN !== 'mandiri') { const { default: Anthropic } = await import('@anthropic-ai/sdk'); client = new Anthropic({ maxRetries: 3 }); }
+  else console.log('Tanpa API Anthropic — mesin mandiri yang bekerja.');
   const browser = await chromium.launch();
   try {
     const r = await jalankan({ client, browser });
