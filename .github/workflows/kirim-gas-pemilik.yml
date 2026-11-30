@@ -1,0 +1,32 @@
+name: Kirim gas ke wallet pemilik (untuk fee 2,5% di axto.io/fee)
+
+# Pemilik, 1 Des 2026: „Lah kan blm ada saldo nya“ → „Coba kirim dr deployer“. Hanya dipicu manual. Tujuan tetap wallet
+# pemilik kontrak koleksi (0x38Cd…3166); sumber seluruh saldo deployer, kekurangannya dari penerbit. Kunci dari vault R2.
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: opensea-list
+  cancel-in-progress: false
+
+jobs:
+  kirim:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+      CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      OPENSEA_API_KEY: ${{ secrets.OPENSEA_API_KEY }}
+      CHAIN_ID: '8453'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - working-directory: market
+        run: npm ci --omit=dev --no-audit --no-fund || npm install --omit=dev --no-audit --no-fund --no-save
+      - run: node market/kirim-gas-pemilik.mjs
