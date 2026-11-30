@@ -175,8 +175,9 @@ async function main() {
     const tok = kunci[jenis]?.token;
     if (!tok) continue;
     const api = botApi(tok);
+    try { const me = await api('getMe', {}); st[jenis] = { ...(st[jenis] ?? {}), botOk: true, bot: me.username }; } catch (e) { ringkas(`- ${jenis}: token bot DITOLAK Telegram (${String(e.message).slice(0, 80)}) — buat token baru di @BotFather`); continue; }
     const s = st[jenis] = await cariChannel(api, st[jenis] ?? {});
-    if (!s.chatId) { ringkas(`- @${kunci[jenis].bot}: belum menjadi admin channel mana pun — jadikan bot admin channel (izin „Post messages“), mesin langsung memposting.`); continue; }
+    if (!s.chatId) { ringkas(`- @${s.bot ?? kunci[jenis].bot}: token sah ✓ · belum menjadi admin channel mana pun — jadikan bot admin channel (izin „Post messages“), mesin langsung memposting.`); continue; }
     if (s.jedaSampai && s.jedaSampai > Date.now()) { ringkas(`- ${jenis}: jeda batas laju Telegram`); continue; }
     try {
       if (jenis === 'nft') {
