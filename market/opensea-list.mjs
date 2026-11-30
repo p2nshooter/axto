@@ -219,6 +219,9 @@ export async function run({ io = realIO(), chainId: chainIn = Number(process.env
   for (const f of ['from', 'cur', 'out', 'until', 'pend']) st[f] ??= {};
   st.listed ??= 0; st.errors ??= []; st.minted ??= [];
   const save = () => io.r2put(stKey, JSON.stringify(st));
+  // r2put memblokir (wrangler) 1–3 detik: di dalam putaran listing simpan paling sering tiap 30 detik, lalu sekali di akhir
+  let simpanTerakhir = 0;
+  const saveKadang = () => { if (Date.now() - simpanTerakhir > 30_000) { save(); simpanTerakhir = Date.now(); } };
   // 10 koleksi edisi 1–10 + 6 kontrak 1/1 (3 tema × 2; pemilik 24 Nov 2026) — koleksi staking TIDAK pernah dilisting
   const cols = LIST_COLS.filter((c) => ethers.isAddress(cfg.collections?.[c.key] ?? ''));
   const head = await provider.getBlockNumber();
@@ -462,17 +465,16 @@ export async function run({ io = realIO(), chainId: chainIn = Number(process.env
     for (const [i, t] of ts.entries()) if (!bad.has(i) && toRefresh.length < 300) toRefresh.push([k, t]);
     made += ts.length - bad.size;
     st.listed += ts.length - bad.size;
-    save();
+    saveKadang();
   };
   // urutan etalase, bergiliran antar koleksi agar semua koleksi tampil sejak awal
   const due = Object.fromEntries(cols.map((c) => [c.key, listable.has(c.key) ? win[c.key].filter((t) => !(st.until[c.key][t] > now() + RENEW_BEFORE)) : []]));
-  for (let i = 0; timeLeft() && cols.some((c) => due[c.key].length > i); i += BATCH) {
-    for (const c of cols) {
-      if (!timeLeft()) break;
-      const ts = due[c.key].slice(i, i + BATCH);
-      if (ts.length) await listBatch(c.key, ts);
-    }
-  }
+  // antrean batch etalase bergiliran antar koleksi, dikirim OS_PARALEL sekaligus
+  const antreEt = [];
+  for (let i = 0; cols.some((c) => due[c.key].length > i); i += BATCH) for (const c of cols) { const ts = due[c.key].slice(i, i + BATCH); if (ts.length) antreEt.push([c.key, ts]); }
+  const PAR_ET = Math.max(1, Number(process.env.OS_PARALEL || 4));
+  await Promise.all(Array.from({ length: PAR_ET }, async () => { while (antreEt.length && timeLeft()) { const [k, ts] = antreEt.shift(); await listBatch(k, ts); } }));
+  save();
   // 5b) SAPU PENUH (pemilik, 30 Nov 2026: „Pastikan semua yg di opensea sudah dalam kondisi sedang di jual selama 6 bulan,
   // bukan di listing manual“ · „cek opensea nyata“): daftar token dibaca LANGSUNG dari OpenSea (holding wallet toko per
   // koleksi, 200 per halaman) — hanya token yang benar-benar dikenal OpenSea — lalu dilisting harga tetap 180 hari.
@@ -520,10 +522,11 @@ export async function run({ io = realIO(), chainId: chainIn = Number(process.env
       S.next = page.next;
       if (!page.next) S.selesai = now();
       S.at = new Date().toISOString();
-      save();
+      saveKadang();
     }
     if (!ada) break;
   }
+  save();
   const sapuStatus = Object.fromEntries(cols.map((c) => [c.key, st.sapu2[c.key]?.listed ?? 0]));
   status.sapu = sapuStatus;
   status.sapuTotal = Object.values(sapuStatus).reduce((a, b2) => a + b2, 0);
