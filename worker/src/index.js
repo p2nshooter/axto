@@ -336,6 +336,11 @@ async function api(request, env, ctx, url) {
     return json({ chainId: Number(env.CHAIN_ID), standard: env.STANDARD ?? 'erc721', usdc: env.USDC ?? null, axto: env.AXTO_TOKEN ?? null, collections: cols, names: EX_NAMES }, 200, { 'cache-control': 'public, max-age=300' });
   }
 
+  // alamat kontrak koleksi aktif (publik di rantai & OpenSea) untuk halaman /fee
+  if (p === '/api/kontrak-koleksi') {
+    const a = await readJSON(env.STORE, 'cfg/active.json').catch(() => null);
+    return json({ collections: a?.collections ?? {} }, 200, { 'cache-control': 'public, max-age=300' });
+  }
   // formulir kontak (Layanan/Privasi/Syarat) → R2 `kontak/<tanggal>/…` (satu objek per pesan, tulis-sekali)
   if (p === '/api/contact' && method === 'POST') {
     if (!(await rateLimit(env, `kontak:${ip}`, 3))) return json({ error: 'rate_limited' }, 429);
@@ -975,6 +980,10 @@ async function html(request, env, ctx, url) {
   }
   const key = pageFromSlug(sub);
   // Layanan · Privasi · Syarat (pemilik: „privacy policy … untuk mendapatkan api key Pinterest“, „kaya xaa.es/services“)
+  if (key === 'fee' && !parts[2]) {
+    const script = "const x=document.createElement('script');x.type='module';x.src='/fee.js?v=1';document.head.append(x);";
+    return out({ page: 'home', rest: `/${PATHS.fee[lang]}`, title: lang === 'id' ? 'Creator fee 2,5% — pemilik koleksi AXTO' : 'Creator fee 2.5% — AXTO collection owner', desc: 'AXTO', noindex: true, ads: false, body: LG.halamanFee(lang), script });
+  }
   if ((key === 'services' || key === 'privacy' || key === 'terms') && !parts[2]) {
     const kontakTeks = `axto.io/${lang}/${PATHS.services[lang]}#contact`;
     const crumbs = [[BREAD[lang].home, `/${lang}`]];
@@ -1120,7 +1129,7 @@ export default {
       // OAuth 2.0 X tiga akun (pemilik, 30 Nov 2026): mulai hanya dari Portal admin; callback universal
       if (p === '/x/mulai') return await XO.mulai(request, env, url, Boolean((await session(request, env))?.admin));
       if (p === '/x/callback') return await XO.callback(request, env, url);
-      const lg = { '/services': 'services', '/layanan': 'services', '/contact': 'services', '/kontak': 'services', '/privacy': 'privacy', '/privacy-policy': 'privacy', '/privasi': 'privacy', '/terms': 'terms', '/syarat': 'terms' }[p];
+      const lg = { '/fee': 'fee', '/services': 'services', '/layanan': 'services', '/contact': 'services', '/kontak': 'services', '/privacy': 'privacy', '/privacy-policy': 'privacy', '/privasi': 'privacy', '/terms': 'terms', '/syarat': 'terms' }[p];
       if (lg) return new Response(null, { status: 302, headers: { location: `${altPath(lg, pickLang(request))}${/^\/(contact|kontak)$/.test(p) ? '#contact' : ''}`, vary: 'cookie, cf-ipcountry', 'cache-control': 'private, no-store' } });
       if (p === '/mahakarya' || p === '/masterpieces') return new Response(null, { status: 302, headers: { location: `/${pickLang(request)}/${MH.SLUG[pickLang(request)]}`, 'cache-control': 'private, no-store' } });
       m = /^\/lang\/(id|en)$/.exec(p);
