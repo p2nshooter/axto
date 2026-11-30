@@ -50,3 +50,47 @@ test('klien X: posting dengan gambar, galat 429 membawa info reset', async () =>
   await assert.rejects(x.hapus('5'), (e) => e instanceof GalatX && e.status === 429 && e.lim.reset === 2000000000);
   assert.deepEqual(calls.map((c) => c[0]), ['POST', 'POST', 'DELETE']);
 });
+
+test('OAuth 2.0: token habis → disegarkan & DISIMPAN (refresh_token berganti), 401 → segarkan sekali lalu ulang, posting Bearer', async () => {
+  const { klienOAuth2 } = await import('../mesin/x.mjs');
+  const panggil = [];
+  const tersimpan = [];
+  let ke = 0;
+  const fetchImpl = async (url, init) => {
+    panggil.push([init.method, url.replace('https://api.x.com', ''), init.headers.authorization?.slice(0, 7)]);
+    const h = new Headers();
+    if (url.endsWith('/2/oauth2/token')) {
+      const b = new URLSearchParams(init.body);
+      assert.equal(b.get('grant_type'), 'refresh_token');
+      ke += 1;
+      return new Response(JSON.stringify({ access_token: `akses${ke}`, refresh_token: `segar${ke}`, expires_in: 7200 }), { status: 200, headers: h });
+    }
+    if (url.endsWith('/2/tweets')) {
+      if (init.headers.authorization === 'Bearer akses1') return new Response('{"title":"Unauthorized"}', { status: 401, headers: h });
+      assert.equal(init.headers.authorization, 'Bearer akses2');
+      return new Response(JSON.stringify({ data: { id: '777' } }), { status: 201, headers: h });
+    }
+    return new Response('{}', { status: 404, headers: h });
+  };
+  const x = klienOAuth2({ token: { access_token: 'lama', refresh_token: 'segar0', kedaluwarsa: Date.now() - 1 }, kred: { client_id: 'cid', client_secret: 'rahasia' }, simpan: async (t) => tersimpan.push(t) }, fetchImpl);
+  const r = await x.tweet('halo #AXTO');
+  assert.equal(r.id, '777');
+  assert.deepEqual(tersimpan.map((t) => t.refresh_token), ['segar1', 'segar2'], 'setiap refresh_token baru langsung disimpan');
+  assert.ok(panggil.filter((p) => p[1] === '/2/oauth2/token')[0][2].startsWith('Basic'), 'aplikasi rahasia memakai Basic auth');
+  await assert.rejects(() => x.bio('x'), /403/);
+});
+
+test('pemilihan jalur: OAuth 2.0 lebih dulu bila Client ID & token ada, OAuth 1.0a hanya cadangan', async () => {
+  const { klienAkun } = await import('../mesin/jalan.mjs');
+  const awal = { akun: { KPinisi: { client_id: 'c', client_secret: 's', refresh_token: 'r' } } };
+  const kunci = { x: { KPinisi: { consumer_key: 'a', consumer_secret: 'b', access_token: '123-x', access_token_secret: 'd' }, Flagship_2026: { consumer_key: 'a', consumer_secret: 'b', access_token: '456-y', access_token_secret: 'd' } } };
+  const tulis = [];
+  const a = klienAkun('KPinisi', { kunci, awal, bacaToken: () => null, tulisToken: (k, v) => tulis.push([k, v]) });
+  assert.equal(a.jalur, 'OAuth 2.0');
+  const b = klienAkun('Flagship_2026', { kunci, awal, bacaToken: () => null });
+  assert.equal(b.jalur, 'OAuth 1.0a');
+  assert.equal(b.userId, '456');
+  assert.equal(klienAkun('axtodigital', { kunci, awal, bacaToken: () => null }), null);
+  const c = klienAkun('KPinisi', { kunci, awal, bacaToken: () => ({ access_token: 't', refresh_token: 'r2', kedaluwarsa: Date.now() + 3_600_000, user_id: '999' }) });
+  assert.equal(c.userId, '999');
+});

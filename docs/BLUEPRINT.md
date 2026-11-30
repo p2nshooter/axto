@@ -133,3 +133,7 @@ Aturan kerja yang terbuka untuk kontributor:
     `release` ≈ 2.000 gas/karya + deploy 3,3 jt.
 13. **Trust Wallet**: pengajuan logo berbayar 500 TWT atau 2,5 BNB per pengajuan (tidak dikembalikan) — tidak diajukan; jalur
     gratis: Basescan (pemilik), tokenlist axto.io, CoinGecko setelah DEX.
+14. **aisign.my.id dikerjakan & uji posting.** „sempurnakan AIsign.my.id sampai 100% siap produksi dan uji postinganya“ · „Aisign jg
+    kerjakan“ → mesin autopost memakai OAuth 2.0 (Client ID/Secret + token dari pemilik / axto.io/x/callback; token disegarkan
+    dan disimpan kembali ke R2 privat), OAuth 1.0a hanya cadangan (log 30 Nov: 403 client-not-enrolled). Pembersihan posting
+    lama dibatasi pada posting sebelum 30 Nov 2026. Workflow aisign-post diaktifkan kembali.
