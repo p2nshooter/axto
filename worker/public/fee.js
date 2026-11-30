@@ -1,8 +1,9 @@
-// axto.io/fee — ubah creator fee SEMUA koleksi ke 2,5% (pemilik, 1 Des 2026: „Ini fee nya masih 10% semuanya. Bikin 2,5% aja“).
-// Kontrak koleksi dimiliki wallet pemilik, jadi hanya wallet itu yang bisa menandatangani `setRoyalty(penerima, 250)`.
+// axto.io/fee — ubah creator fee SEMUA koleksi ke 5% selamanya (pemilik, 1 Des 2026: „Coba ubah jadi 5% selamanya“).
+// Kontrak koleksi dimiliki wallet pemilik, jadi hanya wallet itu yang bisa menandatangani `setRoyalty(penerima, 500)`.
 // Tidak ada kunci di halaman ini: transaksi dibuat dan ditandatangani di wallet pengguna. Wallet lain ditolak kontrak (onlyOwner).
 // Bila wallet mendukung panggilan berkelompok (EIP-5792 wallet_sendCalls), semua kontrak cukup satu tanda tangan.
 const BASE = '0x2105';
+const TARGET_BPS = 500; // pemilik, 1 Des 2026: „Coba ubah jadi 5% selamanya“ (setiap penjualan ulang, tanpa batas pembeli)
 const SEL = { royaltyInfo: '0x2a55205a', setRoyalty: '0x8f2fc60b', owner: '0x8da5cb5b' };
 const root = document.getElementById('fee-app');
 const id = root?.dataset.lang === 'id';
@@ -43,31 +44,31 @@ if (root) {
           try {
             const [f, o] = await Promise.all([feeOf(a), ownerOf(a)]);
             li.append(`${(f.bps / 100).toFixed(2)}%`);
-            if (f.bps <= 250) { li.append(' ✓'); li.dataset.ok = '1'; continue; }
+            if (f.bps === TARGET_BPS) { li.append(' ✓'); li.dataset.ok = '1'; continue; }
             if (o !== from.toLowerCase()) { bukanPemilik += 1; li.append(T(' · pemilik kontrak wallet lain', ' · owned by another wallet')); continue; }
-            perlu.push({ k, a, li, data: SEL.setRoyalty + pad(f.receiver) + pad((250).toString(16)) });
+            perlu.push({ k, a, li, data: SEL.setRoyalty + pad(f.receiver) + pad(TARGET_BPS.toString(16)) });
           } catch { li.append(T('tidak terbaca', 'unreadable')); }
         }
         if (!perlu.length) {
-          set(bukanPemilik ? T(`Wallet ${from.slice(0, 6)}…${from.slice(-4)} bukan pemilik kontrak. Ganti ke wallet pemilik (0x38Cd…3166) lalu tekan lagi.`, `Wallet ${from.slice(0, 6)}…${from.slice(-4)} is not the contract owner. Switch to the owner wallet (0x38Cd…3166) and press again.`) : T('Semua koleksi sudah 2,5% atau kurang. ✓', 'Every collection is at 2.5% or less. ✓'), bukanPemilik ? 'err' : 'ok');
+          set(bukanPemilik ? T(`Wallet ${from.slice(0, 6)}…${from.slice(-4)} bukan pemilik kontrak. Ganti ke wallet pemilik (0x38Cd…3166) lalu tekan lagi.`, `Wallet ${from.slice(0, 6)}…${from.slice(-4)} is not the contract owner. Switch to the owner wallet (0x38Cd…3166) and press again.`) : T('Semua koleksi sudah 5%. ✓', 'Every collection is at 5%. ✓'), bukanPemilik ? 'err' : 'ok');
           btn.disabled = false;
           return;
         }
-        set(T(`${perlu.length} koleksi akan diubah ke 2,5% — setujui di wallet.`, `${perlu.length} collections will be set to 2.5% — approve in your wallet.`));
+        set(T(`${perlu.length} koleksi akan diubah ke 5% — setujui di wallet.`, `${perlu.length} collections will be set to 5% — approve in your wallet.`));
         let kelompok = false;
         try {
           await rpc('wallet_sendCalls', [{ version: '2.0.0', chainId: BASE, from, atomicRequired: false, calls: perlu.map((p) => ({ to: p.a, data: p.data, value: '0x0' })) }]);
           kelompok = true;
-          for (const p of perlu) p.li.append(' → 2,50% ⏳');
+          for (const p of perlu) p.li.append(' → 5% ⏳');
         } catch (e) {
           if (e?.code === 4001) throw e; // ditolak pengguna
         }
         if (!kelompok) {
           for (const p of perlu) {
-            try { const tx = await rpc('eth_sendTransaction', [{ from, to: p.a, data: p.data }]); p.li.append(` → 2,50% (${String(tx).slice(0, 10)}…)`); } catch (e) { p.li.append(` ✗ ${String(e?.message ?? e).slice(0, 60)}`); if (e?.code === 4001) break; }
+            try { const tx = await rpc('eth_sendTransaction', [{ from, to: p.a, data: p.data }]); p.li.append(` → 5% (${String(tx).slice(0, 10)}…)`); } catch (e) { p.li.append(` ✗ ${String(e?.message ?? e).slice(0, 60)}`); if (e?.code === 4001) break; }
           }
         }
-        set(T('Terkirim. Setelah terkonfirmasi (±10 detik), tekan tombol sekali lagi untuk memeriksa — semua harus ✓. OpenSea menampilkan 2,5% setelah koleksi disegarkan.', 'Sent. Once confirmed (±10 seconds), press the button again to check — all should show ✓. OpenSea shows 2.5% after the collections refresh.'), 'ok');
+        set(T('Terkirim. Setelah terkonfirmasi (±10 detik), tekan tombol sekali lagi untuk memeriksa — semua harus ✓. OpenSea menampilkan 5% setelah koleksi disegarkan.', 'Sent. Once confirmed (±10 seconds), press the button again to check — all should show ✓. OpenSea shows 5% after the collections refresh.'), 'ok');
       } catch (e) {
         set(`${T('Dibatalkan', 'Cancelled')}: ${String(e?.message ?? e).slice(0, 120)}`, 'err');
       }

@@ -151,3 +151,8 @@ Aturan kerja yang terbuka untuk kontributor:
     selesa“) → autopost gratis tambahan di aisign: Pinterest (1/30 menit), Threads (1/60 menit), LinkedIn (1/4 jam) memakai
     sambungan OAuth portal aisign (`private/oauth/<penyedia>.json`), isi = mahakarya terlisting, bahasa Inggris, tanpa kata koin.
     axto.io kini punya /services, /privacy, /terms + formulir kontak (R2 `kontak/`, retensi 24 bulan).
+20. **Biaya ditahan** („Jgn yg make biaya … jgn make biaya lg yg tertunda mah“) → produksi foto v3 dibatalkan, jadwal mahakarya
+    dinonaktifkan, Galeri 1.000 tidak dibuat. Gas untuk tanda tangan fee dikirim dari deployer (kekurangan dari penerbit, cadangan
+    mahakarya 0,00001 ETH tetap) ke wallet pemilik.
+21. **Creator fee 5% selamanya** („Coba ubah jadi 5% selamanya“) → semua koleksi lewat axto.io/fee (setiap penjualan ulang, tanpa
+    batas pembeli). Kontrak mahakarya terkunci 2,5% sampai pembeli ke-10.
