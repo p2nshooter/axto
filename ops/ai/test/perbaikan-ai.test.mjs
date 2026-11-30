@@ -48,7 +48,6 @@ test('berkas dipilih dari peta sumber galat, total dibatasi', () => {
   // berkas terbesar bisa dilewati bila melampaui anggaran 80 KB — yang dipilih tetap dari peta & total dibatasi
   assert.ok(f.length > 0);
   assert.ok(f.every((x) => IZIN.has(x.path)));
-  assert.ok(f.some((x) => x.path === 'engine/src/core.js'));
   assert.ok(f.reduce((s, x) => s + x.isi.length, 0) <= 80_000);
 });
 
