@@ -35,7 +35,9 @@ const NETS = {
   8453: { rpc: 'https://mainnet.base.org', feed: '0x71041dddad3595F9CEd3DcCFBe3D1F4b0a16Bb70', name: 'Base', chain: 'base' },
   84532: { rpc: 'https://sepolia.base.org', feed: '0x4aDC67696bA383F43DD60A9e78F2C97Fbbfc7cb1', name: 'Base Sepolia', chain: 'base_sepolia' },
 };
-export const LIST_DAYS = 30; // listing kedaluwarsa sendiri (tanpa gas pembatalan), lalu diperbarui dengan harga ETH terbaru
+// Pemilik, 29 Nov 2026: „waktu jual 6bln dengan harga fix dan jika sudah expired langsung auto jual lagi“ — listing 180 hari
+// (batas OpenSea), kedaluwarsa sendiri tanpa gas pembatalan, lalu otomatis dilisting ulang dengan harga ETH terbaru.
+export const LIST_DAYS = 180;
 const RENEW_BEFORE = 3 * 86_400; // perbarui listing 3 hari sebelum kedaluwarsa
 const BATCH = 100; // satu tanda tangan Seaport bulk per 100 listing
 export const WINDOW = Number(process.env.OS_WINDOW || SHOWCASE_N); // karya terlisting per koleksi
@@ -141,10 +143,16 @@ export function openSealed(s) {
   return Buffer.concat([d.update(Buffer.from(j.ct, 'base64')), d.final()]).toString('utf8');
 }
 
-/** USD → wei, dibulatkan ke atas ke kelipatan 1e12 (6 desimal ETH) dengan harga ETH/USD 8 desimal dari Chainlink. */
+/**
+ * USD → wei dengan harga ETH/USD 8 desimal dari Chainlink, dibulatkan KE ATAS ke 4 angka penting.
+ * OpenSea menolak harga dengan lebih dari 4 angka penting (30 Nov 2026: „Listings at this price are not allowed. Please list
+ * at the nearest allowed increment (up to 4 significant digits)“ — mis. 0,040025 ETH untuk $66). Dibulatkan ke atas agar
+ * harga listing tidak pernah di bawah harga USD karya; selisihnya < 0,1%.
+ */
 export function usdToWei(usd, ethUsd8) {
   const wei = (BigInt(usd) * 10n ** 26n + ethUsd8 - 1n) / ethUsd8; // usd × 1e18 × 1e8 / harga
-  const step = 10n ** 12n;
+  const digits = wei.toString().length;
+  const step = digits > 4 ? 10n ** BigInt(digits - 4) : 1n;
   return ((wei + step - 1n) / step) * step;
 }
 export const usdToEth = (usd, ethUsd8) => ethers.formatEther(usdToWei(usd, ethUsd8));
