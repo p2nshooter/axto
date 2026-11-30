@@ -41,6 +41,7 @@ import * as MH from './mahakarya.js';
 import { isiRuang } from './museum.js';
 import { museumHome } from './museum-page.js';
 import * as XO from './xoauth.js';
+import * as LG from './legal.js';
 
 export { Ledger };
 
@@ -334,6 +335,18 @@ async function api(request, env, ctx, url) {
     return json({ chainId: Number(env.CHAIN_ID), standard: env.STANDARD ?? 'erc721', usdc: env.USDC ?? null, axto: env.AXTO_TOKEN ?? null, collections: cols, names: EX_NAMES }, 200, { 'cache-control': 'public, max-age=300' });
   }
 
+  // formulir kontak (Layanan/Privasi/Syarat) → R2 `kontak/<tanggal>/…` (satu objek per pesan, tulis-sekali)
+  if (p === '/api/contact' && method === 'POST') {
+    if (!(await rateLimit(env, `kontak:${ip}`, 3))) return json({ error: 'rate_limited' }, 429);
+    let b;
+    try { b = await readBody(request, 8192); } catch { return json({ error: 'body' }, 400); }
+    const c = LG.cekPesan(b);
+    if (c.error === 'spam') return json({ ok: true });
+    if (c.error) return json({ error: c.error }, 400);
+    await LG.simpanPesan(env.STORE, c.ok, { ip });
+    return json({ ok: true }, 200, { 'cache-control': 'no-store' });
+  }
+
   // ---- auth (SIWE) ----
   if (p === '/api/auth/nonce' && method === 'POST') {
     const b = await readBody(request);
@@ -473,6 +486,10 @@ async function api(request, env, ctx, url) {
     if (!['classic', 'rare', 'epic', 'masterpiece'].includes(tier)) return json({ error: 'tier' }, 400);
     const r = await STAKE.items(env, s.wallet, m[1], tier, Math.max(0, Math.min(100_000, Number(url.searchParams.get('page')) || 0)));
     return r ? json(r, 200, { 'cache-control': 'private, no-store' }) : json({ error: 'not_found' }, 404);
+  }
+  if (p === '/api/admin/kontak') {
+    if (!s?.admin) return json({ error: 'admin_only' }, 403);
+    return json({ pesan: await LG.pesanTerbaru(env.STORE, 50) }, 200, { 'cache-control': 'private, no-store' });
   }
   if (p === '/api/admin/stake') {
     if (!s?.admin) return json({ error: 'admin_only' }, 403);
@@ -816,7 +833,7 @@ async function sitemap(env, url) {
   if (m[1] === 'pages') {
     const altP = (k) => LANGS.map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${base}/${l}${k ? `/${PATHS[k][l]}` : ''}"/>`).join('');
     for (let n = 1; n <= MH.JUMLAH; n += 1) urls.push(`<url><loc>${base}/id/${PATHS.mahakarya.id}/${n}</loc>${LANGS.map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${base}/${l}/${PATHS.mahakarya[l]}/${n}"/>`).join('')}</url>`);
-    for (const k of ['', 'mahakarya', 'exclusive', 'market', 'opensea', 'coin', 'affiliate']) urls.push(`<url><loc>${base}/id${k ? `/${PATHS[k].id}` : ''}</loc>${altP(k)}</url>`);
+    for (const k of ['', 'mahakarya', 'exclusive', 'market', 'opensea', 'coin', 'affiliate', 'services', 'privacy', 'terms']) urls.push(`<url><loc>${base}/id${k ? `/${PATHS[k].id}` : ''}</loc>${altP(k)}</url>`);
     for (const c of KEYS) urls.push(`<url><loc>${base}/id/c/${c}</loc>${alt(`/c/${c}`)}</url>`);
   } else if (m[1] === 'gallery') {
     for (const c of SHOWCASE_KEYS) {
@@ -956,6 +973,22 @@ async function html(request, env, ctx, url) {
     return out({ page: 'home', rest: `/nft/${c}/${id}`, title: `${meta.name} — $1`, desc: `${meta.name}: ${lang === 'id' ? 'karya eksklusif, 10 edisi, $1 per edisi dengan koin AXTO di axto.io' : 'exclusive work, 10 editions, $1 per edition in AXTO coin on axto.io'}.`.slice(0, 160), image: meta.image, jsonld: [product, breadcrumb(base, [...crumbs, [meta.name, `/${lang}/nft/${c}/${id}`]])], body: P.nftPage(lang, c, id, meta, attributesFor(c, id, lang), '', { stock, listings, priceCoins, crumbs, gpuSerial: exgs.serial[id] ? Number(exgs.serial[id]) : 0, gpuAnim: exgs.anim.has(id), gpuFirst: Boolean(exgs.serial[id]) && url.searchParams.get('v') === 'g' }), script: "const x=document.createElement('script');x.type='module';x.src='/market.js?v=2';document.head.append(x);" });
   }
   const key = pageFromSlug(sub);
+  // Layanan · Privasi · Syarat (pemilik: „privacy policy … untuk mendapatkan api key Pinterest“, „kaya xaa.es/services“)
+  if ((key === 'services' || key === 'privacy' || key === 'terms') && !parts[2]) {
+    const kontakTeks = `axto.io/${lang}/${PATHS.services[lang]}#contact`;
+    const crumbs = [[BREAD[lang].home, `/${lang}`]];
+    const L = {
+      services: { title: lang === 'id' ? 'Layanan & harga AXTO Museum — koleksi $1.000–$100.000, mahakarya 1/1 hingga $1 juta' : 'AXTO Museum services & prices — collections $1,000–$100,000, 1/1 masterpieces up to $1M', desc: lang === 'id' ? 'Semua layanan AXTO Museum: koleksi NFT di OpenSea $1.000–$100.000 menurut kelangkaan, lima seri mahakarya 1/1 $25.000–$1.000.000, Koin AXTO mulai $1, dan formulir kontak.' : 'Every AXTO Museum service: NFT collections on OpenSea from $1,000 to $100,000 by rarity, five series of 1/1 masterpieces from $25,000 to $1,000,000, AXTO Coin from $1, and a contact form.', h: lang === 'id' ? 'Layanan' : 'Services' },
+      privacy: { title: lang === 'id' ? 'Kebijakan Privasi — AXTO Museum (axto.io)' : 'Privacy Policy — AXTO Museum (axto.io)', desc: lang === 'id' ? 'Data apa yang dikumpulkan axto.io, untuk apa, cookie yang dipakai, iklan Google AdSense, media sosial, dan hak Anda.' : 'What data axto.io collects and why, the cookies it uses, Google AdSense advertising, social media, and your rights.', h: lang === 'id' ? 'Kebijakan Privasi' : 'Privacy Policy' },
+      terms: { title: lang === 'id' ? 'Syarat Penggunaan — AXTO Museum (axto.io)' : 'Terms of Use — AXTO Museum (axto.io)', desc: lang === 'id' ? 'Aturan memakai axto.io, lisensi karya NFT AXTO, harga dan biaya di OpenSea, serta Koin AXTO.' : 'Rules for using axto.io, the AXTO NFT artwork licence, prices and fees on OpenSea, and AXTO Coin.', h: lang === 'id' ? 'Syarat Penggunaan' : 'Terms of Use' },
+    }[key];
+    const tg = key === 'services' ? await readJSON(env.STORE, 'cfg/telegram-publik.json').catch(() => null) : null;
+    const body = key === 'services' ? LG.halamanLayanan(lang, { museumHref: `/${lang}`, mhHref: `/${lang}/${PATHS.mahakarya[lang]}`, tg }) : key === 'privacy' ? LG.halamanPrivasi(lang, kontakTeks) : LG.halamanSyarat(lang, kontakTeks);
+    const ld = [breadcrumb(base, [...crumbs, [L.h, `/${lang}/${PATHS[key][lang]}`]])];
+    if (key === 'services') ld.push({ '@context': 'https://schema.org', '@type': 'OfferCatalog', name: L.h, url: `${base}/${lang}/${PATHS.services[lang]}`, itemListElement: [{ '@type': 'Offer', name: 'AXTO Museum collections', priceCurrency: 'USD', price: 1000, url: `${base}/${lang}` }, { '@type': 'Offer', name: 'AXTO Masterpieces 1/1', priceCurrency: 'USD', price: 25000, url: `${base}/${lang}/${PATHS.mahakarya[lang]}` }] });
+    const script = key === 'services' ? "const x=document.createElement('script');x.type='module';x.src='/kontak.js?v=1';document.head.append(x);" : '';
+    return out({ page: key, title: L.title, desc: L.desc, jsonld: ld, body, script });
+  }
   if (key === 'mahakarya') {
     const semua = await MH.semuaSeri(env);
     const crumbs = [[BREAD[lang].home, `/${lang}`], [lang === 'id' ? 'Mahakarya' : 'Masterpieces', `/${lang}/${PATHS.mahakarya[lang]}`]];
@@ -1012,7 +1045,7 @@ async function html(request, env, ctx, url) {
   }
   if (key === 'admin') {
     const s = await session(request, env);
-    const loader = s?.admin ? `${mk}const y=document.createElement('script');y.type='module';y.src='/admin-deploy.js';document.head.append(y);const z=document.createElement('script');z.type='module';z.src='/kunci-toko.js';document.head.append(z);const f=document.createElement('script');f.type='module';f.src='/admin-fee.js';document.head.append(f);` : '';
+    const loader = s?.admin ? `${mk}const y=document.createElement('script');y.type='module';y.src='/admin-deploy.js';document.head.append(y);const z=document.createElement('script');z.type='module';z.src='/kunci-toko.js';document.head.append(z);const f=document.createElement('script');f.type='module';f.src='/admin-fee.js';document.head.append(f);const k=document.createElement('script');k.type='module';k.src='/admin-kontak.js';document.head.append(k);` : '';
     return out({ page: key, title: T[lang].admin.title, body: P.adminPage(lang, s?.admin), noindex: true, ads: false, private: true, script: loader });
   }
   if (key === 'verify' && validToken(parts[2], Number(parts[3]))) {
@@ -1086,6 +1119,8 @@ export default {
       // OAuth 2.0 X tiga akun (pemilik, 30 Nov 2026): mulai hanya dari Portal admin; callback universal
       if (p === '/x/mulai') return await XO.mulai(request, env, url, Boolean((await session(request, env))?.admin));
       if (p === '/x/callback') return await XO.callback(request, env, url);
+      const lg = { '/services': 'services', '/layanan': 'services', '/contact': 'services', '/kontak': 'services', '/privacy': 'privacy', '/privacy-policy': 'privacy', '/privasi': 'privacy', '/terms': 'terms', '/syarat': 'terms' }[p];
+      if (lg) return new Response(null, { status: 302, headers: { location: `${altPath(lg, pickLang(request))}${/^\/(contact|kontak)$/.test(p) ? '#contact' : ''}`, vary: 'cookie, cf-ipcountry', 'cache-control': 'private, no-store' } });
       if (p === '/mahakarya' || p === '/masterpieces') return new Response(null, { status: 302, headers: { location: `/${pickLang(request)}/${MH.SLUG[pickLang(request)]}`, 'cache-control': 'private, no-store' } });
       m = /^\/lang\/(id|en)$/.exec(p);
       if (m) {
@@ -1108,6 +1143,7 @@ export default {
   async scheduled(event, env, ctx) {
     if (event.cron === '17 2 * * *') {
       ctx.waitUntil(dailyBackup(env.STORE));
+      ctx.waitUntil(LG.bersihkanPesan(env.STORE).catch((e) => appendLog(env.STORE, 'error', { path: 'cron:kontak', e: String(e?.message ?? e).slice(0, 300) })));
       return;
     }
     // pasar member: lelang berakhir diselesaikan, pekerjaan terputus dilanjutkan (toko/pasar/WD)
