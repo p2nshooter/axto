@@ -36,7 +36,7 @@ export async function pemutar(env, n, seri = 1) {
 export async function gambar(env, n, seri = 1) {
   const o = await env.STORE.get(`${jalurSeri(seri)}/karya/${nomor(n)}.png`);
   if (!o) return new Response('not found', { status: 404 });
-  return new Response(o.body, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400, s-maxage=604800', 'x-content-type-options': 'nosniff' } });
+  return new Response(o.body, { headers: { 'content-type': o.httpMetadata?.contentType ?? 'image/png', 'cache-control': 'public, max-age=86400, s-maxage=604800', 'x-content-type-options': 'nosniff' } });
 }
 
 export async function metadataJson(env, n, base, seri = 1) {
@@ -177,7 +177,7 @@ const jenisBerkas = (b) => (b[0] === 0x89 && b[1] === 0x50 ? ['image/png', 'png'
 
 export async function lukisFoto(env, { seri = 1, n, jenis = 'utama', i = 0, prompt, seed, w = 1344, h = 832 }) {
   const m = mahakarya(Number(n), Number(seri));
-  if (!m || !/^(utama|lembar)$/.test(jenis) || !(Number(i) >= 0 && Number(i) < 10) || typeof prompt !== 'string' || prompt.length > 2000) throw new Error('input');
+  if (!m || !/^(utama|lembar)$/.test(jenis) || !(Number(i) >= 0 && Number(i) < 24) || typeof prompt !== 'string' || prompt.length > 2000) throw new Error('input');
   let bytes = null; let model = MODEL_FOTO; let catatan = '';
   try {
     const form = new FormData();
@@ -204,7 +204,7 @@ export async function lukisFoto(env, { seri = 1, n, jenis = 'utama', i = 0, prom
 
 /** Berkas foto publik: /mahakarya/foto/01-utama0.jpg (CORS: dibaca kanvas pemutar ber-sandbox). */
 export async function fotoPublik(env, seri, berkas) {
-  if (!/^\d{2}-(utama0|lembar\d)\.(jpg|png|webp)$/.test(berkas)) return new Response('not found', { status: 404 });
+  if (!/^\d{2}-(utama0|lembar\d{1,2})\.(jpg|png|webp)$/.test(berkas)) return new Response('not found', { status: 404 });
   const o = await env.STORE.get(`foto/${jalurSeri(seri)}/${berkas}`);
   if (!o) return new Response('not found', { status: 404, headers: { 'access-control-allow-origin': '*' } });
   return new Response(o.body, { headers: { 'content-type': o.httpMetadata?.contentType ?? 'image/jpeg', 'cache-control': 'public, max-age=86400, s-maxage=604800', 'access-control-allow-origin': '*', 'cross-origin-resource-policy': 'cross-origin', 'x-content-type-options': 'nosniff' } });

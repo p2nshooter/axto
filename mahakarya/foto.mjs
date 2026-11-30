@@ -23,8 +23,18 @@ import { join } from 'node:path';
 import { JUMLAH, mahakarya, nomor, jalurSeri, SUBJEK2, SERI, DAFTAR_SERI } from '../engine/src/mahakarya.js';
 
 const run = promisify(execFile);
-export const LEMBAR = 10;
-export const VERSI_FOTO = 2;
+/**
+ * Versi 3 (pemilik, 1 Des 2026: „sy berharap karya mahakarya sangat memuaskan dan jgn mengecewakan“): 24 foto detail per
+ * karya, SEMUANYA dari adegan karya itu sendiri (sudut pandang berbeda), agar menyelam ke kanvas terasa masuk ke dunia
+ * lukisannya — bukan foto acak yang berulang.
+ */
+export const LEMBAR = 24;
+export const VERSI_FOTO = 3;
+/**
+ * Uji nyata 30 Nov 2026 (foto-uji.yml, adegan & seed sama): klein-4b macet sampai batas 170 dtk, klein-9b 14 dtk, flux-2-dev
+ * 17 dtk. Foto utama memakai FLUX.2 dev (mutu tertinggi), foto detail klein-9b; klein-4b & schnell hanya cadangan.
+ */
+export const MODEL_DEV = '@cf/black-forest-labs/flux-2-dev';
 export const MODEL_UTAMA = '@cf/black-forest-labs/flux-2-klein-4b';
 export const MODEL_CADANGAN = '@cf/black-forest-labs/flux-1-schnell';
 /** Cadangan kedua bermutu sama (ukuran bebas). Log nyata 30 Nov 2026: klein-4b sesekali gagal; schnell menolak `seed`. */
@@ -114,7 +124,8 @@ const PANGGUNG = {
   roda2: ['on a busy Jakarta street', 'on a scenic countryside road'],
   rel: ['crossing a bridge through mountains', 'arriving at a grand station'],
 };
-const ERA2 = ['a classic vintage {x} from the 1950s', 'a modern {x}', 'a futuristic concept {x} from the year 2100', 'a {x} in dramatic motion {p}', 'a {x} at night with glowing lights', 'a {x} in heavy rain', 'close-up details of a {x}', 'a colorful custom-painted {x} {p}', 'a {x} in a snowy landscape', 'a pristine {x} in a museum hall'];
+const ERA2 = ['a classic vintage {x} from the 1950s', 'a modern {x}', 'a futuristic concept {x} from the year 2100', 'a {x} in dramatic motion {p}', 'a {x} at night with glowing lights', 'a {x} in heavy rain', 'close-up details of a {x}', 'a colorful custom-painted {x} {p}', 'a {x} in a snowy landscape', 'a pristine {x} in a museum hall',
+  'a 1920s antique {x}', 'a luxury {x} with elegant details', 'a rugged heavy-duty {x}', 'a tiny compact {x}', 'a gigantic {x}', 'a racing {x} at full speed', 'an electric {x} charging at dusk', 'a {x} seen from directly above', 'a {x} in golden sunset light {p}', 'a {x} in dense fog', 'the cockpit or control panel of a {x}', 'a row of different {x}s side by side', 'a {x} reflected in still water', 'a hand-built prototype {x} in a workshop'];
 const KERUMUNAN = {
   pesawat: 'hundreds of different {xs} of every era, model and color filling a vast airfield and the sky above it',
   rotor: 'hundreds of different {xs} of every model and color flying over a huge modern city',
@@ -127,7 +138,13 @@ const KERUMUNAN = {
 };
 const jamak = (x) => (/(s|sh|ch)$/.test(x) ? `${x}es` : /y$/.test(x) && !/(ay|ey|oy)$/.test(x) ? `${x.slice(0, -1)}ies` : `${x}s`);
 
-const SUDUT = ['an extreme close-up of the main subject with every fine detail visible', 'a wide establishing view of the whole scene', 'the same scene at sunrise with warm golden light', 'the same scene at night under a starry sky', 'a dramatic low-angle view', 'a breathtaking aerial view from above', 'a soft misty dreamlike atmosphere', 'a vivid high-contrast moment of action', 'a calm reflective moment with mirror-like reflections', 'a fine macro texture detail of the subject'];
+/** 24 sudut pandang per jenis dunia — setiap foto detail tetap di dalam adegan karya. */
+const SUDUT = {
+  darat: ['an extreme close-up macro of its most beautiful detail', 'a close-up of the main subject', 'another subject from the same place', 'the same place seen from a low angle', 'a breathtaking aerial view of the same place', 'the same place in warm golden-hour light', 'the same place in soft morning mist', 'the same place at blue hour', 'a dramatic moment of motion in the same place', 'a quiet intimate detail of the same place', 'a wide panoramic view of the same place', 'a fine texture close-up from the same place', 'a symmetrical composition of the same place', 'the main subject backlit with glowing rim light', 'a detail with shallow depth of field and creamy bokeh', 'reflections of the same place in water or glass', 'the whole place seen from far away', 'the most vivid colorful detail of the same place', 'a minimalist composition with negative space in the same place', 'light rays streaming through the same place', 'a playful candid moment in the same place', 'the same place just after rain with glistening drops', 'a top-down view of the same place', 'an elegant portrait-style close-up of one element of the same place'],
+  laut: ['an extreme close-up macro of its most beautiful detail', 'a close-up of the main creature', 'another sea creature living in the same place', 'the view from below toward the shimmering surface', 'a wide view of the same underwater landscape', 'a school of fish passing through the same place', 'sun rays streaming through the water', 'a glowing bioluminescent detail', 'sand, shells and corals on the sea floor of the same place', 'a sea turtle or ray gliding past', 'silver bubbles rising toward the light', 'a silhouette against the bright surface', 'a fine texture close-up of scales, skin or coral', 'coral polyps in macro', 'swaying kelp and sea grass', 'a colorful nudibranch on the reef', 'a minimalist deep-blue composition', 'a playful moment of marine life', 'the main subject in crystal-clear turquoise water', 'a dramatic encounter in open water', 'a quiet intimate detail of the reef', 'a split view above and below the waterline', 'the same place at twilight with deep colors', 'an elegant portrait of one creature'],
+  kosmos: ['an extreme close-up of glowing gas filaments', 'a dense star cluster in the same region', 'a wide starfield around the main subject', 'the main subject with a planet in the foreground', 'the most colorful region of the scene', 'a bright star with sharp diffraction spikes', 'dark dust lanes in silhouette', 'the glowing core in detail', 'the same region in infrared colors', 'a comet passing through the scene', 'a cratered moon surface with the scene in the sky', 'a dramatic burst of light', 'delicate wisps and shock fronts', 'a deep field of distant galaxies behind the scene', 'the scene as seen from the surface of an alien world', 'a symmetrical composition of the main subject', 'a fine texture close-up of gas and dust', 'a minimalist composition with deep black space', 'a vivid magenta and teal region', 'the main subject at the edge of the frame with vast space', 'a slow sweeping panorama of the region', 'twin stars illuminating clouds of gas', 'a golden glowing ring of light', 'an elegant close portrait of the main subject'],
+};
+const dunia = (seri) => (seri === 4 ? 'laut' : seri === 5 ? 'kosmos' : 'darat');
 
 /** Deskripsi bahasa Inggris untuk karya yang lahir langsung sebagai foto (seri II–V). */
 export function deskripsiFoto(seri, n) {
@@ -141,14 +158,15 @@ export function promptFoto(seri, n, jenis = 'utama', i = 0) {
   const m = mahakarya(n, seri);
   if (!m) throw new Error(`karya ${seri}/${n} tidak ada`);
   if (m.adegan) {
-    // seri III–V: adegan dari engine/src/mahakarya-seri.js; 10 sudut detail yang berbeda dari adegan yang sama
+    // seri III–V: adegan dari engine/src/mahakarya-seri.js; 24 sudut dari adegan yang sama
     if (jenis === 'utama') return `Breathtaking wide cinematic photograph: ${m.adegan}. ${LARANG}`;
-    return `Photograph from the scene "${m.en}" (${m.adegan}): ${SUDUT[i % SUDUT.length]}. ${LARANG}`;
+    const su = SUDUT[dunia(seri)];
+    return `Photograph from the same world as "${m.en}" (${m.adegan}): ${su[i % su.length]}. ${LARANG}`;
   }
   if (seri === 1) {
     if (jenis === 'utama') return `Breathtaking wide cinematic photograph: ${ADEGAN1[n]}. ${LARANG}`;
-    const d = DETAIL1[m.tema.key] ?? DETAIL1['living-art'];
-    return `Detailed photograph of ${d[i % d.length]}, inspired by "${m.en}". ${LARANG}`;
+    const su = SUDUT.darat;
+    return `Photograph from the same world as "${m.en}" (${ADEGAN1[n]}): ${su[i % su.length]}. ${LARANG}`;
   }
   const kel = SUBJEK2[n - 1][2];
   const x = TUNGGAL2[n - 1];
@@ -158,7 +176,8 @@ export function promptFoto(seri, n, jenis = 'utama', i = 0) {
     return `Epic aerial cinematic photograph of ${KERUMUNAN[kel].replace('{xs}', xs)}, golden hour light. ${LARANG}`;
   }
   const varian = n === 29 ? ['a classic 1960s sports car', 'a modern family sedan', 'a futuristic electric concept car', 'an off-road SUV in desert dust', 'a luxury convertible on a coastal road', 'a hypercar at night with glowing lights', 'a compact city car in the rain', 'a 1930s vintage roadster', 'a flying car concept above a city', 'a solar-powered car of the future'] : null;
-  const isi = varian ? `${varian[i % 10]} ${p[i % 2]}` : ERA2[i % ERA2.length].replace('{x}', x).replace('{p}', p[i % 2]);
+  const varian2 = varian ? [...varian, 'a 1950s American classic car', 'a tiny city microcar', 'a rally car jumping over a crest', 'an elegant limousine', 'a pickup truck on a farm road', 'a retro camper van', 'a Formula-style race car', 'a police interceptor concept', 'a desert dune buggy', 'an armored luxury SUV', 'a convertible on a mountain pass', 'a car show line-up of different cars', 'a driverless pod car of the future', 'a restored muscle car'] : null;
+  const isi = varian2 ? `${varian2[i % varian2.length]} ${p[i % 2]}` : ERA2[i % ERA2.length].replace('{x}', x).replace('{p}', p[i % 2]);
   return `Professional photograph of ${isi}. ${LARANG}`;
 }
 
@@ -183,7 +202,7 @@ async function aiRest(model, fields, multipart) {
     for (const [k, v] of Object.entries(fields)) if (v !== undefined) f.append(k, String(v));
     init = { method: 'POST', headers: authHdr(), body: f };
   } else init = { method: 'POST', headers: { ...authHdr(), 'content-type': 'application/json' }, body: JSON.stringify(fields) };
-  const r = await fetch(url, { ...init, signal: AbortSignal.timeout(120_000) });
+  const r = await fetch(url, { ...init, signal: AbortSignal.timeout(60_000) });
   const t = await r.text();
   let j = null; try { j = JSON.parse(t); } catch { /* bukan JSON */ }
   if (!r.ok || !j?.success || !j?.result?.image) throw Object.assign(new Error(`${model} ${r.status}: ${t.slice(0, 240)}`), { status: r.status });
@@ -191,10 +210,12 @@ async function aiRest(model, fields, multipart) {
 }
 
 /** Lukis satu foto: FLUX.2 klein (ukuran bebas) → cadangan FLUX.1 schnell. Gambar hitam/kecil ditolak. */
-export async function lukis(prompt, { w, h, seed, ai = aiRest, jeda = 2500 } = {}) {
+export async function lukis(prompt, { w, h, seed, ai = aiRest, jeda = 2500, utama = false } = {}) {
   const galat = [];
   // klein-4b ×3 (jeda bertambah) → klein-9b ×2 → schnell ×1 (schnell: tanpa seed/ukuran — skemanya menolak keduanya)
-  const urutan = [[MODEL_UTAMA, true], [MODEL_UTAMA, true], [MODEL_UTAMA, true], [MODEL_CADANGAN_9B, true], [MODEL_CADANGAN_9B, true], [MODEL_CADANGAN, false]];
+  const urutan = utama
+    ? [[MODEL_DEV, true], [MODEL_DEV, true], [MODEL_CADANGAN_9B, true], [MODEL_CADANGAN_9B, true], [MODEL_UTAMA, true], [MODEL_CADANGAN, false]]
+    : [[MODEL_CADANGAN_9B, true], [MODEL_CADANGAN_9B, true], [MODEL_DEV, true], [MODEL_UTAMA, true], [MODEL_CADANGAN, false]];
   for (let i = 0; i < urutan.length; i += 1) {
     const [model, multipart] = urutan[i];
     try {
@@ -247,6 +268,28 @@ function batas(n) {
   };
 }
 
+/**
+ * Kompres ke JPEG mutu tinggi di Chromium (tanpa paket baru) — R2 tetap ringan (pemilik: „supaya R2 nya … lebih ringan“):
+ * PNG AI ±1 MB → JPEG ±150–250 KB, sisi terpanjang `maks` px. Gagal → berkas asli dipakai.
+ */
+export async function kompres(page, bytes, type, { maks = 1344, mutu = 0.86 } = {}) {
+  try {
+    const out = await page.evaluate(async ({ b64, type: t, maks: m, mutu: q }) => {
+      const blob = await (await fetch(`data:${t};base64,${b64}`)).blob();
+      const bmp = await createImageBitmap(blob);
+      const sk = Math.min(1, m / Math.max(bmp.width, bmp.height));
+      const c = new OffscreenCanvas(Math.round(bmp.width * sk), Math.round(bmp.height * sk));
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+      const j = new Uint8Array(await (await c.convertToBlob({ type: 'image/jpeg', quality: q })).arrayBuffer());
+      let bin = '';
+      for (let i = 0; i < j.length; i += 0x8000) bin += String.fromCharCode(...j.subarray(i, i + 0x8000));
+      return btoa(bin);
+    }, { b64: Buffer.from(bytes).toString('base64'), type, maks, mutu });
+    const jpg = Buffer.from(out, 'base64');
+    return jpg.length > 20_000 && jpg[0] === 0xff ? { bytes: jpg, type: 'image/jpeg', ext: 'jpg' } : null;
+  } catch { return null; }
+}
+
 /** Potret pratinjau dari pemutar foto asli; foto dilayani lokal (tanpa menunggu deploy worker). */
 export async function potretFoto(page, k, berkas, pratinjau) {
   const J = jalurSeri(k.seri ?? 1);
@@ -266,6 +309,7 @@ export async function jalankan({ r2 = realR2, browser, seriList = String(process
   const ringkas = (s) => process.env.GITHUB_STEP_SUMMARY && writeFileSync(process.env.GITHUB_STEP_SUMMARY, `${s}\n`, { flag: 'a' });
   const hasil = { selesai: [], lewati: [], gagal: [] };
   const page = await browser.newPage();
+  const halKompres = await browser.newPage();
   let kunciPotret = Promise.resolve();
   const potret = (fn) => { const p = kunciPotret.then(fn, fn); kunciPotret = p.catch(() => {}); return p; };
   let dikerjakan = 0;
@@ -310,7 +354,9 @@ export async function jalankan({ r2 = realR2, browser, seriList = String(process
         const gagalFoto = [];
         await Promise.all(tugas.map(async (t) => {
           try {
-            const f = await kuota(() => lukis(promptFoto(seri, n, t.jenis, t.i), { w: t.w, h: t.h, seed: benih + (t.jenis === 'utama' ? 0 : t.i + 1), ai }));
+            const f0 = await kuota(() => lukis(promptFoto(seri, n, t.jenis, t.i), { w: t.w, h: t.h, seed: benih + (t.jenis === 'utama' ? 0 : t.i + 1), ai, utama: t.jenis === 'utama' }));
+            const kecil = await kompres(halKompres, f0.bytes, f0.type, { maks: t.jenis === 'utama' ? 1600 : 1024 });
+            const f = kecil ? { ...f0, ...kecil } : f0;
             const nama = `${nomor(n)}-${t.jenis}${t.i}.${f.ext}`;
             await r2.put(`foto/${J}/${nama}`, f.bytes, f.type);
             berkas[nama] = f;
@@ -322,14 +368,15 @@ export async function jalankan({ r2 = realR2, browser, seriList = String(process
         }));
         // foto utama wajib; foto detail boleh kurang 1–2 (karya tetap hidup & tetap berbeda per petak)
         if (!Object.keys(berkas).some((x) => x.includes('-utama0.'))) throw new Error(`foto utama gagal: ${gagalFoto.join(' ; ').slice(0, 400)}`);
-        if (Object.keys(berkas).length < 9) throw new Error(`foto detail terlalu sedikit (${Object.keys(berkas).length - 1}/${LEMBAR}): ${gagalFoto.join(' ; ').slice(0, 400)}`);
+        if (Object.keys(berkas).length < LEMBAR - 3) throw new Error(`foto detail terlalu sedikit (${Object.keys(berkas).length - 1}/${LEMBAR}): ${gagalFoto.join(' ; ').slice(0, 400)}`);
         if (gagalFoto.length) log(`  seri ${seri} #${n}: ${gagalFoto.length} foto detail dilewati — ${gagalFoto[0]}`);
         const utama = Object.keys(berkas).find((x) => x.includes('-utama0.'));
         const lembar = Array.from({ length: LEMBAR }, (_, i) => Object.keys(berkas).find((x) => x.startsWith(`${nomor(n)}-lembar${i}.`))).filter(Boolean);
         const baru = { ...k, seri, versi: VERSI_FOTO, foto: { utama, lembar, grid: 1, model: [...model], dibuat: new Date().toISOString() } };
         const png = await potret(() => potretFoto(page, baru, berkas, pratinjau));
         if (!png || png.length < 50_000) throw new Error(`pratinjau kosong (${png?.length ?? 0} B)`);
-        await r2.put(`${J}/karya/${nomor(n)}.png`, png, 'image/png');
+        const pk = await kompres(halKompres, png, 'image/png', { maks: 1600, mutu: 0.9 }); // pratinjau OpenSea, R2 ringan
+        await r2.put(`${J}/karya/${nomor(n)}.png`, pk?.bytes ?? png, pk?.type ?? 'image/png');
         await r2.put(`${J}/karya/${nomor(n)}.json`, JSON.stringify(baru), 'application/json');
         indeks.karya[n] = { ...indeks.karya[n], en: m.en, versi: VERSI_FOTO, foto: true, dibuat: indeks.karya[n]?.dibuat ?? baru.foto.dibuat };
         await simpanIndeks();
@@ -349,6 +396,7 @@ export async function jalankan({ r2 = realR2, browser, seriList = String(process
     await kunciIndeks;
   }
   await page.close();
+  await halKompres.close();
   await r2.put(seriList.length === 1 ? `${jalurSeri(seriList[0])}/foto-status.json` : 'mahakarya/foto-status.json', JSON.stringify({ at: new Date().toISOString(), selesai: hasil.selesai.length, gagal: hasil.gagal, lewati: hasil.lewati.slice(0, 50) }), 'application/json');
   ringkas(`\n**Foto nyata:** ${hasil.selesai.length} karya selesai, ${hasil.gagal.length} gagal, ${hasil.lewati.length} dilewati.`);
   return hasil;
