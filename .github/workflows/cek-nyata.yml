@@ -1,0 +1,32 @@
+name: Cek hasil NYATA (OpenSea, rantai Base, situs live)
+
+# Pemilik 30 Nov 2026: „Di cek yg bener ke opensea nya, bukan perkiraan atau tebak2 dari engine“ — laporan dibaca langsung
+# dari API OpenSea, rantai Base dan situs live. Baca saja. Berjalan tiap 6 jam dan bisa dipicu manual.
+on:
+  workflow_dispatch: {}
+  schedule:
+    - cron: '53 */6 * * *'
+  push:
+    branches: [claude/audit-repo-pending-tasks-em7a63]
+    paths: ['ops/cek-nyata.mjs', '.github/workflows/cek-nyata.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  cek:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+      CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      OPENSEA_API_KEY: ${{ secrets.OPENSEA_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - working-directory: market
+        run: npm ci --omit=dev --no-audit --no-fund || npm install --omit=dev --no-audit --no-fund --no-save
+      - run: node ops/cek-nyata.mjs
