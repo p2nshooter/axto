@@ -13,13 +13,15 @@ import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { klien, GalatX, belumProject } from './x.mjs';
+import { klien, klienOAuth2, GalatX, belumProject } from './x.mjs';
 import { AKUN, BIO, POSTING_PER_HARI, JEDA_MENIT, tulisPosting } from './konten.mjs';
 
 const BUCKET = 'axto-nft-data';
 const KOLEKSI = ['time', 'stamp', 'quran', 'model', 'hadith']; // koleksi publik: ada di axto.io & OpenSea
 const BASE = 'https://axto.io';
 const HAPUS_PER_PUTARAN = 40;
+/** Batas „posting lama“ yang boleh dibersihkan: sebelum perintah pemilik 30 Nov 2026 (posting sesudahnya dibiarkan). */
+export const BATAS_POSTING_LAMA = Date.parse('2026-11-30T00:00:00Z');
 const BERHENTI_IKUTI_PER_PUTARAN = 40;
 
 const tmp = mkdtempSync(join(tmpdir(), 'aisign-'));
@@ -90,20 +92,38 @@ async function v2atauV1(v2, v1) {
   }
 }
 
-async function satuAkun(nama, cred, ctx) {
+/**
+ * Klien X untuk satu akun: OAuth 2.0 (token di R2 privat `private/x-oauth/<akun>.json` hasil axto.io/x/callback, atau token
+ * awal dari pemilik di `private/x-oauth2-awal.json`) lebih dulu; OAuth 1.0a hanya cadangan (log nyata 30 Nov 2026: ditolak
+ * 403 client-not-enrolled). Token yang disegarkan langsung disimpan kembali ke R2 privat.
+ */
+export function klienAkun(nama, { kunci, awal, bacaToken = (k) => r2json(k), tulisToken = (k, v) => r2put(k, v) }) {
+  const kred = awal?.akun?.[nama] ?? null;
+  const key = `private/x-oauth/${nama}.json`;
+  const simpan = bacaToken(key) ?? (kred?.refresh_token || kred?.access_token ? { akun: nama, access_token: kred.access_token ?? null, refresh_token: kred.refresh_token ?? null, kedaluwarsa: kred.kedaluwarsa ?? 0 } : null);
+  if (simpan && kred?.client_id) {
+    return { x: klienOAuth2({ token: simpan, kred, simpan: async (t) => tulisToken(key, { ...simpan, ...t, akun: nama }) }), userId: simpan.user_id ?? null, jalur: 'OAuth 2.0' };
+  }
+  if (kunci?.x?.[nama]) return { x: klien(kunci.x[nama]), userId: String(kunci.x[nama].access_token).split('-')[0], jalur: 'OAuth 1.0a' };
+  return null;
+}
+
+async function satuAkun(nama, akun, ctx) {
   const st = r2json(`aisign/status/${nama}.json`) ?? { akun: nama, fase: 'bio', dihapus: 0, berhentiIkuti: 0, totalPosting: 0 };
   const log = [];
+  // jeda „menunggu aplikasi X dipasang ke Project“ tidak berlaku lagi bila akun kini memakai OAuth 2.0
+  if (akun.x.oauth2 && st.perluTindakanPemilik) { delete st.perluTindakanPemilik; delete st.jedaSampai; log.push('beralih ke OAuth 2.0'); }
   if (st.jedaSampai && st.jedaSampai > Date.now()) { ringkas(`- **@${nama}**: jeda batas laju X sampai ${new Date(st.jedaSampai).toISOString()}`); return; }
-  const x = klien(cred);
+  const x = akun.x;
+  st.jalur = akun.jalur;
   try {
-    // ID pengguna = angka di depan access token OAuth 1.0a („<id>-…“) — tidak perlu memanggil /2/users/me
-    if (!st.userId) st.userId = String(cred.access_token).split('-')[0];
-    if (!st.username) { try { const me = await x.saya(); st.username = me.username; } catch (e) { if (e?.status === 429) throw e; log.push(`profil: ${catat(e)}`); } }
+    if (!st.userId || (x.oauth2 && !/^\d+$/.test(String(st.userId)))) st.userId = akun.userId ?? null;
+    if (!st.userId || (!st.username && !st.profilDicoba)) { st.profilDicoba = true; try { const me = await x.saya(); st.username = me.username; st.userId = me.id ?? st.userId; } catch (e) { if (e?.status === 429) throw e; log.push(`profil: ${catat(e)}`); } }
 
     // Fase yang dulu dilewati karena v2 ditolak dicoba lagi (kini ada jalur v1.1): pembersihan & berhenti-ikuti tetap
     // pekerjaan pertama pemilik; BIO yang gagal dicoba ulang paling cepat 6 jam sekali.
-    if (st.fase === 'posting' && st.berhentiIkutiGalat && nama === 'axtodigital') { delete st.berhentiIkutiGalat; st.fase = 'berhenti-ikuti'; }
-    else if (st.fase === 'posting' && st.bersihkanGalat && !st.bersihSelesai) { delete st.bersihkanGalat; st.fase = 'bersihkan'; }
+    if (ctx.fitur?.bersihkan === true && st.fase === 'posting' && st.berhentiIkutiGalat && nama === 'axtodigital') { delete st.berhentiIkutiGalat; st.fase = 'berhenti-ikuti'; }
+    else if (ctx.fitur?.bersihkan === true && st.fase === 'posting' && st.bersihkanGalat && !st.bersihSelesai) { delete st.bersihkanGalat; st.fase = 'bersihkan'; }
     if (st.bio && !st.bio.ok && st.fase !== 'bio' && Date.now() - Date.parse(st.bio.at ?? 0) > 6 * 3600_000) {
       try { await x.bio(BIO[nama]); st.bio = { ok: true, at: new Date().toISOString() }; log.push('BIO diperbarui'); }
       catch (e) { if (e?.status === 429) throw e; st.bio = { ok: false, galat: catat(e), at: new Date().toISOString() }; }
@@ -115,6 +135,11 @@ async function satuAkun(nama, cred, ctx) {
       st.fase = nama === 'axtodigital' ? 'berhenti-ikuti' : 'bersihkan';
     }
 
+    // Hemat kredit X: berhenti-ikuti & pembersihan membaca daftar (berbayar per item) — hanya bila pemilik menyalakannya
+    // (`aisign/cfg/fitur.json` {bersihkan:true}) dan paling sering sekali sehari; bawaan langsung ke fase posting.
+    const bolehBaca = ctx.fitur?.bersihkan === true && st.terakhirBaca !== hariIni();
+    if ((st.fase === 'berhenti-ikuti' || st.fase === 'bersihkan') && !bolehBaca) { st.fase = 'posting'; log.push('bersihkan/berhenti-ikuti dimatikan (hemat kredit X)'); }
+    if (bolehBaca && (st.fase === 'berhenti-ikuti' || st.fase === 'bersihkan')) st.terakhirBaca = hariIni();
     if (st.fase === 'berhenti-ikuti') {
       try {
         const data = await v2atauV1(async () => (await x.mengikuti(st.userId, BERHENTI_IKUTI_PER_PUTARAN)).data, () => x.v1.mengikuti(st.userId));
@@ -130,7 +155,8 @@ async function satuAkun(nama, cred, ctx) {
     if (st.fase === 'bersihkan') {
       try {
         const data = await v2atauV1(async () => (await x.posting(st.userId, 100)).data, () => x.v1.posting(st.userId));
-        const lama = data.filter((t) => !(st.milikMesin ?? []).includes(t.id));
+        // „posting lama“ = dibuat sebelum perintah pemilik (30 Nov 2026); posting manual sesudahnya tidak pernah dihapus
+        const lama = data.filter((t) => !(st.milikMesin ?? []).includes(t.id) && (!t.created_at || Date.parse(t.created_at) < BATAS_POSTING_LAMA));
         if (!lama.length) { st.fase = 'posting'; st.bersihSelesai = new Date().toISOString(); log.push(`posting lama bersih (total dihapus ${st.dihapus})`); }
         for (const t of lama.slice(0, HAPUS_PER_PUTARAN)) { await v2atauV1(() => x.hapus(t.id), () => x.v1.hapus(t.id)); st.dihapus += 1; }
         if (lama.length) log.push(`hapus ${Math.min(lama.length, HAPUS_PER_PUTARAN)} posting lama (total ${st.dihapus})`);
@@ -145,7 +171,7 @@ async function satuAkun(nama, cred, ctx) {
       const jatuhTempo = !st.berikutnya || Date.now() >= st.berikutnya;
       if (jatuhTempo && st.hariIni < POSTING_PER_HARI) {
         const nft = await pilihKarya(ctx.stats, st.totalPosting + AKUN.indexOf(nama));
-        const teks = tulisPosting(nft, nama, st.totalPosting);
+        const teks = tulisPosting(nft, nama, st.totalPosting, { tautan: ctx.fitur?.tautan === true });
         let media = [];
         try { const png = await render(ctx.browser(), nft.gambar); media = [await v2atauV1(() => x.unggahGambar(png), () => x.v1.unggahGambar(png))].filter(Boolean); }
         catch (e) { if (e?.status === 429) throw e; log.push(`gambar gagal (${catat(e)}) — posting tanpa gambar`); }
@@ -164,6 +190,12 @@ async function satuAkun(nama, cred, ctx) {
   } catch (e) {
     st.galatTerakhir = { at: new Date().toISOString(), galat: catat(e) };
     if (e?.status === 429) { st.jedaSampai = jedaDari(e); log.push(`batas laju X — jeda sampai ${new Date(st.jedaSampai).toISOString()}`); }
+    else if (e?.status === 402) {
+      // uji nyata 30 Nov 2026: „402 Payment Required · credits depleted“ — kredit API X aplikasi akun ini habis/kosong
+      st.jedaSampai = Date.now() + 6 * 3600_000;
+      st.perluTindakanPemilik = 'Isi kredit API X untuk aplikasi akun ini di console.x.com (Billing / Credits), lalu mesin melanjutkan sendiri.';
+      log.push('kredit API X habis — menunggu pemilik mengisi kredit (coba lagi 6 jam)');
+    }
     else if (belumProject(e)) {
       // 30 Nov 2026: v2 → client-not-enrolled, v1.1 → hanya media & oauth. Tidak ada yang bisa dilakukan kode sampai pemilik
       // memasang aplikasi X ke Project di console.x.com — coba lagi 3 jam sekali, tanpa membanjiri API.
@@ -180,20 +212,25 @@ async function satuAkun(nama, cred, ctx) {
 
 if (process.argv[1] && /jalan\.mjs$/.test(process.argv[1])) {
   const kunci = r2json('private/social-credentials.json');
-  if (!kunci?.x) { ringkas('## aisign\n\nKunci sosial media belum ada di R2 privat (private-bundle.yml belum berjalan).'); process.exit(0); }
+  const awal = r2json('private/x-oauth2-awal.json');
+  if (!kunci?.x && !awal?.akun) { ringkas('## aisign\n\nKunci sosial media belum ada di R2 privat (private-bundle.yml belum berjalan).'); process.exit(0); }
+  // kunci 2FA khusus aisign.my.id (pemilik, 1 Des 2026) — hanya dicek ADA/TIDAK, isinya tidak pernah dibaca/dicetak
+  ringkas(`2FA aisign.my.id: ${r2get('private/aisign-2fa.json') ? 'kunci tersimpan di R2 ✓' : 'kunci BELUM ADA'}`);
   const jeda = r2json('aisign/cfg/jeda.json');
+  const fitur = r2json('aisign/cfg/fitur.json') ?? {}; // {bersihkan, tautan} — bawaan mati (hemat kredit X)
   if (jeda?.semua) { ringkas('## aisign\n\nAutopost dijeda dari portal admin.'); process.exit(0); }
   const stats = await (await fetch(`${BASE}/api/stats`)).json().catch(() => null);
   let browser = null;
-  const ctx = { stats, browser: () => browser };
+  const ctx = { stats, browser: () => browser, fitur };
   const { chromium } = await import('playwright');
   browser = await chromium.launch();
   ringkas(`## aisign — putaran ${new Date().toISOString()}\n`);
   try {
     for (const nama of AKUN) {
-      if (!kunci.x[nama]) { ringkas(`- @${nama}: kunci tidak ada`); continue; }
+      const akun = klienAkun(nama, { kunci, awal });
+      if (!akun) { ringkas(`- @${nama}: kunci tidak ada`); continue; }
       if (jeda?.[nama]) { ringkas(`- @${nama}: dijeda dari portal admin`); continue; }
-      await satuAkun(nama, kunci.x[nama], ctx);
+      await satuAkun(nama, akun, ctx);
     }
   } finally { await browser.close(); }
 }

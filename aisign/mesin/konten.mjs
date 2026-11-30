@@ -77,7 +77,11 @@ export function bersihkanJudul(t) {
  * Teks satu posting (≤280 karakter; URL dihitung 23 oleh X).
  * nft = { col, id, judul, harga (USD, opsional), edisi (opsional), url }
  */
-export function tulisPosting(nft, akun, urutan = 0) {
+/**
+ * Mode hemat kredit X (uji nyata 30 Nov 2026: API X bayar per pemakaian; posting bertautan jauh lebih mahal daripada posting
+ * biasa): bawaan TANPA tautan — ajakan „link in bio“, karya dikenali dari judul & gambar. `tautan: true` menyertakan URL.
+ */
+export function tulisPosting(nft, akun, urutan = 0, { tautan = false } = {}) {
   const h = hash(`${akun}|${nft.col}|${nft.id}|${urutan}`);
   const seri = NAMA_SERI[nft.col] ?? 'AXTO Collection';
   const judul = bersihkanJudul(nft.judul) || `${seri} #${nft.id}`;
@@ -93,7 +97,7 @@ export function tulisPosting(nft, akun, urutan = 0) {
     `${seri}${edisi}${harga}`,
     pakaiPenutup ? PENUTUP[(h >>> 8) % PENUTUP.length] : null,
     '',
-    nft.url,
+    tautan ? nft.url : 'Collect it on OpenSea — link in bio ✦',
     '',
     tagar.join(' '),
   ].filter((x) => x !== null).join('\n');

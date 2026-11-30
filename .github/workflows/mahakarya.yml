@@ -15,10 +15,6 @@ on:
         description: 'Maksimal mahakarya baru per putaran'
         required: false
         default: '50'
-      foto_seri:
-        description: 'Seri yang dilukis foto nyatanya (mis. 1,2,3,4,5)'
-        required: false
-        default: '1,2,3,4,5'
   schedule:
     - cron: '23 */3 * * *'
   push:
@@ -64,13 +60,18 @@ jobs:
   # Pemilik, 30 Nov–1 Des 2026: „rubah semua gambar mahakaryanya … biar lebih nyata dan hidup“ · „skrg bikin lg yg lebih
   # realistis untuk opensea 50 mahakarya lg di harga $50k, … $100k, … $500k dan … $1M“. Workers AI (FLUX) melukis foto nyata
   # untuk seri I (diganti) dan seri II–V (lahir langsung), pratinjau dipotret dari pemutar asli, rekaman versi 2 → R2.
+  # 5 seri dilukis paralel (satu job per seri) — 1 Des 2026: satu job berurutan ±5 menit/karya terlalu lambat untuk 250 karya
   foto:
     needs: produksi
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 175
+    strategy:
+      fail-fast: false
+      matrix:
+        seri: [1, 2, 3, 4, 5]
     concurrency:
-      group: mahakarya-foto
+      group: mahakarya-foto-${{ matrix.seri }}
       cancel-in-progress: false
     env:
       CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
@@ -86,11 +87,11 @@ jobs:
         run: |
           npm ci --no-audit --no-fund || npm install --no-audit --no-fund --no-save
           npx playwright install --with-deps chromium >/dev/null
-      - name: Lukis foto nyata (seri I–V) + pratinjau baru
+      - name: Lukis foto nyata seri ${{ matrix.seri }} + pratinjau baru
         env:
-          FOTO_SERI: ${{ inputs.foto_seri || '1,2,3,4,5' }}
+          FOTO_SERI: ${{ matrix.seri }}
           FOTO_MENIT: '160'
-          FOTO_PARALEL: '6'
+          FOTO_PARALEL: '4'
         run: node mahakarya/foto.mjs
 
   # Pemilik, 1 Des 2026: „dahulukan mahakarya dulu biar listing ke opensea“ — terbit TIDAK menunggu foto selesai: karya

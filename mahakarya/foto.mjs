@@ -349,7 +349,7 @@ export async function jalankan({ r2 = realR2, browser, seriList = String(process
     await kunciIndeks;
   }
   await page.close();
-  await r2.put('mahakarya/foto-status.json', JSON.stringify({ at: new Date().toISOString(), selesai: hasil.selesai.length, gagal: hasil.gagal, lewati: hasil.lewati.slice(0, 50) }), 'application/json');
+  await r2.put(seriList.length === 1 ? `${jalurSeri(seriList[0])}/foto-status.json` : 'mahakarya/foto-status.json', JSON.stringify({ at: new Date().toISOString(), selesai: hasil.selesai.length, gagal: hasil.gagal, lewati: hasil.lewati.slice(0, 50) }), 'application/json');
   ringkas(`\n**Foto nyata:** ${hasil.selesai.length} karya selesai, ${hasil.gagal.length} gagal, ${hasil.lewati.length} dilewati.`);
   return hasil;
 }
