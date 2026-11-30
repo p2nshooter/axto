@@ -29,7 +29,10 @@ test('teks posting: elegan, ≤280 karakter (URL = 23), 6 tagar (#AXTO + topik +
     assert.equal((t.match(/#\w+/g) ?? []).length, 6);
     assert.match(t, /#AXTO\b/);
     assert.ok(!TERLARANG.test(t.replace(nft.url, '')), t);
-    assert.ok(t.includes(nft.url));
+    assert.ok(!t.includes('https://'), 'bawaan hemat kredit X: tanpa tautan (link in bio)');
+    assert.match(t, /link in bio/);
+    const bertautan = tulisPosting(nft, AKUN[i % 3], i, { tautan: true });
+    assert.ok(bertautan.includes(nft.url) && bertautan.replace(nft.url, 'x'.repeat(23)).length <= 280);
     seen.add(t);
   }
   assert.equal(seen.size, 60);

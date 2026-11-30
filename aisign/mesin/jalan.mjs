@@ -118,12 +118,12 @@ async function satuAkun(nama, akun, ctx) {
   st.jalur = akun.jalur;
   try {
     if (!st.userId || (x.oauth2 && !/^\d+$/.test(String(st.userId)))) st.userId = akun.userId ?? null;
-    if (!st.userId || !st.username) { try { const me = await x.saya(); st.username = me.username; st.userId = me.id ?? st.userId; } catch (e) { if (e?.status === 429) throw e; log.push(`profil: ${catat(e)}`); } }
+    if (!st.userId || (!st.username && !st.profilDicoba)) { st.profilDicoba = true; try { const me = await x.saya(); st.username = me.username; st.userId = me.id ?? st.userId; } catch (e) { if (e?.status === 429) throw e; log.push(`profil: ${catat(e)}`); } }
 
     // Fase yang dulu dilewati karena v2 ditolak dicoba lagi (kini ada jalur v1.1): pembersihan & berhenti-ikuti tetap
     // pekerjaan pertama pemilik; BIO yang gagal dicoba ulang paling cepat 6 jam sekali.
-    if (st.fase === 'posting' && st.berhentiIkutiGalat && nama === 'axtodigital') { delete st.berhentiIkutiGalat; st.fase = 'berhenti-ikuti'; }
-    else if (st.fase === 'posting' && st.bersihkanGalat && !st.bersihSelesai) { delete st.bersihkanGalat; st.fase = 'bersihkan'; }
+    if (ctx.fitur?.bersihkan === true && st.fase === 'posting' && st.berhentiIkutiGalat && nama === 'axtodigital') { delete st.berhentiIkutiGalat; st.fase = 'berhenti-ikuti'; }
+    else if (ctx.fitur?.bersihkan === true && st.fase === 'posting' && st.bersihkanGalat && !st.bersihSelesai) { delete st.bersihkanGalat; st.fase = 'bersihkan'; }
     if (st.bio && !st.bio.ok && st.fase !== 'bio' && Date.now() - Date.parse(st.bio.at ?? 0) > 6 * 3600_000) {
       try { await x.bio(BIO[nama]); st.bio = { ok: true, at: new Date().toISOString() }; log.push('BIO diperbarui'); }
       catch (e) { if (e?.status === 429) throw e; st.bio = { ok: false, galat: catat(e), at: new Date().toISOString() }; }
@@ -135,6 +135,11 @@ async function satuAkun(nama, akun, ctx) {
       st.fase = nama === 'axtodigital' ? 'berhenti-ikuti' : 'bersihkan';
     }
 
+    // Hemat kredit X: berhenti-ikuti & pembersihan membaca daftar (berbayar per item) — hanya bila pemilik menyalakannya
+    // (`aisign/cfg/fitur.json` {bersihkan:true}) dan paling sering sekali sehari; bawaan langsung ke fase posting.
+    const bolehBaca = ctx.fitur?.bersihkan === true && st.terakhirBaca !== hariIni();
+    if ((st.fase === 'berhenti-ikuti' || st.fase === 'bersihkan') && !bolehBaca) { st.fase = 'posting'; log.push('bersihkan/berhenti-ikuti dimatikan (hemat kredit X)'); }
+    if (bolehBaca && (st.fase === 'berhenti-ikuti' || st.fase === 'bersihkan')) st.terakhirBaca = hariIni();
     if (st.fase === 'berhenti-ikuti') {
       try {
         const data = await v2atauV1(async () => (await x.mengikuti(st.userId, BERHENTI_IKUTI_PER_PUTARAN)).data, () => x.v1.mengikuti(st.userId));
@@ -166,7 +171,7 @@ async function satuAkun(nama, akun, ctx) {
       const jatuhTempo = !st.berikutnya || Date.now() >= st.berikutnya;
       if (jatuhTempo && st.hariIni < POSTING_PER_HARI) {
         const nft = await pilihKarya(ctx.stats, st.totalPosting + AKUN.indexOf(nama));
-        const teks = tulisPosting(nft, nama, st.totalPosting);
+        const teks = tulisPosting(nft, nama, st.totalPosting, { tautan: ctx.fitur?.tautan === true });
         let media = [];
         try { const png = await render(ctx.browser(), nft.gambar); media = [await v2atauV1(() => x.unggahGambar(png), () => x.v1.unggahGambar(png))].filter(Boolean); }
         catch (e) { if (e?.status === 429) throw e; log.push(`gambar gagal (${catat(e)}) — posting tanpa gambar`); }
@@ -185,6 +190,12 @@ async function satuAkun(nama, akun, ctx) {
   } catch (e) {
     st.galatTerakhir = { at: new Date().toISOString(), galat: catat(e) };
     if (e?.status === 429) { st.jedaSampai = jedaDari(e); log.push(`batas laju X — jeda sampai ${new Date(st.jedaSampai).toISOString()}`); }
+    else if (e?.status === 402) {
+      // uji nyata 30 Nov 2026: „402 Payment Required · credits depleted“ — kredit API X aplikasi akun ini habis/kosong
+      st.jedaSampai = Date.now() + 6 * 3600_000;
+      st.perluTindakanPemilik = 'Isi kredit API X untuk aplikasi akun ini di console.x.com (Billing / Credits), lalu mesin melanjutkan sendiri.';
+      log.push('kredit API X habis — menunggu pemilik mengisi kredit (coba lagi 6 jam)');
+    }
     else if (belumProject(e)) {
       // 30 Nov 2026: v2 → client-not-enrolled, v1.1 → hanya media & oauth. Tidak ada yang bisa dilakukan kode sampai pemilik
       // memasang aplikasi X ke Project di console.x.com — coba lagi 3 jam sekali, tanpa membanjiri API.
@@ -206,10 +217,11 @@ if (process.argv[1] && /jalan\.mjs$/.test(process.argv[1])) {
   // kunci 2FA khusus aisign.my.id (pemilik, 1 Des 2026) — hanya dicek ADA/TIDAK, isinya tidak pernah dibaca/dicetak
   ringkas(`2FA aisign.my.id: ${r2get('private/aisign-2fa.json') ? 'kunci tersimpan di R2 ✓' : 'kunci BELUM ADA'}`);
   const jeda = r2json('aisign/cfg/jeda.json');
+  const fitur = r2json('aisign/cfg/fitur.json') ?? {}; // {bersihkan, tautan} — bawaan mati (hemat kredit X)
   if (jeda?.semua) { ringkas('## aisign\n\nAutopost dijeda dari portal admin.'); process.exit(0); }
   const stats = await (await fetch(`${BASE}/api/stats`)).json().catch(() => null);
   let browser = null;
-  const ctx = { stats, browser: () => browser };
+  const ctx = { stats, browser: () => browser, fitur };
   const { chromium } = await import('playwright');
   browser = await chromium.launch();
   ringkas(`## aisign — putaran ${new Date().toISOString()}\n`);
