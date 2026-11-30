@@ -139,3 +139,11 @@ Aturan kerja yang terbuka untuk kontributor:
     lama dibatasi pada posting sebelum 30 Nov 2026. Workflow aisign-post diaktifkan kembali.
 15. **X berbayar → dimatikan.** „X jgn di aktifin dulu autopost nya jika berbayar, lupakan dulu... Focus yg gratis dan nyari yg
     gratis dulu“ → workflow aisign-post dinonaktifkan (1 Des 2026). Kode OAuth 2.0 + mode hemat tetap tersimpan untuk nanti.
+16. **Mahakarya harus sangat memuaskan.** „Jgn banyak tanya, kerjakan saja yg terbaik, sy berharap karya mahakarya sangat
+    memuaskan dan jgn mengecewakan“ → versi 3: FLUX.2 dev (foto utama), 24 foto detail dari adegan karya sendiri, photomosaic
+    sungguhan di pemutar, kompres JPEG (R2 ringan).
+17. **Telegram gratis.** Bot @huwaalghoniy_bot = channel promosi NFT dari OpenSea („maximalin aja postingan“), bot
+    @axtocoin_bot = channel promosi koin AXTO („Pemegang 10 axto coin berhak ikut airdrop NFT“); kedua channel dipromosikan di
+    axto.io. Token tersegel (`private/telegram.json`). Janji airdrop untuk pemegang ≥10 AXTO dicatat sebagai kebijakan pemilik.
+18. **Fee OpenSea masih 10%** (tangkapan AXTO Qur'an, 1 Des 2026) → harus 2,5%: setRoyalty ditandatangani wallet pemilik
+    (tombol Portal admin); di OpenSea Studio juga diatur ke 2,5%.

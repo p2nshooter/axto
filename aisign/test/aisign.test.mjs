@@ -97,3 +97,39 @@ test('pemilihan jalur: OAuth 2.0 lebih dulu bila Client ID & token ada, OAuth 1.
   const c = klienAkun('KPinisi', { kunci, awal, bacaToken: () => ({ access_token: 't', refresh_token: 'r2', kedaluwarsa: Date.now() + 3_600_000, user_id: '999' }) });
   assert.equal(c.userId, '999');
 });
+
+test('Telegram: teks NFT ≤1024 (caption foto), harga & tagar #AXTO; teks koin menyebut airdrop pemegang 10 AXTO', async () => {
+  const T = await import('../mesin/telegram.mjs');
+  const k = { topik: 'quran', judul: 'OS-1 · AXTO Qur’an — Al-Fatihah <Gold>', sub: 'Rare · edition of 6 · AXTO Quran', usd: 3000, eth: '1.0000', os: 'https://opensea.io/item/base/0x1/1', museum: 'https://axto.io/en/nft/quran/1' };
+  const t = T.teksNft(k, 3);
+  assert.ok(t.length <= 1024);
+  assert.match(t, /\$3,000/);
+  assert.match(t, /#AXTO/);
+  assert.match(t, /#IslamicArt/);
+  assert.match(t, /&lt;Gold&gt;/, 'HTML di-escape');
+  const semua = new Set(Array.from({ length: 6 }, (_, i) => T.teksKoin(i, 'axto_nft')));
+  assert.equal(semua.size, 6);
+  assert.match(T.teksKoin(0), /10 AXTO/);
+  assert.match(T.teksKoin(0), /airdrop/i);
+  assert.match(T.teksKoin(1, 'axto_nft'), /@axto_nft/);
+  for (const x of semua) assert.ok(x.length <= 1024 && !/staking|stake/i.test(x), 'tanpa promosi staking (disembunyikan)');
+});
+
+test('Telegram: channel ditemukan dari my_chat_member (bot jadi admin), offset dikonsumsi; dikeluarkan → dilupakan', async () => {
+  const T = await import('../mesin/telegram.mjs');
+  const panggil = [];
+  const api = async (m, b) => {
+    panggil.push([m, b]);
+    if (m === 'getUpdates' && b.offset === undefined) return [{ update_id: 10, my_chat_member: { chat: { id: -1001, type: 'channel', title: 'AXTO NFT', username: 'axto_nft' }, new_chat_member: { status: 'administrator' } } }];
+    return [];
+  };
+  const s = await T.cariChannel(api, {});
+  assert.deepEqual([s.chatId, s.username, s.judul], [-1001, 'axto_nft', 'AXTO NFT']);
+  assert.equal(panggil.at(-1)[1].offset, 11);
+  const keluar = await T.cariChannel(async (m, b) => (b.offset === undefined ? [{ update_id: 12, my_chat_member: { chat: { id: -1001, type: 'channel' }, new_chat_member: { status: 'left' } } }] : []), s);
+  assert.equal(keluar.chatId, undefined);
+  const kirim = [];
+  const bot = T.botApi('TOKEN', async (url, init) => { kirim.push([url, init]); return new Response(JSON.stringify({ ok: true, result: { message_id: 5 } })); });
+  assert.equal((await bot('sendMessage', { chat_id: 1, text: 'x' })).message_id, 5);
+  assert.match(kirim[0][0], /api\.telegram\.org\/botTOKEN\/sendMessage$/);
+});
