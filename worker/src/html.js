@@ -92,7 +92,7 @@ ${noindex ? '<meta name="robots" content="noindex, nofollow">' : '<meta name="ro
 <link rel="icon" href="/logo-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/app.css?v=20261130">
+<link rel="stylesheet" href="/app.css?v=20261201">
 ${ads ? adsenseHead().replace('<script async', `<script nonce="${n}" async`) : ''}
 ${ld.map((x) => `<script type="application/ld+json" nonce="${n}">${JSON.stringify(x).replace(/</g, '\\u003c')}</script>`).join('\n')}
 </head>
@@ -109,6 +109,7 @@ ${ld.map((x) => `<script type="application/ld+json" nonce="${n}">${JSON.stringif
 ${body}
 </main>
 <footer class="foot">
+  <nav class="foot-nav" aria-label="footer"><a href="${altPath('services', lang)}">${lang === 'id' ? 'Layanan' : 'Services'}</a><a href="${altPath('privacy', lang)}">${esc(t.footer.privacy)}</a><a href="${altPath('terms', lang)}">${esc(t.footer.terms)}</a><a href="${altPath('services', lang)}#contact">${esc(t.footer.contact)}</a></nav>
   <p>${esc(t.footer.rights)}</p>
   <p>© ${new Date().getUTCFullYear()} AXTO · axto.io</p>
 </footer>

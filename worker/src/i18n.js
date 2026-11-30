@@ -219,6 +219,9 @@ export const PATHS = {
   member: { id: 'member', en: 'member' },
   admin: { id: 'admin', en: 'admin' },
   verify: { id: 'verifikasi', en: 'verify' },
+  services: { id: 'layanan', en: 'services' },
+  privacy: { id: 'privasi', en: 'privacy' },
+  terms: { id: 'syarat', en: 'terms' },
 };
 
 /** Alamat lama (sebelum desain akhir 23 Nov 2026) → halaman baru (301). */
