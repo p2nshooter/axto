@@ -307,7 +307,7 @@ async function muat(){const r=await fetch('/api/status');if(r.status===401){loca
 function gambarKartu(){document.getElementById('kartu').innerHTML=AKUN.map(a=>{const s=data.status[a]||{};const n=Math.round(((s.hariIni||0)/17)*100);const j=data.jeda[a];
 return '<article class="kaca akun"><div class="atas"><div class="cincin" style="--n:'+n+'"><b>'+(s.hariIni||0)+'/17</b></div><div><div style="font-weight:800;font-size:18px">@'+esc(s.username||a)+'</div><span class="fase">'+esc(j?'Dijeda':FASE[s.fase]||'Menunggu putaran pertama')+'</span></div></div>'+
 '<dl><dt>Posting lama dihapus</dt><dd>'+(s.dihapus||0)+'</dd><dt>Berhenti mengikuti</dt><dd>'+(s.berhentiIkuti||0)+'</dd><dt>Total posting mesin</dt><dd>'+(s.totalPosting||0)+'</dd><dt>Posting berikutnya</dt><dd>'+(s.berikutnya?new Date(s.berikutnya).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'-')+'</dd><dt>BIO</dt><dd>'+(s.bio?.ok?'✓ diperbarui':s.bio?'✗':'-')+'</dd></dl>'+
-(s.galatTerakhir?'<div class="galat">'+esc(s.galatTerakhir.galat)+'</div>':'')+(s.bersihkanGalat?'<div class="galat">Pembersihan: '+esc(s.bersihkanGalat)+'</div>':'')+
+(s.perluTindakanPemilik?'<div class="galat" style="color:var(--d)">⚠ '+esc(s.perluTindakanPemilik)+'</div>':'')+(s.galatTerakhir?'<div class="galat">'+esc(s.galatTerakhir.galat)+'</div>':'')+(s.bersihkanGalat?'<div class="galat">Pembersihan: '+esc(s.bersihkanGalat)+'</div>':'')+
 '<div style="margin-top:12px"><button class="tombol" data-jeda="'+a+'">'+(j?'Lanjutkan':'Jeda akun ini')+'</button></div></article>'}).join('');
 document.querySelectorAll('[data-jeda]').forEach(b=>b.onclick=()=>jeda(b.dataset.jeda,!data.jeda[b.dataset.jeda]));
 document.getElementById('jedaSemua').textContent=data.jeda.semua?'Lanjutkan semua':'Jeda semua'}
