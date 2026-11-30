@@ -130,7 +130,7 @@ export function stakeFree(t, pools) {
 }
 /** Urutan etalase pasar untuk sisa hadiah staking. */
 export const stakeShowcase = (i) => permute(i, STAKE_WORKS, 'axto/stake/showcase/v1') + 1;
-/** Satu edisi, harga tetap menurut tier ($10–$10.000) — sama dengan koleksi 1/1. */
+/** Satu edisi, harga tetap menurut tier ($1.000–$100.000) — sama dengan koleksi 1/1. */
 export function stakeEdition(t) {
   const s = stakeDesign(t);
   return edition(s.key, s.id);
@@ -168,7 +168,7 @@ export function stakeContractMetadata(base = 'https://axto.io') {
     image: `${base}/logo-512.png`,
     banner_image: `${base}/og/${STAKE_KEY}.svg`,
     external_link: `${base}/en/staking`,
-    seller_fee_basis_points: 1000,
+    seller_fee_basis_points: 250, // fee kreator 2,5% sampai pembeli ke-10 (pemilik, 30 Nov & 1 Des 2026)
     fee_recipient: '0xDC39C04E704b1fec2BE648c49c842B2B17AfEBDA',
   };
 }

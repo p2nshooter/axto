@@ -1,7 +1,7 @@
 /**
  * Edisi & harga (keputusan akhir pemilik, 23 Nov 2026):
  *   „NFT yg akan di upload ke open sea … supply nya dari 1-10 … Harga tetap saja, jgn auction." · „NFT exclusive harganya
- *    tetap aja $1 … Supply 10 setiap NFT". Harga OpenSea 24 Nov 2026 $10–$10.000; sejak 28 Nov 2026 $10–$10.000 (pemilik; lihat BANDS).
+ *    tetap aja $1 … Supply 10 setiap NFT". Harga OpenSea sejak 1 Des 2026 $1.000–$100.000 (pemilik; lihat BANDS & HARGA_VERSI).
  *
  * Koleksi OpenSea: token id kontrak = urutan rilis k (1, 2, 3, …) dalam urutan acak etalase (permutasi Feistel ber-salt,
  * showcase.js) → karya = showcaseCandidate(c, k − 1). Jumlah edisi & harga diturunkan dari tier DNA karya itu dan
@@ -20,13 +20,20 @@ export const EXCLUSIVE_PRICE_USD = 1;
  * („hingga volume penjualan koleksi mulai terbentuk"). Jumlah edisi tetap 1–10 menurut kelangkaan.
  */
 export const BANDS = [
-  // pemilik 28 Nov 2026: „ubah harganya semua termasuk yg di axto.io dari $10-$10k“ — harga tetap (Beli sekarang), bukan penawaran
-  { name: 'Classic', supply: [10, 9], price: [10, 12, 15, 18, 20, 25] },
-  { name: 'Rare', supply: [8, 6], price: [30, 40, 50, 60, 75, 90] },
-  { name: 'Epic', supply: [5, 4], price: [100, 150, 200, 250, 300, 400] },
-  { name: 'Legendary', supply: [3, 2], price: [500, 750, 1000, 1500, 2000, 2500] },
-  { name: 'Masterpiece', supply: [1, 1], price: [5000, 7500, 10000] },
+  // pemilik 1 Des 2026: „Ubah semua harga NFT baik yg di opensea maupun di axto dari $1k-$100K dan sesuaikan semuanya ke
+  // detilsnya dan langsung refresh semuanya“ — harga tetap (Beli sekarang), naik menurut kelangkaan
+  { name: 'Classic', supply: [10, 9], price: [1000, 1200, 1500, 1800, 2000, 2500] },
+  { name: 'Rare', supply: [8, 6], price: [3000, 4000, 5000, 6000, 7500, 9000] },
+  { name: 'Epic', supply: [5, 4], price: [10000, 12500, 15000, 20000, 25000] },
+  { name: 'Legendary', supply: [3, 2], price: [30000, 40000, 50000, 60000, 75000] },
+  { name: 'Masterpiece', supply: [1, 1], price: [80000, 90000, 100000] },
 ];
+/**
+ * Versi daftar harga. Naik setiap kali harga berubah: mesin listing membatalkan SEMUA listing lama wallet toko sekaligus
+ * (Seaport `incrementCounter`, satu transaksi) lalu melisting ulang dengan harga baru — listing lama yang lebih murah tidak
+ * boleh tetap bisa dibeli. v2 = $10–$10.000 (28 Nov 2026), v3 = $1.000–$100.000 (1 Des 2026).
+ */
+export const HARGA_VERSI = 3;
 /** Harga terendah & tertinggi di OpenSea (untuk teks promosi & halaman). */
 export const PRICE_MIN_USD = BANDS[0].price[0];
 export const PRICE_MAX_USD = BANDS[BANDS.length - 1].price[BANDS[BANDS.length - 1].price.length - 1];

@@ -27,6 +27,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHmac, createDecipheriv } from 'node:crypto';
 import { ethers } from 'ethers';
+import { HARGA_VERSI } from '../engine/src/editions.js';
 import { SHOWCASE_N, showcaseCandidate } from '../engine/src/showcase.js';
 import { LIST_COLS, STAKE_COL, tokenOfCol, tokenInfo, nextToken } from '../engine/src/opensea.js';
 import { stakeFree, stakeShowcase } from '../engine/src/stake.js';
@@ -186,6 +187,27 @@ export function listingFor(key, address, tokenId, ethUsd8, expirationTime) {
 }
 
 /** Satu putaran kerja. io disuntikkan agar bisa diuji tanpa R2/OpenSea. */
+export const SEAPORT = '0x0000000000000068F116a894984e2DB1123eB395';
+const SEAPORT_ABI = ['function incrementCounter() returns (uint256)', 'function getCounter(address) view returns (uint256)'];
+/**
+ * Harga berubah (HARGA_VERSI naik) → SEMUA listing lama wallet toko dibatalkan sekaligus lewat Seaport `incrementCounter`
+ * (satu transaksi, gas sangat kecil di Base). Bendera bersama di R2 `cfg/harga-versi-<chain>.json` dipakai juga oleh penerbit
+ * mahakarya: listing yang dibuat sebelum bendera ini dianggap batal dan dibuat ulang. Mengembalikan versi yang berlaku.
+ */
+export async function pastikanVersiHarga({ io, wallet, chainId, versi = HARGA_VERSI, log = console.log, seaport = SEAPORT, overrides = {} }) {
+  const key = `axto-nft-data/cfg/harga-versi-${chainId}.json`;
+  let flag = {};
+  try { flag = JSON.parse(io.r2get(key) || '{}'); } catch { flag = {}; }
+  if (Number(flag.versi) >= versi) return flag;
+  const sp = new ethers.Contract(seaport, SEAPORT_ABI, wallet);
+  const tx = await sp.incrementCounter(overrides);
+  await tx.wait();
+  flag = { versi, counterTx: tx.hash, at: new Date().toISOString() };
+  io.r2put(key, JSON.stringify(flag));
+  log(`Harga versi ${versi}: semua listing lama wallet toko dibatalkan sekaligus (Seaport incrementCounter ${tx.hash}).`);
+  return { ...flag, baru: true };
+}
+
 export async function run({ io = realIO(), chainId: chainIn = Number(process.env.CHAIN_ID || 8453), rpc, now = () => Math.floor(Date.now() / 1000), budgetMs = Number(process.env.BUDGET_MIN || 45) * 60_000, window = WINDOW, log = console.log, sapu = true } = {}) {
   const t0 = Date.now();
   const net = NETS[chainIn] ?? { rpc, feed: null, name: 'lokal', chain: 'base' };
@@ -230,6 +252,17 @@ export async function run({ io = realIO(), chainId: chainIn = Number(process.env
   const maxFee = (fee.maxFeePerGas ?? fee.gasPrice ?? 10_000_000n) * 2n;
   // nonce dikelola sendiri: beberapa transaksi berurutan dalam satu putaran (cetak edisi, teruskan hasil jual)
   let nonce = await provider.getTransactionCount(wallet.address, 'pending');
+
+  // 1a) harga baru (pemilik, 1 Des 2026: $1.000–$100.000) → batalkan semua listing lama sekali, lalu listing ulang semuanya
+  const versi = await pastikanVersiHarga({ io, wallet, chainId, log, overrides: { maxFeePerGas: maxFee, maxPriorityFeePerGas: tip, nonce } });
+  if (versi.baru) nonce += 1;
+  if (Number(st.hargaVersi) !== Number(versi.versi)) {
+    st.until = {}; st.sapu2 = {}; st.fresh = {};
+    st.hargaVersi = Number(versi.versi);
+    st.counterTx = versi.counterTx ?? null;
+    log(`Daftar harga versi ${versi.versi}: semua karya dilisting ulang dengan harga baru.`);
+    save();
+  }
 
   // 1b) sisa hadiah staking → pasar (pemilik 24 Nov 2026): begitu staking ditutup, token yang belum pernah diundikan ikut
   // dilisting harga tetap (1/1, tier). Wallet toko menyetujui konduit OpenSea sekali untuk koleksi staking.

@@ -301,3 +301,12 @@ test('sapu penuh: token dibaca dari holding OpenSea (sumber nyata) lalu SEMUA di
   await run({ io: x, chainId: 8453, rpc: 'http://127.0.0.1:18546', log: () => {}, window: WIN, budgetMs: 60_000 });
   assert.equal(posted.length, n1, 'putaran selesai: tidak ada listing ganda sebelum masa perpanjangan');
 });
+
+test('versi harga: bendera R2 sudah terbaru → tidak ada transaksi pembatalan lagi', async () => {
+  const { pastikanVersiHarga } = await import('../opensea-list.mjs');
+  const R2 = { 'axto-nft-data/cfg/harga-versi-8453.json': JSON.stringify({ versi: 3, counterTx: '0xabc' }) };
+  const io = { r2get: (k) => R2[k] ?? null, r2put: (k, v) => { R2[k] = v; } };
+  const f = await pastikanVersiHarga({ io, wallet: null, chainId: 8453, versi: 3, log: () => {} });
+  assert.equal(f.counterTx, '0xabc');
+  assert.equal(f.baru, undefined);
+});

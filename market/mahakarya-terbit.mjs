@@ -11,7 +11,8 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { ethers } from 'ethers';
-import { realIO, openSealed, usdToWei, baseProvider } from './opensea-list.mjs';
+import { realIO, openSealed, usdToWei, baseProvider, pastikanVersiHarga } from './opensea-list.mjs';
+import { HARGA_VERSI } from '../engine/src/editions.js';
 import { JUMLAH, LIST_HARI, SERI as SERI_INFO, jalurSeri, hargaSeri } from '../engine/src/mahakarya.js';
 
 export const PENERBIT = (process.env.MAHAKARYA_PENERBIT || '0xc619ed31ee18543431479895ff0c137b1934a94b').toLowerCase();
@@ -153,19 +154,24 @@ export async function terbit({ seri = Number(process.env.MAHAKARYA_SERI || 1), i
   const wei = usdToWei(HARGA, ethUsd8);
   cfg.ethUsd = Number(ethUsd8) / 1e8;
   cfg.hargaEth = ethers.formatEther(wei);
+  // daftar harga baru → listing lama dibatalkan sekaligus (bendera bersama dengan mesin listing OpenSea)
+  let versiHarga = {};
+  try { versiHarga = io.seaport === false ? JSON.parse(io.r2get(`axto-nft-data/cfg/harga-versi-${chainId}.json`) || '{}') : await pastikanVersiHarga({ io, wallet, chainId, log, ...(io.seaport ? { seaport: io.seaport } : {}) }); } catch (e) { errors.push(`versi harga: ${String(e?.shortMessage ?? e?.message ?? e).slice(0, 120)}`); }
   const sdk = sdkIn ?? await io.sdk(wallet, chain);
   let dibuat = 0;
   for (const n of cfg.minted) {
     const pemilik = (await c.ownerOf(n)).toLowerCase();
     if (pemilik !== wallet.address.toLowerCase()) { cfg.terjual[n] = pemilik; delete cfg.listing[n]; continue; }
     const hargaLama = cfg.listing[n]?.usd;
-    if (cfg.listing[n]?.until > now() + PERBARUI && hargaLama === HARGA) continue;
+    // listing yang dibuat sebelum pembatalan massal (Seaport incrementCounter, bendera harga-versi) sudah tidak berlaku
+    const versiOk = !versiHarga.versi || Number(cfg.listing[n]?.v) >= Number(versiHarga.versi);
+    if (cfg.listing[n]?.until > now() + PERBARUI && hargaLama === HARGA && versiOk) continue;
     try {
       if (!(await io.indexed(chain, cfg.address, n))) { await io.refresh(chain, cfg.address, n); errors.push(`#${n}: menunggu diindeks OpenSea`); continue; }
       const until = now() + LIST_HARI * 86_400;
       const baru = await sdk.createListing({ asset: { tokenAddress: cfg.address, tokenId: String(n) }, accountAddress: wallet.address, amount: ethers.formatEther(wei), expirationTime: until });
       if (hargaLama && hargaLama !== HARGA) await batalkanLama(sdk, { address: cfg.address, n, maker: wallet.address, chain, kecuali: baru?.orderHash, log });
-      cfg.listing[n] = { until, eth: ethers.formatEther(wei), usd: HARGA, at: new Date().toISOString(), ...(baru?.orderHash ? { hash: baru.orderHash } : {}) };
+      cfg.listing[n] = { until, eth: ethers.formatEther(wei), usd: HARGA, v: Number(versiHarga.versi ?? HARGA_VERSI), at: new Date().toISOString(), ...(baru?.orderHash ? { hash: baru.orderHash } : {}) };
       dibuat += 1;
       simpan('melisting');
     } catch (e) { errors.push(`#${n}: ${String(e?.message ?? e).slice(0, 160)}`); }

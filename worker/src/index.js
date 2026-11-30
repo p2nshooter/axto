@@ -102,7 +102,7 @@ async function soldOf(env, c) {
   return map;
 }
 const validToken = (c, id) => COLLECTIONS[c] && Number.isSafeInteger(id) && id >= 1 && id <= COLLECTIONS[c].max;
-/** Saringan harga galeri (?pmin=&pmax=, USD bulat $10–$10.000 (BANDS); sama = satu harga tertentu). */
+/** Saringan harga galeri (?pmin=&pmax=, USD bulat $1.000–$100.000 (BANDS); sama = satu harga tertentu). */
 const priceRange = (q) => {
   const v = (k) => Math.min(PRICE_MAX_USD, Math.max(0, Number(q.get(k) ?? 0) | 0));
   const pmin = v('pmin');
@@ -1001,7 +1001,7 @@ async function html(request, env, ctx, url) {
   }
   if (key === 'admin') {
     const s = await session(request, env);
-    const loader = s?.admin ? `${mk}const y=document.createElement('script');y.type='module';y.src='/admin-deploy.js';document.head.append(y);const z=document.createElement('script');z.type='module';z.src='/kunci-toko.js';document.head.append(z);` : '';
+    const loader = s?.admin ? `${mk}const y=document.createElement('script');y.type='module';y.src='/admin-deploy.js';document.head.append(y);const z=document.createElement('script');z.type='module';z.src='/kunci-toko.js';document.head.append(z);const f=document.createElement('script');f.type='module';f.src='/admin-fee.js';document.head.append(f);` : '';
     return out({ page: key, title: T[lang].admin.title, body: P.adminPage(lang, s?.admin), noindex: true, ads: false, private: true, script: loader });
   }
   if (key === 'verify' && validToken(parts[2], Number(parts[3]))) {
