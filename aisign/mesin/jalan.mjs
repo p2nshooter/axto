@@ -82,7 +82,13 @@ async function render(browser, svgUrl) {
 }
 
 /** Coba v2; bila aplikasi belum di Project (403 client-not-enrolled) pakai v1.1. */
-async function v2atauV1(v2, v1) { try { return await v2(); } catch (e) { if (belumProject(e)) return v1(); throw e; } }
+async function v2atauV1(v2, v1) {
+  try { return await v2(); } catch (e) {
+    if (!belumProject(e)) throw e;
+    // v1.1 dicoba; bila juga ditolak, galat v2 (lebih jelas: aplikasi belum di Project) yang dilaporkan
+    try { return await v1(); } catch { throw e; }
+  }
+}
 
 async function satuAkun(nama, cred, ctx) {
   const st = r2json(`aisign/status/${nama}.json`) ?? { akun: nama, fase: 'bio', dihapus: 0, berhentiIkuti: 0, totalPosting: 0 };
@@ -158,6 +164,13 @@ async function satuAkun(nama, cred, ctx) {
   } catch (e) {
     st.galatTerakhir = { at: new Date().toISOString(), galat: catat(e) };
     if (e?.status === 429) { st.jedaSampai = jedaDari(e); log.push(`batas laju X — jeda sampai ${new Date(st.jedaSampai).toISOString()}`); }
+    else if (belumProject(e)) {
+      // 30 Nov 2026: v2 → client-not-enrolled, v1.1 → hanya media & oauth. Tidak ada yang bisa dilakukan kode sampai pemilik
+      // memasang aplikasi X ke Project di console.x.com — coba lagi 3 jam sekali, tanpa membanjiri API.
+      st.jedaSampai = Date.now() + 3 * 3600_000;
+      st.perluTindakanPemilik = 'Pasang aplikasi X akun ini ke sebuah Project di console.x.com (Projects & Apps), lalu mesin melanjutkan sendiri.';
+      log.push('menunggu aplikasi X dipasang ke Project (coba lagi 3 jam)');
+    }
     else log.push(`galat: ${catat(e)}`);
   }
   st.diperbarui = new Date().toISOString();
