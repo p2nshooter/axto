@@ -201,11 +201,11 @@ ${rows.map((r, i) => `<tr><td>${i + 1}</td><th scope="row">${esc(r[0])}</th><td>
 </article>`;
 }
 
-/** Halaman /fee: pemilik mengubah creator fee semua koleksi ke 2,5% dengan wallet-nya sendiri (tanpa kunci di server). */
+/** Halaman /fee: pemilik mengubah creator fee semua koleksi ke 2,5% selamanya dengan wallet-nya sendiri (tanpa kunci di server). */
 export function halamanFee(lang) {
   const id = lang === 'id';
-  return `<article class="lg"><header class="lg-hero"><p class="kicker">${id ? 'Khusus pemilik koleksi' : 'Collection owner only'}</p><h1>${id ? 'Creator fee 2,5% di semua koleksi' : 'Creator fee 2.5% on every collection'}</h1>
-<p class="lead">${id ? 'Kontrak koleksi AXTO dimiliki wallet pemilik, jadi perubahan fee hanya bisa ditandatangani wallet itu. Buka halaman ini di browser MetaMask dengan wallet pemilik (0x38Cd…3166), tekan tombol, lalu setujui. Wallet lain otomatis ditolak kontrak.' : 'AXTO collection contracts are owned by the owner wallet, so only that wallet can sign the fee change. Open this page in the MetaMask browser with the owner wallet (0x38Cd…3166), press the button and approve. Any other wallet is rejected by the contracts.'}</p></header>
+  return `<article class="lg"><header class="lg-hero"><p class="kicker">${id ? 'Khusus pemilik koleksi' : 'Collection owner only'}</p><h1>${id ? 'Creator fee 2,5% selamanya di semua koleksi' : 'Creator fee 2.5% forever on every collection'}</h1>
+<p class="lead">${id ? 'Kontrak koleksi AXTO dimiliki wallet pemilik, jadi perubahan fee hanya bisa ditandatangani wallet itu. Buka halaman ini di browser MetaMask dengan wallet pemilik (0x38Cd…3166), tekan tombol, lalu setujui. Fee 2,5% berlaku di setiap penjualan ulang, tanpa batas jumlah pembeli. Wallet lain otomatis ditolak kontrak. Mahakarya tetap 2,5% sampai pembeli ke-10 (terkunci di kontraknya).' : 'AXTO collection contracts are owned by the owner wallet, so only that wallet can sign the fee change. Open this page in the MetaMask browser with the owner wallet (0x38Cd…3166), press the button and approve. The 2.5% fee applies to every resale, with no limit on the number of buyers. Any other wallet is rejected by the contracts. Masterpieces keep 2.5% until the 10th buyer (fixed in their contracts).'}</p></header>
 <section class="lg-blok lg-kontak" id="fee-app" data-lang="${lang}"><div><h2>${id ? 'Ubah semua ke 2,5%' : 'Set all to 2.5%'}</h2><p class="meta">${id ? 'Biaya jaringan Base hanya beberapa sen. Bila wallet mendukung panggilan berkelompok, cukup satu tanda tangan.' : 'Base network fees are only a few cents. If your wallet supports batched calls, one signature is enough.'}</p>
 <p><button class="btn gold big fee-btn" type="button" disabled>${id ? 'Sambungkan wallet & ubah ke 2,5%' : 'Connect wallet & set 2.5%'} →</button></p><p class="lg-status meta fee-status" role="status" aria-live="polite"></p></div>
 <ol class="fee-list meta"></ol></section></article>`;
