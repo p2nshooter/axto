@@ -46,3 +46,13 @@ Aturan kerja yang terbuka untuk kontributor:
   Prangko (±16,7 jt karya per kontrak, desain melanjutkan bagian II). Dideploy dari sisa dana deployer SETELAH koin + 22
   koleksi inti aktif & terdaftar, satu per satu, hanya bila saldo cukup (batas gas × maxFee + cadangan); terdaftar ke worker
   & dilisting otomatis. Total 1/1 di OpenSea 150 jt karya.
+- **Perintah terbaru 29–30 Nov 2026** (riwayat lengkap #73–#104 tersegel di `private/blueprint-perintah.md.enc` → Portal admin):
+  - Fokus axto.io = **penjualan NFT**. Semua hal tentang koin AXTO **disembunyikan** dari halaman publik, portal member dan
+    promosi sosial media (saklar di Portal admin, bawaan tersembunyi).
+  - **API Anthropic** hanya untuk (a) mesin 50 mahakarya dan (b) perbaikan kegagalan mesin produksi NFT. Desain/CSS dan
+    mesin lain dikerjakan Claude Code. Irit token; kredit habis → berhenti aman.
+  - **Listing OpenSea**: harga tetap selama 180 hari lalu otomatis dilisting ulang; harga ETH dibulatkan ke atas ke 4 angka
+    penting (aturan OpenSea), tidak pernah di bawah harga USD karya.
+  - **Promosi sosial media** terpusat di aisign.my.id (riwayat posting per akun); kunci sosial media hanya di R2 privat
+    (`private/social-credentials.json`), dibaca server, tidak pernah ke browser atau repo.
+  - Hanya `0xc619ed31ee18543431479895ff0c137b1934a94b` yang menerbitkan NFT.
