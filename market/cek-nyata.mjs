@@ -6,6 +6,7 @@
  */
 import { ethers } from 'ethers';
 import { realIO, baseProvider } from './opensea-list.mjs';
+import { DAFTAR_SERI, SERI, jalurSeri, hargaSeri } from '../engine/src/mahakarya.js';
 
 const KEY = process.env.OPENSEA_API_KEY ?? '';
 const os = async (path) => {
@@ -18,6 +19,15 @@ const os = async (path) => {
   return { s: 429, j: null, t: 'rate limit' };
 };
 const io = realIO();
+const ABI_FEE = ['function royaltyInfo(uint256,uint256) view returns (address,uint256)'];
+/** Creator fee NYATA dari kontrak (ERC-2981) dan dari OpenSea (fees koleksi). */
+async function feeNyata(addr, tokenId, kol) {
+  const r = await new ethers.Contract(addr, ABI_FEE, prov).royaltyInfo(tokenId, 10000n).catch(() => null);
+  const rantai = r ? `${Number(r[1]) / 100}%` : '?';
+  const fees = kol?.fees ?? [];
+  const os2 = fees.length ? fees.map((f) => `${f.fee}%${f.required ? '' : ' (opsional)'}`).join(' + ') : '?';
+  return `creator fee: rantai ${rantai} · OpenSea ${os2}`;
+}
 const prov = baseProvider({ chain: 'base' });
 const tgl = (s) => new Date(Number(s) * 1000).toISOString().slice(0, 10);
 const out = [];
@@ -54,34 +64,34 @@ for (const [k, addr] of Object.entries(cfg.collections ?? {})) {
   const rantai = Number(await C.premint().catch(() => 0n));
   totIdx += sup; totList += L.n; totRantai += rantai;
   const rentang = L.habis?.length ? ` · listing berakhir ${tgl(Math.min(...L.habis))} s/d ${tgl(Math.max(...L.habis))}` : '';
-  tulis(`- ${k} (${slug}): di rantai ${rantai.toLocaleString('id-ID')} · terbaca OpenSea ${sup.toLocaleString('id-ID')} item · listing aktif ${L.n}${L.lebih ? '+' : ''}${L.galat ? ` (galat ${L.galat})` : ''}${rentang}${L.harga?.length ? ` · contoh harga ${L.harga.join(', ')}` : ''}`);
+  const fee = await feeNyata(addr, 1n, kol.j);
+  tulis(`- ${k} (${slug}): ${fee} · di rantai ${rantai.toLocaleString('id-ID')} · terbaca OpenSea ${sup.toLocaleString('id-ID')} item · listing aktif ${L.n}${L.lebih ? '+' : ''}${L.galat ? ` (galat ${L.galat})` : ''}${rentang}${L.harga?.length ? ` · contoh harga ${L.harga.join(', ')}` : ''}`);
 }
 tulis(`\nTOTAL: di rantai Base ${totRantai.toLocaleString('id-ID')} token · terbaca OpenSea ${totIdx.toLocaleString('id-ID')} item · listing aktif ${totList.toLocaleString('id-ID')}`);
 
-tulis('\n# Mahakarya (rantai Base + OpenSea)');
-const mk = JSON.parse(io.r2get('axto-nft-data/cfg/mahakarya-8453.json') || '{}');
-tulis(`- catatan mesin penerbit: langkah="${mk.step ?? '-'}" alamat=${mk.address ?? '(belum ada)'} tx=${mk.deployTx ?? '-'}`);
-if (mk.address) {
+tulis('\n# Mahakarya (rantai Base + OpenSea), per seri');
+for (const seri of DAFTAR_SERI) {
+  const J = jalurSeri(seri);
+  const mk = JSON.parse(io.r2get(`axto-nft-data/cfg/${J}-8453.json`) || '{}');
+  const lahir = io.r2get(`axto-nft-data/${J}/indeks.json`);
+  tulis(`\n## Seri ${seri} — ${SERI[seri].judul} ($${hargaSeri(seri).toLocaleString('en-US')})`);
+  tulis(`- berkas karya tersimpan (R2): ${lahir ? Object.keys(JSON.parse(lahir).karya ?? {}).length : 0} dari 50 · kontrak ${mk.address ?? '(belum ada)'}`);
+  if (!mk.address) continue;
   const code = await prov.getCode(mk.address);
-  tulis(`- kode kontrak di rantai: ${code && code !== '0x' ? `ADA (${(code.length - 2) / 2} bita)` : 'TIDAK ADA'}`);
-  if (code && code !== '0x') {
-    const c = new ethers.Contract(mk.address, ['function totalSupply() view returns (uint256)', 'function ownerOf(uint256) view returns (address)', 'function owner() view returns (address)'], prov);
-    tulis(`- owner kontrak: ${await c.owner().catch(() => '?')} · totalSupply: ${await c.totalSupply().catch(() => '?')}`);
-    const kon = await os(`/api/v2/chain/base/contract/${mk.address}`);
-    tulis(`- OpenSea: ${kon.s === 200 ? `koleksi ${kon.j?.collection}` : `belum dikenal (${kon.s})`}`);
-    if (kon.j?.collection) { const L = await hitungListing(kon.j.collection, 2); tulis(`- listing aktif mahakarya: ${L.n}${L.harga?.length ? ` · ${L.harga.join(', ')}` : ''}`); }
-  }
-} else if (mk.deployTx) {
-  const rc = await prov.getTransactionReceipt(mk.deployTx);
-  tulis(`- transaksi deploy: ${rc ? `status ${rc.status}, kontrak ${rc.contractAddress}` : 'TIDAK ditemukan di rantai'}`);
+  if (!code || code === '0x') { tulis('- kode kontrak di rantai: TIDAK ADA'); continue; }
+  const c = new ethers.Contract(mk.address, ['function totalSupply() view returns (uint256)', 'function owner() view returns (address)'], prov);
+  tulis(`- rantai Base: kontrak ADA · owner ${await c.owner().catch(() => '?')} · totalSupply ${await c.totalSupply().catch(() => '?')}`);
+  const kon = await os(`/api/v2/chain/base/contract/${mk.address}`);
+  if (!kon.j?.collection) { tulis(`- OpenSea: belum dikenal (${kon.s})`); continue; }
+  const kol = await os(`/api/v2/collections/${kon.j.collection}`);
+  const L = await hitungListing(kon.j.collection, 2);
+  tulis(`- OpenSea ${kon.j.collection}: terbaca ${kol.j?.total_supply ?? '?'} item · listing aktif ${L.n}${L.harga?.length ? ` · ${L.harga.join(', ')}` : ''} · ${await feeNyata(mk.address, 1n, kol.j)}`);
 }
 const st = await prov.getBalance('0xc619ed31ee18543431479895ff0c137b1934a94b');
-tulis(`- saldo gas wallet penerbit 0xc619…a94b: ${ethers.formatEther(st)} ETH`);
-const lahir = io.r2get('axto-nft-data/mahakarya/indeks.json');
-tulis(`- berkas karya tersimpan (R2): ${lahir ? Object.keys(JSON.parse(lahir).karya ?? {}).length : 0} dari 50`);
+tulis(`\n- saldo gas wallet penerbit 0xc619…a94b: ${ethers.formatEther(st)} ETH`);
 
 tulis('\n# Situs live axto.io');
-for (const u of ['/id', '/id/mahakarya', '/api/mahakarya/1', '/mahakarya/img/1.png', '/mahakarya/play/1', '/sitemap.xml', '/ads.txt']) {
+for (const u of ['/id', '/en/masterpieces', '/en/masterpieces/cosmos/1', '/api/mahakarya5/1', '/mahakarya5/img/1.png', '/mahakarya5/play/1', '/sitemap.xml', '/ads.txt']) {
   const r = await fetch(`https://axto.io${u}`, { redirect: 'manual' });
   tulis(`- ${u}: ${r.status}`);
 }
