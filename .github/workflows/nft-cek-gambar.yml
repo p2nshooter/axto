@@ -20,6 +20,7 @@ jobs:
       CF_LAMA_API_KEY: ${{ secrets.CF_LAMA_API_KEY }}
       CF_LAMA_EMAIL: ${{ secrets.CF_LAMA_EMAIL }}
       SLUG: ${{ inputs.slug }}
+      LEWATI_R2: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
