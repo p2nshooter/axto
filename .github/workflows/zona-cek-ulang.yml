@@ -1,0 +1,37 @@
+name: Cek ulang nameserver zona (aktifkan zona yang sudah diarahkan pemilik)
+
+# Pemilik 1 Des 2026: „Axto.io sudah sy kembalikan ke CF lama“. Setelah nameserver di registrar diarahkan, zona di akun
+# tujuan bisa masih "moved"/"pending" sampai Cloudflare memeriksa ulang. Langkah ini hanya meminta pemeriksaan ulang
+# (activation_check) — tidak mengubah DNS, nameserver, atau pengaturan apa pun — lalu menampilkan statusnya.
+on:
+  workflow_dispatch:
+    inputs:
+      domain:
+        default: axto.io
+      akun:
+        description: "lama | baru"
+        default: lama
+
+permissions:
+  contents: read
+
+jobs:
+  cek:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      EM: ${{ inputs.akun == 'baru' && secrets.CLOUDFLARE_EMAIL || secrets.CF_LAMA_EMAIL }}
+      KEY: ${{ inputs.akun == 'baru' && secrets.CLOUDFLARE_API_KEY || secrets.CF_LAMA_API_KEY }}
+      ACC: ${{ inputs.akun == 'baru' && secrets.CLOUDFLARE_ACCOUNT_ID || secrets.CF_LAMA_ACCOUNT_ID }}
+      D: ${{ inputs.domain }}
+    steps:
+      - run: |
+          set -eu
+          API=https://api.cloudflare.com/client/v4
+          H=(-H "X-Auth-Email: $EM" -H "X-Auth-Key: $KEY")
+          Z=$(curl -s "${H[@]}" "$API/zones?name=$D&account.id=$ACC" | jq -r '.result[0] | "\(.id) \(.status)"')
+          read -r ZID ST <<< "$Z"
+          echo "$D sebelum: $ST"
+          curl -s -X PUT "${H[@]}" "$API/zones/$ZID/activation_check" | jq -c '{success, errors: [.errors[]?.message]}'
+          sleep 20
+          echo "$D sesudah: $(curl -s "${H[@]}" "$API/zones/$ZID" | jq -r .result.status)"
