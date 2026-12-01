@@ -43,6 +43,7 @@ import { museumHome } from './museum-page.js';
 import * as XO from './xoauth.js';
 import * as LG from './legal.js';
 import * as TGW from './telegram.js';
+import * as HR from '../../engine/src/heroes.js';
 
 export { Ledger };
 
@@ -1079,6 +1080,22 @@ export default {
       if (p === '/ads.txt') return new Response(ADS_TXT, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
       if (p === '/robots.txt') return new Response(`User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /internal/\nDisallow: /id/member\nDisallow: /en/member\nDisallow: /id/keranjang\nDisallow: /en/cart\nDisallow: /id/admin\nDisallow: /en/admin\nSitemap: ${env.BASE_URL}/sitemap.xml\n`, { headers: { 'content-type': 'text/plain; charset=utf-8' } });
       if (p.startsWith('/sitemap')) return (await sitemap(env, url)) ?? new Response('not found', { status: 404 });
+      // AXTO Heroes (engine/src/heroes.js; pemilik 1 Des 2026, 10 jt NFT per 300 rb): metadata, gambar SVG & pemutar — murni,
+      // tercache di edge, SEBELUM pembatas laju (tanpa tulis KV per permintaan: OpenSea membaca jutaan token, jangan jadi biaya)
+      {
+        let hm = /^\/api\/token\/(heroes-\d{1,2})\/(\d{1,7})$/.exec(p);
+        if (hm) return await cached(request, ctx, async () => { const meta = HR.heroMetadata(hm[1], Number(hm[2]), env.BASE_URL); return meta ? json(meta, 200, { 'cache-control': IMMUTABLE, 'access-control-allow-origin': '*' }) : json({ error: 'not_found' }, 404); });
+        hm = /^\/api\/contract\/(heroes-\d{1,2})$/.exec(p);
+        if (hm && HR.heroCol(hm[1])) return json(HR.heroContractMetadata(hm[1], env.BASE_URL), 200, { 'cache-control': 'public, max-age=86400', 'access-control-allow-origin': '*' });
+        hm = /^\/heroes\/(heroes-\d{1,2})\/(\d{1,7})(\.svg)?$/.exec(p);
+        if (hm) {
+          return await cached(request, ctx, async () => {
+            const body = hm[3] ? HR.heroSvg(hm[1], Number(hm[2])) : HR.heroPlayerHtml(hm[1], Number(hm[2]), env.BASE_URL);
+            if (!body) return new Response('not found', { status: 404 });
+            return new Response(body, { headers: { 'content-type': hm[3] ? 'image/svg+xml; charset=utf-8' : 'text/html; charset=utf-8', 'cache-control': IMMUTABLE, 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; frame-ancestors *" } });
+          });
+        }
+      }
       if (p.startsWith('/api/') || p.startsWith('/internal/') || p === '/tokenlist.json') return await api(request, env, ctx, url);
       let m = /^\/img\/stake\/(\d+)\.svg$/.exec(p);
       if (m && validStake(Number(m[1]))) { const sd = stakeDesign(Number(m[1])); return await svg(request, env, ctx, sd.key, sd.id, url.origin); }

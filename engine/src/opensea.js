@@ -14,6 +14,7 @@
 import { edition } from './editions.js';
 import { STAKE_WORKS, stakeEdition } from './stake.js';
 import { ONE_SETS } from './core.js';
+import { HERO_COLS, heroTokenInfo } from './heroes.js';
 
 export const WORKS = 10_000_000;
 export const MAX_EDITIONS = 10;
@@ -48,7 +49,9 @@ export const ONE_KEYS = ONE_COLS.map((c) => c.key);
 export const LIST_COLS = [...OS_COLS, ...ONE_COLS];
 /** Koleksi hadiah staking — hanya dilisting SETELAH staking ditutup (sisa hadiah dilepas ke pasar; engine/src/stake.js). */
 export const STAKE_COL = { key: 'stake', base: 'stake', g: false, one: true, stake: true, name: 'AXTO Staking', symbol: 'AXSTAKE', works: STAKE_WORKS, editions: 1 };
-export const osCol = (key) => LIST_COLS.find((c) => c.key === key) ?? (key === STAKE_COL.key ? STAKE_COL : null);
+/** AXTO Heroes (engine/src/heroes.js): 34 koleksi × 300 rb karya 1/1 — ikut mesin listing, kontraknya di cfg/heroes-<chain>.json. */
+export { HERO_COLS };
+export const osCol = (key) => LIST_COLS.find((c) => c.key === key) ?? (key === STAKE_COL.key ? STAKE_COL : null) ?? HERO_COLS.find((c) => c.key === key) ?? null;
 
 /** Token id untuk edisi `e` (1..10) karya `k` (1..works koleksi; bawaan 10 jt). */
 export function tokenOf(k, e = 1, works = WORKS) {
@@ -60,6 +63,7 @@ export const tokenOfCol = (key, k, e = 1) => tokenOf(k, e, osCol(key)?.works ?? 
 
 /** Karya, edisi, jumlah edisi & harga dari token id; null bila token tidak sah untuk karya itu (edisi > jumlah edisinya). */
 export function tokenInfo(key, tokenId) {
+  if (String(key).startsWith('heroes-')) return heroTokenInfo(key, tokenId);
   const c = osCol(key);
   const t = Number(tokenId);
   if (!c || !Number.isSafeInteger(t) || t < 1 || t > c.works * c.editions) return null;
