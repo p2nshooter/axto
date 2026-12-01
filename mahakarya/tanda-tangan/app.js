@@ -1,13 +1,42 @@
 {
+// Tugas dibaca dari tx.json (dibuat mahakarya/tanda-tangan/buat.mjs setiap kali mahakarya di IPFS bertambah).
+// Gateway IPFS memasang CSP default-src 'self': skrip & data harus berkas di folder yang sama.
 const PEMILIK = '0xc619ed31ee18543431479895ff0c137b1934a94b';
-const TX = [{"seri":"I","j":"mahakarya","to":"0xB0B955b479dc88D24532Ad32B9eA32B481D983cC","cid":"bafybeidypodhs7vfxxqhndwd6ylfguzxhl4x3ljv5v4eawptcfjpp4uvsu","data":"0xe8254174000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000c00000000000000000000000000000000000000000000000000000000000000043697066733a2f2f626166796265696479706f646873377666787871686e64776436796c6667757a78686c3478336c6a76357634656177707463666a707034757673752f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004a697066733a2f2f626166796265696479706f646873377666787871686e64776436796c6667757a78686c3478336c6a76357634656177707463666a707034757673752f6b6f6c656b736900000000000000000000000000000000000000000000"},{"seri":"II","j":"mahakarya2","to":"0x8a56a1190C22daAbC538186eaD062300B52A277c","cid":"bafybeifjcpj26cwyq7kc64c3ca7vqzdy74f73wsdt7yo7eisb2d74gkcde","data":"0xe8254174000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000c00000000000000000000000000000000000000000000000000000000000000043697066733a2f2f62616679626569666a63706a323663777971376b633634633363613776717a647937346637337773647437796f376569736232643734676b6364652f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004a697066733a2f2f62616679626569666a63706a323663777971376b633634633363613776717a647937346637337773647437796f376569736232643734676b6364652f6b6f6c656b736900000000000000000000000000000000000000000000"},{"seri":"III","j":"mahakarya3","to":"0x6C45355F1d1c26b923964081380Ef028c0fb4A29","cid":"bafybeiafzxjpns7dkqkhaosxwwazocca5ggfdpjhxyumcfkhsgcmvmnxs4","data":"0xe8254174000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000c00000000000000000000000000000000000000000000000000000000000000043697066733a2f2f6261667962656961667a786a706e7337646b716b68616f73787777617a6f6363613567676664706a687879756d63666b687367636d766d6e7873342f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004a697066733a2f2f6261667962656961667a786a706e7337646b716b68616f73787777617a6f6363613567676664706a687879756d63666b687367636d766d6e7873342f6b6f6c656b736900000000000000000000000000000000000000000000"},{"seri":"IV","j":"mahakarya4","to":"0xd2BEd086490bA43a9c6c37188F76F67B038915F7","cid":"bafybeiesokmqr75peocio2oou664xxrs4yfkozxlhmfwucyaw4akge7fa4","data":"0xe8254174000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000c00000000000000000000000000000000000000000000000000000000000000043697066733a2f2f6261667962656965736f6b6d7172373570656f63696f326f6f75363634787872733479666b6f7a786c686d6677756379617734616b6765376661342f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004a697066733a2f2f6261667962656965736f6b6d7172373570656f63696f326f6f75363634787872733479666b6f7a786c686d6677756379617734616b6765376661342f6b6f6c656b736900000000000000000000000000000000000000000000"},{"seri":"V","j":"mahakarya5","to":"0xD3CAbc58282679386a1324115ae986A425987706","cid":"bafybeiatebxirfmn6umsthqitqn4543qinjt7dakd2k63yzxeusmtfojdy","data":"0xe8254174000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000c00000000000000000000000000000000000000000000000000000000000000043697066733a2f2f6261667962656961746562786972666d6e36756d737468716974716e3435343371696e6a743764616b64326b3633797a786575736d74666f6a64792f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004a697066733a2f2f6261667962656961746562786972666d6e36756d737468716974716e3435343371696e6a743764616b64326b3633797a786575736d74666f6a64792f6b6f6c656b736900000000000000000000000000000000000000000000"},{"seri":"VI","j":"mahakarya6","to":"0x95fdcd1A53155308756B8a1c2Ce542453507D7A1","cid":"bafybeiditobyoxxtyp3htf2n2v5keka2j4csf232bnfslosyn6gbhzgvyy","data":"0xe8254174000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000c00000000000000000000000000000000000000000000000000000000000000043697066733a2f2f626166796265696469746f62796f787874797033687466326e3276356b656b61326a34637366323332626e66736c6f73796e366762687a677679792f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004a697066733a2f2f626166796265696469746f62796f787874797033687466326e3276356b656b61326a34637366323332626e66736c6f73796e366762687a677679792f6b6f6c656b736900000000000000000000000000000000000000000000"}];
 const info = document.getElementById('info');
 const daftar = document.getElementById('daftar');
 let akun = null;
-daftar.innerHTML = TX.map((t, i) => '<div class="row"><b>' + t.seri + '</b><div class="st" id="s' + i + '">Kontrak ' + t.to.slice(0, 8) + '… → ipfs://' + t.cid.slice(0, 14) + '…</div><button id="b' + i + '" disabled>Tanda tangan</button></div>').join('');
+let TX = [];
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function tampil() {
+  daftar.innerHTML = TX.length
+    ? TX.map((t, i) => '<div class="row"><b>' + esc(t.seri) + '</b><div class="st" id="s' + i + '">' + esc(t.ket) + '</div><button id="b' + i + '" disabled>Tanda tangan</button></div>').join('')
+    : '<p>Tidak ada yang perlu ditandatangani: semua mahakarya sudah tercetak dan terbaca dari IPFS.</p>';
+  TX.forEach((t, i) => {
+    document.getElementById('b' + i).onclick = async () => {
+      const b = document.getElementById('b' + i);
+      const s = document.getElementById('s' + i);
+      b.disabled = true;
+      s.textContent = 'Menunggu tanda tangan…';
+      try {
+        await keBase();
+        const h = await ethereum.request({ method: 'eth_sendTransaction', params: [{ from: akun, to: t.to, data: t.data }] });
+        s.className = 'st done';
+        s.innerHTML = 'Terkirim · <a href="https://basescan.org/tx/' + esc(h) + '">lihat transaksi</a>';
+        b.textContent = 'Selesai';
+      } catch (e) {
+        s.textContent = 'Dibatalkan/gagal: ' + (e.message || e);
+        b.disabled = false;
+      }
+    };
+  });
+}
 async function keBase() {
-  try { await ethereum.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0x2105' }] }); }
-  catch (e) { if (e.code === 4902) await ethereum.request({ method: 'wallet_addEthereumChain', params: [{ chainId: '0x2105', chainName: 'Base', nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 }, rpcUrls: ['https://mainnet.base.org'], blockExplorerUrls: ['https://basescan.org'] }] }); else throw e; }
+  try {
+    await ethereum.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0x2105' }] });
+  } catch (e) {
+    if (e.code !== 4902) throw e;
+    await ethereum.request({ method: 'wallet_addEthereumChain', params: [{ chainId: '0x2105', chainName: 'Base', nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 }, rpcUrls: ['https://mainnet.base.org'], blockExplorerUrls: ['https://basescan.org'] }] });
+  }
 }
 document.getElementById('sambung').onclick = async () => {
   if (!window.ethereum) { info.textContent = 'Wallet tidak terdeteksi. Buka halaman ini di browser bawaan aplikasi MetaMask.'; return; }
@@ -15,20 +44,9 @@ document.getElementById('sambung').onclick = async () => {
     akun = (await ethereum.request({ method: 'eth_requestAccounts' }))[0];
     await keBase();
     if (akun.toLowerCase() !== PEMILIK) { info.textContent = 'Akun ' + akun + ' bukan pemilik kontrak. Pilih akun 0xc619…a94b di MetaMask lalu sambungkan lagi.'; return; }
-    info.textContent = 'Tersambung: ' + akun + ' · jaringan Base.';
+    info.textContent = 'Tersambung: ' + akun + ' · jaringan Base. Tanda tangani berurutan dari atas.';
     TX.forEach((_, i) => { document.getElementById('b' + i).disabled = false; });
   } catch (e) { info.textContent = 'Gagal: ' + (e.message || e); }
 };
-TX.forEach((t, i) => {
-  document.getElementById('b' + i).onclick = async () => {
-    const b = document.getElementById('b' + i), s = document.getElementById('s' + i);
-    b.disabled = true; s.textContent = 'Menunggu tanda tangan…';
-    try {
-      await keBase();
-      const h = await ethereum.request({ method: 'eth_sendTransaction', params: [{ from: akun, to: t.to, data: t.data }] });
-      s.className = 'st done'; s.innerHTML = 'Terkirim · <a href="https://basescan.org/tx/' + h + '">lihat transaksi</a>';
-      b.textContent = 'Selesai';
-    } catch (e) { s.textContent = 'Dibatalkan/gagal: ' + (e.message || e); b.disabled = false; }
-  };
-});
+fetch('tx.json').then((r) => r.json()).then((j) => { TX = j; tampil(); }).catch(() => { daftar.textContent = 'Daftar tugas tidak terbaca.'; });
 }

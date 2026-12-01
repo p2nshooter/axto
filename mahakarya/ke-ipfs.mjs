@@ -90,7 +90,8 @@ let pn = await pakaiPinata();
 log(`kuota gratis terpakai sebelum mulai — Filebase ${(fb / 1e9).toFixed(2)}/5 GB · Pinata ${(pn.byte / 1e9).toFixed(2)}/1 GB, ${pn.berkas}/500 berkas`);
 for (const [i, seri] of DAFTAR_SERI.entries()) {
   const J = jalurSeri(seri);
-  if (hasil.seri[J]?.cidMeta && process.env.ULANG_IPFS !== '1') { log(`${J}: sudah di IPFS (${hasil.seri[J].layanan}) ipfs://${hasil.seri[J].cidMeta}/ — dilewati`); continue; }
+  // seri yang sudah lengkap (semua karya) tidak diunggah ulang; seri yang belum lengkap dibangun lagi bila karyanya bertambah
+  if (hasil.seri[J]?.cidMeta && hasil.seri[J].karya >= (JUMLAH ?? 50) && process.env.ULANG_IPFS !== '1') { log(`${J}: sudah di IPFS (${hasil.seri[J].layanan}) ipfs://${hasil.seri[J].cidMeta}/ — dilewati`); continue; }
   const media = join('ipfs', J, 'media');
   const meta = join('ipfs', J, 'meta');
   const no = [];
@@ -113,6 +114,7 @@ for (const [i, seri] of DAFTAR_SERI.entries()) {
     no.push(n);
   }
   if (!no.length) { log(`${J}: belum ada karya`); continue; }
+  if (hasil.seri[J]?.cidMeta && hasil.seri[J].karya === no.length && process.env.ULANG_IPFS !== '1') { log(`${J}: ${no.length} karya, sama dengan di IPFS — tidak diunggah ulang`); continue; }
   const byte = ukuran(media) + 2e6; // + metadata
   // bagi berselang; bila giliran tidak muat, pakai yang lain; bila keduanya tidak muat, lewati
   const berkas = semuaBerkas(media).length + no.length + 1; // Pinata menghitung SETIAP berkas di dalam folder
@@ -128,7 +130,7 @@ for (const [i, seri] of DAFTAR_SERI.entries()) {
     }
     tulis(meta, 'koleksi', JSON.stringify({ ...MH.koleksiJson('https://axto.io', seri), image: `ipfs://${cidMedia}/img/${no[0]}.webp` }));
     const cidMeta = pilih === 'filebase' ? keFilebase(`${J}-meta`, meta) : await kePinata(`${J}-meta`, meta);
-    hasil.seri[J] = { layanan: pilih, cidMedia, cidMeta, karya: no.length, mb: Math.round(byte / 1e6) };
+    hasil.seri[J] = { layanan: pilih, cidMedia, cidMeta, karya: no.length, nomor: no, mb: Math.round(byte / 1e6), at: new Date().toISOString() };
     if (pilih === 'filebase') fb += byte; else { pn.byte += byte; pn.berkas += berkas; }
     log(`${J}: ${no.length} karya · ${(byte / 1e6).toFixed(0)} MB → ${pilih} · metadata ipfs://${cidMeta}/`);
   } catch (e) { log(`${J}: GAGAL ke ${pilih} — ${String(e.stderr ?? e.message).replace(/\s+/g, ' ').slice(0, 200)}`); }

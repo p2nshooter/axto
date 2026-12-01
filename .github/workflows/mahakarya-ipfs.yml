@@ -6,9 +6,11 @@ name: Mahakarya ke IPFS (Filebase + Pinata, kuota gratis) — permanen, lepas da
 # pemilik: wallet toko, kekurangannya diisi wallet gas).
 on:
   workflow_dispatch: {}
+  schedule:
+    - cron: '37 7 * * *'   # sesudah foto harian (jatah AI gratis) — karya baru langsung ke IPFS
   push:
     branches: [claude/audit-repo-pending-tasks-em7a63, ccr-9ef9a045-gmv4m2]
-    paths: ['mahakarya/ke-ipfs.mjs', '.github/workflows/mahakarya-ipfs.yml']
+    paths: ['mahakarya/ke-ipfs.mjs', 'mahakarya/tanda-tangan/**', '.github/workflows/mahakarya-ipfs.yml']
 
 permissions:
   contents: read
@@ -37,17 +39,18 @@ jobs:
       - run: mkdir -p /tmp/sharp && cd /tmp/sharp && npm init -y >/dev/null && npm i sharp@0.35.5 --no-audit --no-fund --silent
       - name: Media & metadata ke IPFS (cek kuota gratis dulu)
         run: node mahakarya/ke-ipfs.mjs
-      - name: Tautan kontrak ke ipfs://
-        env:
-          CLOUDFLARE_API_KEY: ${{ secrets.CF_LAMA_API_KEY || secrets.CLOUDFLARE_API_KEY }}
-          CLOUDFLARE_EMAIL: ${{ secrets.CF_LAMA_EMAIL || secrets.CLOUDFLARE_EMAIL }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_LAMA_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
-          GAS_WALLET_PRIVATE_KEY: ${{ secrets.GAS_WALLET_PRIVATE_KEY }}
-          GAS_WALLET_MNEMONIC: ${{ secrets.GAS_WALLET_MNEMONIC }}
+      - name: Halaman tanda tangan pemilik (tautan IPFS + cetak karya baru) di IPFS
+        id: tt
         run: |
           set -eu
           (cd market && (npm ci --omit=dev --no-audit --no-fund || npm install --omit=dev --no-audit --no-fund --no-save))
           ln -sfn market/node_modules node_modules   # ethers terbaca dari mahakarya/*.mjs
-          export IPFS_HASIL=ipfs-hasil.json
-          sleep 60
-          node mahakarya/ke-pages-kontrak.mjs
+          IPFS_HASIL=ipfs-hasil.json TT_OUT=tt-out node mahakarya/tanda-tangan/buat.mjs
+          npx --yes ipfs-car@1.2.0 pack tt-out --output tt.car 2> cid.txt
+          CID=$(grep -o 'baf[a-z0-9]\{50,\}' cid.txt | head -1)
+          AWS_ACCESS_KEY_ID="$FILEBASE_API_TOKEN" AWS_SECRET_ACCESS_KEY="$FILEBASE_API_SECRET" aws s3api put-object --endpoint-url https://s3.filebase.com --region us-east-1 --bucket axto-mahakarya-ipfs --key "tanda-tangan-$CID.car" --body tt.car --metadata import=car >/dev/null
+          URL="https://ipfs.filebase.io/ipfs/$CID/"
+          for i in $(seq 1 20); do [ "$(curl -s -o /dev/null -w '%{http_code}' -m 60 "$URL")" = 200 ] && break; sleep 15; done
+          printf '{"url":"%s","tugas":%s,"at":"%s"}' "$URL" "$(cat tt-out/tx.json | jq length)" "$(date -u +%FT%TZ)" > tt.json
+          curl -s -X PUT -H "X-Auth-Email: $CF_LAMA_EMAIL" -H "X-Auth-Key: $CF_LAMA_API_KEY" -H 'content-type: application/json' --data-binary @tt.json "https://api.cloudflare.com/client/v4/accounts/$CF_LAMA_ACCOUNT_ID/r2/buckets/axto-nft-data/objects/cfg/tanda-tangan.json" >/dev/null
+          echo "## Halaman tanda tangan pemilik ($(jq length tt-out/tx.json) tugas): $URL" | tee -a "$GITHUB_STEP_SUMMARY"
