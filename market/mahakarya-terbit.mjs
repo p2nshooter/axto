@@ -95,6 +95,23 @@ export async function terbit({ seri = Number(process.env.MAHAKARYA_SERI || 1), i
   async function pastikanGas(perlu, untuk) {
     const saldo = await prov.getBalance(wallet.address);
     if (saldo >= perlu) return true;
+    // pemilik, 1 Des 2026: „Pindahkan seluruh saldo penerbit ke gasfee“ — semua dana gas di wallet gas axto.io; penerbit
+    // diisi SECUKUPNYA dari sana tepat sebelum transaksi (kekurangan + 20%)
+    const kunciGas = io.gasKey ? io.gasKey() : (await import('./gas-relay.mjs')).gasKey({ key: process.env.GAS_WALLET_PRIVATE_KEY, mnemonic: process.env.GAS_WALLET_MNEMONIC });
+    if (kunciGas) {
+      const g = new ethers.Wallet(kunciGas, prov);
+      const fee = await biayaNyata(prov);
+      const kirim = ((perlu - saldo) * 12n) / 10n;
+      const sg = await prov.getBalance(g.address);
+      if (sg > kirim + 21_000n * fee.maxFeePerGas) {
+        const tx = await g.sendTransaction({ to: wallet.address, value: kirim, gasLimit: 21_000n, ...fee });
+        cfg.isiGas = [...(cfg.isiGas ?? []), { tx: tx.hash, eth: ethers.formatEther(kirim), dari: 'wallet-gas', untuk, at: new Date().toISOString() }].slice(-20);
+        simpan('gas diisi dari wallet gas axto.io');
+        log(`Gas ${ethers.formatEther(kirim)} ETH dari wallet gas ${g.address} ke penerbit (${tx.hash}) untuk ${untuk}`);
+        const rc = await tx.wait();
+        if (rc.status === 1 && (await prov.getBalance(wallet.address)) >= perlu) return true;
+      } else log(`Wallet gas ${g.address} hanya ${ethers.formatEther(sg)} ETH — tidak cukup untuk ${untuk}.`);
+    }
     const sd = io.r2get('axto-vault-data/deployer.enc');
     if (!sd) { simpan('gas kurang, kunci deployer tidak ada'); log(`Gas penerbit kurang untuk ${untuk} dan kunci deployer tidak ada di vault.`); return false; }
     const dep = new ethers.Wallet(openSealed(sd), prov);

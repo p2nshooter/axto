@@ -158,3 +158,7 @@ Aturan kerja yang terbuka untuk kontributor:
     batas pembeli). Kontrak mahakarya terkunci 2,5% sampai pembeli ke-10.
 22. **Diganti: creator fee 2,5% selamanya** („2,5% aja selamanya“) → axto.io/fee menyetel 2,5% di semua koleksi, setiap penjualan
     ulang tanpa batas pembeli.
+23. **Dana gas berpusat di wallet gas** („ambil gas fee dr sini 0x2AB7…Fed8“ → „Pindahkan seluruh saldo penerbit ke gasfee“): saldo
+    penerbit dipindah ke wallet gas 0x2AB7…Fed8; mesin cetak mengisi penerbit secukupnya dari wallet gas sebelum transaksi.
+24. **50×50 dibatalkan → 500 mahakarya** per tema, tiap mahakarya 1 kanvas 100.000 NFT beranimasi & bernarasi, $1M bisa
+    ditawar di OpenSea, langsung listing; boleh kartun buatan sendiri (tanpa milik pihak lain); flagship wajah pemilik.

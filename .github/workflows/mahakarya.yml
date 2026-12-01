@@ -113,6 +113,8 @@ jobs:
       CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       OPENSEA_API_KEY: ${{ secrets.OPENSEA_API_KEY }}
+      GAS_WALLET_PRIVATE_KEY: ${{ secrets.GAS_WALLET_PRIVATE_KEY }}
+      GAS_WALLET_MNEMONIC: ${{ secrets.GAS_WALLET_MNEMONIC }}
       CHAIN_ID: '8453'
     steps:
       - uses: actions/checkout@v4
