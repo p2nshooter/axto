@@ -68,7 +68,7 @@ if (root) {
             try { const tx = await rpc('eth_sendTransaction', [{ from, to: p.a, data: p.data }]); p.li.append(` → 2,5% (${String(tx).slice(0, 10)}…)`); } catch (e) { p.li.append(` ✗ ${String(e?.message ?? e).slice(0, 60)}`); if (e?.code === 4001) break; }
           }
         }
-        set(T('Terkirim. Setelah terkonfirmasi (±10 detik), tekan tombol sekali lagi untuk memeriksa — semua harus ✓. OpenSea menampilkan 2,5% setelah koleksi disegarkan.', 'Sent. Once confirmed (±10 seconds), press the button again to check — all should show ✓. OpenSea shows 2.5% after the collections refresh.'), 'ok');
+        set(T('Terkirim. Setelah terkonfirmasi (±10 detik), tekan tombol sekali lagi — semua harus ✓ (fee di kontrak). Catatan: angka creator fee di OpenSea TIDAK ikut berubah otomatis; ubah juga di OpenSea Studio → Settings → Creator earnings.', 'Sent. Once confirmed (±10 seconds), press the button again — all should show ✓ (contract fee). Note: the creator fee shown on OpenSea does NOT update automatically; also change it in OpenSea Studio → Settings → Creator earnings.'), 'ok');
       } catch (e) {
         set(`${T('Dibatalkan', 'Cancelled')}: ${String(e?.message ?? e).slice(0, 120)}`, 'err');
       }
