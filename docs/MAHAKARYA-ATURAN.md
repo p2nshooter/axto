@@ -6,7 +6,7 @@ gunakan supaya berjalan di engine github page tanpa beban worker“.
 
 ## 1. Prinsip yang tidak boleh dilanggar
 
-1. **Hanya layanan gratis** (lihat `CLAUDE.md`). Tidak ada API AI berbayar (Anthropic, OpenAI, dll.). Gambar AI hanya dari
+1. **Hanya layanan gratis** (lihat `CLAUDE.md`). Tidak ada API AI berbayar (Anthropic, OpenAI, dll.) — API Anthropic sudah DIPUTUS dan dibuang dari kode (pemilik, 1 Des 2026). Gambar AI hanya dari
    jatah GRATIS Workers AI akun Cloudflare baru, dijaga `mahakarya/jatah-ai.mjs` (pemakaian NYATA dibaca lewat GraphQL
    sebelum setiap gambar; batas `BATAS_NEURON` 9000/hari, ±80 gambar/hari). Jatah habis = berhenti, lanjut besok.
 2. **Mahakarya lepas dari axto.io dan GitHub.** Metadata, gambar, pemutar (animation_url) dan foto setiap mahakarya ada

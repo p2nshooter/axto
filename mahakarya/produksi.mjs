@@ -4,7 +4,7 @@
  * disimpan TULIS-SEKALI ke R2 privat `axto-nft-data/mahakarya/karya/<nn>.json` + `<nn>.png`. Indeks & status ringkas untuk
  * worker/Portal admin di `mahakarya/indeks.json` dan `mahakarya/status.json`. Kredit API habis → berhenti aman.
  *
- * ENV: ANTHROPIC_API_KEY, CLOUDFLARE_API_KEY, CLOUDFLARE_EMAIL, CLOUDFLARE_ACCOUNT_ID, [MAHAKARYA_MAKS] (karya per putaran),
+ * ENV: CLOUDFLARE_API_KEY, CLOUDFLARE_EMAIL, CLOUDFLARE_ACCOUNT_ID, [MAHAKARYA_MAKS] (karya per putaran),
  *      [MAHAKARYA_PARALEL] (panggilan bersamaan, bawaan 3), [MAHAKARYA_MENIT] (anggaran waktu, bawaan 150)
  */
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
@@ -142,9 +142,10 @@ export async function jalankan({ client, browser, maks = Number(process.env.MAHA
 
 if (process.argv[1] && /produksi\.mjs$/.test(process.argv[1])) {
   const { chromium } = await import('playwright');
-  let client = null;
-  if (process.env.ANTHROPIC_API_KEY && process.env.MAHAKARYA_MESIN !== 'mandiri') { const { default: Anthropic } = await import('@anthropic-ai/sdk'); client = new Anthropic({ maxRetries: 3 }); }
-  else console.log('Tanpa API Anthropic — mesin mandiri yang bekerja.');
+  // API Anthropic DIPUTUS (pemilik, 1 Des 2026: „Api anthropic sudah tidak aktif, putus kan saja dan buang“) — hanya mesin
+  // mandiri (tanpa biaya) yang membuat mahakarya.
+  const client = null;
+  console.log('Mesin mandiri (tanpa API berbayar) yang bekerja.');
   const browser = await chromium.launch();
   try {
     const r = await jalankan({ client, browser });
