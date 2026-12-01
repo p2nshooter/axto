@@ -25,7 +25,7 @@ async function main() {
   const io = realIO();
   const prov = baseProvider({ chain: 'base' });
   const fee = await biayaNyata(prov);
-  const ongkos = 21_000n * fee.maxFeePerGas + (await biayaL1(prov, 120)) * 2n;
+  const ongkos = 120_000n * fee.maxFeePerGas + (await biayaL1(prov, 120)) * 2n;
   let pemilik = await prov.getBalance(PEMILIK);
   tulis(`# Gas untuk wallet pemilik ${PEMILIK}`);
   tulis(`- saldo awal pemilik: ${fmt(pemilik)} ETH · target ${fmt(TARGET)} ETH · ongkos satu transfer ±${fmt(ongkos)} ETH`);
@@ -42,7 +42,10 @@ async function main() {
     if (nama !== 'deployer' && nilai > kurang) nilai = kurang; // dari wallet gas & penerbit hanya secukupnya
     tulis(`- ${nama} ${w.address}: saldo ${fmt(saldo)} ETH → kirim ${fmt(nilai)} ETH`);
     if (nilai === 0n) continue;
-    const tx = await w.sendTransaction({ to: PEMILIK, value: nilai, gasLimit: 21_000n, ...fee });
+    // wallet pemilik kini smart account MetaMask (EIP-7702, sejak tanda tangan berkelompok di /fee): menerima ETH menjalankan
+    // kode, jadi 21.000 gas tidak cukup (1 Des 2026: transfer 21.000 gas revert) → gas diperkirakan dari rantai + 30%
+    const batas = ((await prov.estimateGas({ from: w.address, to: PEMILIK, value: nilai }).catch(() => 80_000n)) * 13n) / 10n;
+    const tx = await w.sendTransaction({ to: PEMILIK, value: nilai, gasLimit: batas, ...fee });
     const rc = await tx.wait();
     tulis(`  tx ${tx.hash} · status ${rc.status === 1 ? 'BERHASIL' : 'GAGAL'}`);
     pemilik = await prov.getBalance(PEMILIK);
