@@ -90,10 +90,25 @@ export function rencana(ukuran, batasBait = JATAH.bait) {
 }
 
 const RC = { stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 1024 * 1024 * 1024 };
+/** Folder tingkat atas tanpa `backup/` (salinan harian lama: puluhan juta objek — tidak pernah didaftar). */
+function folder(env, remote, b) {
+  try { return execFileSync('rclone', ['lsf', '--dirs-only', `${remote}:${b}`], { ...RC, env }).toString().split('\n').filter((d) => d && d !== 'backup/'); } catch { return []; }
+}
 function daftar(env, remote, b) {
-  try {
-    return execFileSync('rclone', ['lsf', '-R', '--files-only', '--fast-list', '--exclude', 'backup/**', `${remote}:${b}`], { ...RC, env }).toString().split('\n').filter(Boolean);
-  } catch { return []; }
+  const out = [];
+  try { out.push(...execFileSync('rclone', ['lsf', '--files-only', `${remote}:${b}`], { ...RC, env }).toString().split('\n').filter(Boolean)); } catch { /* */ }
+  for (const d of folder(env, remote, b)) {
+    try { out.push(...execFileSync('rclone', ['lsf', '-R', '--files-only', '--fast-list', `${remote}:${b}/${d}`], { ...RC, env }).toString().split('\n').filter(Boolean).map((f) => `${d}${f}`)); } catch { /* */ }
+  }
+  return out;
+}
+function ukuranBucket(env, b) {
+  const tot = { count: 0, bytes: 0 };
+  // akar bucket: hanya berkas langsung (tanpa --fast-list, yang akan mendaftar seluruh bucket termasuk backup/)
+  const tambah = (path, akar) => { try { const j = JSON.parse(execFileSync('rclone', ['size', path, '--json', ...(akar ? ['--max-depth', '1'] : ['--fast-list'])], { ...RC, env }).toString()); tot.count += j.count; tot.bytes += j.bytes; } catch { /* */ } };
+  tambah(`lama:${b}`, true);
+  for (const d of folder(env, 'lama', b)) tambah(`lama:${b}/${d}`, false);
+  return tot;
 }
 
 async function main() {
@@ -121,11 +136,9 @@ async function main() {
     // 1) ukur akun lama (baca saja)
     tulis('\n## Ukuran data akun lama (tanpa backup/)');
     for (const b of bucket) {
-      try {
-        const j = JSON.parse(execFileSync('rclone', ['size', `lama:${b}`, '--json', '--fast-list', '--exclude', 'backup/**'], { ...RC, env }).toString());
-        status.ukuran[b] = { count: j.count, bytes: j.bytes };
-        tulis(`- ${b}: ${j.count.toLocaleString('id-ID')} objek · ${mb(j.bytes)}`);
-      } catch (e) { tulis(`- ${b}: tidak terukur (${String(e.message).slice(0, 80)})`); }
+      const j = ukuranBucket(env, b);
+      status.ukuran[b] = j;
+      tulis(`- ${b}: ${j.count.toLocaleString('id-ID')} objek · ${mb(j.bytes)}`);
     }
     const totObj = Object.values(status.ukuran).reduce((a, x) => a + x.count, 0);
     const totB = Object.values(status.ukuran).reduce((a, x) => a + x.bytes, 0);
