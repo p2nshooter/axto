@@ -1,0 +1,28 @@
+name: Inventaris akun Cloudflare (baca saja)
+
+# Pemilik, 1 Des 2026: „Coba ada brp domain di dalam situ kirim make file txt“ — semua domain, DNS, Worker, R2, D1, KV.
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  baca:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+      CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node ops/inventaris-cf.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: inventaris-cf
+          path: inventaris-cf.txt
+          retention-days: 7

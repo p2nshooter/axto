@@ -71,21 +71,31 @@ export async function listKeys(bucket, prefix, limit = 1000) {
   return out;
 }
 
-/** Cadangan harian: salin dokumen inti ke backup/<tanggal>/, hapus cadangan > 35 hari. */
+/**
+ * Cadangan harian BERTAHAP (aturan pemilik: cadangan harian disimpan 35 hari). Hanya dokumen yang BERUBAH sejak cadangan
+ * terakhir yang disalin ke backup/<tanggal>/ — 1 Des 2026: salinan penuh setiap hari menulis ±800 ribu objek/hari
+ * (±29 juta operasi kelas A/bulan, ±$129 tagihan Cloudflare). Pemulihan: ambil versi terbaru tiap kunci dari folder
+ * backup/ yang berurutan (penanda `backup/terakhir.json`). Cadangan > 35 hari dihapus (hapus R2 tidak ditagih).
+ */
 export async function dailyBackup(bucket, now = Date.now()) {
   const day = new Date(now).toISOString().slice(0, 10);
+  const tanda = await readJSON(bucket, 'backup/terakhir.json');
+  // pertama kali setelah perubahan: cadangan penuh lama (35 hari) masih ada, jadi mulai bertahap dari sekarang
+  const sejak = Number(tanda?.at ?? now);
   let n = 0;
-  // koin (saldo, pembelian, pencairan), staking & konfigurasi ikut dicadangkan (aturan pemilik: cadangan harian 35 hari)
   for (const prefix of ['e/', 'r/', 'u/', 'c/', 'coin/', 'stake/', 'cfg/', 'kontak/']) {
-    for (const o of await listKeys(bucket, prefix, 100_000)) {
+    for (const o of await listKeys(bucket, prefix, 1_000_000)) {
+      const ubah = o.uploaded ? new Date(o.uploaded).getTime() : now;
+      if (!tanda || ubah <= sejak) continue;
       const src = await bucket.get(o.key);
       if (src) { await bucket.put(`backup/${day}/${o.key}`, src.body, JSON_META); n += 1; }
     }
   }
+  await putJSON(bucket, 'backup/terakhir.json', { at: now, day, disalin: n });
   const cutoff = new Date(now - 35 * 86_400_000).toISOString().slice(0, 10);
   const old = (await bucket.list({ prefix: 'backup/', delimiter: '/' })).delimitedPrefixes ?? [];
   for (const p of old) {
-    if (p.slice(7, 17) < cutoff) for (const o of await listKeys(bucket, p, 100_000)) await bucket.delete(o.key);
+    if (p.slice(7, 17) < cutoff) for (const o of await listKeys(bucket, p, 1_000_000)) await bucket.delete(o.key);
   }
   return n;
 }
