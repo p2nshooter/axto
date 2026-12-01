@@ -23,9 +23,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
-      CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_KEY: ${{ secrets.CF_LAMA_API_KEY || secrets.CLOUDFLARE_API_KEY }}
+      CLOUDFLARE_EMAIL: ${{ secrets.CF_LAMA_EMAIL || secrets.CLOUDFLARE_EMAIL }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_LAMA_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # masa pindah akun (1 Des 2026): selama secret akun lama ada, worker tetap di akun lama dan domain dilayani jembatan
+      MASA_PINDAH: ${{ secrets.CF_LAMA_API_KEY != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -126,6 +128,9 @@ jobs:
               s = re.sub(r'\n\[\[services\]\]\nbinding = "VAULT"\nservice = "axto-vault"\nentrypoint = "Vault"\n', '\n', s)
               print('::warning::axto-vault belum ter-deploy (repo coinaxto) — situs publik tetap jalan, fitur koin/klaim menunggu vault')
           s = re.sub(r'routes = \[[\s\S]*?\]\n', '', s, count=1)  # domain dipindah dari Pages lewat API (langkah berikut)
+          import os
+          if os.environ.get('MASA_PINDAH') == 'true':
+              s = s.replace('workers_dev = false', 'workers_dev = true')  # jembatan akun baru menjangkau worker ini lewat workers.dev
           open(p, 'w', encoding='utf8').write(s)
           PY
 
@@ -172,6 +177,7 @@ jobs:
 
       - name: Pindahkan axto.io & www.axto.io ke worker axto-web
         run: |
+          if [ "$MASA_PINDAH" = true ]; then echo "masa pindah akun: axto.io dilayani worker jembatan di akun baru"; exit 0; fi
           set -e
           api() { curl -s -H "X-Auth-Email: $CLOUDFLARE_EMAIL" -H "X-Auth-Key: $CLOUDFLARE_API_KEY" -H "Content-Type: application/json" "$@"; }
           A="https://api.cloudflare.com/client/v4"

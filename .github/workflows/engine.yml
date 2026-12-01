@@ -36,7 +36,7 @@ jobs:
         env:
           AXTO_API: https://axto.io
           ENGINE_HMAC_KEY: ${{ secrets.ENGINE_HMAC_KEY }}
-          CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+          CLOUDFLARE_API_KEY: ${{ secrets.CF_LAMA_API_KEY || secrets.CLOUDFLARE_API_KEY }}
           COLLECTIONS: ${{ inputs.collections }}
           BATCH: ${{ inputs.batch || '20000' }}
         run: |
