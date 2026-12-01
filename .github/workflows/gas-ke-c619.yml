@@ -1,0 +1,24 @@
+name: Gas 0,0001 ETH ke wallet pemilik 0xc619 (tanda tangan IPFS mahakarya)
+
+# Pemilik 1 Des 2026: „Kurang saldo gas nya“. Lihat market/gas-ke-c619.mjs — tujuan & jumlah tetap. Manual saja.
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  kirim:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GAS_WALLET_PRIVATE_KEY: ${{ secrets.GAS_WALLET_PRIVATE_KEY }}
+      GAS_WALLET_MNEMONIC: ${{ secrets.GAS_WALLET_MNEMONIC }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - working-directory: market
+        run: npm ci --omit=dev --no-audit --no-fund || npm install --omit=dev --no-audit --no-fund --no-save
+      - run: node market/gas-ke-c619.mjs
