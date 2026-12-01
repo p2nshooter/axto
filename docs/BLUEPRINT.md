@@ -189,3 +189,20 @@ Aturan kerja yang terbuka untuk kontributor:
 32. **Jalankan mesin artikel yang tertunda** (1.500 kata + animasi tutorial, §86 daftar 29–30 Nov) — setelah migrasi stabil,
     hanya dengan jatah gratis (tanpa tagihan).
 
+33. **Biaya AI dikunci** („jangan make engine yang make biaya … kunci perintah ini“, 1 Des 2026): `mahakarya/jatah-ai.mjs`
+    membaca pemakaian NYATA (GraphQL) sebelum setiap panggilan AI dan berhenti di jatah gratis; AI foto memakai akun baru.
+    Pengecualian tertulis pemilik: mesin artikel & latar kanvas Al-Qur'an memakai AI berbayar akun LAMA dengan batas harian.
+34. **Galeri 10 juta AXTO Heroes di axto.io** sambil menunggu OpenSea (`/id/heroes`, 34 koleksi, 48 karya per halaman).
+35. **Koin AXTO dijual di OpenSea (Base)** — 50 jt dari suplai 100 jt sebagai voucher ERC-1155 `AxtoCoinVoucher` (1 voucher =
+    1 AXTO); sebelum DEX tidak bisa jual-beli antarpengguna, jual kembali dibayar 50%, tukar NFT diskon 20% dan voucher dibakar
+    ke 0x2896…d5fA; penjual 0xc619…a94b, gas 0x2AB7…Fed8, hasil 0x38Cd…3166; halaman koin & SEO diganti seluruhnya.
+    Deploy hanya lewat `koin-terbit.yml` (dispatch terbit=ya).
+36. **Mahakarya Al-Qur'an 30 Juz (1 NFT, 1 kanvas)** — 604 halaman mushaf KFGQPC, 59 qari per ayat, penunjuk ayat, pindah
+    halaman otomatis, 17 terjemah/tafsir 14 bahasa, latar indah per juz (FLUX akun lama). Belum dicetak/dilisting.
+37. **NFT lepas dari axto.io ke GitHub Pages, semuanya sekaligus** („lepaskan dari axto.io … ke github pages … ambil gas nya
+    di saldo sy“): mahakarya Seri I–VI disalin utuh (metadata, gambar, pemutar, foto) lalu `setURIs`; pemutar Heroes & kanvas
+    Al-Qur'an di GitHub Pages digambar di browser. Koleksi generatif 270 jt token tidak bisa berupa berkas (GitHub Pages ≤ 1 GB):
+    gambarnya disimpan OpenSea, metadatanya tetap dibuat mesin.
+38. **Kedua akun Cloudflare tetap terhubung** — DNS di akun baru, worker + D1 lama tetap dipakai sampai migrasi data selesai;
+    jatah gratis Workers akun baru (100 rb/hari) habis 1 Des 2026 oleh OpenSea → beban NFT dipindah ke GitHub Pages.
+39. **Tidak pernah meninggalkan PR** — setiap PR digabung begitu CI hijau dan dipastikan live.
