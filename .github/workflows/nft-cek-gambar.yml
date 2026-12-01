@@ -6,6 +6,9 @@ on:
       slug:
         description: "slug koleksi OpenSea (pisahkan spasi; kosong = bawaan)"
         default: ""
+      kontrak:
+        description: "alamat:slug kontrak yang diperiksa (pisahkan spasi; kosong = tidak)"
+        default: ""
 
 permissions:
   contents: read
@@ -21,6 +24,7 @@ jobs:
       CF_LAMA_EMAIL: ${{ secrets.CF_LAMA_EMAIL }}
       SLUG: ${{ inputs.slug }}
       LEWATI_R2: '1'
+      KONTRAK: ${{ inputs.kontrak }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

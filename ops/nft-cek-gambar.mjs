@@ -21,6 +21,29 @@ async function os(path) {
 }
 const asal = (u) => (!u ? '-' : u.includes('seadn.io') ? 'CDN OpenSea' : u.includes('axto.io') ? 'LANGSUNG axto.io' : u.startsWith('ipfs') || u.includes('/ipfs/') ? 'IPFS' : u.slice(0, 40));
 
+// Koleksi yang tidak tampil (mis. Heroes): apa yang dicatat OpenSea untuk kontraknya (KONTRAK="alamat:slug …")
+for (const pasangan of (process.env.KONTRAK || '').split(/\s+/).filter(Boolean)) {
+  const [a, slugIn] = pasangan.split(':');
+  console.log(`\n# Kontrak ${a}`);
+  const k = await os(`/chain/base/contract/${a}`);
+  console.log(`- kontrak di OpenSea: ${k.galat ? `galat ${k.galat}` : `koleksi ${k.collection ?? '-'} · standar ${k.contract_standard ?? '-'} · nama ${k.name ?? '-'} · total_supply ${k.total_supply ?? '-'}`}`);
+  const slug = slugIn || k.collection;
+  if (slug) {
+    const c = await os(`/collections/${slug}`);
+    console.log(`- koleksi ${slug}: ${c.galat ? `galat ${c.galat}` : `total_supply ${c.total_supply ?? '-'} · disembunyikan/NSFW ${c.is_disabled ?? '-'}/${c.is_nsfw ?? '-'} · status ${c.safelist_status ?? '-'} · pemilik ${c.owner ?? '-'}`}`);
+    const st = await os(`/collections/${slug}/stats`);
+    console.log(`- statistik: ${st.galat ? `galat ${st.galat}` : JSON.stringify(st.total ?? st).slice(0, 220)}`);
+    const akun = await os(`/chain/base/account/0xc619ed31ee18543431479895ff0c137b1934a94b/nfts?collection=${slug}&limit=5`);
+    console.log(`- di akun 0xc619 menurut OpenSea: ${akun.galat ? `galat ${akun.galat}` : `${(akun.nfts ?? []).length} (halaman pertama)`}`);
+  }
+  for (const id of [1, 2, 50000, 100000]) {
+    const j = await os(`/chain/base/contract/${a}/nfts/${id}`);
+    const x = j.nft ?? {};
+    console.log(`- #${id}: ${j.galat ? `galat ${j.galat}` : `ada · pemilik ${(x.owners ?? []).map((o) => o.address).join(',') || '-'} · gambar ${asal(x.display_image_url)} · metadata ${x.metadata_url ?? '-'} · disembunyikan ${x.is_disabled ?? '-'}`}`);
+  }
+}
+if (process.env.KONTRAK) process.exit(0);
+
 console.log('# NFT di OpenSea (contoh)');
 for (const s of SLUG) {
   const j = await os(`/collection/${s}/nfts?limit=6`);
@@ -77,6 +100,7 @@ for (const slug of ['axto-quran', 'axto-time', 'axto-stamp', 'axto-model']) {
   const f = (o) => Object.entries(o).map(([k, v]) => `${k} ×${v}`).join(', ');
   console.log(`## ${slug}: ${n} token · gambar: ${f(hit.gambar)} · animasi: ${f(hit.animasi)}`);
 }
+
 
 async function daftar(prefix, delimiter, cursor) {
   const q = new URLSearchParams({ per_page: '1000', ...(prefix ? { prefix } : {}), ...(delimiter ? { delimiter } : {}), ...(cursor ? { cursor } : {}) });
