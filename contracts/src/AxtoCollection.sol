@@ -44,7 +44,8 @@ interface ITransferValidator {
  *    kustodi ke pemenang lelang tepat saat pemenang membayar;
  *  - `mint` oleh kontrak minter resmi, atau
  *  - `mintWithVoucher` bertanda tangan signer yang ditunjuk owner (penarikan/WD edisi eksklusif, gas oleh member).
- *  Royalti jual kembali 10% (ERC-2981) ke treasury; kait ERC-721C untuk penegakan royalti di OpenSea.
+ *  Royalti jual kembali 2,5% (ERC-2981; koleksi lama yang lahir 10% sudah diubah pemilik ke 2,5%); kait ERC-721C untuk
+ *  penegakan royalti di OpenSea.
  */
 contract AxtoCollection is ERC721, ERC2981, Ownable2Step, Pausable, EIP712, ICreatorToken, IERC2309 {
     using Strings for uint256;
@@ -115,7 +116,9 @@ contract AxtoCollection is ERC721, ERC2981, Ownable2Step, Pausable, EIP712, ICre
         signer = c.signer;
         _base = c.baseURI;
         _contractURI = c.contractURI;
-        _setDefaultRoyalty(c.royaltyReceiver, 1000); // 10%
+        // pemilik, 1 Des 2026: „2,5% aja selamanya“ — koleksi baru lahir dengan 2,5% (OpenSea membaca ERC-2981 saat koleksi
+        // pertama dikenali; perubahan sesudahnya tidak ikut terbaca, jadi angka awal harus sudah benar)
+        _setDefaultRoyalty(c.royaltyReceiver, 250); // 2,5%
         if (c.premint > 0) {
             _increaseBalance(c.custody, uint128(c.premint));
             totalMinted = c.premint;

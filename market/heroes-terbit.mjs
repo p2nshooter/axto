@@ -4,8 +4,10 @@
  *  1. Wallet penerbit dari vault R2 dan HARUS 0xc619…a94b („hanya address ini yg mengeluarkan NFT“), selain itu berhenti.
  *  2. Satu koleksi = satu transaksi deploy yang langsung mencetak SELURUH karyanya ke penerbit (ERC-2309, 5.000 per event):
  *     „dikirim per 300 ribu“. Transaksi dicatat ke R2 sebelum ditunggu → putaran terputus tidak pernah mendeploy dua kali.
- *  3. Fee kreator 2,5% (pemilik: „2,5% aja selamanya“) dipasang segera setelah deploy (setRoyalty, owner = penerbit), sebelum
- *     OpenSea membaca koleksi; konduit OpenSea disetujui sejak konstruktor; royalti ditegakkan validator ERC-721C.
+ *  3. Fee kreator 2,5% sejak lahir (AxtoCollection, pemilik: „2,5% aja selamanya“ — OpenSea hanya membaca angka awal) dan
+ *     owner kontrak = wallet pemilik 0x38Cd…3166 (koleksi tampil di OpenSea Studio pemilik). Koleksi I–IV yang lahir 10%
+ *     dengan owner penerbit: fee kontrak diubah ke 2,5% lalu kepemilikan diserahkan ke pemilik (Ownable2Step; pemilik
+ *     menerima di axto.io/fee, lalu mengubah creator earnings di Studio). Konduit OpenSea disetujui sejak konstruktor.
  *  4. Gas dari wallet gas 0x2AB7…Fed8 (pemilik: „ambil gas fee dr sini“), diisi ke penerbit secukupnya tepat sebelum
  *     transaksi; cadangan wallet gas tidak pernah disentuh (dipakai mahakarya). Maks. HEROES_PER_RUN koleksi per putaran.
  *  5. Listing harga tetap $1.000–$100.000 menurut kelangkaan dikerjakan mesin listing (market/opensea-list.mjs), yang
@@ -19,6 +21,8 @@ import { HERO_COLS } from '../engine/src/heroes.js';
 
 const BASE_URL = process.env.AXTO_BASE_URL || 'https://axto.io';
 const TREASURY = '0xDC39C04E704b1fec2BE648c49c842B2B17AfEBDA';
+/** Wallet pemilik (MetaMask): owner kontrak → koleksi tampil & bisa diatur di OpenSea Studio pemilik (fee, banner). */
+export const ADMIN = '0x38Cd3F76a132f70b12C9E4ea6aDAFaCF62483166';
 const CONDUIT = '0x1E0049783F008A0085193E00003D00cd54003c71';
 /** Creator Token Standards v3 (Limit Break) di Base — sama dengan koleksi AXTO lain (contracts/scripts/auto-deploy.mjs). */
 const VALIDATOR = '0x721C002B0059009a671D00aD1700c9748146cd1B';
@@ -31,7 +35,7 @@ const art = () => JSON.parse(readFileSync(new URL('../contracts/out/AxtoCollecti
 /** Argumen konstruktor koleksi heroes (seluruh karya tercetak ke penerbit saat deploy). */
 export function configKoleksi(c, penerbit, { validator = VALIDATOR, operators = OPERATORS, base = BASE_URL } = {}) {
   return {
-    name: c.name, symbol: c.symbol, maxSupply: c.works, owner: penerbit, royaltyReceiver: TREASURY,
+    name: c.name, symbol: c.symbol, maxSupply: c.works, owner: ADMIN, royaltyReceiver: TREASURY,
     baseURI: `${base}/api/token/${c.key}/`, contractURI: `${base}/api/contract/${c.key}`,
     custody: penerbit, premint: c.works, operator: CONDUIT, signer: ethers.ZeroAddress, minter: ethers.ZeroAddress,
     editionStride: 0, validator, operators,
@@ -89,6 +93,7 @@ export async function terbitHeroes({ io = realIO(), provider = null, chainId = N
     const col = new ethers.Contract(addr, a.abi, wallet);
     const [, amt] = await col.royaltyInfo(1n, 10_000n);
     if (amt === FEE_BPS) { cfg.royalty[c.key] = { ok: true, at: new Date().toISOString() }; continue; }
+    if ((await col.owner()).toLowerCase() !== wallet.address.toLowerCase()) { errors.push(`${c.key}: fee ${amt / 100n}% — hanya owner kontrak yang bisa mengubah (axto.io/fee)`); continue; }
     const fee = await biayaNyata(prov);
     if (!(await pastikanGas(60_000n * fee.maxFeePerGas + (await biayaL1(prov, 100)), `fee 2,5% ${c.key}`))) { simpan('menunggu gas (fee 2,5%)'); return { waiting: 'gas' }; }
     const tx = await col.setRoyalty(TREASURY, FEE_BPS, { gasLimit: 60_000n, ...fee });
@@ -98,7 +103,25 @@ export async function terbitHeroes({ io = realIO(), provider = null, chainId = N
     simpan('fee 2,5%');
   }
 
-  // 3) koleksi berikutnya: satu transaksi = seluruh karya koleksi tercetak ke penerbit
+  // 2b) koleksi lama milik penerbit → kepemilikan diserahkan ke wallet pemilik (diterima pemilik di axto.io/fee)
+  cfg.serah ??= {};
+  for (const c of HERO_COLS) {
+    const addr = cfg.collections[c.key];
+    if (!addr || cfg.serah[c.key]?.diterima) continue;
+    const col = new ethers.Contract(addr, a.abi, wallet);
+    const own = (await col.owner()).toLowerCase();
+    if (own === ADMIN.toLowerCase()) { cfg.serah[c.key] = { diterima: true, at: new Date().toISOString() }; continue; }
+    if (own !== wallet.address.toLowerCase() || (await col.pendingOwner()).toLowerCase() === ADMIN.toLowerCase()) { cfg.serah[c.key] ??= { menunggu: true }; continue; }
+    const fee = await biayaNyata(prov);
+    if (!(await pastikanGas(60_000n * fee.maxFeePerGas + (await biayaL1(prov, 100)), `serah ${c.key}`))) break;
+    const tx = await col.transferOwnership(ADMIN, { gasLimit: 60_000n, ...fee });
+    await tx.wait();
+    cfg.serah[c.key] = { menunggu: true, tx: tx.hash, at: new Date().toISOString() };
+    log(`${c.key}: kepemilikan diserahkan ke pemilik ${ADMIN} (menunggu diterima di axto.io/fee) ${tx.hash}`);
+    simpan('serah kepemilikan');
+  }
+
+  // 3) koleksi berikutnya: satu transaksi = seluruh karya koleksi tercetak ke penerbit (fee 2,5% & owner pemilik sejak lahir)
   let baru = 0;
   let tunggu = null;
   for (const c of HERO_COLS) {
@@ -122,16 +145,11 @@ export async function terbitHeroes({ io = realIO(), provider = null, chainId = N
     if (rc.status !== 1) { errors.push(`${c.key}: deploy gagal`); simpan('deploy gagal'); break; }
     cfg.collections[c.key] = rc.contractAddress ?? calon;
     baru += 1;
-    // fee 2,5% langsung, sebelum OpenSea sempat membaca koleksi
-    const col = new ethers.Contract(cfg.collections[c.key], a.abi, wallet);
-    const f2 = await biayaNyata(prov);
-    if (await pastikanGas(60_000n * f2.maxFeePerGas + (await biayaL1(prov, 100)), `fee 2,5% ${c.key}`)) {
-      const t2 = await col.setRoyalty(TREASURY, FEE_BPS, { gasLimit: 60_000n, ...f2 });
-      await t2.wait();
-      cfg.royalty[c.key] = { ok: true, tx: t2.hash, at: new Date().toISOString() };
-    }
+    const [, amt] = await new ethers.Contract(cfg.collections[c.key], a.abi, prov).royaltyInfo(1n, 10_000n);
+    if (amt === FEE_BPS) cfg.royalty[c.key] = { ok: true, at: new Date().toISOString() }; else errors.push(`${c.key}: fee kontrak ${amt / 100n}% (harus 2,5%)`);
+    cfg.serah[c.key] = { diterima: true, at: new Date().toISOString() };
     simpan(`${c.key} aktif`);
-    log(`${c.key} aktif: ${cfg.collections[c.key]} · fee 2,5% ${cfg.royalty[c.key]?.ok ? 'terpasang' : 'menyusul'}`);
+    log(`${c.key} aktif: ${cfg.collections[c.key]} · fee ${cfg.royalty[c.key]?.ok ? '2,5% sejak lahir' : 'BELUM 2,5%'} · owner ${ADMIN}`);
   }
   const aktif = HERO_COLS.filter((c) => cfg.collections[c.key]);
   simpan(aktif.length === HERO_COLS.length ? 'semua koleksi aktif' : tunggu ?? 'berjalan');

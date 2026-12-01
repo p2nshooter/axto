@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { createHmac, createCipheriv, randomBytes } from 'node:crypto';
 import ganache from 'ganache';
 import { ethers } from 'ethers';
-import { terbitHeroes, CADANGAN_GAS } from '../heroes-terbit.mjs';
+import { terbitHeroes, CADANGAN_GAS, ADMIN, configKoleksi } from '../heroes-terbit.mjs';
 import { HERO_COLS } from '../../engine/src/heroes.js';
 
 const art = (n) => JSON.parse(readFileSync(new URL(`../../contracts/out/${n}.json`, import.meta.url), 'utf8'));
@@ -37,7 +37,7 @@ test('wallet vault bukan penerbit resmi → berhenti tanpa transaksi', async () 
   assert.equal(await provider.getTransactionCount(w[1].address), 0);
 });
 
-test('deploy per koleksi: 300.000 NFT langsung milik penerbit, fee 2,5%, gas dari wallet gas, aman diulang', async () => {
+test('deploy per koleksi: 300.000 NFT milik penerbit, fee 2,5% & owner pemilik sejak lahir, gas dari wallet gas, aman diulang', async () => {
   process.env.MAHAKARYA_PENERBIT = w[3].address;
   const R2 = { 'axto-vault-data/store.enc': seal(w[3].privateKey) };
   const gas0 = await provider.getBalance(w[0].address);
@@ -59,6 +59,7 @@ test('deploy per koleksi: 300.000 NFT langsung milik penerbit, fee 2,5%, gas dar
     assert.equal(await col.tokenURI(7), `https://axto.io/api/token/${c.key}/7`);
     assert.ok(await col.isApprovedForAll(w[3].address, '0x1E0049783F008A0085193E00003D00cd54003c71'));
     assert.ok(cfg.royalty[c.key].ok);
+    assert.equal(await col.owner(), ADMIN, 'owner = wallet pemilik → tampil di OpenSea Studio pemilik');
   }
   assert.ok(cfg.isiGas.length >= 1, 'penerbit diisi dari wallet gas');
   assert.ok((await provider.getBalance(w[0].address)) < gas0);
@@ -81,4 +82,24 @@ test('cadangan wallet gas tidak pernah dipakai heroes', async () => {
   assert.equal(r.baru, 0);
   assert.equal(await provider.getBalance(gw.address), CADANGAN_GAS);
   assert.match(JSON.parse(R2['axto-nft-data/cfg/heroes-8453.json']).step, /menunggu gas/);
+});
+
+test('koleksi lama (owner penerbit, lahir 10%) → fee 2,5% lalu kepemilikan diserahkan ke wallet pemilik', async () => {
+  process.env.MAHAKARYA_PENERBIT = w[3].address;
+  await (await w[2].sendTransaction({ to: w[3].address, value: ethers.parseEther('1') })).wait();
+  const c = HERO_COLS[10];
+  const cfgLama = { ...configKoleksi(c, w[3].address, { validator: ethers.ZeroAddress, operators: [] }), owner: w[3].address };
+  const lama = await (await new ethers.ContractFactory(art('AxtoCollection').abi, art('AxtoCollection').bytecode, w[3]).deploy(cfgLama)).waitForDeployment();
+  await (await lama.setRoyalty('0xDC39C04E704b1fec2BE648c49c842B2B17AfEBDA', 1000)).wait(); // tiruan koleksi I–IV yang lahir 10%
+  const R2 = { 'axto-vault-data/store.enc': seal(w[3].privateKey), 'axto-nft-data/cfg/heroes-8453.json': JSON.stringify({ collections: { [c.key]: await lama.getAddress() } }) };
+  await terbitHeroes({ io: fakeIO(R2), provider, perRun: 0, gasKey: w[0].privateKey, validator: ethers.ZeroAddress, operators: [], log: () => {} });
+  const [, amt] = await lama.royaltyInfo(1, 10_000);
+  assert.equal(amt, 250n);
+  assert.equal(await lama.owner(), w[3].address, 'masih penerbit sampai pemilik menerima');
+  assert.equal(await lama.pendingOwner(), ADMIN);
+  assert.ok(JSON.parse(R2['axto-nft-data/cfg/heroes-8453.json']).serah[c.key].menunggu);
+  // diulang: tidak mengirim transferOwnership lagi
+  const n0 = await provider.getTransactionCount(w[3].address);
+  await terbitHeroes({ io: fakeIO(R2), provider, perRun: 0, gasKey: w[0].privateKey, validator: ethers.ZeroAddress, operators: [], log: () => {} });
+  assert.equal(await provider.getTransactionCount(w[3].address), n0);
 });
