@@ -232,9 +232,9 @@ async function api(request, env, ctx, url) {
   }
   // MAHAKARYA: tokenURI & contractURI (dibaca OpenSea)
   {
-    const mk = /^\/api\/(mahakarya[2-5]?)\/koleksi$/.exec(p);
+    const mk = /^\/api\/(mahakarya[2-6]?)\/koleksi$/.exec(p);
     if (mk) return json(MH.koleksiJson(env.BASE_URL, MH.seriDariJalur(mk[1])), 200, { 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*' });
-    const mm = /^\/api\/(mahakarya[2-5]?)\/(\d{1,2})$/.exec(p);
+    const mm = /^\/api\/(mahakarya[2-6]?)\/(\d{1,2})$/.exec(p);
     const sr = mm ? MH.seriDariJalur(mm[1]) : 1;
     if (mm && MH.mahakarya(Number(mm[2]), sr)) return json(await MH.metadataJson(env, Number(mm[2]), env.BASE_URL, sr), 200, { 'cache-control': 'public, max-age=300', 'access-control-allow-origin': '*' });
   }
@@ -1120,11 +1120,11 @@ export default {
       if (m && validToken(m[1], Number(m[2]))) return await gpuPlay(env, m[1], Number(m[2]), url.origin);
       m = /^\/play\/([a-z-]+)\/(\d+)$/.exec(p);
       if (m && validToken(m[1], Number(m[2]))) return await player(request, env, ctx, m[1], Number(m[2]), url.origin);
-      m = /^\/(mahakarya[2-5]?)\/foto\/([\w.-]{1,40})$/.exec(p);
+      m = /^\/(mahakarya[2-6]?)\/foto\/([\w.-]{1,40})$/.exec(p);
       if (m) return await MH.fotoPublik(env, MH.seriDariJalur(m[1]), m[2]);
-      m = /^\/(mahakarya[2-5]?)\/play\/(\d{1,2})$/.exec(p);
+      m = /^\/(mahakarya[2-6]?)\/play\/(\d{1,2})$/.exec(p);
       if (m && MH.mahakarya(Number(m[2]), MH.seriDariJalur(m[1]))) return await MH.pemutar(env, Number(m[2]), MH.seriDariJalur(m[1]));
-      m = /^\/(mahakarya[2-5]?)\/img\/(\d{1,2})\.png$/.exec(p);
+      m = /^\/(mahakarya[2-6]?)\/img\/(\d{1,2})\.png$/.exec(p);
       if (m && MH.mahakarya(Number(m[2]), MH.seriDariJalur(m[1]))) return await MH.gambar(env, Number(m[2]), MH.seriDariJalur(m[1]));
       // OAuth 2.0 X tiga akun (pemilik, 30 Nov 2026): mulai hanya dari Portal admin; callback universal
       if (p === '/x/mulai') return await XO.mulai(request, env, url, Boolean((await session(request, env))?.admin));

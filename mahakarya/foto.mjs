@@ -21,6 +21,8 @@ import { promisify } from 'node:util';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { JUMLAH, mahakarya, nomor, jalurSeri, SUBJEK2, SERI, DAFTAR_SERI } from '../engine/src/mahakarya.js';
+import { buatSumberBebas } from './sumber-bebas.mjs';
+import { narasi6 } from './narasi6.mjs';
 
 const run = promisify(execFile);
 /**
@@ -149,6 +151,12 @@ const dunia = (seri) => (seri === 4 ? 'laut' : seri === 5 ? 'kosmos' : 'darat');
 /** Deskripsi bahasa Inggris untuk karya yang lahir langsung sebagai foto (seri II–V). */
 export function deskripsiFoto(seri, n) {
   const m = mahakarya(n, seri);
+  if (seri >= 6) {
+    const dari = String(m.adegan).startsWith('flagship:')
+      ? 'a flagship portrait series from the AXTO creator\'s own artworks, re-imagined in a new costume and world'
+      : 'real NASA photographs (public domain)';
+    return `${m.en} — ${SERI[seri].judul}, ${m.tema.en}. A living canvas of 100,000 tiles built from ${dari}. From afar the tiles form one picture; zoom in and every tile comes alive. Narrated in English, Indonesian and Arabic. The camera tours the canvas on its own — pause, zoom, pan and switch the sound and narration on or off.`;
+  }
   const isi = m.adegan ?? `${m.en.replace(/^A Hundred Thousand /, '').toLowerCase()}${/every kind/i.test(m.en) ? '' : ' of every era, model and color'}`;
   return `${m.en} — ${SERI[seri].judul}, ${m.tema.en}. A photoreal living canvas of 100,000 tiles: ${isi}. From afar the tiles form one breathtaking picture; zoom in and every tile comes alive. The camera tours the canvas on its own — pause, zoom, pan and switch the sound on or off.`;
 }
@@ -306,6 +314,7 @@ export async function jalankan({ r2 = realR2, browser, seriList = String(process
   const { pratinjau } = await import('./mutu.mjs');
   const t0 = Date.now();
   const kuota = batas(Math.max(1, paralel));
+  const bebas = buatSumberBebas({ r2, log }); // Seri VI: tanpa AI berbayar (NASA domain publik + flagship dalam kuota gratis)
   const ringkas = (s) => process.env.GITHUB_STEP_SUMMARY && writeFileSync(process.env.GITHUB_STEP_SUMMARY, `${s}\n`, { flag: 'a' });
   const hasil = { selesai: [], lewati: [], gagal: [] };
   const page = await browser.newPage();
@@ -354,10 +363,14 @@ export async function jalankan({ r2 = realR2, browser, seriList = String(process
         const tugas = [{ jenis: 'utama', i: 0, w: 1344, h: 832 }, ...Array.from({ length: LEMBAR }, (_, i) => ({ jenis: 'lembar', i, w: 832, h: 832 }))];
         const berkas = {};
         const model = new Set();
+        const kredit = [];
         const gagalFoto = [];
         await Promise.all(tugas.map(async (t) => {
           try {
-            const f0 = await kuota(() => lukis(promptFoto(seri, n, t.jenis, t.i), { w: t.w, h: t.h, seed: benih + (t.jenis === 'utama' ? 0 : t.i + 1), ai, utama: t.jenis === 'utama' }));
+            const f0 = seri >= 6
+              ? await bebas(m.adegan, n, t.jenis, t.i)
+              : await kuota(() => lukis(promptFoto(seri, n, t.jenis, t.i), { w: t.w, h: t.h, seed: benih + (t.jenis === 'utama' ? 0 : t.i + 1), ai, utama: t.jenis === 'utama' }));
+            if (f0.kredit) kredit.push(f0.kredit);
             const kecil = await kompres(halKompres, f0.bytes, f0.type, { maks: t.jenis === 'utama' ? 1600 : 1024 });
             const f = kecil ? { ...f0, ...kecil } : f0;
             const nama = `${nomor(n)}-${t.jenis}${t.i}.${f.ext}`;
@@ -375,7 +388,7 @@ export async function jalankan({ r2 = realR2, browser, seriList = String(process
         if (gagalFoto.length) log(`  seri ${seri} #${n}: ${gagalFoto.length} foto detail dilewati — ${gagalFoto[0]}`);
         const utama = Object.keys(berkas).find((x) => x.includes('-utama0.'));
         const lembar = Array.from({ length: LEMBAR }, (_, i) => Object.keys(berkas).find((x) => x.startsWith(`${nomor(n)}-lembar${i}.`))).filter(Boolean);
-        const baru = { ...k, seri, versi: VERSI_FOTO, foto: { utama, lembar, grid: 1, model: [...model], dibuat: new Date().toISOString() } };
+        const baru = { ...k, seri, versi: VERSI_FOTO, foto: { utama, lembar, grid: 1, model: [...model], dibuat: new Date().toISOString() }, ...(seri >= 6 ? { narasi: narasi6(n), kredit: kredit.slice(0, 30) } : {}) };
         const png = await potret(() => potretFoto(page, baru, berkas, pratinjau));
         if (!png || png.length < 50_000) throw new Error(`pratinjau kosong (${png?.length ?? 0} B)`);
         const pk = await kompres(halKompres, png, 'image/png', { maks: 1600, mutu: 0.9 }); // pratinjau OpenSea, R2 ringan

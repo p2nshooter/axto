@@ -69,7 +69,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        seri: [1, 2, 3, 4, 5]
+        seri: [1, 2, 3, 4, 5, 6]
     concurrency:
       group: mahakarya-foto-${{ matrix.seri }}
       cancel-in-progress: false
@@ -94,7 +94,7 @@ jobs:
           FOTO_PARALEL: '4'
           # hemat: hanya 25 karya yang belum lahir, 5 karya per seri per putaran (tanpa melukis ulang yang sudah ada)
           FOTO_HANYA_BARU: '1'
-          FOTO_MAKS: '5'
+          FOTO_MAKS: ${{ matrix.seri == 6 && '50' || '5' }}
         run: node mahakarya/foto.mjs
 
   # Pemilik, 1 Des 2026: „dahulukan mahakarya dulu biar listing ke opensea“ — terbit TIDAK menunggu foto selesai: karya
@@ -133,7 +133,7 @@ jobs:
       - name: Deploy sekali per seri, cetak yang lahir, listing harga seri × 180 hari (harga berubah → listing ulang)
         run: |
           gagal=0
-          for s in 1 2 3 4 5; do
+          for s in 1 2 3 4 5 6; do
             echo "::group::Seri $s"
             MAHAKARYA_SERI=$s node market/mahakarya-terbit.mjs || gagal=1
             echo "::endgroup::"

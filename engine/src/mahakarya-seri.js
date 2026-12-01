@@ -29,10 +29,17 @@ export const KELUARGA_BARU = {
     { key: 'stellar', en: 'Stellar Phenomena' },
     { key: 'journey', en: 'The Human Journey' },
   ],
+  6: [
+    { key: 'flagship', en: 'Flagship Portraits' },
+    { key: 'orbit', en: 'Earth from Orbit' },
+    { key: 'apollo', en: 'Apollo & the Moon' },
+    { key: 'spaceflight', en: 'Human Spaceflight' },
+    { key: 'planets', en: 'Planets & Explorers' },
+  ],
 };
 
 /** Suara per seri (disintesis Web Audio di pemutar; mati sampai penonton menekan tombol speaker). */
-export const SUARA_SERI = { 3: 'hutan', 4: 'ombak', 5: 'kosmos' };
+export const SUARA_SERI = { 3: 'hutan', 4: 'ombak', 5: 'kosmos', 6: 'kosmos' };
 
 export const KARYA_BARU = {
   3: [
@@ -190,5 +197,60 @@ export const KARYA_BARU = {
     ['Elevator to the Stars', 'a futuristic space elevator rising from the ocean to orbit'],
     ['Leaving the Solar System', 'a lone space probe drifting past the planets into the stars'],
     ['City Lights of Earth', 'Earth at night seen from orbit with glowing city lights'],
+  ],
+  // Seri VI (pemilik, 1 Des 2026: „Bikin ada dulu 50 mahakarya, jgn make yg bayar, tp tetep indah, tetep 100k NFT animasi
+  // dalam 1 kanvas, termasuk flagship foto2 sy tadi … harga $500K“): TANPA AI berbayar. 1–10 flagship dari foto pemilik
+  // (R2 privat), 11–50 foto asli NASA (domain publik). `adegan` = sumber gambar: 'flagship:<berkas>' | 'nasa:<kueri>'.
+  6: [
+    ["The Moon Bearer", "flagship:01-moon-bearer"],
+    ["Chains of Two Worlds", "flagship:02-red-world"],
+    ["The Outlander", "flagship:03-outlander"],
+    ["The Cosmic Guardian", "flagship:04-cosmic-guardian"],
+    ["Keeper of the Garuda Dawn", "flagship:05-garuda-dawn"],
+    ["The Royal Merchant", "flagship:06-royal-merchant"],
+    ["Citizen of the Outer Kingdom", "flagship:07-outer-citizen"],
+    ["Citizen of the Inner Kingdom", "flagship:08-inner-citizen"],
+    ["The Court Artisan", "flagship:09-court-artisan"],
+    ["The Scholar and the Honored Citizen", "flagship:10-scholar"],
+    ["The Roof of the World", "nasa:Himalayas from International Space Station"],
+    ["Sahara Seen from the Sky", "nasa:Sahara desert from space"],
+    ["Curtains of the Aurora", "nasa:aurora International Space Station"],
+    ["Eye of the Hurricane", "nasa:hurricane from space station"],
+    ["Earth at Night", "nasa:city lights at night from space station"],
+    ["Islands of the Coral Seas", "nasa:Bahamas from space"],
+    ["Sunrise over the Blue Planet", "nasa:sunrise Earth limb space station"],
+    ["Rivers and Deltas", "nasa:river delta from space"],
+    ["Fire Mountains from Above", "nasa:volcano from space"],
+    ["Ice of the Poles", "nasa:Antarctica ice from space"],
+    ["Earthrise", "nasa:Earthrise Apollo 8"],
+    ["One Small Step", "nasa:Apollo 11 lunar surface"],
+    ["The Blue Marble", "nasa:Apollo 17 Earth"],
+    ["Rover on the Moon", "nasa:Apollo 15 lunar rover"],
+    ["Fire of Saturn V", "nasa:Saturn V launch"],
+    ["Highlands of Descartes", "nasa:Apollo 16 lunar surface"],
+    ["The Lunar Module", "nasa:Apollo lunar module"],
+    ["Return from the Moon", "nasa:Apollo splashdown"],
+    ["Footprints in the Dust", "nasa:Apollo footprint moon"],
+    ["The Far Side", "nasa:Moon Lunar Reconnaissance Orbiter"],
+    ["Shuttle Rising", "nasa:space shuttle launch"],
+    ["Walking in Space", "nasa:spacewalk"],
+    ["The Station Above Us", "nasa:International Space Station"],
+    ["Wings Home", "nasa:space shuttle landing"],
+    ["Saving Hubble", "nasa:Hubble servicing mission"],
+    ["Window to Earth", "nasa:cupola International Space Station"],
+    ["Artemis Ascends", "nasa:Artemis I launch"],
+    ["Orion and the Moon", "nasa:Orion spacecraft Moon"],
+    ["Training for the Stars", "nasa:astronaut training"],
+    ["Mission Control", "nasa:mission control Houston"],
+    ["Selfie on Mars", "nasa:Curiosity rover"],
+    ["Jezero Crater", "nasa:Perseverance rover Mars"],
+    ["Storms of Jupiter", "nasa:Jupiter Juno"],
+    ["Rings of Saturn", "nasa:Saturn Cassini"],
+    ["The Heart of Pluto", "nasa:Pluto New Horizons"],
+    ["The Living Sun", "nasa:Solar Dynamics Observatory sun"],
+    ["Clouds of Venus", "nasa:Venus"],
+    ["Mercury Up Close", "nasa:Mercury MESSENGER"],
+    ["Blue Neptune", "nasa:Neptune Voyager"],
+    ["The Webb Universe", "nasa:James Webb Space Telescope"],
   ],
 };

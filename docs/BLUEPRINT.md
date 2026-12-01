@@ -165,3 +165,6 @@ Aturan kerja yang terbuka untuk kontributor:
 25. **Cadangan lengkap Cloudflare** („Backup semua database yg ada di CF semua domain … satu zip dan 1 link“): workflow
     cadangan-cf.yml (manual) → zip AES-256 per situs (DNS BIND/JSON, Worker, R2 tanpa backup/, D1 SQL, daftar kunci KV) →
     R2 privat → axto.io/unduh/cadangan/<token> (7 hari). Inventaris: 45 domain, 49 worker, 23 R2, 6 D1, 10 KV.
+26. **Seri VI — 50 mahakarya $500K tanpa biaya** („Bikin ada dulu 50 mahakarya, jgn make yg bayar … termasuk flagship foto2 sy“ ·
+    „Ubah bajunya setiap flagship, ubah backgrounya, kasih tema … tp tetep dengan narasi“): 1–10 flagship wajah pemilik (baju & latar
+    bertema, FLUX.2 klein dalam kuota gratis, batas 80 gambar/hari), 11–50 foto asli NASA (domain publik); narasi EN/ID/AR.
