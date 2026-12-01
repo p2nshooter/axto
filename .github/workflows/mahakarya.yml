@@ -92,9 +92,9 @@ jobs:
           FOTO_SERI: ${{ matrix.seri }}
           FOTO_MENIT: '160'
           FOTO_PARALEL: '4'
-          # hemat: hanya 25 karya yang belum lahir, 2 karya per seri per putaran (tanpa melukis ulang yang sudah ada)
+          # hemat: hanya 25 karya yang belum lahir, 5 karya per seri per putaran (tanpa melukis ulang yang sudah ada)
           FOTO_HANYA_BARU: '1'
-          FOTO_MAKS: '2'
+          FOTO_MAKS: '5'
         run: node mahakarya/foto.mjs
 
   # Pemilik, 1 Des 2026: „dahulukan mahakarya dulu biar listing ke opensea“ — terbit TIDAK menunggu foto selesai: karya
@@ -104,8 +104,9 @@ jobs:
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    # antrean sendiri: di grup opensea-list job ini dibatalkan GitHub setiap kali run listing baru ikut antre (1 Des 2026)
     concurrency:
-      group: opensea-list
+      group: mahakarya-terbit
       cancel-in-progress: false
     env:
       CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
