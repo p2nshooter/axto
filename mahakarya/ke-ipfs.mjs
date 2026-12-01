@@ -76,12 +76,21 @@ async function kePinata(nama, dir) {
 const MH = await import('../worker/src/mahakarya.js');
 const { DAFTAR_SERI, jalurSeri, JUMLAH } = await import('../engine/src/mahakarya.js');
 const env = { STORE, BASE_URL: '../../..' };
-const hasil = existsSync('ipfs-hasil.json') ? JSON.parse(readFileSync('ipfs-hasil.json', 'utf8')) : { seri: {} };
+// Catatan permanen di R2 akun lama (axto-nft-data/cfg/ipfs-hasil.json): seri yang sudah di IPFS tidak diunggah ulang.
+const CATATAN = 'cfg/ipfs-hasil.json';
+const catatanR2 = await STORE.get(CATATAN).then((o) => (o ? o.json() : null)).catch(() => null);
+const hasil = catatanR2 ?? (existsSync('ipfs-hasil.json') ? JSON.parse(readFileSync('ipfs-hasil.json', 'utf8')) : { seri: {} });
+async function simpanCatatan() {
+  writeFileSync('ipfs-hasil.json', JSON.stringify(hasil, null, 1));
+  const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${C.acc}/r2/buckets/${C.bucket}/objects/${CATATAN}`, { method: 'PUT', headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify(hasil, null, 1) });
+  if (!r.ok) log(`catatan R2 gagal disimpan (HTTP ${r.status})`);
+}
 let fb = pakaiFilebase();
 let pn = await pakaiPinata();
 log(`kuota gratis terpakai sebelum mulai — Filebase ${(fb / 1e9).toFixed(2)}/5 GB · Pinata ${(pn.byte / 1e9).toFixed(2)}/1 GB, ${pn.berkas}/500 berkas`);
 for (const [i, seri] of DAFTAR_SERI.entries()) {
   const J = jalurSeri(seri);
+  if (hasil.seri[J]?.cidMeta && process.env.ULANG_IPFS !== '1') { log(`${J}: sudah di IPFS (${hasil.seri[J].layanan}) ipfs://${hasil.seri[J].cidMeta}/ — dilewati`); continue; }
   const media = join('ipfs', J, 'media');
   const meta = join('ipfs', J, 'meta');
   const no = [];
@@ -123,6 +132,7 @@ for (const [i, seri] of DAFTAR_SERI.entries()) {
     if (pilih === 'filebase') fb += byte; else { pn.byte += byte; pn.berkas += berkas; }
     log(`${J}: ${no.length} karya · ${(byte / 1e6).toFixed(0)} MB → ${pilih} · metadata ipfs://${cidMeta}/`);
   } catch (e) { log(`${J}: GAGAL ke ${pilih} — ${String(e.stderr ?? e.message).replace(/\s+/g, ' ').slice(0, 200)}`); }
-  writeFileSync('ipfs-hasil.json', JSON.stringify(hasil));
+  await simpanCatatan();
 }
+await simpanCatatan();
 log(`selesai — Filebase ±${(fb / 1e9).toFixed(2)}/5 GB · Pinata ±${(pn.byte / 1e9).toFixed(2)}/1 GB`);

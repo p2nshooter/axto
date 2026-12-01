@@ -35,7 +35,7 @@ for (const seri of DAFTAR_SERI) {
   console.log(`${J} ${cfg.address}: owner ${owner} · tokenURI(1) sekarang ${lama} · uji ${cek.join('/')}`);
   if (cek.some((s) => s !== 200)) { console.log(`  berkas ${ip ? ip.layanan : 'Pages'} belum terbaca — kontrak ${J} TIDAK diubah`); continue; }
   if (lama === `${dasar}1`) { console.log('  sudah ditautkan'); continue; }
-  if (owner !== toko.address.toLowerCase()) { console.log(`  pemilik kontrak bukan wallet toko — perlu tanda tangan ${owner}`); continue; }
+  if (owner !== toko.address.toLowerCase()) { console.log(`  pemilik kontrak ${owner} ≠ wallet dari vault ${toko.address} — kontrak tidak diubah`); continue; }
   tugas.push({ J, c: c.connect(toko), dasar, koleksi });
 }
 if (tugas.length) {
