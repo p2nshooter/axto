@@ -29,7 +29,7 @@ import { createHmac, createDecipheriv } from 'node:crypto';
 import { ethers } from 'ethers';
 import { HARGA_VERSI } from '../engine/src/editions.js';
 import { SHOWCASE_N, showcaseCandidate } from '../engine/src/showcase.js';
-import { LIST_COLS, STAKE_COL, tokenOfCol, tokenInfo, nextToken } from '../engine/src/opensea.js';
+import { LIST_COLS, STAKE_COL, HERO_COLS, tokenOfCol, tokenInfo, nextToken } from '../engine/src/opensea.js';
 import { stakeFree, stakeShowcase } from '../engine/src/stake.js';
 
 const NETS = {
@@ -245,7 +245,12 @@ export async function run({ io = realIO(), chainId: chainIn = Number(process.env
   let simpanTerakhir = 0;
   const saveKadang = () => { if (Date.now() - simpanTerakhir > 30_000) { save(); simpanTerakhir = Date.now(); } };
   // 10 koleksi edisi 1–10 + 6 kontrak 1/1 (3 tema × 2; pemilik 24 Nov 2026) — koleksi staking TIDAK pernah dilisting
-  const cols = LIST_COLS.filter((c) => ethers.isAddress(cfg.collections?.[c.key] ?? ''));
+  // AXTO Heroes (pemilik 1 Des 2026: 10 jt NFT, „per 300rb“): kontrak per koleksi dari penerbit heroes → ikut dilisting
+  try {
+    const hc = JSON.parse(io.r2get(`axto-nft-data/cfg/heroes-${chainId}.json`) || '{}');
+    for (const [k, a] of Object.entries(hc.collections ?? {})) if (ethers.isAddress(a) && HERO_COLS.some((c) => c.key === k)) (cfg.collections ??= {})[k] = a;
+  } catch { /* belum ada koleksi heroes */ }
+  const cols = [...LIST_COLS, ...HERO_COLS].filter((c) => ethers.isAddress(cfg.collections?.[c.key] ?? ''));
   const head = await provider.getBlockNumber();
   const fee = await provider.getFeeData();
   const tip = fee.maxPriorityFeePerGas ?? 1_000_000n;
@@ -395,7 +400,9 @@ export async function run({ io = realIO(), chainId: chainIn = Number(process.env
     const hi = rg?.hi ?? Infinity;
     let i = 0;
     for (; works.length < window && i < 50_000_000; i += 1) {
-      const w = c.stake ? stakeShowcase(i) : showcaseCandidate(c.base, i);
+      // heroes: OpenSea membaca event ERC-2309 dari nomor terbesar → etalase dari atas ke bawah
+      const w = c.stake ? stakeShowcase(i) : c.heroes ? c.works - i : showcaseCandidate(c.base, i);
+      if (c.heroes && w < 1) break;
       if (w >= lo && w <= hi && !st.out[k][w] && (!c.stake || stakeFree(w, stakePools))) works.push(w);
     }
     if (!rg) listable.delete(k);
@@ -403,7 +410,7 @@ export async function run({ io = realIO(), chainId: chainIn = Number(process.env
     const keep = new Set(win[k].map(String));
     st.until[k] = Object.fromEntries(Object.entries(st.until[k]).filter(([t]) => keep.has(t)));
     summary[k] = { window: works.length, soldOut: Object.keys(st.out[k]).length, sold: sold[k] ?? 0, minted: minted[k] ?? 0 };
-    if (!c.g) io.r2put(`axto-nft-data/os/showcase-${c.base}.json`, JSON.stringify({ c: c.base, ids: works, available: works.length, soldOut: summary[k].soldOut, at: new Date().toISOString() }));
+    if (!c.g && !c.heroes) io.r2put(`axto-nft-data/os/showcase-${c.base}.json`, JSON.stringify({ c: c.base, ids: works, available: works.length, soldOut: summary[k].soldOut, at: new Date().toISOString() }));
   }
   save();
 

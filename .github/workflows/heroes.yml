@@ -1,0 +1,43 @@
+name: AXTO Heroes — 10 juta NFT kartun, dikirim per 300 ribu (deploy + fee 2,5%)
+
+# Pemilik, 1 Des 2026: „Bikinin 10jt NFT lg seperti yg harga $1k-$100k, pastikan langsung ke list di opensea … karakter
+# kartun dari wajah sy“ · „Per 500rb kirimnya … Atau per 300rb“. 34 koleksi (33 × 300.000 + 1 × 100.000); satu deploy =
+# seluruh NFT koleksi tercetak ke penerbit 0xc619… (ERC-2309). Gas dari wallet gas; listing $1.000–$100.000 oleh
+# opensea-list.yml. Dipicu penjaga-produksi.yml tiap 2 jam sampai ke-34 koleksi aktif.
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: heroes-terbit
+  cancel-in-progress: false
+
+jobs:
+  terbit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+      CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      GAS_WALLET_PRIVATE_KEY: ${{ secrets.GAS_WALLET_PRIVATE_KEY }}
+      GAS_WALLET_MNEMONIC: ${{ secrets.GAS_WALLET_MNEMONIC }}
+      CHAIN_ID: '8453'
+      HEROES_PER_RUN: '4'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Kompilasi kontrak
+        working-directory: contracts
+        run: |
+          npm ci --no-audit --no-fund
+          node scripts/compile.mjs >/dev/null
+      - name: Pasang mesin
+        working-directory: market
+        run: npm ci --omit=dev --no-audit --no-fund || npm install --omit=dev --no-audit --no-fund --no-save
+      - name: Deploy koleksi berikutnya (300.000 NFT per transaksi) + fee 2,5%
+        run: node market/heroes-terbit.mjs
