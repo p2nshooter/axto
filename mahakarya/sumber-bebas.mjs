@@ -109,8 +109,16 @@ export function buatSumberBebas({ r2, f = fetch, log = () => {}, edit = editFoto
       if (!hasilEdit.has(kunci)) {
         hasilEdit.set(kunci, (async () => {
           const { promptFlagship } = await import('./narasi6.mjs');
-          await jatah();
-          return edit({ prompt: promptFlagship(n, idx), acuan: [asli.bytes, wajah.bytes], w: idx === 0 ? 1344 : 832, h: 832, seed: 600_000 + n * 100 + idx, f });
+          // hasil yang ditandai filter keamanan AI („output has been flagged“) dicoba lagi dengan benih lain (maks. 2×)
+          for (let coba = 0; ; coba += 1) {
+            await jatah();
+            try {
+              return await edit({ prompt: promptFlagship(n, idx), acuan: [asli.bytes, wajah.bytes], w: idx === 0 ? 1344 : 832, h: 832, seed: 600_000 + n * 100 + idx + coba * 7_919, f });
+            } catch (e) {
+              if (coba >= 2 || !/flagged/i.test(String(e?.message ?? e))) throw e;
+              log(`  flagship #${n} adegan ${idx}: ditandai filter AI — coba benih lain`);
+            }
+          }
         })());
       }
       const bytes = await hasilEdit.get(kunci);

@@ -170,7 +170,7 @@ export const SERI = {
   3: { jalur: 'mahakarya3', kodeAwal: 'W', nama: 'AXTO Masterpieces III — Wild Earth', simbol: 'AXTOM3', slug: { id: 'wild-earth', en: 'wild-earth' }, harga: 100_000, judul: 'Series III — Wild Earth' },
   4: { jalur: 'mahakarya4', kodeAwal: 'O', nama: 'AXTO Masterpieces IV — Ocean Worlds', simbol: 'AXTOM4', slug: { id: 'ocean-worlds', en: 'ocean-worlds' }, harga: 500_000, judul: 'Series IV — Ocean Worlds' },
   5: { jalur: 'mahakarya5', kodeAwal: 'C', nama: 'AXTO Masterpieces V — Cosmos', simbol: 'AXTOM5', slug: { id: 'cosmos', en: 'cosmos' }, harga: 1_000_000, judul: 'Series V — Cosmos' },
-  6: { jalur: 'mahakarya6', kodeAwal: 'F', nama: 'AXTO Masterpieces VI — Flagship & Odyssey', simbol: 'AXTOM6', slug: { id: 'odyssey', en: 'odyssey' }, harga: 500_000, judul: 'Series VI — Flagship & Odyssey' },
+  6: { jalur: 'mahakarya6', kodeAwal: 'F', nama: 'AXTO Masterpieces VI — Flagship & Odyssey', simbol: 'AXTOM6', slug: { id: 'odyssey', en: 'odyssey' }, harga: 50_000, judul: 'Series VI — Flagship & Odyssey' },
 };
 export const DAFTAR_SERI = [1, 2, 3, 4, 5, 6];
 export const hargaSeri = (seri = 1) => SERI[seri]?.harga ?? SERI[1].harga;

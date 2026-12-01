@@ -168,3 +168,13 @@ Aturan kerja yang terbuka untuk kontributor:
 26. **Seri VI — 50 mahakarya $500K tanpa biaya** („Bikin ada dulu 50 mahakarya, jgn make yg bayar … termasuk flagship foto2 sy“ ·
     „Ubah bajunya setiap flagship, ubah backgrounya, kasih tema … tp tetep dengan narasi“): 1–10 flagship wajah pemilik (baju & latar
     bertema, FLUX.2 klein dalam kuota gratis, batas 80 gambar/hari), 11–50 foto asli NASA (domain publik); narasi EN/ID/AR.
+27. **Seri VI jadi $50K** („Mahakarya terbaru harganya ubah jadi $50k aja“, 1 Des 2026): SERI[6].harga = 50.000; penerbit
+    melisting ulang ke-50 karya di $50.000 (180 hari) dan membatalkan listing $500K lama off-chain (tanpa gas).
+28. **Karya biasa $1k–$100k menurut kelangkaan** („Untuk NFT yg karya biasa harganya $1k-$100k tergantung kelangkaan“): tetap
+    BANDS di engine/src/editions.js (Classic $1.000–$2.500 · Rare $3.000–$9.000 · Epic $10.000–$25.000 · Legendary
+    $30.000–$75.000 · Masterpiece $80.000–$100.000); berlaku juga untuk AXTO Heroes.
+29. **AXTO Heroes — 10 juta NFT kartun dari wajah pemilik, dikirim per 300 ribu** („Bikinin 10jt NFT lg … karakter kartun dari
+    wajah sy“ · „Per 500rb kirimnya … Atau per 300rb“): 34 koleksi (33 × 300.000 + 1 × 100.000), tiap koleksi satu tema, satu
+    kontrak AxtoCollection (ERC-721 + ERC-2309, 5.000 per event) yang mencetak seluruh 300.000 NFT ke penerbit 0xc619… saat deploy;
+    gambar SVG beranimasi digambar kode (tanpa AI, tanpa biaya), harga menurut kelangkaan, fee kreator 2,5%, gas dari wallet gas.
+
