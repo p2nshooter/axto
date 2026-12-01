@@ -1112,7 +1112,8 @@ export default {
       // tercache di edge, SEBELUM pembatas laju (tanpa tulis KV per permintaan: OpenSea membaca jutaan token, jangan jadi biaya)
       {
         let hm = /^\/api\/token\/(heroes-\d{1,2})\/(\d{1,7})$/.exec(p);
-        if (hm) return await cached(request, ctx, async () => { const meta = HR.heroMetadata(hm[1], Number(hm[2]), env.BASE_URL); return meta ? json(meta, 200, { 'cache-control': IMMUTABLE, 'access-control-allow-origin': '*' }) : json({ error: 'not_found' }, 404); });
+        // '-h2': animation_url Heroes pindah dari GitHub Pages (404) ke pemutar mandiri — kunci cache baru
+        if (hm) return await cached(request, ctx, async () => { const meta = HR.heroMetadata(hm[1], Number(hm[2]), env.BASE_URL); return meta ? json(meta, 200, { 'cache-control': IMMUTABLE, 'access-control-allow-origin': '*' }) : json({ error: 'not_found' }, 404); }, '-h2');
         hm = /^\/api\/contract\/(heroes-\d{1,2})$/.exec(p);
         if (hm && HR.heroCol(hm[1])) return json(HR.heroContractMetadata(hm[1], env.BASE_URL), 200, { 'cache-control': 'public, max-age=86400', 'access-control-allow-origin': '*' });
         hm = /^\/heroes\/(heroes-\d{1,2})\/(\d{1,7})(\.svg)?$/.exec(p);
