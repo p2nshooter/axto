@@ -56,6 +56,28 @@ for (const [k, ids] of Object.entries(CONTOH)) {
   }
 }
 
+// Sampel lebih besar: NFT milik 0xc619 per koleksi (dari mana OpenSea menampilkan gambar & animasinya)
+const PEMILIK_TOKO = '0xc619ed31ee18543431479895ff0c137b1934a94b';
+console.log('\n# Sampel NFT milik 0xc619 per koleksi (sumber gambar / animasi yang dipakai OpenSea)');
+for (const slug of ['axto-quran', 'axto-time', 'axto-stamp', 'axto-model']) {
+  const hit = { gambar: {}, animasi: {} };
+  let next = '';
+  let n = 0;
+  for (let hal = 0; hal < 4; hal += 1) {
+    const j = await os(`/chain/base/account/${PEMILIK_TOKO}/nfts?collection=${slug}&limit=50${next ? `&next=${next}` : ''}`);
+    if (j.galat) { console.log(`## ${slug}: galat ${j.galat}`); break; }
+    for (const x of j.nfts ?? []) {
+      n += 1;
+      const g = asal(x.display_image_url); hit.gambar[g] = (hit.gambar[g] ?? 0) + 1;
+      const a = asal(x.display_animation_url ?? x.animation_url); hit.animasi[a] = (hit.animasi[a] ?? 0) + 1;
+    }
+    next = j.next ?? '';
+    if (!next) break;
+  }
+  const f = (o) => Object.entries(o).map(([k, v]) => `${k} ×${v}`).join(', ');
+  console.log(`## ${slug}: ${n} token · gambar: ${f(hit.gambar)} · animasi: ${f(hit.animasi)}`);
+}
+
 async function daftar(prefix, delimiter, cursor) {
   const q = new URLSearchParams({ per_page: '1000', ...(prefix ? { prefix } : {}), ...(delimiter ? { delimiter } : {}), ...(cursor ? { cursor } : {}) });
   for (let i = 0; i < 6; i += 1) {
