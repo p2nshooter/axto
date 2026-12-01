@@ -10,7 +10,7 @@ export const T = {
     siteName: 'AXTO',
     tagline: 'Museum digital hidup — karya bergerak, edisi terbatas',
     metaDesc: 'NFT eksklusif $1 untuk hadiah & komunitas: kaligrafi Al-Qur\'an & hadits, jam digital hidup, prangko & figur di jaringan Base. Bayar koin AXTO atau langsung dengan kripto, masukkan ke keranjang dan beli massal, kirim ke banyak wallet tanpa gas, WD satuan atau massal — gas ditanggung axto.io. Pasar member & koleksi publik $1.000–$100.000 di OpenSea.',
-    nav: { home: 'Beranda', mahakarya: 'Mahakarya', exclusive: 'Eksklusif', market: 'Pasar Member', opensea: 'OpenSea', coin: 'Koin AXTO', cart: 'Keranjang', member: 'Member', connect: 'Hubungkan wallet' },
+    nav: { home: 'Beranda', mahakarya: 'Mahakarya', heroes: 'Heroes', exclusive: 'Eksklusif', market: 'Pasar Member', opensea: 'OpenSea', coin: 'Koin AXTO', cart: 'Keranjang', member: 'Member', connect: 'Hubungkan wallet' },
     hero: {
       kicker: 'Karya hidup di jaringan Base · edisi terbatas · tiga pasar terpisah',
       title: 'Setiap karya lahir sekali.\nTidak pernah diulang.',
@@ -84,10 +84,10 @@ export const T = {
     nft: { traits: 'Sifat', history: 'Riwayat', certificate: 'Sertifikat', owner: 'Pemilik', edition: 'Edisi', editionOf: 'edisi', rarity: 'Kelangkaan', play: 'Buka player', opensea: 'Lihat di OpenSea' },
     coin: {
       title: 'Koin AXTO', supply: 'Total suplai', price: 'Harga presale', sold: 'Terjual',
-      split: [['Presale axto.io ($10)', '20% · 20.000.000'], ['Likuiditas DEX (dirilis setelah 20.000.000 koin presale terjual habis)', '30% · 30.000.000'], ['Cadangan jangka panjang (5 tahun)', '30% · 30.000.000'], ['Perusahaan', '20% · 20.000.000']],
-      disclaimer: 'AXTO adalah koin komunitas NFT axto.io — investasi bersama yang tumbuh bersama karya, kolektor dan komunitasnya. Seperti setiap aset kripto, nilainya dapat naik maupun turun dan tidak dijamin; tidak ada janji keuntungan. Mulailah dari $1, berinvestasilah dengan bijak sesuai kemampuan, dan pastikan sesuai aturan di negara Anda.',
+      split: [['Dijual di OpenSea (voucher, jaringan Base)', '50% · 50.000.000'], ['Likuiditas DEX & cadangan pemilik', '50% · 50.000.000']],
+      disclaimer: 'Koin AXTO bukan produk investasi dan tidak ada janji keuntungan maupun jaminan harga; nilainya bisa turun sampai nol. Sebelum DEX, voucher tidak bisa dijual antarpengguna dan jual kembali ke axto.io dibayar 50% harga presale. Pastikan pembelian aset kripto diizinkan di negara Anda.',
     },
-    coinBlurb: ['Koin AXTO', 'Koin komunitas NFT axto.io: 100.000.000 koin tanpa burn, harga presale tetap $10 sampai 20.000.000 terjual — mulai dari $1. Bayar dengan USDT atau USDC (dianjurkan), ETH, BTC dan kripto terkenal lainnya, dan simpan di wallet Anda sendiri.'],
+    coinBlurb: ['Koin AXTO', 'Dijual langsung di OpenSea (jaringan Base): 50.000.000 dari total 100.000.000 koin, harga presale $10. Tukar dengan NFT AXTO diskon 20% — koin langsung dibakar. Jual kembali sebelum DEX dipotong 50%.'],
     aff: {
       title: 'Program Afiliasi Koin AXTO — komisi 3 level',
       desc: 'Bagikan tautan Anda, terima komisi koin AXTO 10% · 5% · 5% dari setiap pembelian koin di jaringan Anda hingga 3 level — langsung masuk ke saldo koin Anda.',
@@ -110,7 +110,7 @@ export const T = {
     siteName: 'AXTO',
     tagline: 'A living digital museum — moving works, limited editions',
     metaDesc: '$1 exclusive NFTs for gifts & communities: Qur\'an & hadith calligraphy, living digital clocks, stamps & figures on Base. Pay in AXTO coin or straight with crypto, fill a cart and buy in bulk, send to many wallets with no gas, withdraw one by one or in bulk — gas covered by axto.io. A member market & public collections from $1,000 to $100,000 on OpenSea.',
-    nav: { home: 'Home', mahakarya: 'Masterpieces', exclusive: 'Exclusive', market: 'Member Market', opensea: 'OpenSea', coin: 'AXTO Coin', cart: 'Cart', member: 'Member', connect: 'Connect wallet' },
+    nav: { home: 'Home', mahakarya: 'Masterpieces', heroes: 'Heroes', exclusive: 'Exclusive', market: 'Member Market', opensea: 'OpenSea', coin: 'AXTO Coin', cart: 'Cart', member: 'Member', connect: 'Connect wallet' },
     hero: {
       kicker: 'Living works on Base · limited editions · three separate markets',
       title: 'Every work is born once.\nNever repeated.',
@@ -184,10 +184,10 @@ export const T = {
     nft: { traits: 'Traits', history: 'History', certificate: 'Certificate', owner: 'Owner', edition: 'Edition', editionOf: 'editions', rarity: 'Rarity', play: 'Open player', opensea: 'View on OpenSea' },
     coin: {
       title: 'AXTO Coin', supply: 'Total supply', price: 'Presale price', sold: 'Sold',
-      split: [['axto.io presale ($10)', '20% · 20,000,000'], ['DEX liquidity (released once all 20,000,000 presale coins are sold)', '30% · 30,000,000'], ['Long-term reserve (5 years)', '30% · 30,000,000'], ['Company', '20% · 20,000,000']],
-      disclaimer: 'AXTO is the community coin of the axto.io NFT museum — a shared investment that grows with its artworks, collectors and community. Like every crypto asset, its value can rise or fall and is not guaranteed; no profit is promised. Start from $1, invest wisely within your means, and make sure it complies with the rules of your country.',
+      split: [['Sold on OpenSea (voucher, Base network)', '50% · 50,000,000'], ['DEX liquidity & owner reserve', '50% · 50,000,000']],
+      disclaimer: 'AXTO Coin is not an investment product: no profit or price is promised and its value can fall to zero. Before the DEX listing, vouchers cannot be sold between users and selling back to axto.io pays 50% of the presale price. Make sure buying crypto assets is allowed where you live.',
     },
-    coinBlurb: ['AXTO Coin', 'The community coin of the axto.io NFT museum: 100,000,000 coins, no burn, a fixed $10 presale price until 20,000,000 are sold — from just $1. Pay with USDT or USDC (recommended), ETH, BTC and other well-known crypto, and keep them in your own wallet.'],
+    coinBlurb: ['AXTO Coin', 'Sold directly on OpenSea (Base network): 50,000,000 of 100,000,000 coins at the $10 presale price. Swap for AXTO NFTs at 20% off — coins are burned. Selling back before the DEX listing pays 50%.'],
     aff: {
       title: 'AXTO Coin Affiliate Program — 3-level commissions',
       desc: 'Share your link and earn AXTO coin commissions of 10% · 5% · 5% on every coin purchase in your network, three levels deep — credited straight to your coin balance.',
@@ -210,6 +210,7 @@ export const T = {
 /** Path per bahasa (slug dalam bahasa masing-masing). */
 export const PATHS = {
   mahakarya: { id: 'mahakarya', en: 'masterpieces' },
+  heroes: { id: 'heroes', en: 'heroes' },
   exclusive: { id: 'eksklusif', en: 'exclusive' },
   market: { id: 'pasar-member', en: 'member-market' },
   opensea: { id: 'opensea', en: 'opensea' },

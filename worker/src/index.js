@@ -40,6 +40,10 @@ import { hadithItem, translateHadith } from './translate.js';
 import * as MH from './mahakarya.js';
 import { isiRuang } from './museum.js';
 import { museumHome } from './museum-page.js';
+import * as HP from './heroes-page.js';
+import * as KO from './koin-opensea.js';
+import { HERO_COLS as HP_COLS } from '../../engine/src/heroes.js';
+const HP_KOLEKSI = HP_COLS.length;
 import * as XO from './xoauth.js';
 import * as LG from './legal.js';
 import * as TGW from './telegram.js';
@@ -841,7 +845,8 @@ async function sitemap(env, url) {
   if (m[1] === 'pages') {
     const altP = (k) => LANGS.map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${base}/${l}${k ? `/${PATHS[k][l]}` : ''}"/>`).join('');
     for (let n = 1; n <= MH.JUMLAH; n += 1) urls.push(`<url><loc>${base}/id/${PATHS.mahakarya.id}/${n}</loc>${LANGS.map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${base}/${l}/${PATHS.mahakarya[l]}/${n}"/>`).join('')}</url>`);
-    for (const k of ['', 'mahakarya', 'exclusive', 'market', 'opensea', 'coin', 'affiliate', 'services', 'privacy', 'terms']) urls.push(`<url><loc>${base}/id${k ? `/${PATHS[k].id}` : ''}</loc>${altP(k)}</url>`);
+    for (let i = 1; i <= HP_KOLEKSI; i += 1) urls.push(`<url><loc>${base}/id/heroes/${i}</loc>${LANGS.map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${base}/${l}/heroes/${i}"/>`).join('')}</url>`);
+    for (const k of ['', 'mahakarya', 'heroes', 'exclusive', 'market', 'opensea', 'coin', 'affiliate', 'services', 'privacy', 'terms']) urls.push(`<url><loc>${base}/id${k ? `/${PATHS[k].id}` : ''}</loc>${altP(k)}</url>`);
     for (const c of KEYS) urls.push(`<url><loc>${base}/id/c/${c}</loc>${alt(`/c/${c}`)}</url>`);
   } else if (m[1] === 'gallery') {
     for (const c of SHOWCASE_KEYS) {
@@ -889,7 +894,7 @@ async function html(request, env, ctx, url) {
     // channel Telegram (pemilik, 1 Des 2026: „Channel2 TELEGRAM nya di promosiin jg“) — tautan publik dari mesin Telegram
     const tg = await readJSON(env.STORE, 'cfg/telegram-publik.json').catch(() => null);
     const h = museumHome(lang, { coinHref: altPath('coin', lang), faq: T[lang]?.faq?.items?.slice(0, 6) ?? [], tg });
-    return out({ page: 'home', title: lang === 'id' ? 'AXTO Museum — museum NFT hidup di OpenSea' : 'AXTO Museum — the living NFT museum on OpenSea', desc: lang === 'id' ? 'Museum NFT AXTO di OpenSea: 250 mahakarya foto nyata 1/1, kaligrafi Al-Qur\'an & hadits, jam hidup, prangko & figur. Harga $1.000–$1 juta, jaringan Base. Koin AXTO mulai $1.' : 'The AXTO NFT museum on OpenSea: 250 photoreal 1/1 masterpieces, Qur\'an & hadith calligraphy, living clocks, stamps & figures. $1,000–$1M on Base. AXTO Coin from $1.', body: h.body, jsonld: h.jsonld, script: "import('/museum.js');" });
+    return out({ page: 'home', title: lang === 'id' ? 'AXTO Museum — museum NFT hidup di OpenSea' : 'AXTO Museum — the living NFT museum on OpenSea', desc: lang === 'id' ? 'Museum NFT AXTO di OpenSea: 250 mahakarya foto nyata 1/1, kaligrafi Al-Qur\'an & hadits, jam hidup, prangko & figur. Harga $1.000–$1 juta, jaringan Base. Koin AXTO dijual di OpenSea ($10, Base).' : 'The AXTO NFT museum on OpenSea: 250 photoreal 1/1 masterpieces, Qur\'an & hadith calligraphy, living clocks, stamps & figures. $1,000–$1M on Base. AXTO Coin sold on OpenSea ($10, Base).', body: h.body, jsonld: h.jsonld, script: "import('/museum.js');" });
   }
   if (sub === 'c' && COLLECTIONS[parts[2]] && !COLLECTIONS[parts[2]].exclusive) {
     const c = parts[2];
@@ -981,6 +986,17 @@ async function html(request, env, ctx, url) {
     return out({ page: 'home', rest: `/nft/${c}/${id}`, title: `${meta.name} — $1`, desc: `${meta.name}: ${lang === 'id' ? 'karya eksklusif, 10 edisi, $1 per edisi dengan koin AXTO di axto.io' : 'exclusive work, 10 editions, $1 per edition in AXTO coin on axto.io'}.`.slice(0, 160), image: meta.image, jsonld: [product, breadcrumb(base, [...crumbs, [meta.name, `/${lang}/nft/${c}/${id}`]])], body: P.nftPage(lang, c, id, meta, attributesFor(c, id, lang), '', { stock, listings, priceCoins, crumbs, gpuSerial: exgs.serial[id] ? Number(exgs.serial[id]) : 0, gpuAnim: exgs.anim.has(id), gpuFirst: Boolean(exgs.serial[id]) && url.searchParams.get('v') === 'g' }), script: "const x=document.createElement('script');x.type='module';x.src='/market.js?v=2';document.head.append(x);" });
   }
   const key = pageFromSlug(sub);
+  // Galeri AXTO Heroes (pemilik, 1 Des 2026: „10JT NFT karya tadi tampilin di axto.io sambil nunggu tampil di opensea“)
+  if (key === 'heroes') {
+    const cfgH = await readJSON(env.STORE, `cfg/heroes-${Number(env.CHAIN_ID) || 8453}.json`).catch(() => null);
+    const alamat = cfgH?.collections ?? {};
+    if (!parts[2]) return out({ page: 'heroes', ...HP.heroesIndex(lang, alamat, base) });
+    const nk = /^\d{1,2}$/.test(parts[2]) && !parts[3] ? Number(parts[2]) : 0;
+    const no = Number(url.searchParams.get('no'));
+    if (nk && Number.isSafeInteger(no) && no > 0) return new Response(null, { status: 302, headers: { location: `/${lang}/heroes/${nk}?hal=${HP.halamanUntuk(no)}`, 'cache-control': 'no-store' } });
+    const H = nk ? HP.heroesKoleksi(lang, nk, url.searchParams.get('hal'), alamat, base) : null;
+    if (H) return out({ page: 'heroes', rest: `/${nk}`, ...H });
+  }
   // Layanan · Privasi · Syarat (pemilik: „privacy policy … untuk mendapatkan api key Pinterest“, „kaya xaa.es/services“)
   if (key === 'fee' && !parts[2]) {
     const script = "const x=document.createElement('script');x.type='module';x.src='/fee.js?v=5';document.head.append(x);";
@@ -990,7 +1006,7 @@ async function html(request, env, ctx, url) {
     const kontakTeks = `axto.io/${lang}/${PATHS.services[lang]}#contact`;
     const crumbs = [[BREAD[lang].home, `/${lang}`]];
     const L = {
-      services: { title: lang === 'id' ? 'Layanan & harga AXTO Museum — koleksi $1.000–$100.000, mahakarya 1/1 hingga $1 juta' : 'AXTO Museum services & prices — collections $1,000–$100,000, 1/1 masterpieces up to $1M', desc: lang === 'id' ? 'Semua layanan AXTO Museum: koleksi NFT di OpenSea $1.000–$100.000 menurut kelangkaan, lima seri mahakarya 1/1 $25.000–$1.000.000, Koin AXTO mulai $1, dan formulir kontak.' : 'Every AXTO Museum service: NFT collections on OpenSea from $1,000 to $100,000 by rarity, five series of 1/1 masterpieces from $25,000 to $1,000,000, AXTO Coin from $1, and a contact form.', h: lang === 'id' ? 'Layanan' : 'Services' },
+      services: { title: lang === 'id' ? 'Layanan & harga AXTO Museum — koleksi $1.000–$100.000, mahakarya 1/1 hingga $1 juta' : 'AXTO Museum services & prices — collections $1,000–$100,000, 1/1 masterpieces up to $1M', desc: lang === 'id' ? 'Semua layanan AXTO Museum: koleksi NFT di OpenSea $1.000–$100.000 menurut kelangkaan, lima seri mahakarya 1/1 $25.000–$1.000.000, Koin AXTO $10 di OpenSea (Base), dan formulir kontak.' : 'Every AXTO Museum service: NFT collections on OpenSea from $1,000 to $100,000 by rarity, five series of 1/1 masterpieces from $25,000 to $1,000,000, AXTO Coin at $10 on OpenSea (Base), and a contact form.', h: lang === 'id' ? 'Layanan' : 'Services' },
       privacy: { title: lang === 'id' ? 'Kebijakan Privasi — AXTO Museum (axto.io)' : 'Privacy Policy — AXTO Museum (axto.io)', desc: lang === 'id' ? 'Data apa yang dikumpulkan axto.io, untuk apa, cookie yang dipakai, iklan Google AdSense, media sosial, dan hak Anda.' : 'What data axto.io collects and why, the cookies it uses, Google AdSense advertising, social media, and your rights.', h: lang === 'id' ? 'Kebijakan Privasi' : 'Privacy Policy' },
       terms: { title: lang === 'id' ? 'Syarat Penggunaan — AXTO Museum (axto.io)' : 'Terms of Use — AXTO Museum (axto.io)', desc: lang === 'id' ? 'Aturan memakai axto.io, lisensi karya NFT AXTO, harga dan biaya di OpenSea, serta Koin AXTO.' : 'Rules for using axto.io, the AXTO NFT artwork licence, prices and fees on OpenSea, and AXTO Coin.', h: lang === 'id' ? 'Syarat Penggunaan' : 'Terms of Use' },
     }[key];
@@ -1039,9 +1055,9 @@ async function html(request, env, ctx, url) {
     return out({ page: key, title: seo.title, desc: seo.desc, jsonld: [breadcrumb(base, [[BREAD[lang].home, `/${lang}`], [BREAD[lang].hub, `/${lang}/${PATHS.opensea[lang]}`]])], body: P.openseaPage(lang, facets, seo, live, gpu) });
   }
   if (key === 'coin') {
-    // publik hanya kontrak token; wallet internal hanya di Portal admin (perintah pemilik #43)
-    const addrs = { token: env.AXTO_TOKEN || '', sale: '' };
-    return out({ page: key, title: T[lang].coin.title, image: `${base}/brand/axto-coin-512.png`, jsonld: [P.coinGuideJsonLd(lang, base)], body: P.coinPage(lang, { sold: Number((await COIN.presaleSold(env)) / COIN.MICRO) }, false, addrs, await COIN.coinCfg(env).then((c) => ({ visible: c.stakeVisible, persen: c.stakePercent }))) });
+    // pemilik, 1 Des 2026: seluruh info koin diganti penjualan voucher Koin AXTO di OpenSea (koin-opensea.js)
+    const ko = await readJSON(env.STORE, `cfg/koin-opensea-${Number(env.CHAIN_ID) || 8453}.json`).catch(() => null);
+    return out({ page: key, ...KO.halamanKoin(lang, { alamat: ko?.address ?? '', opensea: ko?.opensea ?? '' }, base) });
   }
   if (key === 'affiliate') {
     const d = T[lang].aff;
@@ -1097,6 +1113,14 @@ export default {
           });
         }
       }
+      // Mahakarya Al-Qur'an 30 Juz (pemilik, 1 Des 2026): 1 NFT, kanvasnya /quran30/ — metadata disiapkan, BELUM dicetak/dilisting
+      if (p === '/api/quran30/kontrak' || p === '/api/quran30/1') {
+        const meta = { name: "AXTO Mahakarya — Al-Qur'an 30 Juz", description: "One living canvas holding the whole Qur'an: 30 juz, 604 mushaf pages in KFGQPC Uthmanic Hafs script, recited verse by verse by 59 reciters (switchable), a pointer that follows every verse, automatic page turning, 17 translations and tafsir in 14 languages (switchable) and a serene background for every juz. 1/1 on Base.", image: `${env.BASE_URL}/quran30/latar/1.webp`, animation_url: `${env.BASE_URL}/quran30/`, external_url: `${env.BASE_URL}/quran30/` };
+        return json(p.endsWith('kontrak') ? { name: meta.name, description: meta.description, image: meta.image, external_link: meta.external_url, seller_fee_basis_points: 250, fee_recipient: KO.ADMIN } : { ...meta, attributes: [{ trait_type: 'Juz', value: 30 }, { trait_type: 'Pages', value: 604 }, { trait_type: 'Reciters', value: 59 }, { trait_type: 'Translations & tafsir', value: 17 }, { trait_type: 'Languages', value: 14 }, { trait_type: 'Edition', value: '1/1' }] }, 200, { 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*' });
+      }
+      // voucher Koin AXTO di OpenSea (koin-opensea.js): contractURI & metadata ERC-1155 ({id} heksadesimal 64 digit)
+      if (p === '/api/koin/kontrak') return json(KO.koinKontrak(env.BASE_URL), 200, { 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*' });
+      if (/^\/api\/koin\/(0{63}1|1)$/.test(p)) return json(KO.koinMeta(env.BASE_URL), 200, { 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*' });
       if (p.startsWith('/api/') || p.startsWith('/internal/') || p === '/tokenlist.json') return await api(request, env, ctx, url);
       let m = /^\/img\/stake\/(\d+)\.svg$/.exec(p);
       if (m && validStake(Number(m[1]))) { const sd = stakeDesign(Number(m[1])); return await svg(request, env, ctx, sd.key, sd.id, url.origin); }

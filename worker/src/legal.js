@@ -130,7 +130,7 @@ const LAYANAN = {
     rows: (mhMin, mhMax) => [
       ['AXTO Museum collections', 'Living artworks — Qur’an & hadith calligraphy, living clocks, stamps and figures — in 1 to 10 editions by rarity', 'OpenSea · Base', `${usd(BANDS[0].price[0])} – ${usd(BANDS[BANDS.length - 1].price.at(-1))}`],
       ['AXTO Masterpieces 1/1', 'Photoreal living canvases of 100,000 tiles, one edition each, five series of 50', 'OpenSea · Base', `${usd(mhMin)} – ${usd(mhMax)}`],
-      ['AXTO Coin', 'Community token for gifts, promotions and museum events, delivered to your own wallet', 'axto.io · Base', 'from $1'],
+      ['AXTO Coin', 'Sold on OpenSea as a voucher (1 voucher = 1 AXTO): 50,000,000 of 100,000,000. Swap for AXTO NFTs at 20% off, coins burned; selling back before the DEX listing pays 50%', 'OpenSea · Base', '$10'],
       ['Member area', 'Sign in with your wallet, see your coins and the museum programmes you joined', 'axto.io', 'free'],
       ['Telegram channels', 'New artworks, prices and community news the moment they are published', 'Telegram', 'free'],
     ],
