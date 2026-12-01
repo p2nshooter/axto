@@ -177,4 +177,15 @@ Aturan kerja yang terbuka untuk kontributor:
     wajah sy“ · „Per 500rb kirimnya … Atau per 300rb“): 34 koleksi (33 × 300.000 + 1 × 100.000), tiap koleksi satu tema, satu
     kontrak AxtoCollection (ERC-721 + ERC-2309, 5.000 per event) yang mencetak seluruh 300.000 NFT ke penerbit 0xc619… saat deploy;
     gambar SVG beranimasi digambar kode (tanpa AI, tanpa biaya), harga menurut kelangkaan, fee kreator 2,5%, gas dari wallet gas.
+30. **Pindah ke akun Cloudflare baru — TANPA tagihan di akun baru** („Skrg pindahkan ke CF yg baru … gunakan api key global“ ·
+    „Pindahin semuanya, jd sy tinggal masang domainya ke CF baru“ · „jgn sampe ada tagihan di akun CF yang baru“, 1 Des 2026):
+    - semua repo memakai Global API Key (CLOUDFLARE_API_KEY + CLOUDFLARE_EMAIL + CLOUDFLARE_ACCOUNT_ID), akun lama di CF_LAMA_*;
+    - `jembatan.yml`: worker `jembatan` di akun baru melayani setiap domain yang sudah pindah dengan meneruskan ke worker aslinya
+      di akun lama (workers.dev; luaja/yapida lewat host pembantu *.1fr.fr) — 95 host di peta, diulang penjaga tiap 30 menit;
+    - masa pindah: mesin & deploy memakai akun lama (sumber data) sampai data & kunci selesai dipindah; D1 tidak pernah dibuat;
+    - `pindah-cf.yml`: ukur dulu, salin R2 hanya dalam jatah gratis (≤8 GB, ≤700 rb objek/bulan), vault disegel ulang dengan
+      kunci baru; menunggu pemilik mengaktifkan R2 (paket gratis) di akun baru.
+31. **PWA bisa dipasang di komputer** — ulyah.com, 1fr.fr, dawa.im, tilawa.de, xad.es (repo ulyah.com, 1 Des 2026).
+32. **Jalankan mesin artikel yang tertunda** (1.500 kata + animasi tutorial, §86 daftar 29–30 Nov) — setelah migrasi stabil,
+    hanya dengan jatah gratis (tanpa tagihan).
 
