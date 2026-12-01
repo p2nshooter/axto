@@ -8,7 +8,7 @@
  */
 const OS = process.env.OPENSEA_API_KEY;
 const C = { acc: process.env.CF_LAMA_ACCOUNT_ID, email: process.env.CF_LAMA_EMAIL, key: process.env.CF_LAMA_API_KEY };
-const SLUG = ((process.env.SLUG || '').trim() || 'axto-quran axto-time axto-stamp axto-model axto-mahakarya axto-1-1-quran-calligraphy axto-g-quran').split(/\s+/);
+const SLUG = ((process.env.SLUG || '').trim() || 'axto-mahakarya').split(/\s+/);
 const tunggu = (ms) => new Promise((s) => setTimeout(s, ms));
 
 async function os(path) {
@@ -35,6 +35,27 @@ for (const s of SLUG) {
   }
 }
 
+// Koleksi besar (10 juta token): daftar per koleksi di OpenSea galat 500 → baca token contoh langsung lewat alamat kontrak.
+const CONTOH = { quran: [9580340, 9939287, 1], time: [9560266, 9997390], stamp: [9566315, 9970169], model: [9585145, 9998334] };
+const r2json = async (key) => {
+  const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${C.acc}/r2/buckets/axto-nft-data/objects/${encodeURIComponent(key)}`, { headers: { 'X-Auth-Email': C.email, 'X-Auth-Key': C.key } });
+  return r.ok ? r.json() : {};
+};
+const kontrak = (await r2json('cfg/contracts-8453.json')).collections ?? {};
+console.log(`\n# Token contoh koleksi besar (lewat alamat kontrak) — kontrak di cfg: ${Object.keys(kontrak).join(' ')}`);
+for (const [k, ids] of Object.entries(CONTOH)) {
+  const a = kontrak[k];
+  if (!a) { console.log(`\n## ${k}: alamat kontrak tidak ada di cfg`); continue; }
+  console.log(`\n## ${k} ${a}`);
+  for (const id of ids) {
+    const j = await os(`/chain/base/contract/${a}/nfts/${id}`);
+    const x = j.nft ?? {};
+    if (j.galat) { console.log(`- #${id}: galat ${j.galat}`); continue; }
+    console.log(`- #${id}: gambar tampil dari ${asal(x.display_image_url)} · animasi ${asal(x.display_animation_url)} · metadata ${asal(x.metadata_url)}`);
+    console.log(`    image_url=${x.image_url ?? '-'} · display_image=${x.display_image_url ?? '-'} · animation=${x.display_animation_url ?? x.animation_url ?? '-'}`);
+  }
+}
+
 async function daftar(prefix, delimiter, cursor) {
   const q = new URLSearchParams({ per_page: '1000', ...(prefix ? { prefix } : {}), ...(delimiter ? { delimiter } : {}), ...(cursor ? { cursor } : {}) });
   for (let i = 0; i < 6; i += 1) {
@@ -50,6 +71,7 @@ const awalan = akar.result_info?.delimited ?? [];
 const lepas = (akar.result ?? []).map((o) => `${o.key} (${(o.size / 1024).toFixed(0)} KB)`);
 console.log(`awalan teratas: ${awalan.join(' ') || '-'}${lepas.length ? ` · berkas di akar: ${lepas.slice(0, 20).join(', ')}` : ''}`);
 const MAKS = Number(process.env.MAKS_HALAMAN || 40);
+if (process.env.LEWATI_R2 === '1') process.exit(0);
 for (const p of awalan) {
   let n = 0;
   let byte = 0;
