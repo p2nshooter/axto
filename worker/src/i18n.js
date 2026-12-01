@@ -10,7 +10,7 @@ export const T = {
     siteName: 'AXTO',
     tagline: 'Museum digital hidup — karya bergerak, edisi terbatas',
     metaDesc: 'NFT eksklusif $1 untuk hadiah & komunitas: kaligrafi Al-Qur\'an & hadits, jam digital hidup, prangko & figur di jaringan Base. Bayar koin AXTO atau langsung dengan kripto, masukkan ke keranjang dan beli massal, kirim ke banyak wallet tanpa gas, WD satuan atau massal — gas ditanggung axto.io. Pasar member & koleksi publik $1.000–$100.000 di OpenSea.',
-    nav: { home: 'Beranda', mahakarya: 'Mahakarya', exclusive: 'Eksklusif', market: 'Pasar Member', opensea: 'OpenSea', coin: 'Koin AXTO', cart: 'Keranjang', member: 'Member', connect: 'Hubungkan wallet' },
+    nav: { home: 'Beranda', mahakarya: 'Mahakarya', heroes: 'Heroes', exclusive: 'Eksklusif', market: 'Pasar Member', opensea: 'OpenSea', coin: 'Koin AXTO', cart: 'Keranjang', member: 'Member', connect: 'Hubungkan wallet' },
     hero: {
       kicker: 'Karya hidup di jaringan Base · edisi terbatas · tiga pasar terpisah',
       title: 'Setiap karya lahir sekali.\nTidak pernah diulang.',
@@ -110,7 +110,7 @@ export const T = {
     siteName: 'AXTO',
     tagline: 'A living digital museum — moving works, limited editions',
     metaDesc: '$1 exclusive NFTs for gifts & communities: Qur\'an & hadith calligraphy, living digital clocks, stamps & figures on Base. Pay in AXTO coin or straight with crypto, fill a cart and buy in bulk, send to many wallets with no gas, withdraw one by one or in bulk — gas covered by axto.io. A member market & public collections from $1,000 to $100,000 on OpenSea.',
-    nav: { home: 'Home', mahakarya: 'Masterpieces', exclusive: 'Exclusive', market: 'Member Market', opensea: 'OpenSea', coin: 'AXTO Coin', cart: 'Cart', member: 'Member', connect: 'Connect wallet' },
+    nav: { home: 'Home', mahakarya: 'Masterpieces', heroes: 'Heroes', exclusive: 'Exclusive', market: 'Member Market', opensea: 'OpenSea', coin: 'AXTO Coin', cart: 'Cart', member: 'Member', connect: 'Connect wallet' },
     hero: {
       kicker: 'Living works on Base · limited editions · three separate markets',
       title: 'Every work is born once.\nNever repeated.',
@@ -210,6 +210,7 @@ export const T = {
 /** Path per bahasa (slug dalam bahasa masing-masing). */
 export const PATHS = {
   mahakarya: { id: 'mahakarya', en: 'masterpieces' },
+  heroes: { id: 'heroes', en: 'heroes' },
   exclusive: { id: 'eksklusif', en: 'exclusive' },
   market: { id: 'pasar-member', en: 'member-market' },
   opensea: { id: 'opensea', en: 'opensea' },

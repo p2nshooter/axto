@@ -40,6 +40,9 @@ import { hadithItem, translateHadith } from './translate.js';
 import * as MH from './mahakarya.js';
 import { isiRuang } from './museum.js';
 import { museumHome } from './museum-page.js';
+import * as HP from './heroes-page.js';
+import { HERO_COLS as HP_COLS } from '../../engine/src/heroes.js';
+const HP_KOLEKSI = HP_COLS.length;
 import * as XO from './xoauth.js';
 import * as LG from './legal.js';
 import * as TGW from './telegram.js';
@@ -841,7 +844,8 @@ async function sitemap(env, url) {
   if (m[1] === 'pages') {
     const altP = (k) => LANGS.map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${base}/${l}${k ? `/${PATHS[k][l]}` : ''}"/>`).join('');
     for (let n = 1; n <= MH.JUMLAH; n += 1) urls.push(`<url><loc>${base}/id/${PATHS.mahakarya.id}/${n}</loc>${LANGS.map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${base}/${l}/${PATHS.mahakarya[l]}/${n}"/>`).join('')}</url>`);
-    for (const k of ['', 'mahakarya', 'exclusive', 'market', 'opensea', 'coin', 'affiliate', 'services', 'privacy', 'terms']) urls.push(`<url><loc>${base}/id${k ? `/${PATHS[k].id}` : ''}</loc>${altP(k)}</url>`);
+    for (let i = 1; i <= HP_KOLEKSI; i += 1) urls.push(`<url><loc>${base}/id/heroes/${i}</loc>${LANGS.map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${base}/${l}/heroes/${i}"/>`).join('')}</url>`);
+    for (const k of ['', 'mahakarya', 'heroes', 'exclusive', 'market', 'opensea', 'coin', 'affiliate', 'services', 'privacy', 'terms']) urls.push(`<url><loc>${base}/id${k ? `/${PATHS[k].id}` : ''}</loc>${altP(k)}</url>`);
     for (const c of KEYS) urls.push(`<url><loc>${base}/id/c/${c}</loc>${alt(`/c/${c}`)}</url>`);
   } else if (m[1] === 'gallery') {
     for (const c of SHOWCASE_KEYS) {
@@ -981,6 +985,17 @@ async function html(request, env, ctx, url) {
     return out({ page: 'home', rest: `/nft/${c}/${id}`, title: `${meta.name} — $1`, desc: `${meta.name}: ${lang === 'id' ? 'karya eksklusif, 10 edisi, $1 per edisi dengan koin AXTO di axto.io' : 'exclusive work, 10 editions, $1 per edition in AXTO coin on axto.io'}.`.slice(0, 160), image: meta.image, jsonld: [product, breadcrumb(base, [...crumbs, [meta.name, `/${lang}/nft/${c}/${id}`]])], body: P.nftPage(lang, c, id, meta, attributesFor(c, id, lang), '', { stock, listings, priceCoins, crumbs, gpuSerial: exgs.serial[id] ? Number(exgs.serial[id]) : 0, gpuAnim: exgs.anim.has(id), gpuFirst: Boolean(exgs.serial[id]) && url.searchParams.get('v') === 'g' }), script: "const x=document.createElement('script');x.type='module';x.src='/market.js?v=2';document.head.append(x);" });
   }
   const key = pageFromSlug(sub);
+  // Galeri AXTO Heroes (pemilik, 1 Des 2026: „10JT NFT karya tadi tampilin di axto.io sambil nunggu tampil di opensea“)
+  if (key === 'heroes') {
+    const cfgH = await readJSON(env.STORE, `cfg/heroes-${Number(env.CHAIN_ID) || 8453}.json`).catch(() => null);
+    const alamat = cfgH?.collections ?? {};
+    if (!parts[2]) return out({ page: 'heroes', ...HP.heroesIndex(lang, alamat, base) });
+    const nk = /^\d{1,2}$/.test(parts[2]) && !parts[3] ? Number(parts[2]) : 0;
+    const no = Number(url.searchParams.get('no'));
+    if (nk && Number.isSafeInteger(no) && no > 0) return new Response(null, { status: 302, headers: { location: `/${lang}/heroes/${nk}?hal=${HP.halamanUntuk(no)}`, 'cache-control': 'no-store' } });
+    const H = nk ? HP.heroesKoleksi(lang, nk, url.searchParams.get('hal'), alamat, base) : null;
+    if (H) return out({ page: 'heroes', rest: `/${nk}`, ...H });
+  }
   // Layanan · Privasi · Syarat (pemilik: „privacy policy … untuk mendapatkan api key Pinterest“, „kaya xaa.es/services“)
   if (key === 'fee' && !parts[2]) {
     const script = "const x=document.createElement('script');x.type='module';x.src='/fee.js?v=5';document.head.append(x);";

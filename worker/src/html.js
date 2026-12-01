@@ -66,7 +66,7 @@ export function page(opts) {
   // tidak lagi di menu utama (halamannya tetap ada untuk member yang sudah memiliki karya di kustodi).
   // menu yang menyala: halaman koleksi & NFT (page 'home' + rest /c/… atau /nft/…) termasuk OpenSea, 404 tidak menyalakan apa pun
   const aktif = pg === 'home' && rest ? (/^\/(c|nft)\//.test(rest) ? 'opensea' : '') : pg;
-  const nav = [['home', 'Museum'], ['mahakarya', t.nav.mahakarya], ['opensea', t.nav.opensea], ['coin', t.nav.coin], ['member', t.nav.member]];
+  const nav = [['home', 'Museum'], ['mahakarya', t.nav.mahakarya], ['heroes', t.nav.heroes ?? 'Heroes'], ['opensea', t.nav.opensea], ['coin', t.nav.coin], ['member', t.nav.member]];
   return `<!doctype html>
 <html lang="${t.htmlLang}">
 <head>
