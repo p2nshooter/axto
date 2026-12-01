@@ -162,3 +162,6 @@ Aturan kerja yang terbuka untuk kontributor:
     penerbit dipindah ke wallet gas 0x2AB7…Fed8; mesin cetak mengisi penerbit secukupnya dari wallet gas sebelum transaksi.
 24. **50×50 dibatalkan → 500 mahakarya** per tema, tiap mahakarya 1 kanvas 100.000 NFT beranimasi & bernarasi, $1M bisa
     ditawar di OpenSea, langsung listing; boleh kartun buatan sendiri (tanpa milik pihak lain); flagship wajah pemilik.
+25. **Cadangan lengkap Cloudflare** („Backup semua database yg ada di CF semua domain … satu zip dan 1 link“): workflow
+    cadangan-cf.yml (manual) → zip AES-256 per situs (DNS BIND/JSON, Worker, R2 tanpa backup/, D1 SQL, daftar kunci KV) →
+    R2 privat → axto.io/unduh/cadangan/<token> (7 hari). Inventaris: 45 domain, 49 worker, 23 R2, 6 D1, 10 KV.

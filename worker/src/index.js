@@ -1129,6 +1129,36 @@ export default {
       // OAuth 2.0 X tiga akun (pemilik, 30 Nov 2026): mulai hanya dari Portal admin; callback universal
       if (p === '/x/mulai') return await XO.mulai(request, env, url, Boolean((await session(request, env))?.admin));
       if (p === '/x/callback') return await XO.callback(request, env, url);
+      // Cadangan lengkap Cloudflare (pemilik, 1 Des 2026): SATU link unduh untuk zip terenkripsi yang tersimpan sebagai
+      // potongan di R2 privat. Token rahasia dicocokkan dengan hash di manifest; berlaku 7 hari; tanpa token → 404.
+      m = /^\/unduh\/cadangan\/([a-f0-9]{48})$/.exec(p);
+      if (m) {
+        if (!(await rateLimit(env, `unduh:${request.headers.get('cf-connecting-ip') ?? '0'}`, 10))) return new Response('terlalu sering', { status: 429 });
+        const mf = await readJSON(env.STORE, 'private/cadangan/terbaru.json').catch(() => null);
+        if (!mf || !(mf.sampai > Date.now()) || (await sha256Hex(m[1])) !== mf.tokenHash) return new Response('tidak ditemukan', { status: 404 });
+        let i = 0;
+        let rd = null;
+        const sumber = new ReadableStream({
+          async pull(ctrl) {
+            for (;;) {
+              if (!rd) {
+                if (i >= mf.bagian.length) { ctrl.close(); return; }
+                const o = await env.STORE.get(mf.bagian[i].key);
+                i += 1;
+                if (!o) { ctrl.error(new Error('bagian hilang')); return; }
+                rd = o.body.getReader();
+              }
+              const { done, value } = await rd.read();
+              if (done) { rd = null; continue; }
+              ctrl.enqueue(value);
+              return;
+            }
+          },
+        });
+        const tetap = new FixedLengthStream(mf.ukuran);
+        ctx.waitUntil(sumber.pipeTo(tetap.writable).catch(() => null));
+        return new Response(request.method === 'HEAD' ? null : tetap.readable, { headers: { 'content-type': 'application/zip', 'content-length': String(mf.ukuran), 'content-disposition': `attachment; filename="${mf.nama}"`, 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex' } });
+      }
       const lg = { '/fee': 'fee', '/services': 'services', '/layanan': 'services', '/contact': 'services', '/kontak': 'services', '/privacy': 'privacy', '/privacy-policy': 'privacy', '/privasi': 'privacy', '/terms': 'terms', '/syarat': 'terms' }[p];
       if (lg) return new Response(null, { status: 302, headers: { location: `${altPath(lg, pickLang(request))}${/^\/(contact|kontak)$/.test(p) ? '#contact' : ''}`, vary: 'cookie, cf-ipcountry', 'cache-control': 'private, no-store' } });
       if (p === '/mahakarya' || p === '/masterpieces') return new Response(null, { status: 302, headers: { location: `/${pickLang(request)}/${MH.SLUG[pickLang(request)]}`, 'cache-control': 'private, no-store' } });
