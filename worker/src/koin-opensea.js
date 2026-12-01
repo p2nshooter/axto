@@ -1,10 +1,10 @@
 /**
- * Penjualan Koin AXTO di OpenSea (jaringan Base) — pemilik, 1 Des 2026: „Jual langsung 50jt coinaxto di opensea … tetap
- * jelaskan supply nya 100jt … jika ingin di jual sebelum masuk dex, di potong 50% … bisa di swap dengan NFT milik saya di
- * opensea dan diskon 20% … setiap yg berhasil di swap ke NFT langsung di burn … Tolong di sesuaikan seluruh promosi di
- * axto.io dengan penjualan ini … begitu juga SEO nya“.
- * Kontrak voucher ERC-1155 `AxtoCoinVoucher` (contracts/src): id 1 = 1 AXTO, 50.000.000 dijual di OpenSea; koin ERC-20
- * AXTO 0x94b1…46ac (suplai 100.000.000). Alamat voucher dibaca dari cfg/koin-opensea-8453.json setelah dideploy.
+ * Penjualan Koin AXTO di OpenSea (jaringan Base) — aturan pemilik 1 Des 2026: „coinaxto wajib bisa di beli dengan coin apapun
+ * yg di dukung opensea, penjualan sebelum dex potongan 50%, gas d tanggung pembeli, jika menjual sebelum dex, gas tetep di
+ * tanggung oleh dia juga + potongan 50%“ · „Koin axto tidak bisa di pakai untuk beli NFT di opensea“ · „coinaxto jgn di
+ * kaitkan ke cf dan axto.io, biarkan smart contract yg bermain“.
+ * Semua aturan dijalankan kontrak voucher ERC-1155 `AxtoCoinVoucher` (contracts/src) dan metadatanya di IPFS; halaman ini
+ * hanya informasi + tautan OpenSea. Alamat voucher dibaca dari cfg/koin-opensea-8453.json setelah dideploy.
  */
 export const AXTO_ERC20 = '0x94b13b96688Ee1Db0ae72EEaD896235bB42246ac';
 export const BAKAR = '0x289632A9be37336EF9Cce7e5958bC6BB5382d5fA';
@@ -18,23 +18,23 @@ const n = (x, lang) => Number(x).toLocaleString(lang === 'id' ? 'id-ID' : 'en-US
 const T = {
   id: {
     judul: 'Koin AXTO — beli di OpenSea, jaringan Base',
-    desk: `Koin AXTO dijual langsung di OpenSea (jaringan Base): ${n(DIJUAL, 'id')} dari total suplai ${n(SUPLAI, 'id')} koin, harga presale $${HARGA_USD}. Tukar koin dengan NFT AXTO diskon 20% (koin langsung dibakar). Jual kembali sebelum DEX dipotong 50%.`,
-    lead: `Koin AXTO kini dijual langsung di OpenSea sebagai voucher di jaringan Base — biaya transaksi paling murah. Satu voucher = satu koin AXTO. Beli berapa pun jumlahnya; penukaran ke bursa (DEX) menyusul saat koin masuk DEX.`,
-    fakta: [['Total suplai', `${n(SUPLAI, 'id')} AXTO`], ['Dijual di OpenSea', `${n(DIJUAL, 'id')} AXTO (50%)`], ['Harga presale', `$${HARGA_USD} per AXTO`], ['Jaringan', 'Base (hanya Base)'], ['Jual kembali sebelum DEX', 'dipotong 50%'], ['Tukar dengan NFT AXTO', 'diskon 20%, koin dibakar']],
-    langkah: [['Beli di OpenSea', 'Buka koleksi AXTO Coin di OpenSea, pilih jumlah koin, bayar dengan ETH di jaringan Base. Koin langsung masuk ke wallet Anda.'], ['Simpan sampai DEX', 'Sebelum koin masuk DEX, voucher tidak bisa dijual antarpengguna. Setelah DEX dibuka, voucher bisa ditebus 1:1 menjadi koin AXTO (ERC-20) dan diperdagangkan bebas.'], ['Tukar dengan NFT', 'Pakai koin untuk membeli NFT AXTO dengan diskon 20% dari harganya. Koin yang dipakai langsung dikirim ke alamat bakar dan tidak beredar lagi.'], ['Jual kembali (sebelum DEX)', 'Bila ingin menjual sebelum DEX, kembalikan voucher ke axto.io: dibayar 50% dari harga presale ke wallet yang sama.']],
-    risiko: 'Koin AXTO bukan produk investasi dan tidak ada janji keuntungan maupun jaminan harga; nilainya bisa turun sampai nol. Belum ada likuiditas DEX dan tanggal masuk DEX belum ditetapkan. Jual kembali sebelum DEX hanya dibayar 50% harga presale. Pastikan pembelian aset kripto diizinkan di negara Anda dan belilah hanya sebesar yang siap Anda tanggung risikonya.',
+    desk: `Koin AXTO dijual langsung di OpenSea (jaringan Base): ${n(DIJUAL, 'id')} dari total suplai ${n(SUPLAI, 'id')} koin, harga presale $${HARGA_USD}. Bayar dengan koin apa pun yang diterima OpenSea. Menjual sebelum DEX dipotong 50% oleh kontrak.`,
+    lead: 'Koin AXTO dijual langsung di OpenSea sebagai voucher di jaringan Base. Satu voucher = satu koin AXTO. Semua aturan dijalankan smart contract — tanpa server, tanpa perantara.',
+    fakta: [['Total suplai', `${n(SUPLAI, 'id')} AXTO`], ['Dijual di OpenSea', `${n(DIJUAL, 'id')} AXTO (50%)`], ['Harga presale', `$${HARGA_USD} per AXTO`], ['Jaringan', 'Base (hanya Base)'], ['Bayar dengan', 'koin apa pun yang diterima OpenSea'], ['Menjual sebelum DEX', 'dipotong 50%, gas ditanggung penjual']],
+    langkah: [['Beli di OpenSea', 'Buka koleksi AXTO Coin di OpenSea, pilih jumlah koin, bayar dengan koin apa pun yang diterima OpenSea. Gas pembelian ditanggung pembeli. Koin langsung masuk ke wallet Anda.'], ['Simpan sampai DEX', 'Setelah DEX dibuka, voucher ditebus 1:1 menjadi koin AXTO (ERC-20) langsung di kontrak dan bebas diperdagangkan.'], ['Menjual sebelum DEX', 'Panggil fungsi bukaJual di kontrak (gas ditanggung Anda): 50% dari jumlah itu langsung dipotong ke alamat bakar, 50% sisanya bisa Anda jual di OpenSea.'], ['Bukan alat bayar NFT', 'Koin AXTO tidak dipakai untuk membeli NFT di OpenSea.']],
+    risiko: 'Koin AXTO bukan produk investasi dan tidak ada janji keuntungan maupun jaminan harga; nilainya bisa turun sampai nol. Belum ada likuiditas DEX dan tanggal masuk DEX belum ditetapkan. Menjual sebelum DEX dipotong 50%. Pastikan pembelian aset kripto diizinkan di negara Anda dan belilah hanya sebesar yang siap Anda tanggung risikonya.',
     beli: 'Beli Koin AXTO di OpenSea', segera: 'Penjualan di OpenSea segera dibuka — alamat kontrak tampil di sini begitu terbit.', kontrak: 'Kontrak', fakTitel: 'Pertanyaan umum',
-    faq: [['Kenapa koin dijual sebagai voucher di OpenSea?', 'OpenSea memperdagangkan NFT; koin biasa baru bisa diperdagangkan bila sudah ada likuiditas DEX. Voucher ERC-1155 membuat koin bisa dibeli di OpenSea sekarang, lalu ditebus 1:1 menjadi koin AXTO saat DEX dibuka.'], ['Berapa suplainya?', `Total ${n(SUPLAI, 'id')} AXTO. ${n(DIJUAL, 'id')} dijual di OpenSea; sisanya dipegang pemilik untuk likuiditas DEX dan cadangan.`], ['Bagaimana menukar koin dengan NFT?', 'Pilih NFT AXTO, harga koin dihitung dengan diskon 20%, lalu fungsi tukarNft di kontrak mengirim koin ke alamat bakar dan NFT dikirim ke wallet Anda.'], ['Bisa dijual sebelum DEX?', 'Bisa, hanya ke axto.io lewat fungsi jualKembali, dibayar 50% harga presale ke wallet asal. Jual-beli antarpengguna baru bisa setelah DEX dibuka.']],
+    faq: [['Kenapa koin dijual sebagai voucher di OpenSea?', 'OpenSea memperdagangkan NFT; koin biasa baru bisa diperdagangkan bila sudah ada likuiditas DEX. Voucher ERC-1155 membuat koin bisa dibeli di OpenSea sekarang, lalu ditebus 1:1 menjadi koin AXTO saat DEX dibuka.'], ['Berapa suplainya?', `Total ${n(SUPLAI, 'id')} AXTO. ${n(DIJUAL, 'id')} dijual di OpenSea; sisanya dipegang pemilik untuk likuiditas DEX dan cadangan.`], ['Bayar pakai apa?', 'Dengan koin apa pun yang diterima OpenSea di jaringan Base. Gas pembelian ditanggung pembeli.'], ['Bisa dijual sebelum DEX?', 'Bisa, lewat fungsi bukaJual di kontrak: Anda menanggung gasnya, 50% dipotong ke alamat bakar, sisanya bisa dijual di OpenSea. Tanpa bukaJual, voucher tidak bisa dipindah antarpengguna sebelum DEX.'], ['Bisa dipakai membeli NFT?', 'Tidak. Koin AXTO tidak dipakai untuk membeli NFT di OpenSea.']],
   },
   en: {
     judul: 'AXTO Coin — buy on OpenSea, Base network',
-    desk: `AXTO Coin is sold directly on OpenSea (Base network): ${n(DIJUAL, 'en')} of a total supply of ${n(SUPLAI, 'en')} coins at the $${HARGA_USD} presale price. Swap coins for AXTO NFTs at 20% off (coins are burned). Selling back before the DEX listing returns 50%.`,
-    lead: 'AXTO Coin is now sold directly on OpenSea as a voucher on the Base network — the lowest transaction fees. One voucher = one AXTO coin. Buy any amount; exchange trading follows when the coin is listed on a DEX.',
-    fakta: [['Total supply', `${n(SUPLAI, 'en')} AXTO`], ['Sold on OpenSea', `${n(DIJUAL, 'en')} AXTO (50%)`], ['Presale price', `$${HARGA_USD} per AXTO`], ['Network', 'Base (Base only)'], ['Selling back before DEX', '50% deduction'], ['Swap for AXTO NFTs', '20% off, coins burned']],
-    langkah: [['Buy on OpenSea', 'Open the AXTO Coin collection on OpenSea, choose how many coins, pay in ETH on Base. The coins arrive in your wallet at once.'], ['Hold until the DEX', 'Before the DEX listing the vouchers cannot be sold between users. Once the DEX opens, vouchers redeem 1:1 for AXTO (ERC-20) and trade freely.'], ['Swap for NFTs', 'Use coins to buy AXTO NFTs at 20% off their price. Coins used are sent to the burn address and leave circulation for good.'], ['Sell back (before DEX)', 'To sell before the DEX listing, return the vouchers to axto.io: 50% of the presale price is paid to the same wallet.']],
-    risiko: 'AXTO Coin is not an investment product: no profit and no price is promised, and its value can fall to zero. There is no DEX liquidity yet and no DEX listing date has been set. Selling back before the DEX listing pays only 50% of the presale price. Make sure buying crypto assets is allowed where you live and only buy what you can afford to lose.',
+    desk: `AXTO Coin is sold directly on OpenSea (Base network): ${n(DIJUAL, 'en')} of a total supply of ${n(SUPLAI, 'en')} coins at the $${HARGA_USD} presale price. Pay with any coin OpenSea accepts. Selling before the DEX listing carries a 50% deduction enforced by the contract.`,
+    lead: 'AXTO Coin is sold directly on OpenSea as a voucher on the Base network. One voucher = one AXTO coin. Every rule runs in the smart contract — no server, no middleman.',
+    fakta: [['Total supply', `${n(SUPLAI, 'en')} AXTO`], ['Sold on OpenSea', `${n(DIJUAL, 'en')} AXTO (50%)`], ['Presale price', `$${HARGA_USD} per AXTO`], ['Network', 'Base (Base only)'], ['Pay with', 'any coin OpenSea accepts'], ['Selling before DEX', '50% deduction, seller pays gas']],
+    langkah: [['Buy on OpenSea', 'Open the AXTO Coin collection on OpenSea, choose how many coins and pay with any coin OpenSea accepts. The buyer pays the gas. The coins arrive in your wallet at once.'], ['Hold until the DEX', 'Once the DEX opens, vouchers redeem 1:1 for AXTO (ERC-20) directly in the contract and trade freely.'], ['Selling before the DEX', 'Call bukaJual on the contract (you pay the gas): 50% of that amount goes to the burn address at once and the other 50% can be sold on OpenSea.'], ['Not for buying NFTs', 'AXTO Coin is not used to buy NFTs on OpenSea.']],
+    risiko: 'AXTO Coin is not an investment product: no profit and no price is promised, and its value can fall to zero. There is no DEX liquidity yet and no DEX listing date has been set. Selling before the DEX listing carries a 50% deduction. Make sure buying crypto assets is allowed where you live and only buy what you can afford to lose.',
     beli: 'Buy AXTO Coin on OpenSea', segera: 'The OpenSea sale opens shortly — the contract address appears here once it is live.', kontrak: 'Contract', fakTitel: 'FAQ',
-    faq: [['Why is the coin sold as a voucher on OpenSea?', 'OpenSea trades NFTs; a regular coin can only trade once DEX liquidity exists. An ERC-1155 voucher lets the coin be bought on OpenSea now and redeemed 1:1 for AXTO when the DEX opens.'], ['What is the supply?', `${n(SUPLAI, 'en')} AXTO in total. ${n(DIJUAL, 'en')} are sold on OpenSea; the rest is held by the owner for DEX liquidity and reserves.`], ['How do I swap coins for an NFT?', 'Pick an AXTO NFT; its coin price is calculated with a 20% discount, the contract function tukarNft sends the coins to the burn address and the NFT is sent to your wallet.'], ['Can I sell before the DEX?', 'Yes, only back to axto.io through jualKembali, paid at 50% of the presale price to the original wallet. Trading between users starts once the DEX opens.']],
+    faq: [['Why is the coin sold as a voucher on OpenSea?', 'OpenSea trades NFTs; a regular coin can only trade once DEX liquidity exists. An ERC-1155 voucher lets the coin be bought on OpenSea now and redeemed 1:1 for AXTO when the DEX opens.'], ['What is the supply?', `${n(SUPLAI, 'en')} AXTO in total. ${n(DIJUAL, 'en')} are sold on OpenSea; the rest is held by the owner for DEX liquidity and reserves.`], ['What can I pay with?', 'Any coin OpenSea accepts on Base. The buyer pays the gas.'], ['Can I sell before the DEX?', 'Yes, through bukaJual in the contract: you pay the gas, 50% goes to the burn address and the rest can be sold on OpenSea. Without bukaJual, vouchers cannot move between users before the DEX.'], ['Can it buy NFTs?', 'No. AXTO Coin is not used to buy NFTs on OpenSea.']],
   },
 };
 
@@ -42,7 +42,7 @@ const T = {
 export function koinMeta(base = 'https://axto.io') {
   return {
     name: 'AXTO Coin',
-    description: `One AXTO Coin voucher = 1 AXTO (ERC-20 ${AXTO_ERC20}, total supply ${SUPLAI.toLocaleString('en-US')}). ${DIJUAL.toLocaleString('en-US')} vouchers are sold on OpenSea at the $${HARGA_USD} presale price on Base. Before the DEX listing vouchers cannot be traded between users; selling back to axto.io pays 50% of the presale price. Swap for AXTO NFTs at 20% off — coins used are burned. Not an investment product; no profit or price is promised.`,
+    description: `One AXTO Coin voucher = 1 AXTO (ERC-20 ${AXTO_ERC20}, total supply ${SUPLAI.toLocaleString('en-US')}). ${DIJUAL.toLocaleString('en-US')} vouchers are sold on OpenSea at the $${HARGA_USD} presale price on Base; pay with any coin OpenSea accepts, the buyer pays gas. Every rule runs in the smart contract: before the DEX listing a holder can sell only after calling bukaJual (holder pays gas, 50% goes to the burn address); after the DEX opens vouchers redeem 1:1 for AXTO. Not used to buy NFTs. Not an investment product; no profit or price is promised.`,
     image: `${base}/brand/axto-coin-512.png`,
     external_url: `${base}/en/coin`,
     attributes: [
@@ -50,8 +50,7 @@ export function koinMeta(base = 'https://axto.io') {
       { trait_type: 'Sold on OpenSea', value: DIJUAL, display_type: 'number' },
       { trait_type: 'Presale price (USD)', value: HARGA_USD, display_type: 'number' },
       { trait_type: 'Network', value: 'Base' },
-      { trait_type: 'Sell back before DEX', value: '50%' },
-      { trait_type: 'NFT swap discount', value: '20%' },
+      { trait_type: 'Selling before DEX', value: '50% deduction' },
     ],
   };
 }

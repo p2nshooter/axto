@@ -8,19 +8,21 @@ import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 
 /**
- * @title AXTO Coin — voucher presale yang bisa dibeli di OpenSea (jaringan Base)
- * @notice Pemilik, 1 Des 2026: „Jual langsung 50jt coinaxto di opensea … tetap jelaskan supply nya 100jt … jika ingin di
- *  jual sebelum masuk dex, di potong 50% … coin bisa di swap dengan NFT milik saya di opensea dan diskon 20% … setiap yg
- *  berhasil di swap ke NFT langsung di burn“.
- *  - OpenSea hanya memperdagangkan NFT; koin ERC-20 AXTO (0x94b1…46ac, suplai 100.000.000) belum punya likuiditas DEX.
- *    Karena itu koin dijual sebagai voucher ERC-1155: token id 1, 1 voucher = 1 AXTO. 50.000.000 voucher dicetak sekali
- *    ke penjual dan dijual di OpenSea (pembeli boleh membeli sebagian jumlah).
- *  - Sebelum DEX dibuka voucher TIDAK bisa diperjualbelikan antarpengguna. Yang boleh: penjualan dari penjual, kembali ke
- *    penjual (`jualKembali`: dibayar 50% harga presale oleh admin ke wallet pemanggil) dan ke alamat bakar
- *    (`tukarNft`: ditukar dengan NFT AXTO berdiskon 20%; voucher yang ditukar langsung terbakar).
- *  - `bukaDex` (owner, satu arah): voucher bebas dipindah dan bisa `tebus` 1:1 menjadi AXTO ERC-20 dari stok yang
- *    disetor owner ke kontrak ini. Kontrak tidak pernah menyimpan uang pembeli.
- *  - Penjual sudah disetujui untuk conduit OpenSea (Seaport) sehingga listing tidak memerlukan transaksi persetujuan.
+ * @title AXTO Coin — voucher presale di OpenSea (jaringan Base); semua aturan dijalankan kontrak ini sendiri
+ * @notice Pemilik, 1 Des 2026: „coinaxto jgn di kaitkan ke cf dan axto.io, biarkan smart contract yg bermain“ · „Koin axto
+ *  tidak bisa di pakai untuk beli NFT di opensea tp coinaxto wajib bisa di beli dengan coin apapun yg di dukung opensea,
+ *  penjualan sebelum dex potongan 50%, gas d tanggung pembeli, jika menjual sebelum dex, gas tetep di tanggung oleh dia juga
+ *  + potongan 50% karena menjual sebelum dex“ · „Jual langsung 50jt coinaxto di opensea … supply nya 100jt“.
+ *  - 50.000.000 voucher (token id 1, 1 voucher = 1 AXTO) dicetak SEKALI ke penjual dan dijual di OpenSea. Pembeli membayar
+ *    dengan mata uang apa pun yang diterima OpenSea dan menanggung gas pembelian (Seaport). Suplai AXTO seluruhnya 100 jt.
+ *  - Voucher TIDAK bisa dipakai membeli NFT: kontrak ini tidak punya fungsi tukar apa pun.
+ *  - Sebelum DEX dibuka, pemegang yang ingin menjual memanggil `bukaJual(jumlah)` — gasnya ditanggung pemegang itu — dan
+ *    50 % dari `jumlah` langsung dipotong ke alamat bakar; 50 % sisanya boleh dipindah/dijual (sekali) di OpenSea.
+ *    Pemindahan antarpengguna lain sebelum DEX ditolak. Penjual bebas menyalurkan voucher (penjualan perdana).
+ *  - `bukaDex` (owner, satu arah): voucher bebas dipindah dan bisa `tebus` 1:1 menjadi AXTO ERC-20 dari stok yang disetor
+ *    owner ke kontrak ini.
+ *  - Tidak ada server: metadata di IPFS, tidak ada pembayaran di luar rantai, kontrak tidak pernah memegang uang pembeli.
+ *  - Penjual sudah disetujui untuk conduit OpenSea (Seaport) sehingga listing penjual tidak memerlukan transaksi.
  */
 contract AxtoCoinVoucher is ERC1155, ERC2981, Ownable {
     using SafeERC20 for IERC20;
@@ -29,6 +31,8 @@ contract AxtoCoinVoucher is ERC1155, ERC2981, Ownable {
     uint256 public constant TOTAL = 50_000_000;
     /// @notice Suplai koin AXTO keseluruhan (ERC-20) — voucher ini hanya bagian yang dijual di OpenSea.
     uint256 public constant SUPLAI_AXTO = 100_000_000;
+    /// @notice Potongan menjual sebelum DEX, dalam persen.
+    uint256 public constant POTONGAN_PERSEN = 50;
     /// @dev Conduit OpenSea (Seaport 1.6) — alamat sama di semua jaringan.
     address public constant CONDUIT = 0x1E0049783F008A0085193E00003D00cd54003c71;
 
@@ -40,17 +44,18 @@ contract AxtoCoinVoucher is ERC1155, ERC2981, Ownable {
     bool public dexBuka;
     IERC20 public axto;
     uint256 public totalTerbakar;
+    /// @notice Jumlah voucher yang sudah dibuka untuk dijual sebelum DEX (sesudah potongan 50 %).
+    mapping(address => uint256) public bebasJual;
     string private _contractUri;
 
-    event TukarNft(address indexed dari, uint256 jumlah, bytes32 indexed ref);
-    event JualKembali(address indexed dari, uint256 jumlah);
+    event BukaJual(address indexed pemegang, uint256 jumlah, uint256 dipotong, uint256 bolehDijual);
     event DexDibuka(address indexed axto, uint256 waktu);
     event Ditebus(address indexed dari, uint256 jumlah);
 
     error BelumDex();
     error SudahDex();
     error TidakBolehSebelumDex();
-    error JumlahNol();
+    error JumlahTidakSah();
 
     constructor(address penjual_, address admin_, address bakar_, string memory uri_, string memory contractUri_)
         ERC1155(uri_)
@@ -73,20 +78,20 @@ contract AxtoCoinVoucher is ERC1155, ERC2981, Ownable {
         _contractUri = contractUri_;
     }
 
-    /// @notice Tukar voucher dengan NFT AXTO (diskon 20%, dihitung axto.io). Voucher langsung dibakar ke alamat bakar.
-    function tukarNft(uint256 jumlah, bytes32 ref) external {
-        if (jumlah == 0) revert JumlahNol();
-        _safeTransferFrom(msg.sender, bakar, ID, jumlah, "");
-        totalTerbakar += jumlah;
-        emit TukarNft(msg.sender, jumlah, ref);
-    }
-
-    /// @notice Jual kembali sebelum DEX: voucher kembali ke penjual; admin membayar 50% harga presale ke wallet pemanggil.
-    function jualKembali(uint256 jumlah) external {
+    /**
+     * @notice Menjual sebelum DEX: 50 % dari `jumlah` dipotong ke alamat bakar, 50 % sisanya dibuka untuk dijual di OpenSea.
+     *  Gas transaksi ini ditanggung pemegang. Minimal 2 voucher; potongan dibulatkan ke atas.
+     */
+    function bukaJual(uint256 jumlah) external {
         if (dexBuka) revert SudahDex();
-        if (jumlah == 0) revert JumlahNol();
-        _safeTransferFrom(msg.sender, penjual, ID, jumlah, "");
-        emit JualKembali(msg.sender, jumlah);
+        if (jumlah < 2) revert JumlahTidakSah();
+        uint256 potong = jumlah - (jumlah * (100 - POTONGAN_PERSEN)) / 100;
+        uint256 boleh = jumlah - potong;
+        _safeTransferFrom(msg.sender, bakar, ID, potong, "");
+        if (balanceOf(msg.sender, ID) < bebasJual[msg.sender] + boleh) revert JumlahTidakSah();
+        totalTerbakar += potong;
+        bebasJual[msg.sender] += boleh;
+        emit BukaJual(msg.sender, jumlah, potong, boleh);
     }
 
     /// @notice Satu arah: perdagangan bebas & penebusan ke AXTO ERC-20.
@@ -101,7 +106,7 @@ contract AxtoCoinVoucher is ERC1155, ERC2981, Ownable {
     /// @notice Tebus voucher menjadi AXTO ERC-20 (18 desimal) setelah DEX dibuka; stok ERC-20 disetor owner ke kontrak.
     function tebus(uint256 jumlah) external {
         if (!dexBuka) revert BelumDex();
-        if (jumlah == 0) revert JumlahNol();
+        if (jumlah == 0) revert JumlahTidakSah();
         _burn(msg.sender, ID, jumlah);
         axto.safeTransfer(msg.sender, jumlah * 1e18);
         emit Ditebus(msg.sender, jumlah);
@@ -113,8 +118,12 @@ contract AxtoCoinVoucher is ERC1155, ERC2981, Ownable {
     }
 
     function _update(address from, address to, uint256[] memory ids, uint256[] memory values) internal override {
-        if (!dexBuka && from != address(0) && to != address(0)) {
-            if (from != penjual && to != penjual && to != bakar) revert TidakBolehSebelumDex();
+        if (!dexBuka && from != address(0) && to != address(0) && from != penjual && to != bakar) {
+            uint256 total;
+            for (uint256 i; i < values.length; ++i) total += values[i];
+            uint256 bebas = bebasJual[from];
+            if (total > bebas) revert TidakBolehSebelumDex();
+            bebasJual[from] = bebas - total;
         }
         super._update(from, to, ids, values);
     }

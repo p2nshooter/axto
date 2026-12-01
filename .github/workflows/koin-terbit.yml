@@ -1,7 +1,9 @@
-name: Koin AXTO di OpenSea — terbit voucher & listing paket (Base)
+name: Koin AXTO di OpenSea — terbit voucher (Base), metadata di IPFS
 
-# Pemilik, 1 Des 2026: jual 50 jt Koin AXTO di OpenSea (Base); gas 0x2AB7…Fed8, penjual 0xc619…a94b, hasil ke 0x38Cd…3166,
-# tukar NFT dibakar ke 0x2896…d5fA. Deploy hanya lewat dispatch terbit=ya; jadwal melisting ulang paket yang habis.
+# Pemilik, 1 Des 2026: „coinaxto jgn di kaitkan ke cf dan axto.io, biarkan smart contract yg bermain“. Lihat
+# market/koin-terbit.mjs: gambar & metadata ke IPFS, deploy dengan gas 0x2AB7…Fed8, 50 jt voucher ke wallet toko sistem,
+# owner/royalti 0x38Cd…3166, bakar 0x2896…d5fA. Deploy hanya lewat dispatch terbit=ya (sekali). Listing otomatis dari wallet
+# toko sistem (pemilik: „Anda yg listing langsung ke opensea“); jadwal tiap 6 jam melisting ulang paket yang habis.
 on:
   workflow_dispatch:
     inputs:
@@ -27,6 +29,9 @@ jobs:
       CLOUDFLARE_EMAIL: ${{ secrets.CF_LAMA_EMAIL || secrets.CLOUDFLARE_EMAIL }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_LAMA_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
       OPENSEA_API_KEY: ${{ secrets.OPENSEA_API_KEY }}
+      PENJUAL_PRIVATE_KEY: ${{ secrets.PENJUAL_PRIVATE_KEY }}
+      FILEBASE_API_TOKEN: ${{ secrets.FILEBASE_API_TOKEN }}
+      FILEBASE_API_SECRET: ${{ secrets.FILEBASE_API_SECRET }}
       GAS_WALLET_PRIVATE_KEY: ${{ secrets.GAS_WALLET_PRIVATE_KEY }}
       GAS_WALLET_MNEMONIC: ${{ secrets.GAS_WALLET_MNEMONIC }}
       KOIN_TERBIT: ${{ inputs.terbit || 'tidak' }}
