@@ -176,6 +176,7 @@ export const jatahHabis = (m) => /\b4006\b|daily free allocation|neurons/i.test(
 const jenisBerkas = (b) => (b[0] === 0x89 && b[1] === 0x50 ? ['image/png', 'png'] : b[0] === 0x52 && b[1] === 0x49 ? ['image/webp', 'webp'] : ['image/jpeg', 'jpg']);
 
 export async function lukisFoto(env, { seri = 1, n, jenis = 'utama', i = 0, prompt, seed, w = 1344, h = 832 }) {
+  if (env.AI_MATI === '1') throw new Error('ai_mati'); // Workers AI dimatikan pemilik (berbayar)
   const m = mahakarya(Number(n), Number(seri));
   if (!m || !/^(utama|lembar)$/.test(jenis) || !(Number(i) >= 0 && Number(i) < 24) || typeof prompt !== 'string' || prompt.length > 2000) throw new Error('input');
   let bytes = null; let model = MODEL_FOTO; let catatan = '';

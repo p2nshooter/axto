@@ -34,6 +34,7 @@ function sentences(t, max = 600) {
 }
 
 async function mt(env, text, src, to) {
+  if (!env.AI || env.AI_MATI === '1') return ''; // Workers AI dimatikan pemilik (berbayar)
   const r = await env.AI.run('@cf/meta/m2m100-1.2b', { text, source_lang: src, target_lang: to });
   return String(r?.translated_text ?? '').trim();
 }
@@ -73,7 +74,7 @@ export async function translateHadith(env, origin, key, n, to, ctx) {
     }
   }
   if (!out) {
-    if (!env.AI) return { error: 'mt_unavailable' };
+    if (!env.AI || env.AI_MATI === '1') return { error: 'mt_unavailable' };
     const [src, srcLang] = item.en ? [item.en, 'en'] : [item.id, 'id'];
     if (!src) return { error: 'no_source' };
     const parts = [];
