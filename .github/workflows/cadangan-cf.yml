@@ -1,0 +1,42 @@
+name: Cadangan lengkap Cloudflare (zip terenkripsi, 1 link)
+
+# Pemilik, 1 Des 2026: „Backup semua database yg ada di CF semua domain … satu zip dan 1 link yg siap download, rapihin
+# semuanya per domain dan perwebsite, catat jg nama2 workernya dan DNS“. Hanya dipicu manual. Repo publik: TIDAK ada
+# artefak; hasil zip AES-256 masuk R2 privat dan diunduh lewat axto.io/unduh/cadangan/<token> (7 hari).
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cadangan-cf
+  cancel-in-progress: false
+
+jobs:
+  cadangan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    env:
+      CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+      CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      OUT: cadangan-cloudflare
+      AWS_REQUEST_CHECKSUM_CALCULATION: WHEN_REQUIRED
+      AWS_RESPONSE_CHECKSUM_VALIDATION: WHEN_REQUIRED
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Alat (7-Zip)
+        run: sudo apt-get install -y p7zip-full >/dev/null
+      - name: Kunci cadangan dari R2 privat (tidak dicetak)
+        run: npx --yes wrangler@4.156.1 r2 object get axto-nft-data/private/cadangan-kunci.json --file kunci.json --remote >/dev/null
+      - name: Kumpulkan cadangan per situs (DNS, Worker, R2, D1, KV)
+        run: node ops/cadangan-cf.mjs
+      - name: Zip AES-256, potong, unggah ke R2 privat
+        run: node ops/cadangan-unggah.mjs
+      - name: Bersihkan berkas sementara
+        if: always()
+        run: rm -rf kunci.json cadangan-cloudflare cadangan-cloudflare-*.zip manifest.json
