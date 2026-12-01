@@ -1,0 +1,34 @@
+name: Halaman tanda tangan mahakarya ke IPFS
+
+# Kontrak mahakarya hanya bisa diubah wallet pemilik 0xc619…a94b (kuncinya tidak pernah di sistem). Halaman
+# mahakarya/tanda-tangan/ (tanpa pustaka luar, data transaksi setURIs → ipfs:// sudah jadi) dipasang di IPFS lewat
+# Filebase agar bisa dibuka di browser MetaMask walau axto.io dan GitHub mati.
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [claude/audit-repo-pending-tasks-em7a63, ccr-9ef9a045-gmv4m2]
+    paths: ['mahakarya/tanda-tangan/**', '.github/workflows/tanda-tangan-ipfs.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  pasang:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.FILEBASE_API_TOKEN }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.FILEBASE_API_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          set -eu
+          npx --yes ipfs-car@1.2.0 pack mahakarya/tanda-tangan --output tt.car 2> cid.txt
+          CID=$(grep -o 'baf[a-z0-9]\{50,\}' cid.txt | head -1)
+          aws s3api put-object --endpoint-url https://s3.filebase.com --region us-east-1 --bucket axto-mahakarya-ipfs --key "tanda-tangan-$CID.car" --body tt.car --metadata import=car >/dev/null
+          for i in $(seq 1 20); do c=$(curl -s -o /dev/null -w '%{http_code}' -m 60 "https://ipfs.filebase.io/ipfs/$CID/"); [ "$c" = 200 ] && break; sleep 15; done
+          echo "gateway: $c"
+          echo "## Halaman tanda tangan: https://ipfs.filebase.io/ipfs/$CID/" | tee -a "$GITHUB_STEP_SUMMARY"

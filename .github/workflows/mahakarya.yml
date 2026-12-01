@@ -19,7 +19,7 @@ on:
     - cron: '23 */3 * * *'
   push:
     branches: [claude/audit-repo-pending-tasks-em7a63]
-    paths: ['mahakarya/**', '!mahakarya/ke-*.mjs', '!mahakarya/quran30/**', 'engine/src/mahakarya.js', 'market/mahakarya-terbit.mjs', 'contracts/src/AxtoMahakarya.sol', '.github/workflows/mahakarya.yml']
+    paths: ['mahakarya/**', '!mahakarya/ke-*.mjs', '!mahakarya/quran30/**', '!mahakarya/tanda-tangan/**', 'engine/src/mahakarya.js', 'market/mahakarya-terbit.mjs', 'contracts/src/AxtoMahakarya.sol', '.github/workflows/mahakarya.yml']
 
 permissions:
   contents: read
