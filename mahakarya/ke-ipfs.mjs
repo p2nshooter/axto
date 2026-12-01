@@ -7,7 +7,7 @@
  * tidak muat di mana pun tidak diunggah. Hasil per seri → ipfs-hasil.json (dipakai langkah kontrak).
  * Kunci hanya dari secret GitHub (FILEBASE_API_TOKEN/SECRET, PINATA_JWT); tidak pernah dicetak.
  */
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, readFileSync, existsSync, statSync, readdirSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
 import { createRequire } from 'node:module';
@@ -25,12 +25,13 @@ const tulis = (root, rel, data) => { const f = join(root, rel); mkdirSync(dirnam
 const STORE = {
   async get(key) {
     let status = 0;
-    for (let i = 0; i < 8; i += 1) {
+    for (let i = 0; i < 14; i += 1) {
       const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${C.acc}/r2/buckets/${C.bucket}/objects/${encodeURIComponent(key)}`, { headers: H, signal: AbortSignal.timeout(120_000) }).catch(() => null);
       status = r?.status ?? 0;
       if (status === 404) return null;
       if (r?.ok) { const buf = Buffer.from(await r.arrayBuffer()); return { body: buf, size: buf.length, httpMetadata: { contentType: r.headers.get('content-type') ?? undefined }, text: async () => buf.toString('utf8'), json: async () => JSON.parse(buf.toString('utf8')), arrayBuffer: async () => buf }; }
-      await new Promise((s) => setTimeout(s, Math.min(30_000, 1000 * 2 ** i)));
+      const tunggu = Number(r?.headers?.get('retry-after')) * 1000 || Math.min(60_000, 1500 * 2 ** i);
+      await new Promise((s) => setTimeout(s, tunggu + Math.random() * 1000));
     }
     throw new Error(`R2 ${key} tidak terbaca (HTTP ${status})`);
   },
@@ -45,8 +46,10 @@ function pakaiFilebase() {
 }
 function keFilebase(nama, dir) {
   const car = `${dir}.car`;
-  const o = execFileSync('npx', ['--yes', 'ipfs-car@1.2.0', 'pack', dir, '--output', car], { encoding: 'utf8' });
-  const cid = (o.match(/baf[a-z0-9]{50,}/) ?? [])[0];
+  const p = spawnSync('npx', ['--yes', 'ipfs-car@1.2.0', 'pack', dir, '--output', car], { encoding: 'utf8' });
+  if (p.status !== 0) throw new Error(`ipfs-car pack: ${(p.stderr || p.stdout || '').slice(0, 200)}`);
+  let cid = (`${p.stdout}\n${p.stderr}`.match(/baf[a-z0-9]{50,}/) ?? [])[0];
+  if (!cid) { const r = spawnSync('npx', ['--yes', 'ipfs-car@1.2.0', 'roots', car], { encoding: 'utf8' }); cid = (`${r.stdout}\n${r.stderr}`.match(/baf[a-z0-9]{50,}/) ?? [])[0]; }
   if (!cid) throw new Error('CID CAR tidak terbaca');
   try { aws('s3api', 'head-bucket', '--bucket', BUCKET); } catch { aws('s3api', 'create-bucket', '--bucket', BUCKET); }
   aws('s3api', 'put-object', '--bucket', BUCKET, '--key', `${nama}-${cid}.car`, '--body', car, '--metadata', 'import=car');
@@ -84,7 +87,7 @@ for (const [i, seri] of DAFTAR_SERI.entries()) {
   const no = [];
   const antre = Array.from({ length: JUMLAH ?? 50 }, (_, i) => i + 1);
   const gagal = [];
-  await Promise.all(Array.from({ length: 4 }, async () => { for (let n = antre.shift(); n; n = antre.shift()) { try { await satuKarya(n); } catch (e) { gagal.push(`${n}: ${String(e.message).slice(0, 80)}`); } } }));
+  await Promise.all(Array.from({ length: 2 }, async () => { for (let n = antre.shift(); n; n = antre.shift()) { try { await satuKarya(n); } catch (e) { gagal.push(`${n}: ${String(e.message).slice(0, 80)}`); } } }));
   no.sort((a, b) => a - b);
   if (gagal.length) { log(`${J}: ${gagal.length} karya gagal dibaca dari R2 (${gagal.slice(0, 3).join(' · ')}) — seri ini TIDAK diunggah, diulang di putaran berikutnya`); continue; }
   async function satuKarya(n) {
@@ -103,7 +106,8 @@ for (const [i, seri] of DAFTAR_SERI.entries()) {
   if (!no.length) { log(`${J}: belum ada karya`); continue; }
   const byte = ukuran(media) + 2e6; // + metadata
   // bagi berselang; bila giliran tidak muat, pakai yang lain; bila keduanya tidak muat, lewati
-  const muatPn = pn.byte + byte <= BATAS.pinata && pn.berkas + 2 <= BATAS.pinataBerkas;
+  const berkas = semuaBerkas(media).length + no.length + 1; // Pinata menghitung SETIAP berkas di dalam folder
+  const muatPn = pn.byte + byte <= BATAS.pinata && pn.berkas + berkas <= BATAS.pinataBerkas;
   const muatFb = fb + byte <= BATAS.filebase;
   const pilih = (i % 2 === 0 ? (muatFb ? 'filebase' : muatPn ? 'pinata' : null) : (muatPn ? 'pinata' : muatFb ? 'filebase' : null));
   if (!pilih) { log(`${J}: ${(byte / 1e6).toFixed(0)} MB TIDAK diunggah — melebihi kuota gratis kedua layanan`); continue; }
@@ -116,7 +120,7 @@ for (const [i, seri] of DAFTAR_SERI.entries()) {
     tulis(meta, 'koleksi', JSON.stringify({ ...MH.koleksiJson('https://axto.io', seri), image: `ipfs://${cidMedia}/img/${no[0]}.webp` }));
     const cidMeta = pilih === 'filebase' ? keFilebase(`${J}-meta`, meta) : await kePinata(`${J}-meta`, meta);
     hasil.seri[J] = { layanan: pilih, cidMedia, cidMeta, karya: no.length, mb: Math.round(byte / 1e6) };
-    if (pilih === 'filebase') fb += byte; else { pn.byte += byte; pn.berkas += 2; }
+    if (pilih === 'filebase') fb += byte; else { pn.byte += byte; pn.berkas += berkas; }
     log(`${J}: ${no.length} karya · ${(byte / 1e6).toFixed(0)} MB → ${pilih} · metadata ipfs://${cidMeta}/`);
   } catch (e) { log(`${J}: GAGAL ke ${pilih} — ${String(e.stderr ?? e.message).replace(/\s+/g, ' ').slice(0, 200)}`); }
   writeFileSync('ipfs-hasil.json', JSON.stringify(hasil));
