@@ -24,13 +24,15 @@ const tulis = (root, rel, data) => { const f = join(root, rel); mkdirSync(dirnam
 
 const STORE = {
   async get(key) {
-    for (let i = 0; i < 4; i += 1) {
-      const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${C.acc}/r2/buckets/${C.bucket}/objects/${encodeURIComponent(key)}`, { headers: H }).catch(() => null);
-      if (r?.status === 404) return null;
+    let status = 0;
+    for (let i = 0; i < 8; i += 1) {
+      const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${C.acc}/r2/buckets/${C.bucket}/objects/${encodeURIComponent(key)}`, { headers: H, signal: AbortSignal.timeout(120_000) }).catch(() => null);
+      status = r?.status ?? 0;
+      if (status === 404) return null;
       if (r?.ok) { const buf = Buffer.from(await r.arrayBuffer()); return { body: buf, size: buf.length, httpMetadata: { contentType: r.headers.get('content-type') ?? undefined }, text: async () => buf.toString('utf8'), json: async () => JSON.parse(buf.toString('utf8')), arrayBuffer: async () => buf }; }
-      await new Promise((s) => setTimeout(s, 1000 * (i + 1)));
+      await new Promise((s) => setTimeout(s, Math.min(30_000, 1000 * 2 ** i)));
     }
-    throw new Error(`R2 ${key} tidak terbaca`);
+    throw new Error(`R2 ${key} tidak terbaca (HTTP ${status})`);
   },
 };
 
@@ -81,8 +83,10 @@ for (const [i, seri] of DAFTAR_SERI.entries()) {
   const meta = join('ipfs', J, 'meta');
   const no = [];
   const antre = Array.from({ length: JUMLAH ?? 50 }, (_, i) => i + 1);
-  await Promise.all(Array.from({ length: 8 }, async () => { for (let n = antre.shift(); n; n = antre.shift()) await satuKarya(n); }));
+  const gagal = [];
+  await Promise.all(Array.from({ length: 4 }, async () => { for (let n = antre.shift(); n; n = antre.shift()) { try { await satuKarya(n); } catch (e) { gagal.push(`${n}: ${String(e.message).slice(0, 80)}`); } } }));
   no.sort((a, b) => a - b);
+  if (gagal.length) { log(`${J}: ${gagal.length} karya gagal dibaca dari R2 (${gagal.slice(0, 3).join(' · ')}) — seri ini TIDAK diunggah, diulang di putaran berikutnya`); continue; }
   async function satuKarya(n) {
     const img = await MH.gambar(env, n, seri);
     if (img.status !== 200) return;

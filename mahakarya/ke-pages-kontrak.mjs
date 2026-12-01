@@ -13,7 +13,7 @@ const io = realIO();
 const prov = baseProvider({ chain: 'base' });
 const { DAFTAR_SERI, jalurSeri } = await import('../engine/src/mahakarya.js');
 const toko = new ethers.Wallet(openSealed(io.r2get('axto-vault-data/store.enc')), prov);
-const ABI = ['function owner() view returns (address)', 'function setURIs(string,string)', 'function tokenURI(uint256) view returns (string)'];
+const ABI = ['function owner() view returns (address)', 'function setURIs(string,string)', 'function tokenURI(uint256) view returns (string)', 'function totalSupply() view returns (uint256)'];
 const tugas = [];
 for (const seri of DAFTAR_SERI) {
   const J = jalurSeri(seri);
@@ -24,6 +24,8 @@ for (const seri of DAFTAR_SERI) {
   // IPFS (permanen, per seri di Filebase/Pinata) bila IPFS_HASIL diisi; selain itu GitHub Pages
   const ip = process.env.IPFS_HASIL ? JSON.parse((await import('node:fs')).readFileSync(process.env.IPFS_HASIL, 'utf8')).seri?.[J] : null;
   if (process.env.IPFS_HASIL && !ip) { console.log(`${J}: belum ada di IPFS — kontrak tidak diubah`); continue; }
+  const tercetak = Number(await c.totalSupply().catch(() => 0n));
+  if (ip && ip.karya < tercetak) { console.log(`${J}: di IPFS ${ip.karya} karya < tercetak ${tercetak} — kontrak tidak diubah (tidak boleh ada token tanpa metadata)`); continue; }
   const G = ip?.layanan === 'pinata' ? 'https://gateway.pinata.cloud/ipfs' : 'https://ipfs.filebase.io/ipfs';
   const dasar = ip ? `ipfs://${ip.cidMeta}/` : `${PAGES}/api/${J}/`;
   const koleksi = ip ? `ipfs://${ip.cidMeta}/koleksi` : `${dasar}koleksi`;
