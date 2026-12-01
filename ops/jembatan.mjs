@@ -104,8 +104,18 @@ async function main() {
   // 4) uji nyata
   await new Promise((s) => setTimeout(s, 20000));
   for (const h of Object.keys(peta)) {
-    const st = await fetch(`https://${h}/`, { redirect: 'manual' }).then((r) => r.status).catch((e) => `galat ${e.cause?.code ?? e.message}`);
-    tulis(`- uji https://${h}/ → ${st}`);
+    // ikuti sampai 5 lompatan agar putaran redirect (kanonis host) ketahuan
+    let url = `https://${h}/`;
+    const jejak = [];
+    for (let i = 0; i < 5; i += 1) {
+      const r = await fetch(url, { redirect: 'manual' }).catch((e) => ({ status: `galat ${e.cause?.code ?? e.message}`, headers: new Headers() }));
+      jejak.push(r.status);
+      const loc = r.headers.get('location');
+      if (!(r.status >= 300 && r.status < 400) || !loc) break;
+      url = new URL(loc, url).toString();
+      jejak.push(url.replace(/^https:\/\//, ''));
+    }
+    tulis(`- uji https://${h}/ → ${jejak.join(' → ')}`);
   }
 }
 
