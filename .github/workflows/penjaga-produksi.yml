@@ -38,7 +38,7 @@ jobs:
           set -u
           # berkas workflow · jeda minimum antarputaran (menit)
           # gpu-sync (video G-) dihentikan 25 Nov 2026: pemilik „series G- produksi statik aja … ga usah ada animasi“
-          JADWAL="pay-sync.yml:10 engine.yml:60 opensea-list.yml:60 contracts-deploy.yml:10 gas-relay.yml:10 serah-kunci.yml:10 mahakarya.yml:180 heroes.yml:120 pindah-cf.yml:30"
+          JADWAL="pay-sync.yml:10 engine.yml:60 opensea-list.yml:60 contracts-deploy.yml:10 gas-relay.yml:10 serah-kunci.yml:10 mahakarya.yml:180 heroes.yml:120 pindah-cf.yml:30 jembatan.yml:30"
           mulai=$(date +%s)
           picu() {
             local wf=$1 menit=$2 info status dibuat umur
