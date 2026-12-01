@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="id" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Al-Qur'an 30 Juz — AXTO Mahakarya</title>
+<meta name="description" content="Al-Qur'an 30 juz, 604 halaman mushaf Utsmani: dibacakan per ayat oleh 59 qari pilihan, penunjuk ayat, pindah halaman otomatis, terjemah & tafsir 17 edisi dalam 14 bahasa, latar indah per juz.">
+<meta name="theme-color" content="#0b1a2a">
+<style>
+@font-face{font-family:"Amiri Quran";src:url(/fonts/amiri-quran-arabic.woff2) format("woff2");font-display:swap}
+:root{--emas:#d8b25a;--emas2:#f4dfa3;--kertas:rgba(255,251,240,.93);--tinta:#1d1a14;--kaca:rgba(10,18,30,.62);--teks:#f3efe4;--aktif:rgba(216,178,90,.38)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0b1a2a;color:var(--teks);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+#latar,#latar2{position:fixed;inset:0;background:radial-gradient(1200px 700px at 70% 10%,#2c4a6b 0%,transparent 60%),radial-gradient(900px 600px at 10% 90%,#4a3418 0%,transparent 60%),linear-gradient(160deg,#08131f,#132a3f 55%,#2b1d0d);background-size:cover;background-position:center;transition:opacity 1.6s ease;transform:scale(1.04);animation:napas 40s ease-in-out infinite alternate}
+#latar2{opacity:0}
+@keyframes napas{from{transform:scale(1.04) translate(0,0)}to{transform:scale(1.1) translate(-1.5%,-1%)}}
+#tirai{position:fixed;inset:0;background:radial-gradient(ellipse at center,rgba(0,0,0,.05) 0%,rgba(0,0,0,.55) 100%);pointer-events:none}
+header{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding:10px 12px calc(10px);background:linear-gradient(to bottom,rgba(5,10,18,.78),rgba(5,10,18,0));transition:opacity .4s}
+header.sembunyi{opacity:0;pointer-events:none}
+.judul{font-weight:700;letter-spacing:.03em;color:var(--emas2);margin-right:auto;font-size:.95rem;white-space:nowrap}
+select,button,input[type=number]{font:inherit;color:var(--teks);background:var(--kaca);border:1px solid rgba(216,178,90,.45);border-radius:10px;padding:7px 10px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+select{max-width:210px}
+button{cursor:pointer}button:hover,select:hover{border-color:var(--emas2)}
+button.utama{background:linear-gradient(135deg,#b88a2e,#e7c873);color:#1b1306;font-weight:700;border:0;min-width:46px}
+label.tog{display:flex;gap:6px;align-items:center;font-size:.85rem;background:var(--kaca);border:1px solid rgba(216,178,90,.35);border-radius:10px;padding:6px 10px}
+main{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:100px 8px 150px;--h:min(calc(100dvh - 258px),calc(94vw / 0.68))}
+#halaman{position:relative;height:var(--h);width:calc(var(--h) * 0.68);background:var(--kertas);color:var(--tinta);border-radius:14px;padding:clamp(14px,3.2vw,30px) clamp(12px,3vw,28px);box-shadow:0 30px 80px rgba(0,0,0,.55),inset 0 0 0 2px rgba(216,178,90,.65),inset 0 0 0 9px rgba(255,251,240,.9),inset 0 0 0 11px rgba(216,178,90,.45);display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;transition:transform .5s ease,opacity .5s ease}
+#halaman.balik{transform:perspective(1200px) rotateY(10deg) scale(.98);opacity:.2}
+.baris{direction:rtl;font-family:"Amiri Quran","Amiri","Scheherazade New","Traditional Arabic",serif;font-size:calc(var(--h) * 0.0315);line-height:1.86;display:flex;justify-content:space-between;align-items:baseline;white-space:nowrap}
+.baris.pendek{justify-content:center;gap:.35em}
+.k{padding:0 .04em;border-radius:6px;cursor:pointer;transition:background .25s,color .25s}
+.k.aktif{background:var(--aktif);color:#5a3a00;box-shadow:0 0 0 2px rgba(216,178,90,.25)}
+.nomor{display:inline-flex;align-items:center;justify-content:center;min-width:1.55em;height:1.55em;margin:0 .12em;border-radius:50%;border:1.5px solid var(--emas);font-size:.62em;color:#7a5410;background:rgba(216,178,90,.12)}
+.surat{direction:rtl;text-align:center;margin:.1em 0;padding:.12em 0;line-height:1.6;border:2px solid var(--emas);border-radius:10px;background:linear-gradient(90deg,rgba(216,178,90,.12),rgba(216,178,90,.32),rgba(216,178,90,.12));font-family:"Amiri Quran",serif;font-size:calc(var(--h) * 0.03);color:#5b3c05}
+.basmalah{direction:rtl;text-align:center;font-family:"Amiri Quran",serif;font-size:calc(var(--h) * 0.031);line-height:1.7;color:#3b2a10}
+.kaki{display:flex;justify-content:space-between;font-size:.72rem;color:#7a5f2c;border-top:1px solid rgba(216,178,90,.5);padding-top:4px;margin-top:4px;direction:ltr}
+#panel{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:4;width:min(94vw,860px);max-height:132px;overflow:auto;background:var(--kaca);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(216,178,90,.4);border-radius:14px;padding:10px 14px;font-size:clamp(13px,2.2vw,15.5px);line-height:1.6}
+#panel b{color:var(--emas2)}
+#panel.rtl{direction:rtl;font-family:"Amiri","Noto Naskh Arabic",serif;font-size:clamp(15px,2.6vw,19px)}
+#panel.tutup{display:none}
+.navhal{position:fixed;top:50%;z-index:4;transform:translateY(-50%);font-size:1.6rem;padding:10px 14px;border-radius:50%}
+#kiri{left:10px}#kanan{right:10px}
+#info{display:none;position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:4;font-size:.8rem;color:var(--emas2);background:var(--kaca);padding:4px 12px;border-radius:999px;border:1px solid rgba(216,178,90,.3);white-space:nowrap}
+@media (max-width:640px){.judul{display:none}select{max-width:44vw}.navhal{display:none}main{padding:112px 4px 146px;--h:min(calc(100dvh - 262px),calc(98vw / 0.68))}}
+</style>
+</head>
+<body>
+<div id="latar"></div><div id="latar2"></div><div id="tirai"></div>
+<header id="atas">
+  <span class="judul">AXTO Mahakarya · Al-Qur'an 30 Juz</span>
+  <button id="putar" class="utama" title="Putar / jeda (spasi)">▶</button>
+  <select id="pilJuz" aria-label="Juz"></select>
+  <select id="pilSurat" aria-label="Surat"></select>
+  <input id="pilHal" type="number" min="1" max="604" value="1" aria-label="Halaman" style="width:84px">
+  <select id="pilQari" aria-label="Qari"></select>
+  <select id="pilBahasa" aria-label="Terjemah & tafsir"></select>
+  <label class="tog"><input type="checkbox" id="otomatis" checked> Pindah halaman otomatis</label>
+  <button id="tPanel" title="Tampilkan / sembunyikan terjemah">☰</button>
+  <button id="layar" title="Layar penuh">⛶</button>
+</header>
+<div id="info"></div>
+<button class="navhal" id="kiri" title="Halaman berikutnya">‹</button>
+<button class="navhal" id="kanan" title="Halaman sebelumnya">›</button>
+<main><div id="halaman" aria-live="polite"></div></main>
+<div id="panel"></div>
+<audio id="suara" preload="auto"></audio>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const simpan = (k, v) => { try { localStorage.setItem('q30:' + k, v); } catch (e) {} };
+  const muat = (k, d) => { try { return localStorage.getItem('q30:' + k) ?? d; } catch (e) { return d; } };
+  const angkaAr = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
+  const pad = (n) => String(n).padStart(3, '0');
+  const S = { meta: null, qari: [], bahasa: [], hal: Number((location.hash.match(/p=(\d+)/) || [])[1] || muat('hal', 1)) || 1, ayatHal: [], idx: -1, main: false, tr: {}, juz: 1, latarJuz: 0 };
+  const audio = $('#suara');
+  let pratinjau = new Audio();
+
+  function juzDari(hal) { let j = 1; for (const x of S.meta.juz) if (x.hal <= hal) j = x.n; return j; }
+  function suratDiHal(hal) { let s = 1; for (const x of S.meta.surah) if (x.hal <= hal) s = x.n; return s; }
+  function urlAyat(key) { const [s, a] = key.split(':'); return `https://everyayah.com/data/${$('#pilQari').value}/${pad(s)}${pad(a)}.mp3`; }
+
+  async function json(u) { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }
+  async function terjemah(juz) {
+    const kode = $('#pilBahasa').value;
+    const k = kode + ':' + juz;
+    if (!S.tr[k]) S.tr[k] = await json(`/quran30/tr/${kode}/${juz}.json`).catch(() => ({}));
+    return S.tr[k];
+  }
+
+  function latar(juz) {
+    if (S.latarJuz === juz) return;
+    S.latarJuz = juz;
+    const img = new Image();
+    img.onload = () => {
+      const a = $('#latar'), b = $('#latar2');
+      const atasA = getComputedStyle(b).opacity === '0';
+      const baru = atasA ? b : a, lama = atasA ? a : b;
+      baru.style.backgroundImage = `linear-gradient(rgba(5,12,20,.25),rgba(5,12,20,.45)),url(${img.src})`;
+      baru.style.opacity = '1'; lama.style.opacity = '0';
+    };
+    img.src = `/quran30/latar/${juz}.webp`;
+  }
+
+  async function tampil(hal, { lanjutPutar = false } = {}) {
+    hal = Math.min(604, Math.max(1, hal));
+    const el = $('#halaman');
+    el.classList.add('balik');
+    const d = await json(`/quran/h/${hal}.json`);
+    S.hal = hal; S.juz = d.juz || juzDari(hal);
+    simpan('hal', hal); history.replaceState(null, '', '#p=' + hal);
+    $('#pilHal').value = hal; $('#pilJuz').value = S.juz; $('#pilSurat').value = suratDiHal(hal);
+    latar(S.juz);
+    const urut = [];
+    const html = d.baris.map((b) => {
+      if (b.t === 'surat') { const m = S.meta.surah[b.n - 1]; return `<div class="surat">سُورَةُ ${m.ar}</div>`; }
+      if (b.t === 'basmalah') return `<div class="basmalah">${S.meta.basmalah}</div>`;
+      const kata = b.k.map(([t, key, akhir]) => { if (!urut.includes(key)) urut.push(key); return `<span class="k" data-k="${key}">${t}</span>${akhir ? `<span class="nomor" data-k="${key}">${angkaAr(akhir)}</span>` : ''}`; }).join(' ');
+      return `<div class="baris${b.k.length < 5 ? ' pendek' : ''}">${kata}</div>`;
+    }).join('');
+    const sur = S.meta.surah[suratDiHal(hal) - 1];
+    setTimeout(() => {
+      el.innerHTML = `<div>${html}</div><div class="kaki"><span>Juz ${S.juz}</span><span>${sur.lt} · ${sur.id}</span><span>${hal}</span></div>`;
+      el.classList.remove('balik');
+      el.querySelectorAll('[data-k]').forEach((x) => x.addEventListener('click', () => { const i = S.ayatHal.indexOf(x.dataset.k); if (i >= 0) { S.idx = i; putarAyat(); } }));
+      tandai();
+    }, 260);
+    S.ayatHal = urut;
+    // ayat yang berlanjut dari halaman sebelumnya & sudah dibacakan dilewati saat membaca berurutan
+    S.idx = lanjutPutar && S.terakhir && urut[0] === S.terakhir ? 0 : -1;
+    $('#info').textContent = `Juz ${S.juz} · Halaman ${hal} / 604 · ${sur.lt} (${sur.ar})`;
+    await terjemah(S.juz);
+    if (lanjutPutar) maju();
+  }
+
+  function tandai() {
+    const key = S.ayatHal[S.idx];
+    document.querySelectorAll('.k.aktif').forEach((x) => x.classList.remove('aktif'));
+    if (!key) { tulisPanel(S.ayatHal[0]); return; }
+    document.querySelectorAll(`.k[data-k="${key}"]`).forEach((x) => x.classList.add('aktif'));
+    tulisPanel(key);
+  }
+  async function tulisPanel(key) {
+    if (!key) return;
+    const tr = await terjemah(S.juz);
+    const b = S.bahasa.find((x) => x.kode === $('#pilBahasa').value);
+    const p = $('#panel');
+    p.classList.toggle('rtl', !!b?.rtl);
+    const [s, a] = key.split(':');
+    p.innerHTML = `<b>${S.meta.surah[s - 1].lt} ${s}:${a}</b> — ${(tr[key] || '').replace(/</g, '&lt;')}<br><small style="opacity:.65">${b?.label || ''}</small>`;
+  }
+
+  function putarAyat() {
+    const key = S.ayatHal[S.idx];
+    if (!key) return;
+    const [s, a] = key.split(':').map(Number);
+    S.terakhir = key;
+    tandai();
+    const mulai = () => { audio.src = urlAyat(key); audio.play().catch(() => jeda()); };
+    // basmalah dibacakan sebelum ayat 1 setiap surat (kecuali Al-Fatihah yang ayat 1-nya basmalah, dan At-Taubah)
+    if (a === 1 && s !== 1 && s !== 9 && !S.basmalahDiputar) { S.basmalahDiputar = true; audio.src = `https://everyayah.com/data/${$('#pilQari').value}/001001.mp3`; audio.play().catch(() => jeda()); S.setelahBasmalah = mulai; return; }
+    S.basmalahDiputar = false;
+    mulai();
+    const nk = S.ayatHal[S.idx + 1];
+    if (nk) { pratinjau = new Audio(); pratinjau.preload = 'auto'; pratinjau.src = urlAyat(nk); }
+  }
+  function maju() {
+    S.idx += 1;
+    if (S.idx < S.ayatHal.length) { putarAyat(); return; }
+    if ($('#otomatis').checked && S.hal < 604) { tampil(S.hal + 1, { lanjutPutar: true }); return; }
+    jeda();
+  }
+  audio.addEventListener('ended', () => {
+    if (!S.main) return;
+    if (S.setelahBasmalah) { const f = S.setelahBasmalah; S.setelahBasmalah = null; f(); return; }
+    maju();
+  });
+  audio.addEventListener('error', () => { if (S.main) setTimeout(maju, 400); });
+  function main() { S.main = true; $('#putar').textContent = '⏸'; if (S.idx < 0) S.idx = 0; putarAyat(); sembunyikan(); }
+  function jeda() { S.main = false; $('#putar').textContent = '▶'; audio.pause(); }
+  $('#putar').onclick = () => (S.main ? jeda() : main());
+
+  // kontrol
+  const ganti = (hal) => { jeda(); S.idx = -1; tampil(hal); };
+  $('#kiri').onclick = () => ganti(S.hal + 1);
+  $('#kanan').onclick = () => ganti(S.hal - 1);
+  $('#pilHal').onchange = (e) => ganti(Number(e.target.value));
+  $('#pilJuz').onchange = (e) => ganti(S.meta.juz[e.target.value - 1].hal);
+  $('#pilSurat').onchange = (e) => ganti(S.meta.surah[e.target.value - 1].hal);
+  $('#pilQari').onchange = (e) => { simpan('qari', e.target.value); if (S.main) putarAyat(); };
+  $('#pilBahasa').onchange = (e) => { simpan('bahasa', e.target.value); tandai(); };
+  $('#otomatis').onchange = (e) => simpan('otomatis', e.target.checked ? '1' : '0');
+  $('#tPanel').onclick = () => $('#panel').classList.toggle('tutup');
+  $('#layar').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.());
+  addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+    if (e.code === 'Space') { e.preventDefault(); S.main ? jeda() : main(); }
+    if (e.key === 'ArrowLeft') ganti(S.hal + 1);
+    if (e.key === 'ArrowRight') ganti(S.hal - 1);
+  });
+  let x0 = null;
+  addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+  addEventListener('touchend', (e) => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 70) ganti(S.hal + (dx > 0 ? 1 : -1)); x0 = null; }, { passive: true });
+  let t;
+  function sembunyikan() { clearTimeout(t); $('#atas').classList.remove('sembunyi'); t = setTimeout(() => { if (S.main) $('#atas').classList.add('sembunyi'); }, 4000); }
+  addEventListener('mousemove', sembunyikan); addEventListener('touchstart', sembunyikan, { passive: true });
+
+  Promise.all([json('/quran/meta.json'), json('/quran30/qari.json'), json('/quran30/bahasa.json')]).then(([meta, qari, bahasa]) => {
+    S.meta = meta; S.qari = qari; S.bahasa = bahasa;
+    $('#pilJuz').innerHTML = meta.juz.map((j) => `<option value="${j.n}">Juz ${j.n}</option>`).join('');
+    $('#pilSurat').innerHTML = meta.surah.map((s) => `<option value="${s.n}">${s.n}. ${s.lt} — ${s.ar}</option>`).join('');
+    $('#pilQari').innerHTML = qari.map((q) => `<option value="${q.folder}">${q.nama}</option>`).join('');
+    $('#pilBahasa').innerHTML = bahasa.map((b) => `<option value="${b.kode}">${b.label}</option>`).join('');
+    $('#pilQari').value = muat('qari', (qari.find((q) => /Alafasy/.test(q.folder)) || qari[0]).folder);
+    $('#pilBahasa').value = muat('bahasa', (navigator.language || 'id').startsWith('id') ? 'id' : 'en');
+    $('#otomatis').checked = muat('otomatis', '1') === '1';
+    tampil(S.hal);
+  });
+})();
+</script>
+</body>
+</html>

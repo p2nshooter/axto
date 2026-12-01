@@ -1113,6 +1113,11 @@ export default {
           });
         }
       }
+      // Mahakarya Al-Qur'an 30 Juz (pemilik, 1 Des 2026): 1 NFT, kanvasnya /quran30/ — metadata disiapkan, BELUM dicetak/dilisting
+      if (p === '/api/quran30/kontrak' || p === '/api/quran30/1') {
+        const meta = { name: "AXTO Mahakarya — Al-Qur'an 30 Juz", description: "One living canvas holding the whole Qur'an: 30 juz, 604 mushaf pages in KFGQPC Uthmanic Hafs script, recited verse by verse by 59 reciters (switchable), a pointer that follows every verse, automatic page turning, 17 translations and tafsir in 14 languages (switchable) and a serene background for every juz. 1/1 on Base.", image: `${env.BASE_URL}/quran30/latar/1.webp`, animation_url: `${env.BASE_URL}/quran30/`, external_url: `${env.BASE_URL}/quran30/` };
+        return json(p.endsWith('kontrak') ? { name: meta.name, description: meta.description, image: meta.image, external_link: meta.external_url, seller_fee_basis_points: 250, fee_recipient: KO.ADMIN } : { ...meta, attributes: [{ trait_type: 'Juz', value: 30 }, { trait_type: 'Pages', value: 604 }, { trait_type: 'Reciters', value: 59 }, { trait_type: 'Translations & tafsir', value: 17 }, { trait_type: 'Languages', value: 14 }, { trait_type: 'Edition', value: '1/1' }] }, 200, { 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*' });
+      }
       // voucher Koin AXTO di OpenSea (koin-opensea.js): contractURI & metadata ERC-1155 ({id} heksadesimal 64 digit)
       if (p === '/api/koin/kontrak') return json(KO.koinKontrak(env.BASE_URL), 200, { 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*' });
       if (/^\/api\/koin\/(0{63}1|1)$/.test(p)) return json(KO.koinMeta(env.BASE_URL), 200, { 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*' });
