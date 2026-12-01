@@ -37,7 +37,8 @@ const MH = await import('../worker/src/mahakarya.js');
 const { DAFTAR_SERI, jalurSeri, JUMLAH } = await import('../engine/src/mahakarya.js');
 let byte = 0;
 const ringkas = [];
-for (const seri of DAFTAR_SERI) {
+// Mahakarya kini di IPFS (mahakarya/ke-ipfs.mjs); GitHub Pages hanya memuatnya bila PAGES_MAHAKARYA=1 (cermin).
+for (const seri of process.env.PAGES_MAHAKARYA === '1' ? DAFTAR_SERI : []) {
   const J = jalurSeri(seri);
   let ada = 0;
   byte += tulis(`api/${J}/koleksi`, JSON.stringify(MH.koleksiJson(PAGES, seri)));

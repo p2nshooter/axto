@@ -80,9 +80,12 @@ for (const [i, seri] of DAFTAR_SERI.entries()) {
   const media = join('ipfs', J, 'media');
   const meta = join('ipfs', J, 'meta');
   const no = [];
-  for (let n = 1; n <= (JUMLAH ?? 50); n += 1) {
+  const antre = Array.from({ length: JUMLAH ?? 50 }, (_, i) => i + 1);
+  await Promise.all(Array.from({ length: 8 }, async () => { for (let n = antre.shift(); n; n = antre.shift()) await satuKarya(n); }));
+  no.sort((a, b) => a - b);
+  async function satuKarya(n) {
     const img = await MH.gambar(env, n, seri);
-    if (img.status !== 200) continue;
+    if (img.status !== 200) return;
     tulis(media, `img/${n}.webp`, await sharp(Buffer.from(await img.arrayBuffer())).webp({ quality: 90 }).toBuffer());
     const html = (await (await MH.pemutar(env, n, seri)).text()).split(`../../../${J}/foto/`).join('../../foto/');
     tulis(media, `play/${n}/index.html`, html);
