@@ -1,0 +1,58 @@
+name: axto.us (situs statis) terbit di akun Cloudflare baru
+
+# Pemilik 1 Des 2026: semua situs jembatan mati (galat 1027, kuota Workers gratis akun baru habis) — „kerjakan cara lain
+# selain ganti nameserver“. axto.us adalah aset statis murni (tanpa skrip worker): di akun baru permintaannya gratis & tanpa
+# batas dan tidak memakai kuota itu. Repo publik p2nshooter/axto.us dibangun di sini (repo ini memegang kunci akun baru),
+# custom domain jembatan untuk axto.us dilepas lalu situs statisnya dipasang.
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [claude/audit-repo-pending-tasks-em7a63, ccr-9ef9a045-gmv4m2]
+    paths: ['.github/workflows/situs-axto-us-baru.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  axto-us:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+      CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: p2nshooter/axto.us
+          ref: main
+          path: axto-us
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Bangun & cek (gerbang AdSense)
+        working-directory: axto-us
+        run: node sites/_engine/check.mjs axto.us
+      - name: Subdomain workers.dev akun baru (sekali, gratis — syarat wrangler)
+        run: |
+          api() { curl -s -H "X-Auth-Email: ${CLOUDFLARE_EMAIL}" -H "X-Auth-Key: ${CLOUDFLARE_API_KEY}" -H "Content-Type: application/json" "$@"; }
+          s=$(api "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" | jq -r '.result.subdomain // empty')
+          if [ -z "$s" ]; then api -X PUT "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" -d "{\"subdomain\":\"axto-${CLOUDFLARE_ACCOUNT_ID:0:8}\"}" | jq -c '{success,errors}'; else echo "subdomain: $s"; fi
+      - name: Terbit ke akun baru
+        working-directory: axto-us
+        run: npx --yes wrangler@4 deploy
+      - name: Pasang domain (lepas jembatan)
+        run: |
+          set -uo pipefail
+          api() { curl -s -H "X-Auth-Email: ${CLOUDFLARE_EMAIL}" -H "X-Auth-Key: ${CLOUDFLARE_API_KEY}" -H "Content-Type: application/json" "$@"; }
+          zone=$(api "https://api.cloudflare.com/client/v4/zones?name=axto.us&account.id=$CLOUDFLARE_ACCOUNT_ID" | jq -r '.result[0].id // empty')
+          [ -n "$zone" ] || { echo "zona axto.us tidak ada di akun baru"; exit 1; }
+          for host in axto.us www.axto.us; do
+            for id in $(api "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/domains?hostname=$host" | jq -r '.result[]? | select(.service != "axto-us") | .id'); do
+              api -X DELETE "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/domains/$id" >/dev/null && echo "lepas domain lama $host"
+            done
+            r=$(api -X PUT "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/domains" -d "{\"hostname\":\"$host\",\"zone_id\":\"$zone\",\"service\":\"axto-us\",\"environment\":\"production\",\"override_existing_origin\":true,\"override_existing_dns_record\":true}")
+            echo "$host: $(jq -r '.success' <<<"$r") $(jq -c '.errors' <<<"$r")"
+          done
+          sleep 20
+          for u in https://axto.us/ https://axto.us/ads.txt https://www.axto.us/; do echo "$u → $(curl -s -o /dev/null -w '%{http_code}' "$u")"; done

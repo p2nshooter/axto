@@ -1,0 +1,52 @@
+name: Mahakarya ke IPFS (Filebase + Pinata, kuota gratis) — permanen, lepas dari Cloudflare
+
+# Pemilik 1 Des 2026: „Di lempar ke database CDN … gratis … biar lepas dr CF … selamanya, tp tetap aman“ · „pake yg gratis,
+# jgn melebihi kuota gratisnya“. Lihat mahakarya/ke-ipfs.mjs (pemakaian nyata dicek dulu: Pinata ≤ 1 GB & 500 berkas,
+# Filebase ≤ 5 GB). Setelah gateway IPFS menjawab 200, tautan tiap kontrak mahakarya diganti ke ipfs:// (gas dari saldo
+# pemilik: wallet toko, kekurangannya diisi wallet gas).
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [claude/audit-repo-pending-tasks-em7a63, ccr-9ef9a045-gmv4m2]
+    paths: ['mahakarya/ke-ipfs.mjs', '.github/workflows/mahakarya-ipfs.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mahakarya-ipfs
+  cancel-in-progress: false
+
+jobs:
+  ipfs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      CF_LAMA_API_KEY: ${{ secrets.CF_LAMA_API_KEY }}
+      CF_LAMA_EMAIL: ${{ secrets.CF_LAMA_EMAIL }}
+      CF_LAMA_ACCOUNT_ID: ${{ secrets.CF_LAMA_ACCOUNT_ID }}
+      FILEBASE_API_TOKEN: ${{ secrets.FILEBASE_API_TOKEN }}
+      FILEBASE_API_SECRET: ${{ secrets.FILEBASE_API_SECRET }}
+      PINATA_JWT: ${{ secrets.PINATA_JWT }}
+      SHARP_DIR: /tmp/sharp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: mkdir -p /tmp/sharp && cd /tmp/sharp && npm init -y >/dev/null && npm i sharp@0.35.5 --no-audit --no-fund --silent
+      - name: Media & metadata ke IPFS (cek kuota gratis dulu)
+        run: node mahakarya/ke-ipfs.mjs
+      - name: Tautan kontrak ke ipfs://
+        env:
+          CLOUDFLARE_API_KEY: ${{ secrets.CF_LAMA_API_KEY || secrets.CLOUDFLARE_API_KEY }}
+          CLOUDFLARE_EMAIL: ${{ secrets.CF_LAMA_EMAIL || secrets.CLOUDFLARE_EMAIL }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_LAMA_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GAS_WALLET_PRIVATE_KEY: ${{ secrets.GAS_WALLET_PRIVATE_KEY }}
+          GAS_WALLET_MNEMONIC: ${{ secrets.GAS_WALLET_MNEMONIC }}
+        run: |
+          set -eu
+          (cd market && (npm ci --omit=dev --no-audit --no-fund || npm install --omit=dev --no-audit --no-fund --no-save))
+          export IPFS_HASIL=ipfs-hasil.json
+          sleep 60
+          node mahakarya/ke-pages-kontrak.mjs

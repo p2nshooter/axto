@@ -1,0 +1,30 @@
+name: Lindungi kuota Workers akun baru (situs tidak mati lagi)
+
+# Pemilik 1 Des 2026: „pastikan tidak ada website down lg“. Lihat ops/lindungi-kuota.mjs.
+# HANYA dijalankan manual (workflow_dispatch) setelah pemilik menyetujui — aturan ini menghentikan crawler OpenSea di jalur
+# NFT generatif axto.io.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "pasang | lepas"
+        default: pasang
+
+permissions:
+  contents: read
+
+jobs:
+  lindungi:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+      CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      MODE: ${{ inputs.mode || 'pasang' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node ops/lindungi-kuota.mjs
