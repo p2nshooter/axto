@@ -37,7 +37,9 @@ jobs:
       - name: Komit latar ke GitHub
         run: |
           set -eu
+          git config user.name "axto-mesin"
+          git config user.email "mesin@users.noreply.github.com"
           git add worker/public/quran30/latar
           if git diff --cached --quiet; then echo "tidak ada latar baru"; exit 0; fi
-          git -c user.name=axto-mesin -c user.email=mesin@users.noreply.github.com commit -qm "Kanvas Al-Qur'an 30 Juz: latar indah per juz (FLUX, akun lama)"
+          git commit -qm "Kanvas Al-Qur'an 30 Juz: latar indah per juz (FLUX, akun lama)"
           for i in 1 2 3 4; do git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}" && break; sleep $((i * 5)); done

@@ -7,7 +7,7 @@
 <meta name="description" content="Al-Qur'an 30 juz, 604 halaman mushaf Utsmani: dibacakan per ayat oleh 59 qari pilihan, penunjuk ayat, pindah halaman otomatis, terjemah & tafsir 17 edisi dalam 14 bahasa, latar indah per juz.">
 <meta name="theme-color" content="#0b1a2a">
 <style>
-@font-face{font-family:"Amiri Quran";src:url(/fonts/amiri-quran-arabic.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Amiri Quran";src:url(../fonts/amiri-quran-arabic.woff2) format("woff2");font-display:swap}
 :root{--emas:#d8b25a;--emas2:#f4dfa3;--kertas:rgba(255,251,240,.93);--tinta:#1d1a14;--kaca:rgba(10,18,30,.62);--teks:#f3efe4;--aktif:rgba(216,178,90,.38)}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#0b1a2a;color:var(--teks);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
@@ -83,7 +83,7 @@ main{position:fixed;inset:0;display:flex;align-items:center;justify-content:cent
   async function terjemah(juz) {
     const kode = $('#pilBahasa').value;
     const k = kode + ':' + juz;
-    if (!S.tr[k]) S.tr[k] = await json(`/quran30/tr/${kode}/${juz}.json`).catch(() => ({}));
+    if (!S.tr[k]) S.tr[k] = await json(`tr/${kode}/${juz}.json`).catch(() => ({}));
     return S.tr[k];
   }
 
@@ -98,14 +98,14 @@ main{position:fixed;inset:0;display:flex;align-items:center;justify-content:cent
       baru.style.backgroundImage = `linear-gradient(rgba(5,12,20,.25),rgba(5,12,20,.45)),url(${img.src})`;
       baru.style.opacity = '1'; lama.style.opacity = '0';
     };
-    img.src = `/quran30/latar/${juz}.webp`;
+    img.src = `latar/${juz}.webp`;
   }
 
   async function tampil(hal, { lanjutPutar = false } = {}) {
     hal = Math.min(604, Math.max(1, hal));
     const el = $('#halaman');
     el.classList.add('balik');
-    const d = await json(`/quran/h/${hal}.json`);
+    const d = await json(`../quran/h/${hal}.json`);
     S.hal = hal; S.juz = d.juz || juzDari(hal);
     simpan('hal', hal); history.replaceState(null, '', '#p=' + hal);
     $('#pilHal').value = hal; $('#pilJuz').value = S.juz; $('#pilSurat').value = suratDiHal(hal);
@@ -204,7 +204,7 @@ main{position:fixed;inset:0;display:flex;align-items:center;justify-content:cent
   function sembunyikan() { clearTimeout(t); $('#atas').classList.remove('sembunyi'); t = setTimeout(() => { if (S.main) $('#atas').classList.add('sembunyi'); }, 4000); }
   addEventListener('mousemove', sembunyikan); addEventListener('touchstart', sembunyikan, { passive: true });
 
-  Promise.all([json('/quran/meta.json'), json('/quran30/qari.json'), json('/quran30/bahasa.json')]).then(([meta, qari, bahasa]) => {
+  Promise.all([json('../quran/meta.json'), json('qari.json'), json('bahasa.json')]).then(([meta, qari, bahasa]) => {
     S.meta = meta; S.qari = qari; S.bahasa = bahasa;
     $('#pilJuz').innerHTML = meta.juz.map((j) => `<option value="${j.n}">Juz ${j.n}</option>`).join('');
     $('#pilSurat').innerHTML = meta.surah.map((s) => `<option value="${s.n}">${s.n}. ${s.lt} — ${s.ar}</option>`).join('');

@@ -70,6 +70,8 @@ const d = heroDna(t, k);
 document.title = d ? d.title + ' · AXTO Heroes' : 'AXTO Heroes';
 document.getElementById('h').innerHTML = heroSvg(t, k) || '';
 </script></body></html>`);
+// Kanvas Al-Qur'an 30 Juz (belum dicetak) ikut GitHub Pages: pemutar + data mushaf/terjemah/qari + font + latar.
+for (const d of ['quran30', 'quran', 'fonts']) (await import('node:fs')).cpSync(join('worker/public', d), join(DIR, d), { recursive: true });
 writeFileSync(join(DIR, '.nojekyll'), '');
 writeFileSync(join(DIR, 'index.html'), `<!doctype html><meta charset="utf-8"><title>AXTO Masterpieces</title><h1>AXTO Masterpieces</h1><p>Permanent files for the AXTO one-of-one masterpieces on Base (${ringkas.join(' · ')}).</p>`);
 console.log(`GitHub Pages: ${ringkas.join(' · ')} · ${(byte / 1e6).toFixed(1)} MB → ${PAGES}`);
