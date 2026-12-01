@@ -40,9 +40,9 @@ jobs:
       - name: Baca stok on-chain, rilis bila menipis, listing harga tetap, perbarui etalase, teruskan hasil ke treasury
         working-directory: market
         env:
-          CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
-          CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_KEY: ${{ secrets.CF_LAMA_API_KEY || secrets.CLOUDFLARE_API_KEY }}
+          CLOUDFLARE_EMAIL: ${{ secrets.CF_LAMA_EMAIL || secrets.CLOUDFLARE_EMAIL }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_LAMA_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
           OPENSEA_API_KEY: ${{ secrets.OPENSEA_API_KEY }}
           CHAIN_ID: ${{ inputs.chain || '8453' }}
           BUDGET_MIN: ${{ inputs.budget || '45' }}

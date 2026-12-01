@@ -37,9 +37,9 @@ jobs:
       - name: Sandikan kunci wallet toko untuk browser pemilik (bila ada permintaan bertanda tangan)
         working-directory: market
         env:
-          CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
-          CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_KEY: ${{ secrets.CF_LAMA_API_KEY || secrets.CLOUDFLARE_API_KEY }}
+          CLOUDFLARE_EMAIL: ${{ secrets.CF_LAMA_EMAIL || secrets.CLOUDFLARE_EMAIL }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_LAMA_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
           ENGINE_HMAC_KEY: ${{ secrets.ENGINE_HMAC_KEY }}
           MODE: ${{ inputs.mode || '' }}
         run: if [ "$MODE" = "portal" ]; then node serah-kunci.mjs --portal; else node serah-kunci.mjs; fi

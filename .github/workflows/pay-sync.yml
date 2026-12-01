@@ -31,7 +31,7 @@ jobs:
         env:
           PAY_API_KEY: ${{ secrets.INDODAX_API_KEY_2 }}
           PAY_API_SECRET: ${{ secrets.INDODAX_API_SECRET_2 }}
-          CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+          CLOUDFLARE_API_KEY: ${{ secrets.CF_LAMA_API_KEY || secrets.CLOUDFLARE_API_KEY }}
           ENGINE_HMAC_KEY: ${{ secrets.ENGINE_HMAC_KEY }}
           AXTO_API: https://axto.io
         run: node ops/pay-sync.mjs

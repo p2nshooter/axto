@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
-      CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+      CLOUDFLARE_API_KEY: ${{ secrets.CF_LAMA_API_KEY || secrets.CLOUDFLARE_API_KEY }}
       PRATINJAU_KOLEKSI: ${{ inputs.koleksi }}
       PRATINJAU_JUMLAH: ${{ inputs.jumlah }}
       PRATINJAU_MULAI: ${{ inputs.mulai }}
