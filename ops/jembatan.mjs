@@ -27,6 +27,9 @@ export const PETA = {
   'yapida.sch.id': 'yapida-sch-id', 'www.yapida.sch.id': 'yapida-sch-id',
   'aisign.my.id': 'aisign-my-id', 'www.aisign.my.id': 'aisign-my-id', 'luaja.com': 'luaja-com', 'www.luaja.com': 'luaja-com',
 };
+/** Worker yang mengalihkan host *.workers.dev ke host kanonisnya (luaja, yapida) dijangkau lewat host pembantu di zona
+ *  yang masih di akun lama — host itu bukan workers.dev dan bukan www.<kanonis>, jadi tidak berputar. */
+const PEMBANTU = { 'luaja-com': 'luaja-jembatan.1fr.fr', 'yapida-sch-id': 'yapida-jembatan.1fr.fr' };
 const out = [];
 const tulis = (s) => { console.log(s); out.push(s); };
 
@@ -37,14 +40,15 @@ async function cf(akun, path, init = {}) {
 }
 const galat = (j) => (j?.errors ?? []).map((e) => `${e.code ?? ''} ${e.message ?? ''}`.trim()).join('; ');
 
-function kodeJembatan(sub, peta) {
-  return `const PETA=${JSON.stringify(peta)};const SUB=${JSON.stringify(sub)};
+function kodeJembatan(sub, peta, pembantu) {
+  return `const PETA=${JSON.stringify(peta)};const SUB=${JSON.stringify(sub)};const BANTU=${JSON.stringify(pembantu)};
 const TEKS=/text\\/|json|javascript|svg|xml/;
 export default{async fetch(req){
   const u=new URL(req.url);const svc=PETA[u.hostname];
   if(!svc)return new Response('Not found',{status:404});
-  const asal='https://'+svc+'.'+SUB+'.workers.dev';const kini='https://'+u.hostname;
+  const asal=BANTU[svc]?'https://'+BANTU[svc]:'https://'+svc+'.'+SUB+'.workers.dev';const kini='https://'+u.hostname;
   const h=new Headers(req.headers);h.delete('host');h.set('x-forwarded-host',u.hostname);
+  if(h.get('origin')===kini)h.set('origin',asal);
   const r=await fetch(asal+u.pathname+u.search,{method:req.method,headers:h,body:req.method==='GET'||req.method==='HEAD'?undefined:req.body,redirect:'manual'});
   const hh=new Headers(r.headers);const loc=hh.get('location');
   if(loc&&loc.startsWith(asal))hh.set('location',kini+loc.slice(asal.length));
@@ -80,7 +84,21 @@ async function main() {
   // 2) worker jembatan di akun baru
   const fd = new FormData();
   fd.append('metadata', new Blob([JSON.stringify({ main_module: 'index.js', compatibility_date: '2026-11-01' })], { type: 'application/json' }));
-  fd.append('index.js', new Blob([kodeJembatan(sub, peta)], { type: 'application/javascript+module' }), 'index.js');
+  // host pembantu di akun lama (zona 1fr.fr masih di sana)
+  const pembantu = {};
+  const z1 = ((await cf(LAMA, '/zones?name=1fr.fr')).result ?? [])[0];
+  for (const [svc, host] of Object.entries(PEMBANTU)) {
+    if (!z1 || z1.status !== 'active' || !Object.values(peta).includes(svc)) continue;
+    const j = await cf(LAMA, `/accounts/${LAMA.acc}/workers/domains`, { method: 'PUT', body: JSON.stringify({ hostname: host, zone_id: z1.id, service: svc, environment: 'production' }) });
+    let st = 0;
+    for (let i = 0; i < 8 && !(st >= 200 && st < 300); i += 1) {
+      st = await fetch(`https://${host}/`, { redirect: 'manual' }).then((r) => r.status).catch(() => 0);
+      if (!(st >= 200 && st < 300)) await new Promise((s) => setTimeout(s, 8000));
+    }
+    tulis(`- ${svc}: host pembantu ${host} ${j.success ? 'terpasang' : `GAGAL (${galat(j)})`} · uji ${st}`);
+    if (j.success && st >= 200 && st < 400) pembantu[svc] = host;
+  }
+  fd.append('index.js', new Blob([kodeJembatan(sub, peta, pembantu)], { type: 'application/javascript+module' }), 'index.js');
   const up = await cf(BARU, `/accounts/${BARU.acc}/workers/scripts/jembatan`, { method: 'PUT', body: fd });
   tulis(`- worker jembatan di akun baru: ${up.success ? 'terpasang' : `GAGAL (${galat(up)})`}`);
   if (!up.success) return;
