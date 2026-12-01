@@ -2,7 +2,7 @@
 // 2,5% sampe pembeli ke 10“). Kontrak koleksi dimiliki wallet pemilik, jadi perubahan ERC-2981 (`setRoyalty`) HARUS
 // ditandatangani wallet itu sendiri — halaman ini membaca fee setiap kontrak dari rantai Base, lalu satu tombol mengirim
 // transaksi `setRoyalty(penerima, 250)` untuk setiap kontrak yang masih di atas 2,5%. Tidak ada kunci yang dikirim ke server.
-// OpenSea membaca fee dari kontrak (ERC-2981 / Creator Token); halaman koleksi OpenSea ikut berubah setelah disegarkan.
+// Catatan (1 Des 2026, terbukti): angka creator fee di OpenSea TIDAK ikut berubah otomatis — ubah juga di OpenSea Studio.
 // Catatan jujur: kontrak koleksi lama tidak menghitung pembeli, jadi „sampai pembeli ke-10“ hanya berlaku penuh di kontrak
 // Mahakarya (dihitung di kontrak); di koleksi lama fee 2,5% berlaku untuk setiap penjualan ulang.
 const BASE = '0x2105';
