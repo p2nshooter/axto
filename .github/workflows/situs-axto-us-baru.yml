@@ -33,6 +33,11 @@ jobs:
       - name: Bangun & cek (gerbang AdSense)
         working-directory: axto-us
         run: node sites/_engine/check.mjs axto.us
+      - name: Subdomain workers.dev akun baru (sekali, gratis — syarat wrangler)
+        run: |
+          api() { curl -s -H "X-Auth-Email: ${CLOUDFLARE_EMAIL}" -H "X-Auth-Key: ${CLOUDFLARE_API_KEY}" -H "Content-Type: application/json" "$@"; }
+          s=$(api "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" | jq -r '.result.subdomain // empty')
+          if [ -z "$s" ]; then api -X PUT "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" -d "{\"subdomain\":\"axto-${CLOUDFLARE_ACCOUNT_ID:0:8}\"}" | jq -c '{success,errors}'; else echo "subdomain: $s"; fi
       - name: Terbit ke akun baru
         working-directory: axto-us
         run: npx --yes wrangler@4 deploy
