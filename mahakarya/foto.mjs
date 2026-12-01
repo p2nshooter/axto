@@ -347,11 +347,14 @@ export async function jalankan({ r2 = realR2, browser, seriList = String(process
     }
     log(`Seri ${seri}: ${nomorLahir.length} karya lahir, ${kerja.length} perlu foto nyata.`);
 
+    // Seri VI: jatah AI gratis harian habis → karya flagship sisanya menunggu besok, karya foto NASA (tanpa AI) tetap jalan
+    let aiHabis = false;
     async function satu(n) {
       if (dikerjakan >= maks) return;
+      const m = mahakarya(n, seri);
+      if (aiHabis && String(m.adegan).startsWith('flagship:')) { hasil.lewati.push(`${seri}/${n} jatah AI gratis hari ini habis`); return; }
       dikerjakan += 1;
       if (Date.now() - t0 > menit * 60_000) { hasil.lewati.push(`${seri}/${n} waktu habis`); return; }
-      const m = mahakarya(n, seri);
       try {
         const kb = await r2.get(`${J}/karya/${nomor(n)}.json`);
         if (!kb && seri === 1) throw new Error('rekaman karya tidak ada');
@@ -403,7 +406,7 @@ export async function jalankan({ r2 = realR2, browser, seriList = String(process
         hasil.gagal.push({ karya: `${seri}/${n}`, alasan: String(e.message).slice(0, 240) });
         log(`✗ seri ${seri} #${n}: ${String(e.message).slice(0, 240)}`);
         ringkas(`- ❌ Seri ${seri} #${n} ${m.en}: ${String(e.message).slice(0, 160)}`);
-        if (jatahHabis(e.message)) throw e;
+        if (jatahHabis(e.message)) { if (seri >= 6) { aiHabis = true; return; } throw e; }
       }
     }
     // dua karya bersamaan; foto di dalamnya berbagi kuota panggilan AI
