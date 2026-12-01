@@ -302,7 +302,7 @@ export async function potretFoto(page, k, berkas, pratinjau) {
   try { return await pratinjau(page, k); } finally { await page.unroute(pola); }
 }
 
-export async function jalankan({ r2 = realR2, browser, seriList = String(process.env.FOTO_SERI || DAFTAR_SERI.join(',')).split(',').map(Number).filter((x) => DAFTAR_SERI.includes(x)), maks = Number(process.env.FOTO_MAKS || JUMLAH * DAFTAR_SERI.length), ulang = process.env.FOTO_ULANG === '1', paralel = Number(process.env.FOTO_PARALEL || 4), menit = Number(process.env.FOTO_MENIT || 150), ai, log = console.log } = {}) {
+export async function jalankan({ r2 = realR2, browser, seriList = String(process.env.FOTO_SERI || DAFTAR_SERI.join(',')).split(',').map(Number).filter((x) => DAFTAR_SERI.includes(x)), maks = Number(process.env.FOTO_MAKS || JUMLAH * DAFTAR_SERI.length), ulang = process.env.FOTO_ULANG === '1', hanyaBaru = process.env.FOTO_HANYA_BARU === '1', paralel = Number(process.env.FOTO_PARALEL || 4), menit = Number(process.env.FOTO_MENIT || 150), ai, log = console.log } = {}) {
   const { pratinjau } = await import('./mutu.mjs');
   const t0 = Date.now();
   const kuota = batas(Math.max(1, paralel));
@@ -331,6 +331,9 @@ export async function jalankan({ r2 = realR2, browser, seriList = String(process
     for (const n of nomorLahir) {
       if (cfg.terjual?.[n]) { hasil.lewati.push(`${seri}/${n} terjual`); continue; }
       if (!ulang && Number(indeks.karya[n]?.versi) >= VERSI_FOTO) continue;
+      // hemat (pemilik, 1 Des 2026: „jgn make biaya“ → „terusin produksinya“): hanya karya yang BELUM lahir, yang sudah
+      // berfoto tidak dilukis ulang
+      if (hanyaBaru && indeks.karya[n]?.foto) continue;
       kerja.push(n);
     }
     log(`Seri ${seri}: ${nomorLahir.length} karya lahir, ${kerja.length} perlu foto nyata.`);
