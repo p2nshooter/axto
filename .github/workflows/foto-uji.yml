@@ -14,6 +14,10 @@ jobs:
       CLOUDFLARE_API_KEY: ${{ secrets.CF_LAMA_API_KEY || secrets.CLOUDFLARE_API_KEY }}
       CLOUDFLARE_EMAIL: ${{ secrets.CF_LAMA_EMAIL || secrets.CLOUDFLARE_EMAIL }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_LAMA_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+      AI_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      AI_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+      AI_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      BATAS_NEURON: '9000'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
