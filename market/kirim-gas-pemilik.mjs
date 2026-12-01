@@ -2,8 +2,8 @@
  * Kirim gas ke wallet PEMILIK kontrak koleksi agar pemilik bisa menandatangani creator fee 2,5% di axto.io/fee
  * (pemilik, 1 Des 2026: „Lah kan blm ada saldo nya“ → „Coba kirim dr deployer“).
  * - Tujuan TETAP: wallet pemilik 0x38Cd…3166 (tidak bisa diubah lewat input).
- * - Sumber: seluruh saldo deployer dulu; bila belum mencapai target, sisanya dari wallet penerbit (dana penerbit berasal
- *   dari deployer, dan mesin mahakarya sedang dihentikan pemilik).
+ * - Sumber: seluruh saldo deployer dulu; bila belum mencapai target, kekurangannya dari wallet gas 0x2AB7…Fed8 (pemilik,
+ *   1 Des 2026: semua dana gas berpusat di sana; „Tp ini g cukup gas fee nya“), lalu wallet penerbit — hanya secukupnya.
  * - Kunci hanya dibuka di runner dari vault R2 tersegel; tidak pernah dicetak.
  */
 import { ethers } from 'ethers';
@@ -29,15 +29,17 @@ async function main() {
   let pemilik = await prov.getBalance(PEMILIK);
   tulis(`# Gas untuk wallet pemilik ${PEMILIK}`);
   tulis(`- saldo awal pemilik: ${fmt(pemilik)} ETH · target ${fmt(TARGET)} ETH · ongkos satu transfer ±${fmt(ongkos)} ETH`);
-  for (const [nama, kunci] of [['deployer', 'axto-vault-data/deployer.enc'], ['penerbit', 'axto-vault-data/store.enc']]) {
+  const { gasKey } = await import('./gas-relay.mjs');
+  const kunciGas = gasKey({ key: process.env.GAS_WALLET_PRIVATE_KEY, mnemonic: process.env.GAS_WALLET_MNEMONIC });
+  for (const [nama, kunci] of [['deployer', 'axto-vault-data/deployer.enc'], ['wallet gas', null], ['penerbit', 'axto-vault-data/store.enc']]) {
     if (pemilik >= TARGET) break;
-    const sealed = io.r2get(kunci);
-    if (!sealed) { tulis(`- ${nama}: kunci tidak ada di vault`); continue; }
-    const w = new ethers.Wallet(openSealed(sealed), prov);
+    const sealed = kunci ? io.r2get(kunci) : null;
+    if (kunci ? !sealed : !kunciGas) { tulis(`- ${nama}: kunci tidak ada`); continue; }
+    const w = new ethers.Wallet(kunci ? openSealed(sealed) : kunciGas, prov);
     const saldo = await prov.getBalance(w.address);
     const kurang = TARGET - pemilik;
     let nilai = bisaKirim(saldo, ongkos + (nama === 'penerbit' ? CADANGAN_MAHAKARYA : 0n));
-    if (nama === 'penerbit' && nilai > kurang) nilai = kurang; // dari penerbit hanya secukupnya
+    if (nama !== 'deployer' && nilai > kurang) nilai = kurang; // dari wallet gas & penerbit hanya secukupnya
     tulis(`- ${nama} ${w.address}: saldo ${fmt(saldo)} ETH → kirim ${fmt(nilai)} ETH`);
     if (nilai === 0n) continue;
     const tx = await w.sendTransaction({ to: PEMILIK, value: nilai, gasLimit: 21_000n, ...fee });
