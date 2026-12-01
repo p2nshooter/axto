@@ -21,14 +21,20 @@ for (const seri of DAFTAR_SERI) {
   if (!cfg.address) { console.log(`${J}: kontrak belum ada — dilewati`); continue; }
   const c = new ethers.Contract(cfg.address, ABI, prov);
   const owner = (await c.owner()).toLowerCase();
-  const dasar = `${PAGES}/api/${J}/`;
+  // IPFS (permanen, per seri di Filebase/Pinata) bila IPFS_HASIL diisi; selain itu GitHub Pages
+  const ip = process.env.IPFS_HASIL ? JSON.parse((await import('node:fs')).readFileSync(process.env.IPFS_HASIL, 'utf8')).seri?.[J] : null;
+  if (process.env.IPFS_HASIL && !ip) { console.log(`${J}: belum ada di IPFS — kontrak tidak diubah`); continue; }
+  const G = ip?.layanan === 'pinata' ? 'https://gateway.pinata.cloud/ipfs' : 'https://ipfs.filebase.io/ipfs';
+  const dasar = ip ? `ipfs://${ip.cidMeta}/` : `${PAGES}/api/${J}/`;
+  const koleksi = ip ? `ipfs://${ip.cidMeta}/koleksi` : `${dasar}koleksi`;
   const lama = await c.tokenURI(1).catch(() => '?');
-  const cek = await Promise.all([`${dasar}1`, `${dasar}koleksi`, `${PAGES}/${J}/img/1.png`, `${PAGES}/${J}/play/1/`].map((u) => fetch(u).then((r) => r.status).catch(() => 0)));
-  console.log(`${J} ${cfg.address}: owner ${owner} · tokenURI(1) sekarang ${lama} · Pages ${cek.join('/')}`);
-  if (cek.some((s) => s !== 200)) { console.log(`  berkas Pages belum lengkap — kontrak ${J} TIDAK diubah`); continue; }
-  if (lama === `${dasar}1`) { console.log('  sudah ke GitHub Pages'); continue; }
+  const uji = ip ? [`${G}/${ip.cidMeta}/1`, `${G}/${ip.cidMeta}/koleksi`, `${G}/${ip.cidMedia}/img/1.webp`] : [`${dasar}1`, `${dasar}koleksi`, `${PAGES}/${J}/img/1.png`, `${PAGES}/${J}/play/1/`];
+  const cek = await Promise.all(uji.map((u) => fetch(u, { signal: AbortSignal.timeout(90_000) }).then((r) => r.status).catch(() => 0)));
+  console.log(`${J} ${cfg.address}: owner ${owner} · tokenURI(1) sekarang ${lama} · uji ${cek.join('/')}`);
+  if (cek.some((s) => s !== 200)) { console.log(`  berkas ${ip ? ip.layanan : 'Pages'} belum terbaca — kontrak ${J} TIDAK diubah`); continue; }
+  if (lama === `${dasar}1`) { console.log('  sudah ditautkan'); continue; }
   if (owner !== toko.address.toLowerCase()) { console.log(`  pemilik kontrak bukan wallet toko — perlu tanda tangan ${owner}`); continue; }
-  tugas.push({ J, c: c.connect(toko), dasar });
+  tugas.push({ J, c: c.connect(toko), dasar, koleksi });
 }
 if (tugas.length) {
   const fee = await prov.getFeeData();
@@ -47,7 +53,7 @@ if (tugas.length) {
     console.log(`wallet gas → wallet toko ${ethers.formatEther(kirim)} ETH · ${tx.hash}`);
   }
   for (const t of tugas) {
-    const tx = await t.c.setURIs(t.dasar, `${t.dasar}koleksi`);
+    const tx = await t.c.setURIs(t.dasar, t.koleksi);
     const rc = await tx.wait();
     console.log(`${t.J}: setURIs → ${t.dasar} · tx ${rc.hash} · biaya ${ethers.formatEther(rc.fee ?? 0n)} ETH · tokenURI(1) kini ${await t.c.tokenURI(1)}`);
   }
