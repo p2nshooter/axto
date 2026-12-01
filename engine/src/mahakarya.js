@@ -170,8 +170,9 @@ export const SERI = {
   3: { jalur: 'mahakarya3', kodeAwal: 'W', nama: 'AXTO Masterpieces III — Wild Earth', simbol: 'AXTOM3', slug: { id: 'wild-earth', en: 'wild-earth' }, harga: 100_000, judul: 'Series III — Wild Earth' },
   4: { jalur: 'mahakarya4', kodeAwal: 'O', nama: 'AXTO Masterpieces IV — Ocean Worlds', simbol: 'AXTOM4', slug: { id: 'ocean-worlds', en: 'ocean-worlds' }, harga: 500_000, judul: 'Series IV — Ocean Worlds' },
   5: { jalur: 'mahakarya5', kodeAwal: 'C', nama: 'AXTO Masterpieces V — Cosmos', simbol: 'AXTOM5', slug: { id: 'cosmos', en: 'cosmos' }, harga: 1_000_000, judul: 'Series V — Cosmos' },
+  6: { jalur: 'mahakarya6', kodeAwal: 'F', nama: 'AXTO Masterpieces VI — Flagship & Odyssey', simbol: 'AXTOM6', slug: { id: 'odyssey', en: 'odyssey' }, harga: 500_000, judul: 'Series VI — Flagship & Odyssey' },
 };
-export const DAFTAR_SERI = [1, 2, 3, 4, 5];
+export const DAFTAR_SERI = [1, 2, 3, 4, 5, 6];
 export const hargaSeri = (seri = 1) => SERI[seri]?.harga ?? SERI[1].harga;
 /** Seri dari slug URL (/en/masterpieces/<slug>/n); null bila bukan slug seri. */
 export const seriDariSlug = (slug) => DAFTAR_SERI.find((x) => slug && (SERI[x].slug.en === slug || SERI[x].slug.id === slug)) ?? null;
@@ -307,6 +308,7 @@ function suaraVolume(z,f,zm){if(!M||!AC)return;var v=0.18+0.62*Math.max(0,Math.m
 
 const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const IKON = {
+  narasi: '<path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
   jeda: '<path d="M8 5v14M16 5v14"/>',
   putar: '<path d="M7 4l13 8-13 8z"/>',
   plus: '<circle cx="11" cy="11" r="7"/><path d="M11 8v6M8 11h6M16 16l5 5"/>',
@@ -534,13 +536,24 @@ canvas{display:block;width:100vw;height:100vh;cursor:grab}canvas.tarik{cursor:gr
 #ui button{width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
 #ui button:hover,#ui button:focus-visible{background:rgba(255,255,255,.18);outline:none}
 #ui svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#bar{position:fixed;left:0;top:0;height:3px;width:0;background:linear-gradient(90deg,#7cf,#f7c,#fd6);transition:width .3s,opacity .6s}</style></head>
-<body><canvas id="c" role="img" aria-label="${escHtml(m.en)} — ${PETAK.toLocaleString('en-US')} living photo tiles"></canvas><div id="bar"></div>
-<div id="ui" role="toolbar" aria-label="controls">${tombol('bp', 'jeda', 'pause / play')}${tombol('bi', 'plus', 'zoom in')}${tombol('bo', 'minus', 'zoom out')}${tombol('bf', 'penuh', 'whole artwork')}${m.suara ? tombol('bs', 'bisu', 'sound on / off') : ''}</div>
+#bar{position:fixed;left:0;top:0;height:3px;width:0;background:linear-gradient(90deg,#7cf,#f7c,#fd6);transition:width .3s,opacity .6s}
+#cap{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);max-width:min(860px,92vw);padding:10px 16px;border-radius:14px;background:rgba(8,10,18,.62);color:#fff;font:15px/1.55 system-ui,-apple-system,'Segoe UI',sans-serif;text-align:center;opacity:0;transition:opacity .6s;pointer-events:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}</style></head>
+<body><canvas id="c" role="img" aria-label="${escHtml(m.en)} — ${PETAK.toLocaleString('en-US')} living photo tiles"></canvas><div id="bar"></div><div id="cap" aria-live="polite"></div>
+<div id="ui" role="toolbar" aria-label="controls">${tombol('bp', 'jeda', 'pause / play')}${tombol('bi', 'plus', 'zoom in')}${tombol('bo', 'minus', 'zoom out')}${tombol('bf', 'penuh', 'whole artwork')}${m.suara ? tombol('bs', 'bisu', 'sound on / off') : ''}${k.narasi ? tombol('bn', 'narasi', 'narration EN / ID / AR') : ''}</div>
 <script>
 "use strict";
 (function(){
 var COLS=${COLS},ROWS=${ROWS},N=${PETAK},CFG=${cfg},PRESETNAMA=${JSON.stringify(m.suara ?? '')};
+var NARASI=${JSON.stringify(k.narasi ?? null).replace(/</g, '\\u003c')};
+if(NARASI){(function(){var bn=document.getElementById("bn"),cap=document.getElementById("cap"),BHS=["en","id","ar"],bi=0,aktif=false,t0=null;
+function suara(l){var vs=window.speechSynthesis?speechSynthesis.getVoices():[];for(var i=0;i<vs.length;i++){if(vs[i].lang&&vs[i].lang.toLowerCase().indexOf(l)===0)return vs[i];}return null;}
+function lanjut(){if(!aktif)return;bi=(bi+1)%BHS.length;t0=setTimeout(baca,1400);}
+function baca(){var l=BHS[bi],t=NARASI[l];if(!t){lanjut();return;}cap.textContent=t;cap.dir=l==="ar"?"rtl":"ltr";cap.lang=l;cap.style.opacity=1;
+var v=suara(l);if(!v||!window.speechSynthesis){t0=setTimeout(lanjut,Math.max(6000,t.length*70));return;}
+speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;u.rate=0.95;u.onend=lanjut;u.onerror=lanjut;speechSynthesis.speak(u);}
+if(window.speechSynthesis&&speechSynthesis.onvoiceschanged!==undefined)speechSynthesis.onvoiceschanged=function(){};
+bn.addEventListener("click",function(){aktif=!aktif;clearTimeout(t0);if(aktif){baca();bn.style.background="rgba(255,215,120,.35)";}else{if(window.speechSynthesis)speechSynthesis.cancel();cap.style.opacity=0;bn.style.background="";}});
+})();}
 ${m.suara ? SUARA_JS : ''}
 var H=${BANTU}([]);
 var q=new URLSearchParams(location.search),PRA=q.get("pratinjau")==="1",DIAM=matchMedia("(prefers-reduced-motion: reduce)").matches;
