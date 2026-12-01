@@ -70,6 +70,29 @@ sana; kontraknya `contracts/src/AxtoMahakarya.sol` (`mintBatch`, `setURIs`, `ref
 - Beban: ±9,4 juta permintaan/hari dari crawler OpenSea (laporan `pemakaian-workers.yml`, 1 Des 2026). Paket $5 mencakup
   10 juta permintaan/bulan; kelebihan ditagih — keputusan membatasi crawler ada di pemilik.
 
+### 4b. CDN OpenSea — supaya NFT tetap tampil walau axto.io mati (pemilik 1 Des 2026)
+
+„pindahkan semua ke CDN biar putus dengan axto.io“ · „pemanggilan dr opensea gunakan CDN juga, jgn make worker … axto.io
+cuma view nampilin link dari opensea“.
+
+- OpenSea MENYALIN gambar (`raw2.seadn.io/…svg`) dan pemutar `animation_url` (`raw2.seadn.io/…html`) ke CDN-nya sendiri —
+  TETAPI pemutar hanya disalin bila **mandiri**: tanpa alamat luar, tanpa `fetch`, tanpa font/data dari axto.io. Bukti
+  (`nft-cek-gambar.yml`, 200 NFT 0xc619 per koleksi, 1 Des 2026): time/stamp/model → gambar & pemutar 100 % di CDN
+  OpenSea; Qur'an → gambar di CDN, pemutar 169/169 LANGSUNG axto.io (pemutarnya memuat font `/fonts/…`, terjemah
+  `/api/quran/tr`, suara everyayah/quran.com) → hanya Qur'an yang rusak saat axto.io mati.
+- ATURAN: setiap pemutar `animation_url` WAJIB mandiri — font tersemat (data URI), teks/terjemah tercetak, data halaman
+  disisipkan, tanpa suara dari luar. Dijaga tes `engine/test/opensea.test.mjs` (Qur'an) dan `engine/test/heroes.test.mjs`
+  (Heroes). Versi dengan suara qari hanya untuk halaman axto.io: `/play/<koleksi>/<id>?suara=1`.
+- Heroes: `animation_url` sempat menunjuk GitHub Pages yang 404 → kini `/heroes/<koleksi>/<id>` dengan SVG tersemat.
+- Kunci cache tepi pemutar yang berubah diberi versi (`cached(…, '-q2')` Qur'an, `'-h2'` Heroes) agar OpenSea mendapat
+  versi baru tanpa membuang cache koleksi lain.
+- Agar OpenSea menyalin ulang token yang sudah terindeks: penyegaran metadata — `setBaseURI` dengan alamat yang SAMA
+  oleh pemilik kontrak (0x38Cd…3166) memancarkan `BatchMetadataUpdate`, atau API penyegaran OpenSea per token.
+- Metadata (`tokenURI`) koleksi generatif tetap dijawab worker: OpenSea menyimpannya setelah terindeks, tetapi tidak bisa
+  dipindah ke CDN statis mana pun yang gratis (lihat angka di atas). Hanya mahakarya yang sepenuhnya lepas (IPFS).
+- Heroes XXXIV (0xb44E…A79e, 1 Des 2026): 100.000 token di 0xc619 di rantai; OpenSea mengindeks 89.991, gambar di CDN,
+  tidak disembunyikan, harga dasar 0,582 ETH.
+
 ## 5. Status per 1 Des 2026
 
 - Seri I–VI di IPFS (Filebase, ±1,5 GB). Kontrak keenam seri sudah ditandatangani pemilik: `tokenURI(1)` = `ipfs://…`.

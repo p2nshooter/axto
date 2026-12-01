@@ -243,7 +243,7 @@ function gpuFigure(lang, c, id, meta, info) {
 }
 
 function stageHtml(lang, c, id, meta, info) {
-  const play = `<iframe src="/play/${c}/${id}" title="${esc(meta.name)}" loading="lazy" allow="autoplay; fullscreen" sandbox="allow-scripts allow-same-origin"></iframe>`;
+  const play = `<iframe src="/play/${c}/${id}${c.endsWith('quran') ? '?suara=1' : ''}" title="${esc(meta.name)}" loading="lazy" allow="autoplay; fullscreen" sandbox="allow-scripts allow-same-origin"></iframe>`;
   if (!info?.gpuSerial) return `<div class="stage">${play}</div>`;
   const g = Boolean(info.gpuFirst);
   const gl = kode(c, id, info.gpuSerial);
@@ -283,7 +283,7 @@ export function nftPage(lang, c, id, meta, attrsId, opensea = '', info = null) {
     </section>
     <h2>${esc(t.nft.traits)}</h2>
     <dl class="traits">${attrs.map((a) => `<div><dt>${esc(a.trait_type)}</dt><dd>${esc(a.value)}</dd></div>`).join('')}</dl>
-    <p><a class="link" href="/play/${c}/${id}" target="_blank" rel="noopener">${esc(t.nft.play)} ↗</a> · <a class="link" href="${altPath('verify', lang, `/${c}/${id}`)}">${esc(t.nft.certificate)}</a></p>
+    <p><a class="link" href="/play/${c}/${id}${c.endsWith('quran') ? '?suara=1' : ''}" target="_blank" rel="noopener">${esc(t.nft.play)} ↗</a> · <a class="link" href="${altPath('verify', lang, `/${c}/${id}`)}">${esc(t.nft.certificate)}</a></p>
     <p class="desc">${esc(meta.description).replace(/\n/g, '<br>')}</p>
   </div></section>
   <script type="application/json" id="mk-i18n">${JSON.stringify({ modes: m.modes, buy: m.buy, bid: m.bid, offer: m.offer }).replace(/</g, '\\u003c')}</script>`;
@@ -306,7 +306,7 @@ function nftPublicPage(lang, c, id, meta, attrs, opensea, info) {
     ${buyBox(lang, c, id, meta, opensea, info)}
     <h2>${esc(t.nft.traits)}</h2>
     <dl class="traits">${attrs.map((a) => `<div><dt>${esc(a.trait_type)}</dt><dd>${esc(a.value)}</dd></div>`).join('')}</dl>
-    <p><a class="link" href="/play/${c}/${id}" target="_blank" rel="noopener">${esc(t.nft.play)} ↗</a> · <a class="link" href="${altPath('verify', lang, `/${c}/${id}`)}">${esc(t.nft.certificate)}</a>${opensea ? ` · <a class="link" href="${esc(opensea)}" target="_blank" rel="noopener">${esc(t.kind.opensea)} ↗</a>` : ''}</p>
+    <p><a class="link" href="/play/${c}/${id}${c.endsWith('quran') ? '?suara=1' : ''}" target="_blank" rel="noopener">${esc(t.nft.play)} ↗</a> · <a class="link" href="${altPath('verify', lang, `/${c}/${id}`)}">${esc(t.nft.certificate)}</a>${opensea ? ` · <a class="link" href="${esc(opensea)}" target="_blank" rel="noopener">${esc(t.kind.opensea)} ↗</a>` : ''}</p>
     <p class="desc">${esc(info.desc ?? meta.description).replace(/\n/g, '<br>')}</p>
     ${rel}
   </div></section>`;

@@ -600,11 +600,17 @@ export function heroSvg(key, k) {
     + `${companion(p.pet, k)}${bingkai(d.rank)}</g></svg>`;
 }
 
-/** Halaman pemutar (animation_url): SVG layar penuh. */
+/**
+ * Halaman pemutar (animation_url): SVG layar penuh, TERSEMAT — tanpa alamat luar, supaya OpenSea menyalinnya ke CDN-nya
+ * dan pemutar tetap tampil walau axto.io atau GitHub mati (pemilik 1 Des 2026: „pindahkan semua ke CDN biar putus dengan
+ * axto.io“). `base` tidak dipakai lagi; parameter dipertahankan untuk pemanggil lama.
+ */
+// eslint-disable-next-line no-unused-vars
 export function heroPlayerHtml(key, k, base = 'https://axto.io') {
   const d = heroDna(key, k);
   if (!d) return null;
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${d.title} · AXTO Heroes</title><style>html,body{margin:0;height:100%;background:#0b0b12;display:grid;place-items:center}img{width:min(100vw,100vh);height:min(100vw,100vh)}</style></head><body><img src="${base}/heroes/${key}/${k}.svg" alt="${d.title}"></body></html>`;
+  const svg = heroSvg(key, k).replace(/^<\?xml[^>]*>/, '');
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${d.title} · AXTO Heroes</title><style>html,body{margin:0;height:100%;background:#0b0b12;display:grid;place-items:center}#h,#h>svg{display:block;width:min(100vw,100vh);height:min(100vw,100vh)}</style></head><body><div id="h" role="img" aria-label="${d.title}">${svg}</div></body></html>`;
 }
 
 /** Metadata token (tokenURI) — OpenSea. */
@@ -616,8 +622,9 @@ export function heroMetadata(key, k, base = 'https://axto.io') {
     name: `${d.title} · Hero #${k.toLocaleString('en-US')}`,
     description: `${d.title} — an original AXTO Heroes character from ${c.name}. Every hero carries the AXTO creator's own look: the black kopiah, a thin goatee, wavy hair and a striped woven scarf, drawn entirely by code and alive with motion (blinking, breathing, a moving world behind). One of one: no other hero in all ${HEROES_TOTAL.toLocaleString('en-US')} AXTO Heroes is the same. Rarity ${d.tier}, fixed price $${d.priceUsd.toLocaleString('en-US')}. Creator fee 2.5% on every resale.`,
     image: `${base}/heroes/${key}/${k}.svg`,
-    // pemutar di GitHub Pages (pemilik, 1 Des 2026: „lepas ke github pages“) — digambar di browser, tidak bergantung axto.io
-    animation_url: `https://p2nshooter.github.io/axto/heroes/?t=${key}&k=${k}`,
+    // pemutar mandiri (SVG tersemat, tanpa alamat luar) — OpenSea menyalinnya ke CDN-nya, jadi tetap tampil walau axto.io
+    // mati. GitHub Pages tidak dipakai (pemilik 1 Des 2026: NFT harus lepas dari axto.io DAN GitHub Pages).
+    animation_url: `${base}/heroes/${key}/${k}`,
     external_url: `${base}/en/opensea`,
     attributes: [
       { trait_type: 'Series', value: d.themeName },

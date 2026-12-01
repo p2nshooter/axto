@@ -148,10 +148,10 @@ function assetProvider(env, origin) {
 
 /** Versi render: naikkan saat tampilan karya berubah → cache tepi lama otomatis tidak terpakai. */
 const RENDER_V = '13';
-async function cached(request, ctx, make) {
+async function cached(request, ctx, make, versi = '') {
   const cache = caches.default;
   const u = new URL(request.url);
-  u.searchParams.set('rv', RENDER_V);
+  u.searchParams.set('rv', RENDER_V + versi);
   const key = new Request(u.toString(), { method: 'GET' });
   const hit = await cache.match(key);
   if (hit) return hit;
@@ -819,13 +819,24 @@ async function gpuPlay(env, c, id, origin) {
 }
 
 async function player(request, env, ctx, c, id, origin) {
+  // Qur'an: kunci cache baru untuk pemutar mandiri (cache lama berisi pemutar dengan alamat luar); koleksi lain tetap.
   return cached(request, ctx, async () => {
     const d = dna(c, id);
     const meta = metadata(c, id, env.BASE_URL);
-    const html = renderPlayerLive(d, meta, await renderCtx(d, assetProvider(env, origin)), { base: env.BASE_URL });
+    const rctx = await renderCtx(d, assetProvider(env, origin));
+    // Qur'an: animation_url OpenSea = pemutar MANDIRI (font tersemat, halaman mushaf disisipkan, tanpa alamat luar) supaya
+    // OpenSea menyalinnya ke CDN-nya dan NFT tetap tampil walau axto.io mati (pemilik 1 Des 2026). ?suara=1 = pemutar
+    // lengkap dengan qari untuk halaman axto.io.
+    const suara = new URL(request.url).searchParams.get('suara') === '1';
+    let halaman = null;
+    if (d.kind === 'quran' && !suara && d.series?.series !== 'ayah' && Array.isArray(rctx.pages) && rctx.pages.length && rctx.pages.length <= 40) {
+      halaman = {};
+      for (const pg of rctx.pages) halaman[pg] = await (await env.ASSETS.fetch(new Request(`${origin}/quran/h/${pg}.json`))).json();
+    }
+    const html = renderPlayerLive(d, meta, rctx, { base: env.BASE_URL, suara, halaman });
     // /play boleh di-frame (OpenSea animation_url); tanpa iklan
     return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': IMMUTABLE, 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' } });
-  });
+  }, /quran/.test(c) ? '-q2' : '');
 }
 
 async function sitemap(env, url) {
@@ -1110,7 +1121,7 @@ export default {
             const body = hm[3] ? HR.heroSvg(hm[1], Number(hm[2])) : HR.heroPlayerHtml(hm[1], Number(hm[2]), env.BASE_URL);
             if (!body) return new Response('not found', { status: 404 });
             return new Response(body, { headers: { 'content-type': hm[3] ? 'image/svg+xml; charset=utf-8' : 'text/html; charset=utf-8', 'cache-control': IMMUTABLE, 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; frame-ancestors *" } });
-          });
+          }, hm[3] ? '' : '-h2'); // pemutar mandiri (SVG tersemat) — kunci cache baru
         }
       }
       // Mahakarya Al-Qur'an 30 Juz (pemilik, 1 Des 2026): 1 NFT, kanvasnya /quran30/ — metadata disiapkan, BELUM dicetak/dilisting
