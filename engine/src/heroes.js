@@ -616,7 +616,8 @@ export function heroMetadata(key, k, base = 'https://axto.io') {
     name: `${d.title} · Hero #${k.toLocaleString('en-US')}`,
     description: `${d.title} — an original AXTO Heroes character from ${c.name}. Every hero carries the AXTO creator's own look: the black kopiah, a thin goatee, wavy hair and a striped woven scarf, drawn entirely by code and alive with motion (blinking, breathing, a moving world behind). One of one: no other hero in all ${HEROES_TOTAL.toLocaleString('en-US')} AXTO Heroes is the same. Rarity ${d.tier}, fixed price $${d.priceUsd.toLocaleString('en-US')}. Creator fee 2.5% on every resale.`,
     image: `${base}/heroes/${key}/${k}.svg`,
-    animation_url: `${base}/heroes/${key}/${k}`,
+    // pemutar di GitHub Pages (pemilik, 1 Des 2026: „lepas ke github pages“) — digambar di browser, tidak bergantung axto.io
+    animation_url: `https://p2nshooter.github.io/axto/heroes/?t=${key}&k=${k}`,
     external_url: `${base}/en/opensea`,
     attributes: [
       { trait_type: 'Series', value: d.themeName },

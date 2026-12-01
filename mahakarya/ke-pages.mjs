@@ -58,6 +58,18 @@ for (const seri of DAFTAR_SERI) {
   }
   ringkas.push(`${J}: ${ada} karya`);
 }
+// Pemutar AXTO Heroes (10 juta karya) di GitHub Pages: digambar di browser dari nomor token dengan kode mesin yang sama
+// (engine/src, murni JS) — animation_url OpenSea tidak lagi bergantung pada axto.io. Tanpa berkas per token.
+(await import('node:fs')).cpSync('engine/src', join(DIR, 'engine'), { recursive: true, filter: (f) => !f.endsWith('provider-fs.js') });
+byte += tulis('heroes/index.html', `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AXTO Heroes</title><style>html,body{margin:0;height:100%;background:#0b0b12;display:grid;place-items:center}#h,#h svg{display:block;width:min(100vw,100vh);height:min(100vw,100vh)}</style></head><body><div id="h"></div><script type="module">
+import { heroSvg, heroDna } from '../engine/heroes.js';
+const q = new URLSearchParams(location.search);
+const t = q.get('t') || 'heroes-1';
+const k = Number(q.get('k') || 1);
+const d = heroDna(t, k);
+document.title = d ? d.title + ' · AXTO Heroes' : 'AXTO Heroes';
+document.getElementById('h').innerHTML = heroSvg(t, k) || '';
+</script></body></html>`);
 writeFileSync(join(DIR, '.nojekyll'), '');
 writeFileSync(join(DIR, 'index.html'), `<!doctype html><meta charset="utf-8"><title>AXTO Masterpieces</title><h1>AXTO Masterpieces</h1><p>Permanent files for the AXTO one-of-one masterpieces on Base (${ringkas.join(' · ')}).</p>`);
 console.log(`GitHub Pages: ${ringkas.join(' · ')} · ${(byte / 1e6).toFixed(1)} MB → ${PAGES}`);
