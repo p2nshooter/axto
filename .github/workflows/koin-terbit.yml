@@ -1,0 +1,42 @@
+name: Koin AXTO di OpenSea — terbit voucher & listing paket (Base)
+
+# Pemilik, 1 Des 2026: jual 50 jt Koin AXTO di OpenSea (Base); gas 0x2AB7…Fed8, penjual 0xc619…a94b, hasil ke 0x38Cd…3166,
+# tukar NFT dibakar ke 0x2896…d5fA. Deploy hanya lewat dispatch terbit=ya; jadwal melisting ulang paket yang habis.
+on:
+  workflow_dispatch:
+    inputs:
+      terbit:
+        description: "ya = terbitkan kontrak voucher (sekali)"
+        default: "tidak"
+  schedule:
+    - cron: '17 */6 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: koin-terbit
+  cancel-in-progress: false
+
+jobs:
+  koin:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_API_KEY: ${{ secrets.CF_LAMA_API_KEY || secrets.CLOUDFLARE_API_KEY }}
+      CLOUDFLARE_EMAIL: ${{ secrets.CF_LAMA_EMAIL || secrets.CLOUDFLARE_EMAIL }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_LAMA_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+      OPENSEA_API_KEY: ${{ secrets.OPENSEA_API_KEY }}
+      GAS_WALLET_PRIVATE_KEY: ${{ secrets.GAS_WALLET_PRIVATE_KEY }}
+      GAS_WALLET_MNEMONIC: ${{ secrets.GAS_WALLET_MNEMONIC }}
+      KOIN_TERBIT: ${{ inputs.terbit || 'tidak' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - working-directory: contracts
+        run: npm ci --no-audit --no-fund && node scripts/compile.mjs
+      - working-directory: market
+        run: npm ci --omit=dev --no-audit --no-fund || npm install --omit=dev --no-audit --no-fund --no-save
+      - run: node market/koin-terbit.mjs
