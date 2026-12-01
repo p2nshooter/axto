@@ -44,6 +44,9 @@ entrypoint = "Vault"
 crons = ["*/5 * * * *", "17 2 * * *"] # tick lelang tiap 5 menit; cadangan harian R2 (simpan 35 hari)
 
 [vars]
+# Pemilik, 1 Des 2026: tagihan Cloudflare $225 („Waduh ternyata berbayar“) → SEMUA Workers AI dimatikan (lukisan G-,
+# penerjemah hadits, foto mahakarya). Ubah ke "0" hanya atas perintah pemilik.
+AI_MATI = "1"
 BASE_URL = "https://axto.io"
 CHAIN_ID = "8453"
 ADMIN_WALLET = "0x38Cd3F76a132f70b12C9E4ea6aDAFaCF62483166" # owner kontrak NFT (AuctionHouse + 7 koleksi) — hanya wallet ini yang menunjuk minter

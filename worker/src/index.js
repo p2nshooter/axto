@@ -1168,7 +1168,7 @@ export default {
     // promosi Telegram (channel NFT tiap 10 menit, channel koin tiap 30 menit) — cron Worker, bukan jadwal GitHub yang tertunda
     ctx.waitUntil(TGW.tick(env).catch((e) => appendLog(env.STORE, 'error', { path: 'cron:telegram', e: String(e?.message ?? e).slice(0, 300) })));
     // seri G- 24 jam: satu karya per tick bila jatah gratis harian terbuka (lihat src/gpu.js)
-    ctx.waitUntil(GPUP.gpuTick(env).catch((e) => appendLog(env.STORE, 'error', { path: 'cron:gpu', e: String(e?.message ?? e).slice(0, 300) })));
+    if (env.AI_MATI !== '1') ctx.waitUntil(GPUP.gpuTick(env).catch((e) => appendLog(env.STORE, 'error', { path: 'cron:gpu', e: String(e?.message ?? e).slice(0, 300) })));
   },
 };
 
