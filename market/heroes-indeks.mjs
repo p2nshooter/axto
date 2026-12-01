@@ -7,8 +7,28 @@ import { realIO } from './opensea-list.mjs';
 import { HERO_COLS } from '../engine/src/heroes.js';
 
 const io = realIO();
+const KEY = process.env.OPENSEA_API_KEY ?? '';
+const os = async (method, path) => {
+  const r = await fetch(`https://api.opensea.io${path}`, { method, headers: { accept: 'application/json', 'x-api-key': KEY } });
+  return { s: r.status, t: (await r.text()).replace(/\s+/g, ' ').slice(0, 220) };
+};
 const hc = JSON.parse(io.r2get('axto-nft-data/cfg/heroes-8453.json') || '{}');
 let diminta = 0;
+// diagnosa jalur gratis (tanpa gas) pada token teratas Heroes I: mana yang diterima OpenSea
+{
+  const c = HERO_COLS[0];
+  const addr = hc.collections?.[c.key];
+  if (addr) {
+    for (const [m, path] of [
+      ['GET', `/api/v2/chain/base/contract/${addr}`],
+      ['POST', `/api/v2/chain/base/contract/${addr}/nfts/${c.works}/refresh`],
+      ['POST', `/api/v2/chain/base/contract/${addr}/nfts/1/refresh`],
+      ['GET', `/api/v2/metadata/base/${addr}/${c.works}`],
+      ['GET', `/api/v2/metadata/base/${addr}/1`],
+      ['GET', `/api/v2/chain/base/contract/${addr}/nfts/${c.works}`],
+    ]) { const r = await os(m, path); console.log(`DIAGNOSA ${m} ${path.replace(addr, 'heroes-1')}: ${r.s} ${r.t}`); }
+  }
+}
 for (const c of HERO_COLS) {
   const addr = hc.collections?.[c.key];
   if (!addr) continue;

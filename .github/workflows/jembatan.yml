@@ -1,0 +1,35 @@
+name: Jembatan akun Cloudflare baru → worker asli di akun lama
+
+# Pemilik, 1 Des 2026: „Pindahin semuanya, jd sy tinggal masang domainya ke CF baru“. Domain yang sudah pindah langsung
+# hidup lagi lewat worker `jembatan` (akun baru) yang meneruskan ke worker aslinya di akun lama, sampai worker & data asli
+# selesai dipindah. Diulang penjaga tiap 30 menit agar domain yang baru dipindah pemilik ikut tersambung.
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [claude/audit-repo-pending-tasks-em7a63]
+    paths: ['ops/jembatan.mjs', '.github/workflows/jembatan.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jembatan
+  cancel-in-progress: false
+
+jobs:
+  jembatan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+      CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CF_LAMA_API_KEY: ${{ secrets.CF_LAMA_API_KEY }}
+      CF_LAMA_EMAIL: ${{ secrets.CF_LAMA_EMAIL }}
+      CF_LAMA_ACCOUNT_ID: ${{ secrets.CF_LAMA_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node ops/jembatan.mjs

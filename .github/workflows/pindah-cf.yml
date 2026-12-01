@@ -1,0 +1,39 @@
+name: Pindah ke akun Cloudflare baru (R2 + vault)
+
+# Pemilik, 1 Des 2026: „Skrg pindahkan ke CF yg baru … gunakan api key global … pindahkan semua sambil sy bertahap
+# memindahkan domain“. Salin semua bucket R2 akun lama → baru (metadata ikut) + segel ulang vault dengan Global API Key
+# baru. Aman diulang; dipicu penjaga tiap 30 menit sampai selesai. Tidak pernah membuat D1.
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [claude/audit-repo-pending-tasks-em7a63]
+    paths: ['ops/pindah-cf.mjs', '.github/workflows/pindah-cf.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pindah-cf
+  cancel-in-progress: false
+
+jobs:
+  pindah:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    env:
+      CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+      CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CF_LAMA_API_KEY: ${{ secrets.CF_LAMA_API_KEY }}
+      CF_LAMA_EMAIL: ${{ secrets.CF_LAMA_EMAIL }}
+      CF_LAMA_ACCOUNT_ID: ${{ secrets.CF_LAMA_ACCOUNT_ID }}
+      PINDAH_MENIT: '300'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pasang rclone
+        run: sudo apt-get install -y rclone >/dev/null && rclone version | head -1
+      - name: Salin R2 & segel ulang vault
+        run: node ops/pindah-cf.mjs
