@@ -2,6 +2,13 @@
 
 These rules come from the owner and apply to every change in this repository.
 
+## Mahakarya & karya: baca `docs/MAHAKARYA-ATURAN.md` dulu
+
+Owner, 1 Dec 2026: „catat agar AI berikutnya bisa membaca aturan pembuatan mahakarya dan karya2“. Masterpieces live on IPFS
+(never point their contracts back to axto.io or GitHub Pages), are produced in GitHub Actions with free AI only, and every
+contract transaction is signed by the owner's wallet 0xc619…a94b through the IPFS signing page — the system holds no key
+for it.
+
 ## Biaya: hanya layanan GRATIS — dikunci
 
 Owner, 1 Dec 2026: „jangan make engine yang make biaya, inget dan kunci perintah ini, cari yang gratisan aja, pake layanan

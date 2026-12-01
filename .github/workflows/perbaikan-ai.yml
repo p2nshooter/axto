@@ -5,13 +5,10 @@ name: Perbaikan AI mesin produksi NFT (Anthropic)
 # memberi patch kecil → patch diperiksa (berkas izin saja), diterapkan, DIUJI, lalu dibuka sebagai PR. Patch AI tidak pernah
 # langsung ke produksi tanpa tes. Kredit Anthropic habis → berhenti aman, dilanjutkan Claude Code. Laporan → R2 privat.
 
+# DIMATIKAN 1 Des 2026 (kunci biaya pemilik: „jangan make engine yang make biaya … cari yang gratisan aja“): API Anthropic
+# berbayar. Tidak ada jadwal/pemicu push; hanya manual, dan hanya bila pemilik sendiri memintanya lagi.
 on:
   workflow_dispatch: {}
-  schedule:
-    - cron: '41 */6 * * *'
-  push:
-    branches: [claude/audit-repo-pending-tasks-em7a63]
-    paths: ['ops/ai/**', '.github/workflows/perbaikan-ai.yml']
 
 concurrency:
   group: perbaikan-ai
