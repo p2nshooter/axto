@@ -169,7 +169,7 @@ test('lelang publik: pemenang klaim (bayar gas sendiri) → USDC ke treasury, NF
   assert.equal(await col.tokenURI(42), 'https://axto.io/api/meta/time/42');
   const [rcv, roy] = await col.royaltyInfo(42, U(100));
   assert.equal(rcv, treasury.address);
-  assert.equal(roy, U(10)); // 10%
+  assert.equal(roy, U(2.5)); // 2,5% (pemilik, 1 Des 2026)
   await revert(as(house, alice).claim(L.bid, L.bidSig, L.res, L.resSig)); // tidak bisa ganda
 });
 

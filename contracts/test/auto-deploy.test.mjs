@@ -128,7 +128,7 @@ test('10 koleksi OpenSea: edisi 1 dari 10 juta karya tercetak ke wallet toko (10
     assert.equal(await col.tokenURI(7), `https://axto.io/api/token/${k}/7`);
     const [recv, roy] = await col.royaltyInfo(1, 10_000n);
     assert.equal(recv, storeW.address, 'royalti ke wallet toko → diteruskan ke Indodax');
-    assert.equal(roy, 1000n);
+    assert.equal(roy, 250n, 'fee kreator 2,5% sejak lahir');
     assert.equal(await col.getTransferValidator(), validator, `${k}: royalti ditegakkan sejak deploy`);
   }
   assert.equal(total, 100_000_000n, '100 juta NFT langsung ada di OpenSea');

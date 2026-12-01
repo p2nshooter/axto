@@ -127,7 +127,9 @@ export function buatSumberBebas({ r2, f = fetch, log = () => {}, edit = editFoto
     }
     if (jenisSumber === 'nasa') {
       if (!pool.has(n)) {
-        const p = await poolNasa(isi, { f });
+        // kueri terlalu sempit (< 10 foto domain publik) → dilebarkan kata demi kata dari belakang
+        let p = await poolNasa(isi, { f });
+        for (let kata = isi.split(/\s+/); p.length < 10 && kata.length > 1;) { kata = kata.slice(0, -1); p = await poolNasa(kata.join(' '), { f }); }
         if (p.length < 10) throw new Error(`NASA "${isi}": hanya ${p.length} foto domain publik`);
         // foto utama: yang belum dipakai karya lain
         const u = p.findIndex((x) => !utamaDipakai.has(x.id));

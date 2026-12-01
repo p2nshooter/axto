@@ -69,6 +69,31 @@ for (const [k, addr] of Object.entries(cfg.collections ?? {})) {
 }
 tulis(`\nTOTAL: di rantai Base ${totRantai.toLocaleString('id-ID')} token · terbaca OpenSea ${totIdx.toLocaleString('id-ID')} item · listing aktif ${totList.toLocaleString('id-ID')}`);
 
+// AXTO Heroes (pemilik 1 Des 2026: 10 jt NFT, dikirim per 300 rb): per koleksi — rantai, terbaca OpenSea, ujung atas/bawah, listing
+{
+  const hc = JSON.parse(io.r2get('axto-nft-data/cfg/heroes-8453.json') || '{}');
+  const { HERO_COLS } = await import('../engine/src/heroes.js');
+  tulis(`\n# AXTO Heroes — ${Object.keys(hc.collections ?? {}).length}/${HERO_COLS.length} koleksi aktif (${hc.step ?? '-'})`);
+  let hR = 0; let hI = 0; let hL = 0;
+  for (const c of HERO_COLS) {
+    const addr = hc.collections?.[c.key];
+    if (!addr) continue;
+    const C = new ethers.Contract(addr, ['function premint() view returns (uint256)'], prov);
+    const rantai = Number(await C.premint().catch(() => 0n));
+    hR += rantai;
+    const kon = await os(`/api/v2/chain/base/contract/${addr}`);
+    const slug = kon.j?.collection;
+    if (!slug) { tulis(`- ${c.key} ${addr}: di rantai ${rantai.toLocaleString('id-ID')} · OpenSea belum mengenal kontrak (${kon.s})`); continue; }
+    const kol = await os(`/api/v2/collections/${slug}`);
+    const sup = Number(kol.j?.total_supply ?? 0);
+    const atas = (await os(`/api/v2/chain/base/contract/${addr}/nfts/${c.works}`)).s === 200;
+    const bawah = (await os(`/api/v2/chain/base/contract/${addr}/nfts/1`)).s === 200;
+    const L = await hitungListing(slug, 20);
+    hI += sup; hL += L.n;
+    tulis(`- ${c.key} (${slug}): di rantai ${rantai.toLocaleString('id-ID')} · terbaca OpenSea ${sup.toLocaleString('id-ID')} · token #${c.works.toLocaleString('id-ID')} ${atas ? 'ADA' : 'belum'} · token #1 ${bawah ? 'ADA' : 'belum'} · listing aktif ${L.n}${L.lebih ? '+' : ''}${L.harga?.length ? ` · ${L.harga.join(', ')}` : ''} · ${await feeNyata(addr, 1n, kol.j)}`);
+  }
+  tulis(`TOTAL HEROES: di rantai ${hR.toLocaleString('id-ID')} · terbaca OpenSea ${hI.toLocaleString('id-ID')} · listing aktif ${hL.toLocaleString('id-ID')}`);
+}
 tulis('\n# Mahakarya (rantai Base + OpenSea), per seri');
 for (const seri of DAFTAR_SERI) {
   const J = jalurSeri(seri);

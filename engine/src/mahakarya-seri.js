@@ -225,7 +225,7 @@ export const KARYA_BARU = {
     ["Earthrise", "nasa:Earthrise Apollo 8"],
     ["One Small Step", "nasa:Apollo 11 lunar surface"],
     ["The Blue Marble", "nasa:Apollo 17 Earth"],
-    ["Rover on the Moon", "nasa:Apollo 15 lunar rover"],
+    ["Rover on the Moon", "nasa:lunar roving vehicle"],
     ["Fire of Saturn V", "nasa:Saturn V launch"],
     ["Highlands of Descartes", "nasa:Apollo 16 lunar surface"],
     ["The Lunar Module", "nasa:Apollo lunar module"],

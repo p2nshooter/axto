@@ -192,8 +192,8 @@ test('4. lelang eksklusif dibayar AXTO (kustodi axto.io, mode 2), lalu resale ma
   await assert.rejects(colEx.connect(carol).mintWithVoucher(v.to, v.tokenId, v.ref, v.deadline, v.sig, { gasLimit: 400_000 }).then((t) => t.wait()), 'WD ulang ditolak');
 });
 
-test('5. royalti jual kembali 10% (ERC-2981) terbaca di koleksi', async () => {
+test('5. royalti jual kembali 2,5% (ERC-2981, pemilik 1 Des 2026) terbaca di koleksi', async () => {
   const [recv, amt] = await col.royaltyInfo(7, E(1));
   assert.equal(recv, treasury.address);
-  assert.equal(amt, E(0.1));
+  assert.equal(amt, E(0.025));
 });

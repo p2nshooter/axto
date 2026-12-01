@@ -340,7 +340,8 @@ async function api(request, env, ctx, url) {
   // alamat kontrak koleksi aktif (publik di rantai & OpenSea) untuk halaman /fee
   if (p === '/api/kontrak-koleksi') {
     const a = await readJSON(env.STORE, 'cfg/active.json').catch(() => null);
-    return json({ collections: a?.collections ?? {} }, 200, { 'cache-control': 'public, max-age=300' });
+    const h = await readJSON(env.STORE, `cfg/heroes-${Number(env.CHAIN_ID) || 8453}.json`).catch(() => null); // AXTO Heroes
+    return json({ collections: { ...(a?.collections ?? {}), ...(h?.collections ?? {}) } }, 200, { 'cache-control': 'public, max-age=300' });
   }
   // formulir kontak (Layanan/Privasi/Syarat) → R2 `kontak/<tanggal>/…` (satu objek per pesan, tulis-sekali)
   if (p === '/api/contact' && method === 'POST') {
@@ -982,7 +983,7 @@ async function html(request, env, ctx, url) {
   const key = pageFromSlug(sub);
   // Layanan · Privasi · Syarat (pemilik: „privacy policy … untuk mendapatkan api key Pinterest“, „kaya xaa.es/services“)
   if (key === 'fee' && !parts[2]) {
-    const script = "const x=document.createElement('script');x.type='module';x.src='/fee.js?v=4';document.head.append(x);";
+    const script = "const x=document.createElement('script');x.type='module';x.src='/fee.js?v=5';document.head.append(x);";
     return out({ page: 'home', rest: `/${PATHS.fee[lang]}`, title: lang === 'id' ? 'Creator fee 2,5% — pemilik koleksi AXTO' : 'Creator fee 2.5% — AXTO collection owner', desc: 'AXTO', noindex: true, ads: false, body: LG.halamanFee(lang), script });
   }
   if ((key === 'services' || key === 'privacy' || key === 'terms') && !parts[2]) {
