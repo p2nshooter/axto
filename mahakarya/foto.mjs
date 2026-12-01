@@ -23,6 +23,7 @@ import { join } from 'node:path';
 import { JUMLAH, mahakarya, nomor, jalurSeri, SUBJEK2, SERI, DAFTAR_SERI } from '../engine/src/mahakarya.js';
 import { buatSumberBebas } from './sumber-bebas.mjs';
 import { narasi6 } from './narasi6.mjs';
+import { izinAI, akunAI, hdrAI } from './jatah-ai.mjs';
 
 const run = promisify(execFile);
 /**
@@ -190,8 +191,6 @@ export function promptFoto(seri, n, jenis = 'utama', i = 0) {
 }
 
 // ── Cloudflare: Workers AI (REST) & R2 (wrangler) ──
-const ACC = () => process.env.CLOUDFLARE_ACCOUNT_ID;
-const authHdr = () => ({ 'X-Auth-Email': process.env.CLOUDFLARE_EMAIL ?? '', 'X-Auth-Key': process.env.CLOUDFLARE_API_KEY ?? '' });
 export const jatahHabis = (t) => /\b4006\b|daily free allocation|neurons/i.test(String(t));
 
 /** Jenis berkas dari byte awal; null bila bukan gambar. */
@@ -203,13 +202,15 @@ export function jenisGambar(b) {
 }
 
 async function aiRest(model, fields, multipart) {
-  const url = `https://api.cloudflare.com/client/v4/accounts/${ACC()}/ai/run/${model}`;
+  await izinAI(model); // pengaman biaya: hanya jatah gratis harian (jatah-ai.mjs) — lewat batas = galat 4006, mesin berhenti rapi
+  const A = akunAI();
+  const url = `https://api.cloudflare.com/client/v4/accounts/${A.acc}/ai/run/${model}`;
   let init;
   if (multipart) {
     const f = new FormData();
     for (const [k, v] of Object.entries(fields)) if (v !== undefined) f.append(k, String(v));
-    init = { method: 'POST', headers: authHdr(), body: f };
-  } else init = { method: 'POST', headers: { ...authHdr(), 'content-type': 'application/json' }, body: JSON.stringify(fields) };
+    init = { method: 'POST', headers: hdrAI(A), body: f };
+  } else init = { method: 'POST', headers: { ...hdrAI(A), 'content-type': 'application/json' }, body: JSON.stringify(fields) };
   const r = await fetch(url, { ...init, signal: AbortSignal.timeout(60_000) });
   const t = await r.text();
   let j = null; try { j = JSON.parse(t); } catch { /* bukan JSON */ }

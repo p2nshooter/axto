@@ -1,3 +1,4 @@
+import { izinAI, akunAI, hdrAI } from './jatah-ai.mjs';
 /**
  * Sumber foto GRATIS untuk mahakarya Seri VI (pemilik, 1 Des 2026: „jgn make yg bayar, tp tetep indah, tetep 100k NFT
  * animasi dalam 1 kanvas, termasuk flagship foto2 sy tadi“). Tanpa Workers AI:
@@ -52,14 +53,16 @@ const MODEL_EDIT = '@cf/black-forest-labs/flux-2-klein-4b';
 
 /** Edit foto pemilik (baju & latar baru, wajah tetap) lewat Workers AI REST, dengan 1–2 foto acuan. */
 export async function editFoto({ prompt, acuan, w, h, seed, f = fetch }) {
+  if (f === fetch) await izinAI(MODEL_EDIT); // pengaman biaya: hanya jatah gratis harian (jatah-ai.mjs)
+  const A = akunAI();
   const fd = new FormData();
   fd.append('prompt', prompt);
   fd.append('width', String(w));
   fd.append('height', String(h));
   if (Number.isSafeInteger(seed)) fd.append('seed', String(seed));
   acuan.slice(0, 2).forEach((b, i) => fd.append(`input_image_${i}`, new Blob([b], { type: 'image/jpeg' }), `acuan${i}.jpg`));
-  const r = await f(`https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/ai/run/${MODEL_EDIT}`, {
-    method: 'POST', headers: { 'X-Auth-Email': process.env.CLOUDFLARE_EMAIL ?? '', 'X-Auth-Key': process.env.CLOUDFLARE_API_KEY ?? '' }, body: fd, signal: AbortSignal.timeout(90_000),
+  const r = await f(`https://api.cloudflare.com/client/v4/accounts/${A.acc}/ai/run/${MODEL_EDIT}`, {
+    method: 'POST', headers: hdrAI(A), body: fd, signal: AbortSignal.timeout(90_000),
   });
   const t = await r.text();
   let j = null; try { j = JSON.parse(t); } catch { /* bukan JSON */ }
