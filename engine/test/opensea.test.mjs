@@ -67,3 +67,22 @@ test('seri G- statis (pemilik 25 Nov 2026): prompt & seed unik per karya, pemuta
   const j = gpuStatis(dna('time', 5), metadata('time', 5, 'https://axto.io'), {}, { img: '/gpu/time/5.png?v=q2', g: 1 });
   assert.doesNotMatch(j, /<video|<script|@keyframes|animation:/, 'jam: lukisan diam saja');
 });
+
+// Pemilik 1 Des 2026: „pindahkan semua ke CDN biar putus dengan axto.io“ — OpenSea hanya menyalin pemutar (animation_url)
+// ke CDN-nya bila pemutar itu mandiri. Pemutar Qur'an bawaan: tanpa alamat luar, tanpa fetch, font tersemat.
+test('pemutar Qur’an untuk OpenSea mandiri (tanpa alamat luar); versi suara untuk axto.io tetap dengan qari', async () => {
+  const { renderPlayerLive, renderCtx, metadata: meta } = await import('../src/metadata.js');
+  const { dna } = await import('../src/dna.js');
+  const { fsProvider } = await import('../src/provider-fs.js');
+  const info = tokenInfo('quran', 9939287);
+  const d = dna(info.base, info.work);
+  const ctx = await renderCtx(d, fsProvider);
+  const m = meta(info.base, info.work, 'https://axto.io');
+  const aman = renderPlayerLive(d, m, ctx, { base: 'https://axto.io' });
+  const luar = (aman.match(/https?:\/\/[a-z0-9.-]+/gi) || []).filter((u) => !/w3\.org/.test(u));
+  assert.deepEqual(luar, [], 'pemutar OpenSea tidak boleh memuat apa pun dari luar');
+  assert.ok(!/fetch\(/.test(aman) && !aman.includes('/fonts/'), 'tanpa fetch & tanpa font dari axto.io');
+  assert.ok(aman.includes('data:font/woff2;base64,'), 'font Arab tersemat');
+  const suara = renderPlayerLive(d, m, ctx, { base: 'https://axto.io', suara: true });
+  assert.ok(suara.includes('everyayah.com') && suara.includes('id="rc"'), 'versi axto.io tetap memutar qari');
+});

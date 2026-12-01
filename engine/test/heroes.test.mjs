@@ -1,7 +1,7 @@
 /** AXTO Heroes: 10 jt karya dalam 34 koleksi (per 300 rb), unik, harga $1.000–$100.000 menurut kelangkaan, SVG beranimasi. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { HERO_COLS, HEROES_TOTAL, heroDna, heroSvg, heroMetadata, heroContractMetadata, heroTokenInfo, ruangTema } from '../src/heroes.js';
+import { HERO_COLS, HEROES_TOTAL, heroDna, heroSvg, heroMetadata, heroContractMetadata, heroTokenInfo, heroPlayerHtml, ruangTema } from '../src/heroes.js';
 import { tokenInfo, osCol, nextToken } from '../src/opensea.js';
 import { BANDS } from '../src/editions.js';
 
@@ -55,7 +55,10 @@ test('SVG beranimasi: ciri pemilik (kopiah/syal/janggut), tanpa NaN/undefined, r
 test('metadata OpenSea, contractURI 2,5%, info listing', () => {
   const m = heroMetadata('heroes-2', 42, 'https://axto.io');
   assert.equal(m.image, 'https://axto.io/heroes/heroes-2/42.svg');
-  assert.equal(m.animation_url, 'https://p2nshooter.github.io/axto/heroes/?t=heroes-2&k=42'); // pemutar di GitHub Pages (pemilik 1 Des 2026)
+  assert.equal(m.animation_url, 'https://axto.io/heroes/heroes-2/42'); // pemutar mandiri (disalin OpenSea ke CDN-nya)
+  const pemutar = heroPlayerHtml('heroes-2', 42);
+  assert.deepEqual((pemutar.match(/https?:\/\/[a-z0-9.-]+/gi) || []).filter((u) => !/w3\.org/.test(u)), [], 'pemutar Heroes tanpa alamat luar');
+  assert.ok(pemutar.includes('<svg'), 'SVG tersemat');
   assert.ok(m.attributes.some((a) => a.trait_type === 'Price (USD)' && a.value === heroDna('heroes-2', 42).priceUsd));
   assert.ok(m.attributes.some((a) => a.trait_type === 'Series' && a.value === 'Space Voyagers'));
   const cm = heroContractMetadata('heroes-2');
