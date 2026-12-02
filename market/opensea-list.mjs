@@ -220,10 +220,17 @@ export async function run({ io = realIO(), chainId: chainIn = Number(process.env
   if (!cfgText) { putStatus({ step: 'menunggu kontrak' }); log('Kontrak belum aktif — tidak ada yang dilisting.'); return { waiting: 'contracts' }; }
   const cfg = JSON.parse(cfgText);
   if (cfg.standard !== 'erc721-editions') { putStatus({ step: 'menunggu kontrak edisi ERC-721' }); log('Kontrak aktif bukan kontrak edisi ERC-721 — tidak ada yang dilisting.'); return { waiting: 'standard' }; }
-  const sealed = io.r2get('axto-vault-data/store.enc');
-  if (!sealed) throw new Error('kunci wallet toko tidak ada di vault');
-  const wallet = new ethers.Wallet(openSealed(sealed), provider);
-  if (cfg.store && cfg.store.toLowerCase() !== wallet.address.toLowerCase()) throw new Error('wallet toko tidak cocok dengan kontrak');
+  // Wallet toko = 0xc619 (pemilik, 2 Des 2026: kuncinya secret GitHub PENJUAL_PRIVATE_KEY). Kunci vault hanya cadangan:
+  // 1 Des 2026 14:55 UTC kunci vault tidak lagi cocok dengan kontrak dan listing berhenti hampir sehari.
+  const mentah = (process.env.PENJUAL_PRIVATE_KEY || '').trim().replace(/^0x/i, '');
+  let wallet = /^[0-9a-fA-F]{64}$/.test(mentah) ? new ethers.Wallet(`0x${mentah}`, provider) : null;
+  if (!wallet || (cfg.store && cfg.store.toLowerCase() !== wallet.address.toLowerCase())) {
+    const sealed = io.r2get('axto-vault-data/store.enc');
+    if (!sealed && !wallet) throw new Error('kunci wallet toko tidak ada (secret maupun vault)');
+    const dariVault = sealed ? new ethers.Wallet(openSealed(sealed), provider) : null;
+    if (dariVault && (!cfg.store || cfg.store.toLowerCase() === dariVault.address.toLowerCase())) wallet = dariVault;
+  }
+  if (cfg.store && cfg.store.toLowerCase() !== wallet.address.toLowerCase()) throw new Error(`wallet toko tidak cocok dengan kontrak (kontrak ${cfg.store.slice(0, 6)}…${cfg.store.slice(-4)}, kunci ${wallet.address.slice(0, 6)}…${wallet.address.slice(-4)})`);
   status.store = wallet.address;
   let priv = {};
   try { priv = JSON.parse(io.r2get('axto-nft-data/private/config.json') || '{}'); } catch { priv = {}; }

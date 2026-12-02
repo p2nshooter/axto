@@ -273,3 +273,9 @@ Aturan kerja yang terbuka untuk kontributor:
     **Beli di axto.io**: tombol pada halaman detail Heroes & NFT memakai listing OpenSea resmi lewat `/api/beli/os`
     (`worker/src/beli-os.js`, calldata Seaport dari `worker/src/abi.js` diuji sama dengan ethers); pembeli bayar &
     tanda tangan di wallet sendiri, NFT langsung ke wallet; tanpa kustodi & tanpa penyimpanan.
+54. **Listing OpenSea berhenti sejak 1 Des 2026 14:55 UTC** („yg ke listing jg masih sedikit, blm ada 3% … Coba di
+    booster“) — mesin listing gagal di setiap run: „wallet toko tidak cocok dengan kontrak“ (kunci di vault `store.enc` bukan
+    lagi kunci 0xc619; `auto-deploy.mjs` dulu bisa membuat kunci acak baru bila baca R2 gagal sesaat). Perbaikan: mesin
+    listing memakai kunci 0xc619 dari secret `PENJUAL_PRIVATE_KEY`; `auto-deploy.mjs` tidak pernah lagi membuat kunci toko;
+    `wallet-toko.yml` mengecek alamat (publik saja) dan bisa memulihkan `store.enc` (kunci lama disimpan sebagai cadangan
+    tersegel, tidak ada kunci yang hilang).

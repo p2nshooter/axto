@@ -198,9 +198,13 @@ async function main() {
   if (!st.store) {
     let spk = LOCAL ? process.env.LOCAL_STORE_KEY : null;
     if (!spk) {
+      // Wallet toko sudah ada selamanya (0xc619, kuncinya dipegang pemilik). JANGAN pernah membuat kunci baru: pembacaan R2
+      // yang gagal sesaat dulu bisa menimpa store.enc dengan kunci acak (1 Des 2026: mesin listing berhenti hampir sehari).
+      const mentah = (process.env.PENJUAL_PRIVATE_KEY || '').trim().replace(/^0x/i, '');
       const sealedStore = r2get('axto-vault-data/store.enc');
-      if (sealedStore) spk = open(sealedStore);
-      else { spk = ethers.Wallet.createRandom().privateKey; r2put('axto-vault-data/store.enc', seal(spk)); log('Wallet toko sistem dibuat (kunci terenkripsi di bucket privat vault).'); }
+      if (/^[0-9a-fA-F]{64}$/.test(mentah)) spk = `0x${mentah}`;
+      else if (sealedStore) spk = open(sealedStore);
+      else throw new Error('kunci wallet toko tidak terbaca (secret PENJUAL_PRIVATE_KEY maupun vault) — tidak membuat kunci baru');
     }
     st.store = new ethers.Wallet(spk).address;
     save();
