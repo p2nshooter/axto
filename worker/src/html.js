@@ -87,13 +87,13 @@ ${noindex ? '<meta name="robots" content="noindex, nofollow">' : '<meta name="ro
 <meta property="og:image" content="${esc(og)}">
 <meta property="og:locale" content="${lang === 'id' ? 'id_ID' : 'en_US'}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#fbf7ef">
+<meta name="theme-color" content="#30266f">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/logo-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/app.css?v=20261201t">
-${ads ? adsenseHead().replace('<script async', `<script nonce="${n}" async`) : ''}
+<link rel="stylesheet" href="/app.css?v=20261202a">
+${ads ? adsenseHead().replaceAll('<script async', `<script nonce="${n}" async`) : ''}
 ${ld.map((x) => `<script type="application/ld+json" nonce="${n}">${JSON.stringify(x).replace(/</g, '\\u003c')}</script>`).join('\n')}
 </head>
 <body>

@@ -7,7 +7,7 @@
 import { esc } from './html.js';
 import { kasirHtml } from './kasir-html.js';
 import { RUANG } from './museum.js';
-import { SERI, hargaSeri } from '../../engine/src/mahakarya.js';
+import { SERI, hargaSeri, DAFTAR_SERI, JUMLAH } from '../../engine/src/mahakarya.js';
 
 const T = {
   id: {
@@ -15,7 +15,7 @@ const T = {
     lead: 'Setiap karya di museum ini hidup di OpenSea dan dimiliki langsung oleh pembelinya. Jelajahi ruang demi ruang — mahakarya foto nyata 1/1, kaligrafi Al-Qur\'an & hadits, jam hidup, prangko semesta dan figur — lalu koleksi dengan satu klik di OpenSea.',
     masuk: 'Masuk ke museum', koin: 'Koin AXTO', peta: 'Peta museum', lagi: 'Tampilkan karya lain', buka: 'Buka ruang ini di OpenSea',
     muat: 'Memuat karya dari OpenSea…', kosong: 'Ruang ini sedang disiapkan — karyanya segera tampil di OpenSea.', galat: 'OpenSea sedang lambat; muat ulang sebentar lagi.',
-    stat: [['Mahakarya 1/1', '250'], ['Ruang koleksi', String(RUANG.length)], ['Harga karya', '$1K – $1M'], ['Jaringan', 'Base · OpenSea']],
+    stat: [['Mahakarya 1/1', String(DAFTAR_SERI.length * JUMLAH)], ['Ruang koleksi', String(RUANG.length)], ['Harga karya', '$1K – $1M'], ['Jaringan', 'Base · OpenSea']],
     mh: 'Mahakarya', kol: 'Koleksi',
     koinH: 'Koin AXTO — kunci museum', koinP: 'Koin AXTO adalah token komunitas museum di jaringan Base. Beli dan jual kembali langsung di kasir ini — $10 per koin, semua aturan dijalankan smart contract.',
     koinLi: ['$10 per koin — harga oracle Chainlink', 'Disimpan di wallet Anda sendiri', 'Jual kembali sebelum DEX: 50% dari yang dibayar', 'Jaringan Base: biaya transaksi hampir nol'],
@@ -27,7 +27,7 @@ const T = {
     lead: 'Every artwork in this museum lives on OpenSea and is owned outright by its collector. Walk from room to room — photoreal 1/1 masterpieces, Qur\'an & hadith calligraphy, living clocks, a universe of stamps and figures — and collect any of them in one click on OpenSea.',
     masuk: 'Enter the museum', koin: 'AXTO Coin', peta: 'Museum map', lagi: 'Show more works', buka: 'Open this room on OpenSea',
     muat: 'Loading works from OpenSea…', kosong: 'This room is being prepared — its works appear on OpenSea soon.', galat: 'OpenSea is slow right now; reload in a moment.',
-    stat: [['1/1 masterpieces', '250'], ['Collection rooms', String(RUANG.length)], ['Artwork prices', '$1K – $1M'], ['Network', 'Base · OpenSea']],
+    stat: [['1/1 masterpieces', String(DAFTAR_SERI.length * JUMLAH)], ['Collection rooms', String(RUANG.length)], ['Artwork prices', '$1K – $1M'], ['Network', 'Base · OpenSea']],
     mh: 'Masterpieces', kol: 'Collections',
     koinH: 'AXTO Coin — the key to the museum', koinP: 'AXTO Coin is the museum community token on the Base network. Buy and sell it back right here in the cashier — $10 per coin, every rule enforced by the smart contract.',
     koinLi: ['$10 per coin — Chainlink oracle price', 'Held in your own wallet', 'Sell back before the DEX: 50% of what you paid', 'Base network: near-zero fees'],

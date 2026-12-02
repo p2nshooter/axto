@@ -1,5 +1,5 @@
 /**
- * MAHAKARYA di axto.io — lima seri, semua teks karya berbahasa Inggris (pemilik, 1 Des 2026: „Untuk mahakarya gunakan
+ * MAHAKARYA di axto.io — enam seri (DAFTAR_SERI), semua teks karya berbahasa Inggris (pemilik, 1 Des 2026: „Untuk mahakarya gunakan
  * bahasa Inggris semua nya, yg konsisten dan seragam kaya yg sudah ada di karya2 yg biasa“ · „kenapa mahakarya yg di axto.io
  * ga ada detil nya? Tolong bikinin biar seragam semuanya, biar kotak detilnya sama“). Halaman karya memakai susunan yang
  * sama dengan halaman NFT biasa: panggung, judul, kotak harga, Traits, tautan, deskripsi. Karya, pratinjau & status
@@ -68,8 +68,8 @@ function kartu(lang, n, indeks, cfg, seri = 1) {
 
 const TEKS = {
   id: {
-    kicker: 'Mahakarya AXTO', h1: '250 Mahakarya — 100.000 karya hidup dalam satu kanvas',
-    lead: 'Lima seri mahakarya 1/1. Setiap mahakarya adalah satu kanvas raksasa berisi seratus ribu petak hidup: dari jauh membentuk satu gambar besar, dari dekat setiap petak adalah foto/karya mini yang bergerak sendiri. Kamera menjelajah otomatis — Anda bisa berhenti, memperbesar, menggeser, dan menyalakan suaranya. Hanya satu edisi untuk setiap mahakarya, dijual di OpenSea (jaringan Base).',
+    kicker: 'Mahakarya AXTO', h1: `${DAFTAR_SERI.length * JUMLAH} Mahakarya — 100.000 karya hidup dalam satu kanvas`,
+    lead: `${['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan', 'Sepuluh'][DAFTAR_SERI.length] ?? DAFTAR_SERI.length} seri mahakarya 1/1.` + ' Setiap mahakarya adalah satu kanvas raksasa berisi seratus ribu petak hidup: dari jauh membentuk satu gambar besar, dari dekat setiap petak adalah foto/karya mini yang bergerak sendiri. Kamera menjelajah otomatis — Anda bisa berhenti, memperbesar, menggeser, dan menyalakan suaranya. Hanya satu edisi untuk setiap mahakarya, dijual di OpenSea (jaringan Base).',
     lahir: 'Mahakarya lahir', list: 'Tersedia di OpenSea', harga: 'Harga', cara: 'Cara menikmati',
     caraLi: ['Ketuk sekali untuk berhenti atau melanjutkan tur otomatis.', 'Ketuk dua kali pada petak mana pun untuk menyelaminya.', 'Seret untuk menggeser; cubit atau gulir untuk memperbesar.', 'Tombol ⤢ mengembalikan seluruh kanvas; tombol speaker memutar/menghentikan suara.'],
     beliOs: 'Beli di OpenSea', layar: 'Layar penuh', semua: 'Lihat semua mahakarya', kembali: 'Semua mahakarya', traits: 'Sifat',
@@ -77,8 +77,8 @@ const TEKS = {
     fee: 'Fee kreator 2,5% sampai pembeli ke-10, sesudahnya 0%.', jaringan: 'dibayar ETH di jaringan Base · listing 180 hari',
   },
   en: {
-    kicker: 'AXTO Masterpieces', h1: '250 Masterpieces — 100,000 living artworks in one canvas',
-    lead: 'Five series of one-of-one masterpieces. Each is one vast canvas of one hundred thousand living tiles: from afar they form a single great picture, up close every tile is a moving miniature of its own. The camera tours on its own — pause, zoom, pan and switch the sound on. One edition only for each masterpiece, sold on OpenSea (Base network).',
+    kicker: 'AXTO Masterpieces', h1: `${DAFTAR_SERI.length * JUMLAH} Masterpieces — 100,000 living artworks in one canvas`,
+    lead: `${['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'][DAFTAR_SERI.length] ?? DAFTAR_SERI.length} series of one-of-one masterpieces.` + ' Each is one vast canvas of one hundred thousand living tiles: from afar they form a single great picture, up close every tile is a moving miniature of its own. The camera tours on its own — pause, zoom, pan and switch the sound on. One edition only for each masterpiece, sold on OpenSea (Base network).',
     lahir: 'Masterpieces born', list: 'Available on OpenSea', harga: 'Price', cara: 'How to enjoy it',
     caraLi: ['Tap once to pause or resume the automatic tour.', 'Double-tap any tile to dive into it.', 'Drag to pan; pinch or scroll to zoom.', 'The ⤢ button returns to the whole canvas; the speaker button plays or stops the sound.'],
     beliOs: 'Buy on OpenSea', layar: 'Full screen', semua: 'See all masterpieces', kembali: 'All masterpieces', traits: 'Traits',
