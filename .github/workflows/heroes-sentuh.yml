@@ -1,0 +1,41 @@
+name: Heroes terbaca OpenSea (sentuh token, tanda tangan 0xc619)
+
+# Pemilik, 2 Des 2026: „mana detilsnya dan gimana cara belinya“ · „seluruh NFT yg blm tampil di opensea … di jual“.
+# Wallet toko 0xc619 mentransfer token miliknya ke dirinya sendiri (kepemilikan tetap) → event Transfer → OpenSea membaca
+# token itu → bisa dilisting & dibeli. Kunci PENJUAL_PRIVATE_KEY hanya di sini; gas dari saldo 0xc619.
+on:
+  workflow_dispatch:
+    inputs:
+      sentuh:
+        description: 'koleksi:awal-akhir dipisah koma; "semua:1-48" = halaman pertama tiap koleksi yang belum terbaca'
+        default: 'heroes-1:1-2'
+  push:
+    branches: [claude/audit-repo-pending-tasks-em7a63]
+    paths: ['market/heroes-sentuh.mjs', '.github/workflows/heroes-sentuh.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wallet-c619
+  cancel-in-progress: false
+
+jobs:
+  sentuh:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_API_KEY: ${{ secrets.CF_LAMA_API_KEY || secrets.CLOUDFLARE_API_KEY }}
+      CLOUDFLARE_EMAIL: ${{ secrets.CF_LAMA_EMAIL || secrets.CLOUDFLARE_EMAIL }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_LAMA_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+      PENJUAL_PRIVATE_KEY: ${{ secrets.PENJUAL_PRIVATE_KEY }}
+      OPENSEA_API_KEY: ${{ secrets.OPENSEA_API_KEY }}
+      SENTUH: ${{ inputs.sentuh || 'heroes-1:1-2' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - working-directory: market
+        run: npm ci --omit=dev --no-audit --no-fund || npm install --omit=dev --no-audit --no-fund --no-save
+      - run: node market/heroes-sentuh.mjs
