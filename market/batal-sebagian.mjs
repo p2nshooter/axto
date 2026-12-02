@@ -21,6 +21,7 @@ export const SEAPORT_ABI = [
   `function cancel(${KOMP}[] orders) returns (bool cancelled)`,
   'function getOrderStatus(bytes32 orderHash) view returns (bool isValidated, bool isCancelled, uint256 totalFilled, uint256 totalSize)',
   `function getOrderHash(${KOMP} order) view returns (bytes32 orderHash)`,
+  'function getCounter(address offerer) view returns (uint256 counter)',
 ];
 
 /** Pesanan API OpenSea → OrderComponents Seaport (counter ikut; totalOriginalConsiderationItems dibuang). */
@@ -90,6 +91,10 @@ export async function batalkan({ wallet, pesanan, seaport = SEAPORT, batasBiayaW
   const c = new ethers.Contract(seaport, SEAPORT_ABI, wallet);
   // Sebelum bayar gas: hash setiap komponen dihitung Seaport sendiri harus sama dengan hash dari API (counter benar) dan
   // pesanan masih aktif — selain itu dibuang, supaya tidak ada gas terbuang untuk pesanan yang salah/sudah mati.
+  // Counter Seaport 0xc619 besar (> 2^53; incrementCounter menambah angka acak) — angka JSON dari API bisa kehilangan
+  // presisi. Hanya pesanan ber-counter TERKINI yang masih hidup, jadi counter diambil dari rantai.
+  const counter = await c.getCounter(wallet.address).catch(() => null);
+  if (counter !== null) for (const x of pesanan) x.komponen = { ...x.komponen, counter: counter.toString() };
   const sah = [];
   for (const x of pesanan) {
     const alasan = await cek(c, x);
