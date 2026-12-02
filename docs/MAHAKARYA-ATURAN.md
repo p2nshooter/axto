@@ -80,8 +80,12 @@ cuma view nampilin link dari opensea“.
   (`nft-cek-gambar.yml`, 200 NFT 0xc619 per koleksi, 1 Des 2026): time/stamp/model → gambar & pemutar 100 % di CDN
   OpenSea; Qur'an → gambar di CDN, pemutar 169/169 LANGSUNG axto.io (pemutarnya memuat font `/fonts/…`, terjemah
   `/api/quran/tr`, suara everyayah/quran.com) → hanya Qur'an yang rusak saat axto.io mati.
-- ATURAN: setiap pemutar `animation_url` WAJIB mandiri — font tersemat (data URI), teks/terjemah tercetak, data halaman
-  disisipkan, tanpa suara dari luar. Dijaga tes `engine/test/opensea.test.mjs` (Qur'an) dan `engine/test/heroes.test.mjs`
+- PENGECUALIAN Al-Qur'an (pemilik, 2 Des 2026: „NFT alquran ini kmn qori, kok jadi beda sama yg awal gw bikin“ · „Cek
+  blueprint sebelum perintah pembuatan NFT nya“): pemutar `animation_url` Al-Qur'an kembali ke rancangan awal — LENGKAP
+  dengan qari pilihan & penunjuk tiap kata (audio dari sumbernya; `cached(…, '-q3')`). Varian mandiri tanpa suara tetap ada
+  di `?suara=0`. Jangan membuang qari lagi demi CDN.
+- ATURAN (koleksi lain): setiap pemutar `animation_url` WAJIB mandiri — font tersemat (data URI), teks/terjemah tercetak,
+  data halaman disisipkan, tanpa suara dari luar. Dijaga tes `engine/test/opensea.test.mjs` (Qur'an) dan `engine/test/heroes.test.mjs`
   (Heroes). Versi dengan suara qari hanya untuk halaman axto.io: `/play/<koleksi>/<id>?suara=1`.
 - Heroes: `animation_url` sempat menunjuk GitHub Pages yang 404 → kini `/heroes/<koleksi>/<id>` dengan SVG tersemat.
 - Kunci cache tepi pemutar yang berubah diberi versi (`cached(…, '-q2')` Qur'an, `'-h2'` Heroes) agar OpenSea mendapat
