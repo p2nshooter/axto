@@ -206,3 +206,19 @@ Aturan kerja yang terbuka untuk kontributor:
 38. **Kedua akun Cloudflare tetap terhubung** — DNS di akun baru, worker + D1 lama tetap dipakai sampai migrasi data selesai;
     jatah gratis Workers akun baru (100 rb/hari) habis 1 Des 2026 oleh OpenSea → beban NFT dipindah ke GitHub Pages.
 39. **Tidak pernah meninggalkan PR** — setiap PR digabung begitu CI hijau dan dipastikan live.
+
+## Perintah pemilik 2 Desember 2026
+
+40. **Kasir Koin AXTO di axto.io** („Tanam di portal member untuk jual beli axto coin di axto.io tp link nya di Hiden seolah2
+    memang di axto … elegan tampilan swap nya, kaya kasir jual beli, tanam juga di menu axto coin di homepage dan portal
+    admin“) — kartu swap Beli / Jual kembali / Tebus + struk di `/id/koin` · `/en/coin`, beranda, portal member & admin
+    (`worker/public/kasir.js`, aset statis, wallet ↔ kontrak 0xA124…; tanpa beban worker). `axto.io/swap` · `/kasir`.
+41. **Bahasa bawaan**: IP non-Indonesia → Inggris (sudah untuk `/`; kini juga alamat tanpa awalan `/coin`, `/member`, …).
+42. **Kode kontrak coinaxto dibuka**: BaseScan & Sourcify exact match (secret `ETHERSCAN_API_KEY`, `koin-terbit.yml`).
+43. **Latar NFT** („gradasi warnanya agak gelap tp tidak gelap“) — tema „Aurora Senja“ (lapisan terakhir `app.css`) +
+    **teks diseragamkan** (FAQ beranda model museum; Koin AXTO bukan investasi; royalti 2,5 %; 300 mahakarya / 6 seri;
+    „Hubungkan wallet“ & „Koin AXTO“). Temuan: hanya cuplikan AdSense pertama yang ber-nonce → kelimanya kini ber-nonce.
+44. **Heroes** („NFT ini yg sudah punya supply 90rb tidak tampil di toko dan tidak tampil disini jg“) — cek API
+    (`market/opensea-koleksi-cek.mjs`): XXXIV normal (89.991 terbaca, listing 0xc619, lantai 0,582 ETH, ada di Created);
+    Heroes I–XXXIII (300 rb/kontrak, 60 event ERC-2309 di tx deploy) 0 terbaca di OpenSea — perlu OpenSea mengindeks
+    (permintaan dukungan) atau terbit ulang ≤ 100 rb per kontrak (keputusan pemilik).
