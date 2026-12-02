@@ -1,0 +1,42 @@
+{
+ "time": {
+  "id": 85,
+  "tier": "Masterpiece"
+ },
+ "stamp": {
+  "id": 69,
+  "tier": "Masterpiece"
+ },
+ "quran": {
+  "id": 80,
+  "tier": "Masterpiece"
+ },
+ "model": {
+  "id": 49,
+  "tier": "Masterpiece"
+ },
+ "hadith": {
+  "id": 54,
+  "tier": "Masterpiece"
+ },
+ "ex-time": {
+  "id": 49,
+  "tier": "Masterpiece"
+ },
+ "ex-stamp": {
+  "id": 21,
+  "tier": "Masterpiece"
+ },
+ "ex-quran": {
+  "id": 32,
+  "tier": "Masterpiece"
+ },
+ "ex-model": {
+  "id": 29,
+  "tier": "Masterpiece"
+ },
+ "ex-hadith": {
+  "id": 359,
+  "tier": "Masterpiece"
+ }
+}

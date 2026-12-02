@@ -279,3 +279,9 @@ Aturan kerja yang terbuka untuk kontributor:
     listing memakai kunci 0xc619 dari secret `PENJUAL_PRIVATE_KEY`; `auto-deploy.mjs` tidak pernah lagi membuat kunci toko;
     `wallet-toko.yml` mengecek alamat (publik saja) dan bisa memulihkan `store.enc` (kunci lama disimpan sebagai cadangan
     tersegel, tidak ada kunci yang hilang).
+55. **Logo & nama koleksi OpenSea** („Logo galery ini di ubah, jgn logo itu, biar selaras dengan isinya, dan namanya jg d
+    rubah biar enak di bacanya“) — logo = karya Masterpiece koleksi itu sendiri (`engine/bin/logo-koleksi.mjs` →
+    `worker/public/koleksi/<k>.png`); nama: AXTO Timepieces · AXTO World Stamps · AXTO Qur'an Calligraphy · AXTO Portraits ·
+    AXTO Hadith Calligraphy · „… · 1/1 (II/III)“ · „AXTO Exclusive — …“ (contractURI). `opensea-koleksi-segar.yml` meminta
+    OpenSea membaca ulang; nama `name()` di kontrak tidak bisa diubah, jadi bila API menolak (bukan pemilik koleksi) pemilik
+    mengganti di OpenSea Studio.
