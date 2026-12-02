@@ -625,7 +625,8 @@ export function heroMetadata(key, k, base = 'https://axto.io') {
     // pemutar mandiri (SVG tersemat, tanpa alamat luar) — OpenSea menyalinnya ke CDN-nya, jadi tetap tampil walau axto.io
     // mati. GitHub Pages tidak dipakai (pemilik 1 Des 2026: NFT harus lepas dari axto.io DAN GitHub Pages).
     animation_url: `${base}/heroes/${key}/${k}`,
-    external_url: `${base}/en/opensea`,
+    // halaman detail + cara beli di axto.io (pemilik, 2 Des 2026: „mana detilsnya dan gimana cara belinya“)
+    external_url: `${base}/en/heroes/${HERO_COLS.indexOf(c) + 1}/${k}`,
     attributes: [
       { trait_type: 'Series', value: d.themeName },
       ...d.traits.map(([trait_type, value]) => ({ trait_type, value })),

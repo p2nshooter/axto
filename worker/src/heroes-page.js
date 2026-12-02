@@ -4,7 +4,7 @@
  * engine/src/heroes.js (tercache di edge); halaman ini hanya HTML: daftar koleksi dan kisi 48 karya per halaman.
  * Tanpa tulis penyimpanan per permintaan (biaya nol); alamat kontrak dibaca dari cfg/heroes-8453.json.
  */
-import { HERO_COLS, HEROES_TOTAL, heroDna } from '../../engine/src/heroes.js';
+import { HERO_COLS, HEROES_TOTAL, heroDna, heroMetadata } from '../../engine/src/heroes.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const angka = (n, lang) => Number(n).toLocaleString(lang === 'id' ? 'id-ID' : 'en-US');
@@ -75,7 +75,7 @@ export function heroesKoleksi(lang, n, hal, alamat = {}, base = 'https://axto.io
   const item = [];
   for (let k = dari; k <= sampai; k += 1) {
     const d = heroDna(c.key, k);
-    item.push(`<a class="kartu" href="/heroes/${c.key}/${k}" target="_blank" rel="noopener"><img src="/heroes/${c.key}/${k}.svg" alt="${esc(`${d.title} #${k}`)}" width="300" height="300" loading="lazy" decoding="async"><span class="isi"><b>${esc(d.title)}</b><small>#${angka(k, lang)} · ${usd(d.priceUsd, lang)}</small><span class="tier ${kelasTier(d.rank)}">${esc(d.tier)}</span></span></a>`);
+    item.push(`<a class="kartu" href="/${lang}/heroes/${n}/${k}"><img src="/heroes/${c.key}/${k}.svg" alt="${esc(`${d.title} #${k}`)}" width="300" height="300" loading="lazy" decoding="async"><span class="isi"><b>${esc(d.title)}</b><small>#${angka(k, lang)} · ${usd(d.priceUsd, lang)}</small><span class="tier ${kelasTier(d.rank)}">${esc(d.tier)}</span></span></a>`);
   }
   const u = (x) => `/${lang}/heroes/${n}?hal=${x}`;
   const nav = `<nav class="navhal" aria-label="${t.hal}">${h > 1 ? `<a href="${u(1)}">${t.awal}</a><a href="${u(h - 1)}" rel="prev">${t.sebelum}</a>` : ''}<span>${t.hal} ${angka(h, lang)} ${t.dari} ${angka(total, lang)}</span>${h < total ? `<a href="${u(h + 1)}" rel="next">${t.sesudah}</a><a href="${u(total)}">${t.akhir}</a>` : ''}<form method="get" action="/${lang}/heroes/${n}" style="display:flex;gap:6px"><input type="number" name="no" min="1" max="${c.works}" placeholder="${t.cari}" aria-label="${t.cari}"><button>${t.pergi}</button></form></nav>`;
@@ -89,3 +89,84 @@ export function heroesKoleksi(lang, n, hal, alamat = {}, base = 'https://axto.io
 
 /** Halaman tempat sebuah nomor karya berada (form „lompat ke nomor“). */
 export const halamanUntuk = (no) => Math.max(1, Math.ceil(Number(no) / PER_HAL));
+
+/** Memuat tombol „Beli di axto.io“ (public/beli.js). */
+export const SKRIP_BELI = "const x=document.createElement('script');x.type='module';x.src='/beli.js?v=1';document.head.append(x);";
+/** Koleksi Heroes yang sudah terbaca OpenSea (bisa dibeli di sana). Bawaan: XXXIV (89.991 token terbaca, 2 Des 2026). */
+export const TERINDEKS_BAWAAN = ['heroes-34'];
+const TOKO = '0xc619ed31ee18543431479895ff0c137b1934a94b';
+const TD = {
+  id: {
+    karyaNo: 'Hero', koleksi: 'Koleksi', langka: 'Kelangkaan', seri: 'Seri', harga: 'Harga tetap', satu: '1/1 · satu-satunya',
+    bayar: 'dibayar ETH di jaringan Base', beliOs: 'Beli di OpenSea', siapkan: 'Beli langsung — segera',
+    belumOs: 'Koleksi ini sudah tercetak di Base tetapi belum terbaca OpenSea. Pembelian langsung di blockchain (ETH/USDC Base, NFT langsung masuk wallet Anda, gas dibayar pembeli) sedang disiapkan di halaman ini.',
+    sudahOs: 'Dijual oleh wallet toko AXTO. Pembayaran & pengiriman NFT terjadi di blockchain lewat OpenSea.',
+    kolLain: 'Koleksi yang sudah bisa dibeli sekarang', sifat: 'Sifat', detail: 'Detail', kontrak: 'Kontrak', token: 'Token ID',
+    standar: 'Standar', rantai: 'Jaringan', pemegang: 'Dicetak ke', royalti: 'Royalti jual ulang', layar: 'Buka layar penuh',
+    basescan: 'Lihat di BaseScan', os: 'Lihat di OpenSea', sebelum: '‹ Sebelumnya', sesudah: 'Berikutnya ›', kembali: 'Kembali ke koleksi',
+  },
+  en: {
+    karyaNo: 'Hero', koleksi: 'Collection', langka: 'Rarity', seri: 'Series', harga: 'Fixed price', satu: '1/1 · one of one',
+    bayar: 'paid in ETH on Base', beliOs: 'Buy on OpenSea', siapkan: 'Buy directly — coming soon',
+    belumOs: 'This collection is minted on Base but not yet indexed by OpenSea. Direct on-chain checkout (ETH/USDC on Base, the NFT goes straight to your wallet, buyer pays gas) is being prepared on this page.',
+    sudahOs: 'Sold by the AXTO store wallet. Payment and NFT delivery happen on-chain through OpenSea.',
+    kolLain: 'Collections you can buy right now', sifat: 'Traits', detail: 'Details', kontrak: 'Contract', token: 'Token ID',
+    standar: 'Standard', rantai: 'Network', pemegang: 'Minted to', royalti: 'Resale royalty', layar: 'Open full screen',
+    basescan: 'View on BaseScan', os: 'View on OpenSea', sebelum: '‹ Previous', sesudah: 'Next ›', kembali: 'Back to collection',
+  },
+};
+
+/** Halaman detail satu Hero: karya, sifat, detail kontrak dan cara membeli (pemilik, 2 Des 2026: „mana detilsnya dan gimana cara belinya“). */
+export function heroesDetail(lang, n, k, alamat = {}, base = 'https://axto.io', terindeks = TERINDEKS_BAWAAN, disentuh = {}) {
+  const c = HERO_COLS[n - 1];
+  if (!c || !Number.isSafeInteger(k) || k < 1 || k > c.works) return null;
+  const d = heroDna(c.key, k);
+  const meta = heroMetadata(c.key, k, base);
+  if (!d || !meta) return null;
+  const t = T[lang] ?? T.en;
+  const x = TD[lang] ?? TD.en;
+  const addr = alamat[c.key];
+  // terbaca OpenSea: seluruh koleksi (XXXIV) atau token #1..n yang sudah „disentuh“ wallet toko (cfg/heroes-opensea.json)
+  const osOk = Boolean(addr) && (terindeks.includes(c.key) || k <= Number(disentuh?.[c.key] ?? 0));
+  const osUrl = addr ? `https://opensea.io/item/base/${addr}/${k}` : '';
+  const pendek = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
+  const crumbs = `<nav class="crumbs" aria-label="breadcrumb"><a href="/${lang}">${t.beranda}</a> › <a href="/${lang}/heroes">Heroes</a> › <a href="/${lang}/heroes/${n}?hal=${halamanUntuk(k)}">${esc(c.name)}</a> › <span aria-current="page">#${angka(k, lang)}</span></nav>`;
+  const lain = HERO_COLS.map((h, i) => [h, i + 1]).filter(([h]) => alamat[h.key] && terindeks.includes(h.key) && h.key !== c.key);
+  // beli di axto.io (src/beli-os.js + public/beli.js); tanpa JavaScript tetap ada tautan OpenSea
+  const beli = osOk
+    ? `<div class="beli-os" data-kontrak="${esc(addr)}" data-id="${k}" data-lang="${lang}"><a class="btn gold big" href="${esc(osUrl)}" target="_blank" rel="noopener">${esc(x.beliOs)} ↗</a></div><p class="meta">${esc(x.sudahOs)} <a class="link" href="${esc(osUrl)}" target="_blank" rel="noopener">${esc(x.os)} ↗</a></p>`
+    : `<span class="btn ghost big" aria-disabled="true">${esc(x.siapkan)}</span><p class="meta">${esc(x.belumOs)}</p>${lain.length ? `<p class="meta">${esc(x.kolLain)}: ${lain.map(([h, i]) => `<a class="link" href="/${lang}/heroes/${i}">${esc(h.name)}</a>`).join(' · ')}</p>` : ''}`;
+  const sifat = meta.attributes.map((a) => `<div><dt>${esc(a.trait_type)}</dt><dd>${esc(a.trait_type === 'Price (USD)' ? usd(a.value, lang) : a.value)}</dd></div>`).join('');
+  const detail = [
+    [x.koleksi, `<a class="link" href="/${lang}/heroes/${n}">${esc(c.name)}</a>`],
+    [x.token, `#${angka(k, lang)}`],
+    ...(addr ? [[x.kontrak, `<a class="link" href="https://basescan.org/nft/${addr}/${k}" target="_blank" rel="noopener">${pendek(addr)} ↗</a>`]] : []),
+    [x.standar, 'ERC-721 (1/1)'],
+    [x.rantai, 'Base'],
+    [x.pemegang, `${lang === 'id' ? 'Wallet toko AXTO' : 'AXTO store wallet'} ${pendek(TOKO)}`],
+    [x.royalti, '2,5%'],
+  ].map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${b}</dd></div>`).join('');
+  const nav = `<p class="meta">${k > 1 ? `<a class="link" href="/${lang}/heroes/${n}/${k - 1}" rel="prev">${x.sebelum}</a> · ` : ''}<a class="link" href="/${lang}/heroes/${n}?hal=${halamanUntuk(k)}">${x.kembali}</a>${k < c.works ? ` · <a class="link" href="/${lang}/heroes/${n}/${k + 1}" rel="next">${x.sesudah}</a>` : ''}</p>`;
+  const body = `<section class="nft">
+  <div class="stage"><iframe src="/heroes/${c.key}/${k}" title="${esc(meta.name)}" loading="eager" sandbox="allow-scripts"></iframe></div>
+  <div class="info">
+    ${crumbs}
+    <p class="kindline"><span class="badge">AXTO Heroes · ${esc(c.name)} · 1/1</span></p>
+    <h1>${esc(d.title)}</h1>
+    <p class="meta">${esc(x.karyaNo)} #${angka(k, lang)} · ${esc(x.langka)}: <b>${esc(d.tier)}</b> · ${esc(x.seri)}: ${esc(d.themeName)}</p>
+    <div class="buybox"><p class="price"><span>${esc(x.harga)}</span><b>${usd(d.priceUsd, lang)}</b><small>${esc(x.satu)} · ${esc(x.bayar)}</small></p>${beli}</div>
+    <h2>${esc(x.sifat)}</h2>
+    <dl class="traits">${sifat}</dl>
+    <h2>${esc(x.detail)}</h2>
+    <dl class="traits">${detail}</dl>
+    <p><a class="link" href="/heroes/${c.key}/${k}?penuh=1" target="_blank" rel="noopener">${esc(x.layar)} ↗</a>${addr ? ` · <a class="link" href="https://basescan.org/nft/${addr}/${k}" target="_blank" rel="noopener">${esc(x.basescan)} ↗</a>${osOk ? ` · <a class="link" href="${esc(osUrl)}" target="_blank" rel="noopener">${esc(x.os)} ↗</a>` : ''}` : ''}</p>
+    ${nav}
+    <p class="desc">${esc(meta.description)}</p>
+  </div></section>`;
+  const judul = `${d.title} · Hero #${angka(k, lang)} — ${c.name}`;
+  const desk = (lang === 'id'
+    ? `${d.title}, Hero #${angka(k, 'id')} dari ${c.name}: kartun animasi 1/1 di jaringan Base, kelangkaan ${d.tier}, harga ${usd(d.priceUsd, 'id')}.`
+    : `${d.title}, Hero #${angka(k, 'en')} from ${c.name}: a one-of-one animated cartoon on Base, ${d.tier} rarity, ${usd(d.priceUsd, 'en')}.`).slice(0, 160);
+  const jsonld = [{ '@context': 'https://schema.org', '@type': 'Product', name: judul, description: desk, image: `${base}/heroes/${c.key}/${k}.svg`, url: `${base}/${lang}/heroes/${n}/${k}`, brand: { '@type': 'Brand', name: 'AXTO' }, offers: { '@type': 'Offer', price: d.priceUsd, priceCurrency: 'USD', availability: 'https://schema.org/InStock', url: `${base}/${lang}/heroes/${n}/${k}` } }];
+  return { title: judul, desc: desk, body, jsonld, image: `${base}/heroes/${c.key}/${k}.svg`, ...(osOk ? { script: SKRIP_BELI } : {}) };
+}

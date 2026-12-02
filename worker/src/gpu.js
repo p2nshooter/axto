@@ -29,6 +29,7 @@
 import { Buffer } from 'node:buffer';
 import { GPU_KEYS, QA_V, candidates, promptFor, seedFor, tambahSeri } from '../../engine/src/gpu.js';
 import { getJSON, update, appendLog, createOnce } from './r2.js';
+import { berkasNft } from './ipfs-berkas.js';
 
 /** Lukisan per hari (±120 neuron per percobaan; 60 × 120 = 7.200 dari 10.000 neuron gratis harian). */
 export const GPU_HARIAN = 60;
@@ -197,7 +198,7 @@ async function periksaLama(env, docs, now) {
     for (const id of urut) {
       if (n >= CEK_PER_TICK) return n;
       if (!lamaBelumDicek(docs[c], c, id)) continue;
-      const o = await env.STORE.get(`gpu/${c}/${id}.png`);
+      const o = await berkasNft(env, `gpu/${c}/${id}.png`); // lukisan yang sudah dipindah ke IPFS tetap terbaca
       let q = { lolos: false, alasan: ['gambar hilang'] };
       if (o) {
         try {

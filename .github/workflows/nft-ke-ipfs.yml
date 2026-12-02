@@ -1,0 +1,44 @@
+name: Berkas NFT ke IPFS (salin, cek, hapus dari Cloudflare)
+
+# Pemilik, 2 Des 2026: „Pindahin ke IPFS jg, jgn di save di CF / Semua file NFT pindahin ke ipfs“ · „Pastikan di IPFS
+# cukup“. salin = unggah + cek SHA-256 dari gateway, TANPA menghapus. hapus = hapus dari R2 hanya yang terbaca utuh di
+# IPFS, dimulai berkas uji lewat axto.io (gagal → dikembalikan). harian = salin lukisan baru, lalu hapus bila sudah aktif.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'salin | hapus | harian'
+        default: 'salin'
+  push:
+    branches: [claude/audit-repo-pending-tasks-em7a63]
+    paths: ['ops/nft-ke-ipfs.mjs', '.github/workflows/nft-ke-ipfs.yml']
+  schedule:
+    - cron: '47 8 * * *' # sesudah mahakarya-ipfs (07:37): lukisan G- baru hari itu pindah ke IPFS
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nft-ke-ipfs
+  cancel-in-progress: false
+
+jobs:
+  ipfs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      MODE: ${{ inputs.mode || (github.event_name == 'schedule' && 'harian') || 'salin' }}
+      CF_LAMA_ACCOUNT_ID: ${{ secrets.CF_LAMA_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CF_LAMA_EMAIL: ${{ secrets.CF_LAMA_EMAIL || secrets.CLOUDFLARE_EMAIL }}
+      CF_LAMA_API_KEY: ${{ secrets.CF_LAMA_API_KEY || secrets.CLOUDFLARE_API_KEY }}
+      FILEBASE_API_TOKEN: ${{ secrets.FILEBASE_API_TOKEN }}
+      FILEBASE_API_SECRET: ${{ secrets.FILEBASE_API_SECRET }}
+      FILEBASE2_API_TOKEN: ${{ secrets.FILEBASE2_API_TOKEN }}
+      FILEBASE2_API_SECRET: ${{ secrets.FILEBASE2_API_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test ops/test/nft-ke-ipfs.test.mjs
+      - run: node ops/nft-ke-ipfs.mjs

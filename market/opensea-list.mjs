@@ -401,8 +401,10 @@ export async function run({ io = realIO(), chainId: chainIn = Number(process.env
     let i = 0;
     for (; works.length < window && i < 50_000_000; i += 1) {
       // heroes: OpenSea membaca event ERC-2309 dari nomor terbesar → etalase dari atas ke bawah
-      const w = c.stake ? stakeShowcase(i) : c.heroes ? c.works - i : showcaseCandidate(c.base, i);
-      if (c.heroes && w < 1) break;
+      // heroes: di dalam rentang yang terbaca OpenSea, dari nomor terbesar ke bawah (XXXIV terbaca dari atas; I–XXXIII
+      // terbaca dari #1 setelah token „disentuh“ wallet toko — market/heroes-sentuh.mjs)
+      const w = c.stake ? stakeShowcase(i) : c.heroes ? Math.min(c.works, hi) - i : showcaseCandidate(c.base, i);
+      if (c.heroes && w < Math.max(1, lo)) break;
       if (w >= lo && w <= hi && !st.out[k][w] && (!c.stake || stakeFree(w, stakePools))) works.push(w);
     }
     if (!rg) listable.delete(k);

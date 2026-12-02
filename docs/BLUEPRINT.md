@@ -222,3 +222,54 @@ Aturan kerja yang terbuka untuk kontributor:
     (`market/opensea-koleksi-cek.mjs`): XXXIV normal (89.991 terbaca, listing 0xc619, lantai 0,582 ETH, ada di Created);
     Heroes I–XXXIII (300 rb/kontrak, 60 event ERC-2309 di tx deploy) 0 terbaca di OpenSea — perlu OpenSea mengindeks
     (permintaan dukungan) atau terbit ulang ≤ 100 rb per kontrak (keputusan pemilik).
+45. **Pratinjau karya pas layar & qari Al-Qur'an kembali** („design nya jg pada ga pas sama layarnya“ · „NFT alquran ini kmn
+    qori, kok jadi beda sama yg awal gw bikin“) — `backdrop-filter` di `main#main` dibuang (membuat `.peek` `position:fixed`
+    terlempar); pemutar `animation_url` Al-Qur'an kembali LENGKAP dengan qari (`?suara=0` = varian mandiri); token yang
+    sempat tersalin CDN OpenSea tanpa qari disegarkan (`quran-segarkan.yml`, `ignoreCachedItemUrls`).
+46. **Semua berkas NFT ke IPFS, tidak disimpan di Cloudflare** („Pindahin ke IPFS jg, jgn di save di CF / Semua file NFT
+    pindahin ke ipfs“ · „Pastikan di IPFS cukup, klo ga cukup nanti sy bikin IPFS yg lagi filebase“) —
+    `ops/nft-ke-ipfs.mjs` + `nft-ke-ipfs.yml`: lukisan G-/eksklusif, pratinjau & foto mahakarya disalin ke Filebase (CAR),
+    dicek SHA-256 dari gateway, dicatat di R2 `cfg/ipfs-berkas.json`; baru dihapus dari R2 setelah berkas uji tetap
+    terbuka utuh lewat axto.io. Worker membaca R2 → IPFS (`worker/src/ipfs-berkas.js`). Harian 08:47 UTC: lukisan baru
+    pindah. Kuota nyata 2 Des: Filebase 1,48/5 GB, Pinata 0/1 GB. Akun Filebase kedua → secret `FILEBASE2_API_TOKEN` /
+    `FILEBASE2_API_SECRET` (dipakai otomatis bila akun pertama penuh).
+47. **270 jt NFT generatif yang belum terbaca OpenSea** („gmn nasibnya? Apakah bisa di tampilkan di axto.io tp tanpa beban
+    worker dan database CF? Dan bisa di beli menggunakan coinaxto dengan diskon 20%“) — tetap sah di rantai (milik wallet
+    toko). Tampil di axto.io sebagai galeri berkas statis: gambar digambar di browser dari nomor token (mesin yang sama),
+    kepemilikan dibaca dari rantai; berkas statis dilayani tanpa worker (`run_worker_first` dengan pola `!/…`).
+    Koin AXTO 20 %: kontrak koin (tidak bisa diubah) melarang pindah antar-wallet sebelum DEX & tidak punya fungsi tukar
+    NFT → pembayaran koin di rantai baru bisa setelah DEX; sebelum DEX ETH/USDC Base. Diskon pemegang koin sebelum DEX:
+    menunggu keputusan pemilik.
+48. **Kunci penyimpanan pemilik dikunci di R2** („ini baca, save key nya di R2, dan lock, karena nanti kita mau migrasi CF,
+    ambil dan sambung ke situ IPFS dari situ“) — Storacha, Backblaze akun 1 & 2, Vercel, Runway disegel RSA-4096
+    (`private/kunci-penyimpanan.json.enc`) → saluran privat menyegel ulang di vault `axto-vault-data/kunci/`, tidak pernah
+    terbuka di bucket data; dibuka hanya di runner (`ops/kunci-vault.mjs`, `::add-mask::`). Kunci bucket „axtonft“ akun
+    Backblaze 2 di berkas hanya keyID (tanpa applicationKey).
+49. **IPFS dari berkas pemilik untuk proyek NFT + peta penyimpanan di database** („Gunakan IPFS yg di file td untuk
+    menyimpan project NFT, rapikan dulu di dalam databasenya agar AI berikutnya tau kemana setiap project di ambil dan
+    disimpan“) — `nft-ke-ipfs` mendahulukan akun dari vault bila Filebase menerimanya (selain itu melaporkan penyedia mana
+    yang mengenalinya, tanpa nilai); peta nyata R2 `cfg/peta-proyek.json` (`ops/peta-proyek.mjs`, harian) +
+    `docs/PETA-PENYIMPANAN.md` + CLAUDE.md.
+50. **Cadangan semua database ke Google Drive setelah 100%** („Backup semua databasenya jika sudah 100% ke google drive yg
+    sy kineksiin di claude ai“) — arsip AES-256 dari workflow → artefak sebentar → diunduh sesi Claude → konektor Google
+    Drive → artefak dihapus.
+51. **Heroes: detail & cara beli** (tangkapan layar pemutar mentah: „Ini kok masih begini, mana detilsnya dan gimana cara
+    belinya“) — halaman detail `/{id|en}/heroes/<n>/<k>` (karya, sifat, detail kontrak, harga, tombol beli: OpenSea untuk
+    koleksi yang sudah terbaca — bawaan XXXIV, daftar di R2 `cfg/heroes-opensea.json`; selain itu beli langsung on-chain
+    menyusul); kisi koleksi menuju halaman detail; pemutar `/heroes/…` yang dibuka di tab (Sec-Fetch-Dest: document)
+    dialihkan ke halaman detail, iframe OpenSea & crawler tetap mendapat pemutar (`?penuh=1` = layar penuh);
+    `external_url` metadata → halaman detail.
+52. **Semua NFT yang belum tampil di OpenSea tampil & dijual di axto.io; promosi konsisten; desain profesional**
+    („Jgn lupa 270jt NFT yg blm tampil di opensea dan seluruh NFT yg blm tampil di opensea karena bermasalah di tampillan
+    dam di jual di axto.io... Konsistenkan semuanya di promosi2 axto, juga design yg profesional, indah, elegan, keren,
+    cantik portal member dan portal admin beserta marketplace axto.io“) — urutan: detail Heroes → beli langsung on-chain
+    (pesanan Seaport ditandatangani 0xc619 di workflow, bayar ETH/USDC Base, NFT langsung ke wallet pembeli, tanpa
+    database CF) → galeri statis 270 jt → desain ulang marketplace, portal member & admin, promosi (cek ponsel & desktop).
+53. **Heroes I–XXXIII bisa dibeli: token „disentuh“ wallet toko** — uji 2 Des 2026: API refresh OpenSea 404 untuk token
+    Heroes I–XXXIII; transfer ke diri sendiri oleh 0xc619 (`transferBatch`, tidak melewati validator) membuat token
+    terbaca OpenSea dalam ±4 menit (Heroes I #1 ✓, biaya 0,0000005 ETH / 2 token). `heroes-sentuh.yml` harian: tiap koleksi
+    maju 8 token selama saldo 0xc619 > cadangan 0,00003 ETH; prefiks tercatat di R2 `cfg/heroes-opensea.json` (dibaca
+    halaman detail & mesin listing). Mesin listing kini memilih etalase Heroes di dalam rentang terbaca (bawah atau atas).
+    **Beli di axto.io**: tombol pada halaman detail Heroes & NFT memakai listing OpenSea resmi lewat `/api/beli/os`
+    (`worker/src/beli-os.js`, calldata Seaport dari `worker/src/abi.js` diuji sama dengan ethers); pembeli bayar &
+    tanda tangan di wallet sendiri, NFT langsung ke wallet; tanpa kustodi & tanpa penyimpanan.

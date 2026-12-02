@@ -41,6 +41,8 @@ import * as MH from './mahakarya.js';
 import { isiRuang } from './museum.js';
 import { museumHome } from './museum-page.js';
 import { kasirScript } from './kasir-html.js';
+import { berkasNft, ukuranNft } from './ipfs-berkas.js';
+import { siapkanBeli } from './beli-os.js';
 import { DAFTAR_SERI as MH_SERI, JUMLAH as MH_JUMLAH } from '../../engine/src/mahakarya.js';
 import * as HP from './heroes-page.js';
 import * as KO from './koin-opensea.js';
@@ -439,6 +441,17 @@ async function api(request, env, ctx, url) {
       return json(r, r.ok ? 200 : 400, { 'cache-control': 'private, no-store' });
     }
     return json(await CART.view(env, s.wallet), 200, { 'cache-control': 'private, no-store' });
+  }
+  // Beli NFT AXTO yang dilisting di OpenSea langsung dari axto.io (pemilik, 2 Des 2026: „di jual di axto.io“): worker hanya
+  // meneruskan ke API OpenSea & menyusun calldata; pembeli menandatangani & membayar di wallet-nya (src/beli-os.js).
+  if (p === '/api/beli/os' && method === 'POST') {
+    if (!(await rateLimit(env, `beli:${ip}`, 20))) return json({ ok: false, alasan: 'terlalu-sering' }, 429);
+    const b = await readBody(request, 1024).catch(() => ({}));
+    const izinkan = new Set();
+    const [kc, kh] = await Promise.all([readJSON(env.STORE, 'cfg/contracts-8453.json').catch(() => null), readJSON(env.STORE, 'cfg/heroes-8453.json').catch(() => null)]);
+    for (const a of [...Object.values(kc?.collections ?? {}), ...Object.values(kh?.collections ?? {})]) if (typeof a === 'string') izinkan.add(a.toLowerCase());
+    const r = await siapkanBeli(env, { kontrak: b?.kontrak, id: b?.id, wallet: b?.wallet }, { izinkan });
+    return json(r, r.ok ? 200 : 400, { 'cache-control': 'private, no-store' });
   }
   if (p === '/api/cart/checkout' && method === 'POST') {
     if (!s) return json({ error: 'auth' }, 401);
@@ -983,7 +996,7 @@ async function html(request, env, ctx, url) {
       const desc = `${meta.name}: ${gal[1]} · ${meta.attributes.find((a) => a.trait_type === 'Tier')?.value} · ${e.supply} ${lang === 'id' ? 'edisi' : 'editions'} · $${usd} ${os ? (lang === 'id' ? 'di OpenSea (jaringan Base)' : 'on OpenSea (Base network)') : (lang === 'id' ? '— segera di OpenSea' : '— coming to OpenSea')}.`.slice(0, 160);
       const gs = await gpuSet(env, c);
       const gpuSerial = gs.serial[id] ? Number(gs.serial[id]) : 0;
-      return out({ page: 'home', rest: `/nft/${c}/${id}`, title: `${meta.name} — $${usd}`, desc, image: meta.image, noindex: !inStock, jsonld: [product, breadcrumb(base, [...crumbs, [meta.name, `/${lang}/nft/${c}/${id}`]])], body: P.nftPage(lang, c, id, meta, attributesFor(c, id, lang), os, { usd, ed: e.supply, crumbs, related, galleryHref: gal[0], galleryName: gal[1], desc: c === 'hadith' ? hadithBlurb(c, id, lang) : null, gpuSerial, gpuAnim: gs.anim.has(id), gpuFirst: gpuSerial > 0 && url.searchParams.get('v') === 'g' }) });
+      return out({ page: 'home', rest: `/nft/${c}/${id}`, title: `${meta.name} — $${usd}`, desc, image: meta.image, noindex: !inStock, jsonld: [product, breadcrumb(base, [...crumbs, [meta.name, `/${lang}/nft/${c}/${id}`]])], ...(os ? { script: HP.SKRIP_BELI } : {}), body: P.nftPage(lang, c, id, meta, attributesFor(c, id, lang), os, { usd, ed: e.supply, crumbs, related, galleryHref: gal[0], galleryName: gal[1], desc: c === 'hadith' ? hadithBlurb(c, id, lang) : null, gpuSerial, gpuAnim: gs.anim.has(id), gpuFirst: gpuSerial > 0 && url.searchParams.get('v') === 'g' }) });
     }
     // eksklusif: toko $1/edisi + listing pasar member untuk karya ini
     const stock = await SHOP.stockOf(env, c, id);
@@ -1004,6 +1017,12 @@ async function html(request, env, ctx, url) {
     const cfgH = await readJSON(env.STORE, `cfg/heroes-${Number(env.CHAIN_ID) || 8453}.json`).catch(() => null);
     const alamat = cfgH?.collections ?? {};
     if (!parts[2]) return out({ page: 'heroes', ...HP.heroesIndex(lang, alamat, base) });
+    // halaman detail satu Hero (pemilik, 2 Des 2026: „mana detilsnya dan gimana cara belinya“)
+    if (/^\d{1,2}$/.test(parts[2]) && /^\d{1,7}$/.test(parts[3] ?? '') && !parts[4]) {
+      const osH = await readJSON(env.STORE, 'cfg/heroes-opensea.json').catch(() => null);
+      const D = HP.heroesDetail(lang, Number(parts[2]), Number(parts[3]), alamat, base, Array.isArray(osH?.terindeks) ? osH.terindeks : HP.TERINDEKS_BAWAAN, osH?.disentuh ?? {});
+      if (D) return out({ page: 'heroes', rest: `/${parts[2]}/${parts[3]}`, ...D });
+    }
     const nk = /^\d{1,2}$/.test(parts[2]) && !parts[3] ? Number(parts[2]) : 0;
     const no = Number(url.searchParams.get('no'));
     if (nk && Number.isSafeInteger(no) && no > 0) return new Response(null, { status: 302, headers: { location: `/${lang}/heroes/${nk}?hal=${HP.halamanUntuk(no)}`, 'cache-control': 'no-store' } });
@@ -1115,10 +1134,16 @@ export default {
       {
         let hm = /^\/api\/token\/(heroes-\d{1,2})\/(\d{1,7})$/.exec(p);
         // '-h2': animation_url Heroes pindah dari GitHub Pages (404) ke pemutar mandiri — kunci cache baru
-        if (hm) return await cached(request, ctx, async () => { const meta = HR.heroMetadata(hm[1], Number(hm[2]), env.BASE_URL); return meta ? json(meta, 200, { 'cache-control': IMMUTABLE, 'access-control-allow-origin': '*' }) : json({ error: 'not_found' }, 404); }, '-h2');
+        if (hm) return await cached(request, ctx, async () => { const meta = HR.heroMetadata(hm[1], Number(hm[2]), env.BASE_URL); return meta ? json(meta, 200, { 'cache-control': IMMUTABLE, 'access-control-allow-origin': '*' }) : json({ error: 'not_found' }, 404); }, '-h3'); // -h3: external_url → halaman detail Hero
         hm = /^\/api\/contract\/(heroes-\d{1,2})$/.exec(p);
         if (hm && HR.heroCol(hm[1])) return json(HR.heroContractMetadata(hm[1], env.BASE_URL), 200, { 'cache-control': 'public, max-age=86400', 'access-control-allow-origin': '*' });
         hm = /^\/heroes\/(heroes-\d{1,2})\/(\d{1,7})(\.svg)?$/.exec(p);
+        // Orang yang membuka pemutar langsung di tab (bukan iframe OpenSea / bukan crawler) → halaman detail + cara beli
+        // (pemilik, 2 Des 2026: „Ini kok masih begini, mana detilsnya dan gimana cara belinya“). ?penuh=1 = tetap pemutar.
+        if (hm && !hm[3] && request.headers.get('sec-fetch-dest') === 'document' && !url.searchParams.has('penuh')) {
+          const no = HR.HERO_COLS.findIndex((x) => x.key === hm[1]) + 1;
+          if (no > 0 && Number(hm[2]) <= HR.HERO_COLS[no - 1].works) return new Response(null, { status: 302, headers: { location: `/${pickLang(request)}/heroes/${no}/${hm[2]}`, 'cache-control': 'no-store' } });
+        }
         if (hm) {
           return await cached(request, ctx, async () => {
             const body = hm[3] ? HR.heroSvg(hm[1], Number(hm[2])) : HR.heroPlayerHtml(hm[1], Number(hm[2]), env.BASE_URL);
@@ -1148,7 +1173,7 @@ export default {
       if (m && validToken(m[1], Number(m[2]))) {
         // gambar lolos-mutu saja (bahan video GPU & poster)
         if (!(await gpuSet(env, m[1])).bersih.has(Number(m[2]))) return new Response('not found', { status: 404 });
-        const o = await env.STORE.get(`gpu/${m[1]}/${m[2]}.png`);
+        const o = await berkasNft(env, `gpu/${m[1]}/${m[2]}.png`); // R2 (karya baru) → IPFS
         if (!o) return new Response('not found', { status: 404 });
         return new Response(o.body, { headers: { 'content-type': o.httpMetadata?.contentType ?? 'image/png', 'cache-control': 'public, max-age=86400, s-maxage=31536000, immutable', 'x-content-type-options': 'nosniff' } });
       }
@@ -1158,18 +1183,19 @@ export default {
         if (!(await gpuSet(env, m[1])).anim.has(Number(m[2]))) return new Response('not found', { status: 404 });
         const key = `gpu/${m[1]}/${m[2]}.mp4`;
         const rg = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('range') ?? '');
-        const head = await env.STORE.head(key);
-        if (!head) return new Response('not found', { status: 404 });
-        const size = head.size;
+        const size = await ukuranNft(env, key); // R2 (karya baru) → catatan IPFS
+        if (!size) return new Response('not found', { status: 404 });
         const H = { 'content-type': 'video/mp4', 'accept-ranges': 'bytes', 'cache-control': 'public, max-age=86400, immutable', 'x-content-type-options': 'nosniff' };
         if (rg && (rg[1] || rg[2])) {
           const start = rg[1] ? Number(rg[1]) : Math.max(0, size - Number(rg[2]));
           const end = rg[1] && rg[2] ? Math.min(size - 1, Number(rg[2])) : size - 1;
           if (start >= size || start > end) return new Response(null, { status: 416, headers: { 'content-range': `bytes */${size}` } });
-          const o = await env.STORE.get(key, { range: { offset: start, length: end - start + 1 } });
+          const o = await berkasNft(env, key, { range: { offset: start, length: end - start + 1 } });
+          if (!o) return new Response('not found', { status: 404 });
           return new Response(o.body, { status: 206, headers: { ...H, 'content-range': `bytes ${start}-${end}/${size}`, 'content-length': String(end - start + 1) } });
         }
-        const o = await env.STORE.get(key);
+        const o = await berkasNft(env, key);
+        if (!o) return new Response('not found', { status: 404 });
         return new Response(o.body, { headers: { ...H, 'content-length': String(size) } });
       }
       m = /^\/gplay\/([a-z-]+)\/(\d+)$/.exec(p);

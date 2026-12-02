@@ -55,6 +55,8 @@ jobs:
         run: |
           node --test test/*.test.mjs
           (cd web && node --test test/*.test.mjs)
+      - name: Ops (berkas NFT → IPFS, sinkron GPU, pembayaran)
+        run: node --test ops/test/*.test.mjs
       - name: Worker (kripto, bundel)
         working-directory: worker
         run: |

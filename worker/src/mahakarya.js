@@ -5,6 +5,7 @@
  * sama dengan halaman NFT biasa: panggung, judul, kotak harga, Traits, tautan, deskripsi. Karya, pratinjau & status
  * penerbitan dibaca dari R2 (ditulis mahakarya/foto.mjs dan market/mahakarya-terbit.mjs); pemutar ber-sandbox sendiri.
  */
+import { berkasNft } from './ipfs-berkas.js';
 import { JUMLAH, PETAK, TEMA, KELUARGA2, SUBJEK2, SERI, DAFTAR_SERI, hargaSeri, seriDariSlug, mahakarya, nomor, pemainHtml, PEMAIN_CSP, PEMAIN_FOTO_CSP, metadataMahakarya, koleksiMahakarya, jalurSeri, LIST_HARI } from '../../engine/src/mahakarya.js';
 import { KELUARGA_BARU } from '../../engine/src/mahakarya-seri.js';
 import { readJSON } from './r2.js';
@@ -34,7 +35,7 @@ export async function pemutar(env, n, seri = 1) {
 }
 
 export async function gambar(env, n, seri = 1) {
-  const o = await env.STORE.get(`${jalurSeri(seri)}/karya/${nomor(n)}.png`);
+  const o = await berkasNft(env, `${jalurSeri(seri)}/karya/${nomor(n)}.png`); // R2 → IPFS (berkas NFT tidak disimpan di CF)
   if (!o) return new Response('not found', { status: 404 });
   return new Response(o.body, { headers: { 'content-type': o.httpMetadata?.contentType ?? 'image/png', 'cache-control': 'public, max-age=86400, s-maxage=604800', 'x-content-type-options': 'nosniff' } });
 }
@@ -206,7 +207,7 @@ export async function lukisFoto(env, { seri = 1, n, jenis = 'utama', i = 0, prom
 /** Berkas foto publik: /mahakarya/foto/01-utama0.jpg (CORS: dibaca kanvas pemutar ber-sandbox). */
 export async function fotoPublik(env, seri, berkas) {
   if (!/^\d{2}-(utama0|lembar\d{1,2})\.(jpg|png|webp)$/.test(berkas)) return new Response('not found', { status: 404 });
-  const o = await env.STORE.get(`foto/${jalurSeri(seri)}/${berkas}`);
+  const o = await berkasNft(env, `foto/${jalurSeri(seri)}/${berkas}`); // R2 → IPFS
   if (!o) return new Response('not found', { status: 404, headers: { 'access-control-allow-origin': '*' } });
   return new Response(o.body, { headers: { 'content-type': o.httpMetadata?.contentType ?? 'image/jpeg', 'cache-control': 'public, max-age=86400, s-maxage=604800', 'access-control-allow-origin': '*', 'cross-origin-resource-policy': 'cross-origin', 'x-content-type-options': 'nosniff' } });
 }
