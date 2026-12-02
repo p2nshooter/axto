@@ -16,7 +16,15 @@ doge, jualnya nerima nya juga doge … hanya coin axto yg valid proses pembelian
   0xBCF85224fc0756B9Fa45aA7892530B47e10b6433 (keduanya diperiksa di rantai sebelum terbit).
 - Metadata: ipfs://bafybeig3w5egl3asb3hhcckcneaqmpxiyd53bmvydbvpfs7uqtr5bqvkra/1.json (+ kontrak.json) · gambar
   ipfs://bafybeiaw3dxyw4mwmojnpcsu7elm3wndrcb3mifydftvorpdb5f5mtphh4/axto-coin.png. OpenSea: https://opensea.io/collection/axto-coin
-- Halaman Beli & Jual dari wallet: `koin/dompet/` di IPFS (alamat di ringkasan run `koin-dompet-ipfs.yml`).
+- **Kasir axto.io** (pemilik, 2 Des 2026: „Tanam di portal member untuk jual beli axto coin di axto.io tp link nya di Hiden
+  seolah2 memang di axto … elegan tampilan swap nya, kaya kasir jual beli, tanam juga di menu axto coin di homepage dan portal
+  admin“): kartu swap Beli / Jual kembali (tebus 1:1 setelah DEX) + struk, di `/id/koin` · `/en/coin`, bagian AXTO COIN beranda,
+  portal member, dan portal admin (mode admin: stok, lot, titipan, bagian owner + tombol `kirimPendapatan`). Alamat pendek
+  `axto.io/swap` · `/kasir`. Kode: `worker/public/kasir.js` + `kasir.css` (aset statis), wadah `worker/src/kasir-html.js`.
+  Semua jalan di peramban: baca rantai lewat wallet / RPC publik Base, transaksi ditandatangani wallet — worker tidak
+  memproses apa pun dan tidak menyimpan apa pun. Diuji ujung-ke-ujung di rantai lokal (beli 2 lot, jual kembali 2 transaksi =
+  tepat 50 %). Halaman IPFS `koin/dompet/` tetap ada sebagai cadangan, tidak ditautkan.
+- Halaman Beli & Jual dari wallet (cadangan): `koin/dompet/` di IPFS (alamat di ringkasan run `koin-dompet-ipfs.yml`).
 - Kode kontrak terbuka (siapa pun bisa membaca aturannya): Sourcify **exact match** 2 Des 2026
   https://repo.sourcify.dev/8453/0xA124478Aa32B055c135C59FEF8D680B92d6C81e0 · BaseScan
   https://basescan.org/address/0xA124478Aa32B055c135C59FEF8D680B92d6C81e0#code — dikirim `koin-terbit.yml` lewat

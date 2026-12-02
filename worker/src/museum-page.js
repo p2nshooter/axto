@@ -5,6 +5,7 @@
  * gambar dari CDN OpenSea). Bundle paket dibatalkan (pemilik, 1 Des 2026).
  */
 import { esc } from './html.js';
+import { kasirHtml } from './kasir-html.js';
 import { RUANG } from './museum.js';
 import { SERI, hargaSeri } from '../../engine/src/mahakarya.js';
 
@@ -16,8 +17,8 @@ const T = {
     muat: 'Memuat karya dari OpenSea…', kosong: 'Ruang ini sedang disiapkan — karyanya segera tampil di OpenSea.', galat: 'OpenSea sedang lambat; muat ulang sebentar lagi.',
     stat: [['Mahakarya 1/1', '250'], ['Ruang koleksi', String(RUANG.length)], ['Harga karya', '$1K – $1M'], ['Jaringan', 'Base · OpenSea']],
     mh: 'Mahakarya', kol: 'Koleksi',
-    koinH: 'Koin AXTO — kunci museum', koinP: 'Koin AXTO adalah token komunitas museum di jaringan Base: dipakai untuk hadiah, promo komunitas, dan acara karya baru. Beli mulai $1, tanpa batas wilayah.',
-    koinLi: ['Mulai $1 — bayar kripto, PayPal atau kartu', 'Disimpan di wallet Anda sendiri', 'Promo & hadiah komunitas', 'Jaringan Base: biaya transaksi hampir nol'],
+    koinH: 'Koin AXTO — kunci museum', koinP: 'Koin AXTO adalah token komunitas museum di jaringan Base. Beli dan jual kembali langsung di kasir ini — $10 per koin, semua aturan dijalankan smart contract.',
+    koinLi: ['$10 per koin — harga oracle Chainlink', 'Disimpan di wallet Anda sendiri', 'Jual kembali sebelum DEX: 50% dari yang dibayar', 'Jaringan Base: biaya transaksi hampir nol'],
     koinCta: 'Beli koin AXTO', koinCta2: 'Pelajari koin',
     cara: 'Cara mengoleksi', caraLi: [['Pilih karya', 'Jelajahi ruang museum dan buka karya yang Anda sukai.'], ['Beli di OpenSea', 'Harga tetap, langsung „Buy now“ — dibayar ETH di jaringan Base.'], ['Milik Anda', 'Karya masuk ke wallet Anda; bisa dipajang, dihadiahkan atau dijual lagi.']],
   },
@@ -28,8 +29,8 @@ const T = {
     muat: 'Loading works from OpenSea…', kosong: 'This room is being prepared — its works appear on OpenSea soon.', galat: 'OpenSea is slow right now; reload in a moment.',
     stat: [['1/1 masterpieces', '250'], ['Collection rooms', String(RUANG.length)], ['Artwork prices', '$1K – $1M'], ['Network', 'Base · OpenSea']],
     mh: 'Masterpieces', kol: 'Collections',
-    koinH: 'AXTO Coin — the key to the museum', koinP: 'AXTO Coin is the museum community token on the Base network: used for gifts, community promotions and new-artwork events. Buy from $1, anywhere in the world.',
-    koinLi: ['From $1 — pay with crypto, PayPal or card', 'Held in your own wallet', 'Community promotions & gifts', 'Base network: near-zero fees'],
+    koinH: 'AXTO Coin — the key to the museum', koinP: 'AXTO Coin is the museum community token on the Base network. Buy and sell it back right here in the cashier — $10 per coin, every rule enforced by the smart contract.',
+    koinLi: ['$10 per coin — Chainlink oracle price', 'Held in your own wallet', 'Sell back before the DEX: 50% of what you paid', 'Base network: near-zero fees'],
     koinCta: 'Buy AXTO Coin', koinCta2: 'Learn about the coin',
     cara: 'How to collect', caraLi: [['Choose a work', 'Walk through the museum rooms and open any work you love.'], ['Buy on OpenSea', 'Fixed price, straight “Buy now” — paid in ETH on Base.'], ['It is yours', 'The work lands in your wallet; display it, gift it or resell it.']],
   },
@@ -61,19 +62,19 @@ export function museumHome(lang, { coinHref, faq = [], tg = null }) {
     <p class="kicker">${esc(x.kicker)}</p>
     <h1>${esc(x.h1)}</h1>
     <p class="lead">${esc(x.lead)}</p>
-    <p class="cta"><a class="btn gold big" href="#ruang">${esc(x.masuk)} ↓</a> <a class="btn ghost" href="${esc(coinHref)}">◎ ${esc(x.koin)}</a>${tgNft ? ` <a class="btn ghost tg" href="${esc(tgNft)}" target="_blank" rel="noopener">✈ ${lang === 'id' ? 'Channel Telegram NFT' : 'NFT Telegram channel'}</a>` : ''}</p>
+    <p class="cta"><a class="btn gold big" href="#ruang">${esc(x.masuk)} ↓</a> <a class="btn ghost" href="#kasir">◎ ${esc(x.koin)}</a>${tgNft ? ` <a class="btn ghost tg" href="${esc(tgNft)}" target="_blank" rel="noopener">✈ ${lang === 'id' ? 'Channel Telegram NFT' : 'NFT Telegram channel'}</a>` : ''}</p>
     <dl class="counters mu-stat">${x.stat.map(([dt, dd]) => `<div><dt>${esc(dt)}</dt><dd>${esc(dd)}</dd></div>`).join('')}</dl>
   </div>
 </section>
-<aside class="mu-koin-pita"><span class="mu-koin-ikon" aria-hidden="true">◎</span><p><b>${esc(x.koinH)}</b> — ${esc(x.koinLi[0])}</p><a class="btn gold" href="${esc(coinHref)}">${esc(x.koinCta)} →</a></aside>
+<aside class="mu-koin-pita"><span class="mu-koin-ikon" aria-hidden="true">◎</span><p><b>${esc(x.koinH)}</b> — ${esc(x.koinLi[0])}</p><a class="btn gold" href="#kasir">${esc(x.koinCta)} →</a></aside>
 <div id="ruang" class="mu-ruang-wrap">${peta}
 ${ruang}
 </div>
-<section class="mu-koin">
-  <div class="mu-koin-visual" aria-hidden="true"><span class="mu-coin"><b>AXTO</b></span></div>
+<section class="mu-koin ada-kasir">
   <div><p class="kicker">AXTO COIN</p><h2>${esc(x.koinH)}</h2><p class="lead">${esc(x.koinP)}</p>
   <ul class="mu-koin-li">${x.koinLi.map((li) => `<li>${esc(li)}</li>`).join('')}</ul>
-  <p class="cta"><a class="btn gold big" href="${esc(coinHref)}">${esc(x.koinCta)} →</a> <a class="btn ghost" href="${esc(coinHref)}#tentang">${esc(x.koinCta2)}</a>${tgKoin ? ` <a class="btn ghost tg" href="${esc(tgKoin)}" target="_blank" rel="noopener">✈ ${lang === 'id' ? 'Channel Telegram koin AXTO' : 'AXTO Coin Telegram channel'}</a>` : ''}</p></div>
+  <p class="cta"><a class="btn ghost" href="${esc(coinHref)}#tentang">${esc(x.koinCta2)}</a>${tgKoin ? ` <a class="btn ghost tg" href="${esc(tgKoin)}" target="_blank" rel="noopener">✈ ${lang === 'id' ? 'Channel Telegram koin AXTO' : 'AXTO Coin Telegram channel'}</a>` : ''}</p></div>
+  <div class="mu-koin-kasir">${kasirHtml(lang, { mode: 'publik' })}</div>
 </section>
 <section class="how"><h2>${esc(x.cara)}</h2><ol>${x.caraLi.map(([h, p]) => `<li><h3>${esc(h)}</h3><p>${esc(p)}</p></li>`).join('')}</ol></section>
 ${faq.length ? `<section class="faq"><h2>FAQ</h2>${faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</section>` : ''}

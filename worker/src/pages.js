@@ -1,6 +1,7 @@
 /** Isi halaman axto.io (server-rendered, dua bahasa manual). */
 import { T, PATHS } from './i18n.js';
 import { esc, altPath } from './html.js';
+import { kasirHtml } from './kasir-html.js';
 import { COLLECTIONS, kode } from '../../engine/src/core.js';
 import { seriesOptions } from '../../engine/src/metadata.js';
 import { BANDS, EXCLUSIVE_SUPPLY } from '../../engine/src/editions.js';
@@ -449,6 +450,7 @@ export function memberPage(lang) {
   const t = T[lang].member;
   const id = lang === 'id';
   return `<section class="page"><h1>${esc(t.title)}</h1><div id="member" data-lang="${lang}"><p>${esc(t.connectFirst)}</p></div>
+  <section class="ksr-wadah"><h2>${id ? 'Kasir AXTO Coin' : 'AXTO Coin cashier'}</h2><p>${id ? 'Beli dan jual kembali koin AXTO langsung dari wallet Anda — harga $10 per koin, aturan dijalankan smart contract di jaringan Base.' : 'Buy and sell back AXTO coins straight from your wallet — $10 per coin, rules enforced by the smart contract on the Base network.'}</p>${kasirHtml(lang, { mode: 'member' })}</section>
   <p><a class="btn gold" href="/${lang}/${PATHS.affiliate[lang]}">${id ? 'Program Afiliasi 3 Level — tautan rujukan & komisi saya' : '3-Level Affiliate Program — my referral link & commissions'} →</a></p>
   <p><button class="btn ghost" type="button" data-watch-axto><img src="/brand/axto-coin-32.png" alt="" width="20" height="20"> ${id ? 'Tambahkan AXTO + logo ke MetaMask' : 'Add AXTO + logo to MetaMask'}</button></p>
   <section class="np" data-np="member"></section>
@@ -460,6 +462,7 @@ export function adminPage(lang, ok) {
   const id = lang === 'id';
   if (!ok) return `<section class="page"><h1>${esc(t.title)}</h1><p>${esc(t.denied)}</p></section>`;
   return `<section class="page"><h1>${esc(t.title)}</h1>
+  <section class="ksr-wadah"><h2>${id ? 'Kasir & panel AXTO Coin' : 'AXTO Coin cashier & panel'}</h2><p>${id ? 'Stok, lot pembelian, titipan jual kembali dan bagian owner dibaca langsung dari kontrak di Base.' : 'Stock, purchase lots, the sell-back reserve and the owner share are read straight from the contract on Base.'}</p>${kasirHtml(lang, { mode: 'admin' })}</section>
   <details class="bp" data-mk="blueprint"><summary>${id ? 'Blueprint (rahasia perusahaan — hanya dari penyimpanan privat)' : 'Blueprint (company secret — from private storage only)'}</summary><pre class="bp-text">…</pre></details>
   <h2>${id ? 'Toko eksklusif & pasar member' : 'Exclusive shop & member market'}</h2>
   <div data-mk="admin" data-lang="${lang}"><p class="muted">…</p></div>
