@@ -203,9 +203,18 @@ async function ioNyata() {
   }
   const obj = (key) => `/objects/${encodeURIComponent(key)}`;
   const akun = [
-    { n: 1, token: process.env.FILEBASE_API_TOKEN, secret: process.env.FILEBASE_API_SECRET, label: 'secret FILEBASE' },
-    { n: 2, token: process.env.FILEBASE2_API_TOKEN, secret: process.env.FILEBASE2_API_SECRET, label: 'secret FILEBASE2' },
+    { n: 'filebase-1', token: process.env.FILEBASE_API_TOKEN, secret: process.env.FILEBASE_API_SECRET, label: 'secret FILEBASE' },
+    { n: 'filebase-2', token: process.env.FILEBASE2_API_TOKEN, secret: process.env.FILEBASE2_API_SECRET, label: 'secret FILEBASE2' },
   ].filter((a) => a.token && a.secret);
+  /** Uji pasangan kunci gaya S3 di satu endpoint (baca saja: daftar bucket). Hasil = kode galat AWS, tanpa nilai kunci. */
+  const cobaS3 = (a, endpoint) => {
+    try {
+      execFileSync('aws', ['s3api', 'list-buckets', '--endpoint-url', endpoint, '--region', 'us-east-1'], { encoding: 'utf8', timeout: 60_000, env: { ...process.env, AWS_ACCESS_KEY_ID: a.token, AWS_SECRET_ACCESS_KEY: a.secret }, stdio: ['ignore', 'pipe', 'pipe'] });
+      return 'diterima';
+    } catch (e) {
+      return (String(e.stderr ?? '').match(/\(([A-Za-z]+)\)/) ?? [])[1] ?? 'gagal';
+    }
+  };
   const BUCKET = process.env.FILEBASE_BUCKET || 'axto-mahakarya-ipfs';
   const aws = (a, ...args) => execFileSync('aws', [...args, '--endpoint-url', 'https://s3.filebase.com', '--region', 'us-east-1'], { encoding: 'utf8', maxBuffer: 256 << 20, env: { ...process.env, AWS_ACCESS_KEY_ID: a.token, AWS_SECRET_ACCESS_KEY: a.secret }, stdio: ['ignore', 'pipe', 'pipe'] });
   // akun IPFS tambahan dari kunci pemilik yang TERKUNCI di vault R2 (pemilik, 2 Des 2026: „save key nya di R2, dan lock …
@@ -214,9 +223,15 @@ async function ioNyata() {
   const kv = await bukaKunciVault('kunci-penyimpanan.json').catch(() => null);
   const sk = kv?.storacha;
   if (sk?.access_key && sk?.secret_access_key && !akun.some((a) => a.token === sk.access_key)) {
-    const cal = { n: akun.length + 1, token: sk.access_key, secret: sk.secret_access_key, label: 'kunci vault R2 („Storacha“)' };
-    try { aws(cal, 's3api', 'list-buckets'); akun.push(cal); catatanAkun.push(`akun ${cal.n} dari kunci vault R2 („Storacha“) tersambung ke Filebase`); } catch { catatanAkun.push('kunci „Storacha“ dari vault R2 tidak diterima Filebase — belum dipakai untuk IPFS'); }
-  } else if (!kv) catatanAkun.push('kunci vault R2 (kunci-penyimpanan.json) belum ada');
+    // pemilik, 2 Des 2026: „Gunakan IPFS yg di file td untuk menyimpan project NFT“ → akun ini DIDAHULUKAN bila diterima
+    const cal = { n: 'vault-storacha', token: sk.access_key, secret: sk.secret_access_key, label: 'kunci vault R2 („Storacha“)' };
+    const fb = cobaS3(cal, 'https://s3.filebase.com');
+    if (fb === 'diterima') { akun.unshift(cal); catatanAkun.push('IPFS dari berkas pemilik (kunci vault R2 „Storacha“) tersambung lewat Filebase — dipakai PERTAMA'); }
+    else {
+      const lain = [['4EVERLAND', 'https://endpoint.4everland.co'], ['Storj', 'https://gateway.storjshare.io']].map(([nama, e]) => `${nama} ${cobaS3(cal, e)}`).join(' · ');
+      catatanAkun.push(`kunci „Storacha“ dari vault R2: Filebase ${fb} · ${lain} — belum bisa dipakai untuk IPFS`);
+    }
+  } else if (!kv) catatanAkun.push('kunci vault R2 (kunci-penyimpanan.json) belum ada — tersedia setelah saluran privat berjalan');
   if (!akun.length) throw new Error('akun Filebase tidak ada (secret maupun vault R2)');
   const pakai = new Map();
   function terpakai(a) {
@@ -311,7 +326,7 @@ async function ioNyata() {
       const byte = semua(dir).reduce((n, f) => n + statSync(f).size, 0);
       const a = akun.find((x) => terpakai(x) + byte * 1.02 <= BATAS_FILEBASE);
       if (!a) {
-        console.log(`::warning::${id}: ${mb(byte)} TIDAK diunggah — kuota gratis Filebase penuh di ${akun.length} akun (terpakai ${akun.map((x) => mb(terpakai(x))).join(' / ')}). Tambahkan akun Filebase kedua sebagai secret FILEBASE2_API_TOKEN / FILEBASE2_API_SECRET.`);
+        console.log(`::warning::${id}: ${mb(byte)} TIDAK diunggah — kuota gratis penuh di ${akun.length} akun IPFS (terpakai ${akun.map((x) => `${x.n} ${mb(terpakai(x))}`).join(' / ')}). Tambahkan akun Filebase kedua (secret FILEBASE2_API_TOKEN / FILEBASE2_API_SECRET).`);
         return null;
       }
       const car = `${dir}.car`;
@@ -334,7 +349,7 @@ async function ioNyata() {
       rmSync(car, { force: true });
       return { id, cid, akun: a.n, byte, berkas: lolos };
     },
-    laporKuota() { return akun.map((x) => `Filebase akun ${x.n} (${x.label}): ${mb(terpakai(x))} / 5 GB`).join(' · '); },
+    laporKuota() { return akun.map((x) => `${x.n} (${x.label}): ${mb(terpakai(x))} / 5 GB`).join(' · '); },
     catatanAkun,
   };
 }

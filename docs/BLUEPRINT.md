@@ -240,3 +240,16 @@ Aturan kerja yang terbuka untuk kontributor:
     Koin AXTO 20 %: kontrak koin (tidak bisa diubah) melarang pindah antar-wallet sebelum DEX & tidak punya fungsi tukar
     NFT → pembayaran koin di rantai baru bisa setelah DEX; sebelum DEX ETH/USDC Base. Diskon pemegang koin sebelum DEX:
     menunggu keputusan pemilik.
+48. **Kunci penyimpanan pemilik dikunci di R2** („ini baca, save key nya di R2, dan lock, karena nanti kita mau migrasi CF,
+    ambil dan sambung ke situ IPFS dari situ“) — Storacha, Backblaze akun 1 & 2, Vercel, Runway disegel RSA-4096
+    (`private/kunci-penyimpanan.json.enc`) → saluran privat menyegel ulang di vault `axto-vault-data/kunci/`, tidak pernah
+    terbuka di bucket data; dibuka hanya di runner (`ops/kunci-vault.mjs`, `::add-mask::`). Kunci bucket „axtonft“ akun
+    Backblaze 2 di berkas hanya keyID (tanpa applicationKey).
+49. **IPFS dari berkas pemilik untuk proyek NFT + peta penyimpanan di database** („Gunakan IPFS yg di file td untuk
+    menyimpan project NFT, rapikan dulu di dalam databasenya agar AI berikutnya tau kemana setiap project di ambil dan
+    disimpan“) — `nft-ke-ipfs` mendahulukan akun dari vault bila Filebase menerimanya (selain itu melaporkan penyedia mana
+    yang mengenalinya, tanpa nilai); peta nyata R2 `cfg/peta-proyek.json` (`ops/peta-proyek.mjs`, harian) +
+    `docs/PETA-PENYIMPANAN.md` + CLAUDE.md.
+50. **Cadangan semua database ke Google Drive setelah 100%** („Backup semua databasenya jika sudah 100% ke google drive yg
+    sy kineksiin di claude ai“) — arsip AES-256 dari workflow → artefak sebentar → diunduh sesi Claude → konektor Google
+    Drive → artefak dihapus.

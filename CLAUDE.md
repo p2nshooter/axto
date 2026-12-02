@@ -10,6 +10,13 @@ contract transaction is signed by the owner's wallet 0xc619…a94b. Since 2 Dec 
 `PENJUAL_PRIVATE_KEY` (64 hex without 0x, as MetaMask shows it) — use it only in workflows that sign for 0xc619, never print
 it; the IPFS signing page stays as the fallback.
 
+## Peta penyimpanan: baca `docs/PETA-PENYIMPANAN.md` dulu
+
+Owner, 2 Dec 2026: „rapikan dulu di dalam databasenya agar AI berikutnya tau kemana setiap project di ambil dan disimpan“ ·
+„Semua file NFT pindahin ke ipfs, jgn di save di CF“. NFT files live on IPFS (R2 keeps records only); the live map with real
+contract addresses and CIDs is R2 `axto-nft-data/cfg/peta-proyek.json` (`ops/peta-proyek.mjs`). Service keys from the owner
+are sealed in the R2 vault `axto-vault-data/kunci/` (open only in a runner via `ops/kunci-vault.mjs`, never print them).
+
 ## AXTO Coin: baca `docs/KOIN-AXTO.md` dulu
 
 Owner, 1–2 Dec 2026: coinaxto runs only by its smart contract (no Cloudflare, no axto.io). The contract is immutable: purchase lots, 50 % refund in the same coin before the DEX, no transfers between users before the DEX. axto.io only embeds the client-side cashier (`worker/public/kasir.js`: wallet ↔ contract, no server logic, no storage) on the coin page, homepage, member and admin portals.
