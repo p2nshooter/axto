@@ -44,6 +44,8 @@ jobs:
           CLOUDFLARE_EMAIL: ${{ secrets.CF_LAMA_EMAIL || secrets.CLOUDFLARE_EMAIL }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_LAMA_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
           OPENSEA_API_KEY: ${{ secrets.OPENSEA_API_KEY }}
+          # wallet toko 0xc619 (menandatangani listing & mengirim hasil penjualan) — CLAUDE.md: hanya workflow yang menandatangani untuk 0xc619
+          PENJUAL_PRIVATE_KEY: ${{ secrets.PENJUAL_PRIVATE_KEY }}
           CHAIN_ID: ${{ inputs.chain || '8453' }}
           BUDGET_MIN: ${{ inputs.budget || '45' }}
         run: node opensea-list.mjs
