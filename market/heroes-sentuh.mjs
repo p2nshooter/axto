@@ -9,6 +9,9 @@
  * Ditandatangani 0xc619 (secret PENJUAL_PRIVATE_KEY, hanya di workflow, tidak pernah dicetak); gas dari saldo 0xc619
  * (±35 rb gas per token, beberapa sen per 300 token). Saldo kurang → berhenti, tidak ada yang dikirim.
  *   SENTUH=heroes-1:1-2 (uji)   ·   SENTUH=semua:1-48 (halaman pertama tiap koleksi yang belum terbaca)
+ *   SENTUH=otomatis (jadwal harian): tiap koleksi maju PER_KOLEKSI token (bawaan 8) sesudah prefiks yang tercatat, selama
+ *   saldo 0xc619 di atas cadangan 0,00003 ETH (sisa untuk tanda tangan lain). Prefiks tercatat di R2
+ *   cfg/heroes-opensea.json → { terindeks: [...], disentuh: { 'heroes-1': n } } (token #1..n bisa dibeli; dibaca worker).
  */
 import { appendFileSync } from 'node:fs';
 import { ethers } from 'ethers';
@@ -23,9 +26,20 @@ const tulis = (s) => { console.log(s); out.push(s); };
 const selesai = () => { if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${out.join('\n')}\n`); };
 const tidur = (ms) => new Promise((s) => setTimeout(s, ms));
 
-/** "heroes-1:1-2,heroes-3:5" | "semua:1-48" → [[key, [ids]]] (koleksi yang sudah terbaca OpenSea dilewati). */
-export function rencana(spek, terindeks = ['heroes-34']) {
+export const CADANGAN_WEI = 30_000_000_000_000n; // 0,00003 ETH tetap di 0xc619
+
+/** "heroes-1:1-2,heroes-3:5" | "semua:1-48" | "otomatis" → [[key, [ids]]] (koleksi yang sudah terbaca OpenSea dilewati). */
+export function rencana(spek, terindeks = ['heroes-34'], disentuh = {}, perKoleksi = 8) {
   const hasil = [];
+  if (String(spek).trim() === 'otomatis') {
+    for (const c of HERO_COLS) {
+      if (terindeks.includes(c.key)) continue;
+      const awal = Number(disentuh[c.key] ?? 0) + 1;
+      const akhir = Math.min(c.works, awal + perKoleksi - 1);
+      if (awal <= akhir) hasil.push([c.key, Array.from({ length: akhir - awal + 1 }, (_, i) => awal + i)]);
+    }
+    return hasil;
+  }
   for (const bagian of String(spek).split(',').map((s) => s.trim()).filter(Boolean)) {
     const [k, r = '1'] = bagian.split(':');
     const [a, b = a] = r.split('-').map(Number);
@@ -50,7 +64,10 @@ if (process.argv[1] && /heroes-sentuh\.mjs$/.test(process.argv[1])) {
     const io = realIO();
     const hc = JSON.parse(io.r2get('axto-nft-data/cfg/heroes-8453.json') || '{}');
     const osH = JSON.parse(io.r2get('axto-nft-data/cfg/heroes-opensea.json') || '{}');
-    const plan = rencana(process.env.SENTUH || 'heroes-1:1-2', Array.isArray(osH.terindeks) ? osH.terindeks : ['heroes-34']);
+    const terindeks = Array.isArray(osH.terindeks) ? osH.terindeks : ['heroes-34'];
+    const disentuh = { ...(osH.disentuh ?? {}) };
+    const plan = rencana(process.env.SENTUH || 'heroes-1:1-2', terindeks, disentuh, Number(process.env.PER_KOLEKSI || 8));
+    const simpanCatatan = () => io.r2put('axto-nft-data/cfg/heroes-opensea.json', JSON.stringify({ terindeks, disentuh, at: new Date().toISOString() }));
     tulis(`# Sentuh token Heroes agar terbaca OpenSea (${new Date().toISOString().slice(0, 16)} UTC) — ${plan.reduce((n, [, ids]) => n + ids.length, 0)} token`);
     let saldo = await prov.getBalance(toko.address);
     tulis(`- saldo 0xc619: ${ethers.formatEther(saldo)} ETH`);
@@ -66,12 +83,15 @@ if (process.argv[1] && /heroes-sentuh\.mjs$/.test(process.argv[1])) {
         const est = await c.transferBatch.estimateGas(TOKO, ids);
         const fee = await prov.getFeeData();
         const maks = est * ((fee.maxFeePerGas ?? fee.gasPrice ?? 1n) || 1n);
-        if (saldo < (maks * 12n) / 10n) { tulis(`- ${key}: saldo 0xc619 tidak cukup (perlu ±${ethers.formatEther(maks)} ETH) — berhenti; isi gas lewat gas-ke-c619.yml`); throw new Error('saldo kurang'); }
+        if (saldo < (maks * 12n) / 10n + CADANGAN_WEI) { tulis(`- ${key}: saldo 0xc619 di bawah kebutuhan + cadangan (perlu ±${ethers.formatEther(maks)} ETH + cadangan 0,00003) — berhenti di sini; berlanjut saat saldo bertambah (hasil penjualan / gas-ke-c619.yml)`); throw new Error('saldo kurang'); }
         const tx = await c.transferBatch(TOKO, ids, { gasLimit: (est * 12n) / 10n });
         const rc = await tx.wait();
         const biaya = rc.gasUsed * (rc.gasPrice ?? rc.effectiveGasPrice ?? 0n);
         saldo -= biaya;
         dikirim.push([key, addr, ids[0]]);
+        // prefiks #1..n yang sudah disentuh (hanya bila menyambung) → halaman detail & mesin listing tahu token mana bisa dibeli
+        if (ids[0] <= Number(disentuh[key] ?? 0) + 1) disentuh[key] = Math.max(Number(disentuh[key] ?? 0), ids[ids.length - 1]);
+        simpanCatatan();
         tulis(`- ${key} #${ids[0]}–#${ids[ids.length - 1]} (${ids.length} token): tx https://basescan.org/tx/${rc.hash} · biaya ${ethers.formatEther(biaya)} ETH`);
       }
       if (milik.length < semua.length) tulis(`- ${key}: ${semua.length - milik.length} token bukan milik 0xc619 lagi — dilewati`);
@@ -86,8 +106,9 @@ if (process.argv[1] && /heroes-sentuh\.mjs$/.test(process.argv[1])) {
       }
     }
   } catch (e) {
-    tulis(`- GAGAL: ${String(e?.shortMessage ?? e?.message ?? e).slice(0, 240)}`);
-    process.exitCode = 1;
+    const pesan = String(e?.shortMessage ?? e?.message ?? e);
+    if (pesan === 'saldo kurang') tulis('- selesai sebagian: saldo 0xc619 dijaga di atas cadangan');
+    else { tulis(`- GAGAL: ${pesan.slice(0, 240)}`); process.exitCode = 1; }
   }
   selesai();
 }

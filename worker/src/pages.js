@@ -221,12 +221,18 @@ export function collectionPage(lang, c, o) {
 }
 
 /** Kotak beli karya publik: harga tetap & jumlah edisi; tombol ke listing OpenSea bila kontrak sudah aktif. */
+/** Tombol „Beli di axto.io“ untuk item OpenSea (public/beli.js); tanpa JavaScript tetap tautan OpenSea. */
+function beliAxto(lang, opensea, cadangan) {
+  const m = /\/item\/base\/(0x[0-9a-fA-F]{40})\/(\d+)/.exec(opensea);
+  return m ? `<div class="beli-os" data-kontrak="${m[1]}" data-id="${m[2]}" data-lang="${lang}">${cadangan}</div><p class="meta"><a class="link" href="${esc(opensea)}" target="_blank" rel="noopener">${lang === 'id' ? 'Lihat di OpenSea' : 'View on OpenSea'} ↗</a></p>` : cadangan;
+}
+
 function buyBox(lang, c, id, meta, opensea, info) {
   const t = T[lang];
   const tier = meta.attributes.find((a) => a.trait_type === 'Tier')?.value;
   const tierName = TIER_NAMES[lang][TIER_NAMES.en.indexOf(tier)] ?? tier;
   return `<div class="buybox"><p class="price"><span>${esc(t.kind.fixed)}</span><b>$${fmt(info.usd, lang)}</b><small>${lang === 'id' ? `per edisi · ${info.ed} edisi · tingkat ${esc(tierName)} · dibayar ETH di jaringan Base` : `per edition · ${info.ed} editions · ${esc(tierName)} tier · paid in ETH on Base`}</small></p>
-  ${opensea ? `<a class="btn gold big" href="${esc(opensea)}" target="_blank" rel="noopener">${esc(t.kind.buy)} ↗</a>` : `<span class="btn ghost big" aria-disabled="true">${esc(t.kind.soon)}</span>`}
+  ${opensea ? beliAxto(lang, opensea, `<a class="btn gold big" href="${esc(opensea)}" target="_blank" rel="noopener">${esc(t.kind.buy)} ↗</a>`) : `<span class="btn ghost big" aria-disabled="true">${esc(t.kind.soon)}</span>`}
   <p class="meta">${esc(opensea ? t.liveBanner : t.soonBanner)} ${lang === 'id' ? 'Fee kreator 2,5% untuk axto.io pada penjualan ulang sampai pembeli ke-10.' : 'A 2.5% creator fee to axto.io applies to resales until the 10th buyer.'}</p></div>`;
 }
 

@@ -265,3 +265,11 @@ Aturan kerja yang terbuka untuk kontributor:
     cantik portal member dan portal admin beserta marketplace axto.io“) — urutan: detail Heroes → beli langsung on-chain
     (pesanan Seaport ditandatangani 0xc619 di workflow, bayar ETH/USDC Base, NFT langsung ke wallet pembeli, tanpa
     database CF) → galeri statis 270 jt → desain ulang marketplace, portal member & admin, promosi (cek ponsel & desktop).
+53. **Heroes I–XXXIII bisa dibeli: token „disentuh“ wallet toko** — uji 2 Des 2026: API refresh OpenSea 404 untuk token
+    Heroes I–XXXIII; transfer ke diri sendiri oleh 0xc619 (`transferBatch`, tidak melewati validator) membuat token
+    terbaca OpenSea dalam ±4 menit (Heroes I #1 ✓, biaya 0,0000005 ETH / 2 token). `heroes-sentuh.yml` harian: tiap koleksi
+    maju 8 token selama saldo 0xc619 > cadangan 0,00003 ETH; prefiks tercatat di R2 `cfg/heroes-opensea.json` (dibaca
+    halaman detail & mesin listing). Mesin listing kini memilih etalase Heroes di dalam rentang terbaca (bawah atau atas).
+    **Beli di axto.io**: tombol pada halaman detail Heroes & NFT memakai listing OpenSea resmi lewat `/api/beli/os`
+    (`worker/src/beli-os.js`, calldata Seaport dari `worker/src/abi.js` diuji sama dengan ethers); pembeli bayar &
+    tanda tangan di wallet sendiri, NFT langsung ke wallet; tanpa kustodi & tanpa penyimpanan.

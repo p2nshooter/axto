@@ -8,10 +8,12 @@ on:
     inputs:
       sentuh:
         description: 'koleksi:awal-akhir dipisah koma; "semua:1-48" = halaman pertama tiap koleksi yang belum terbaca'
-        default: 'heroes-1:1-2'
+        default: 'otomatis'
   push:
     branches: [claude/audit-repo-pending-tasks-em7a63]
     paths: ['market/heroes-sentuh.mjs', '.github/workflows/heroes-sentuh.yml']
+  schedule:
+    - cron: '13 6 * * *' # otomatis: tiap koleksi maju 8 token selama saldo 0xc619 di atas cadangan
 
 permissions:
   contents: read
@@ -30,7 +32,8 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_LAMA_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
       PENJUAL_PRIVATE_KEY: ${{ secrets.PENJUAL_PRIVATE_KEY }}
       OPENSEA_API_KEY: ${{ secrets.OPENSEA_API_KEY }}
-      SENTUH: ${{ inputs.sentuh || 'heroes-1:1-2' }}
+      SENTUH: ${{ inputs.sentuh || 'otomatis' }}
+      PER_KOLEKSI: '8'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

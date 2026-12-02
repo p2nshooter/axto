@@ -90,6 +90,8 @@ export function heroesKoleksi(lang, n, hal, alamat = {}, base = 'https://axto.io
 /** Halaman tempat sebuah nomor karya berada (form „lompat ke nomor“). */
 export const halamanUntuk = (no) => Math.max(1, Math.ceil(Number(no) / PER_HAL));
 
+/** Memuat tombol „Beli di axto.io“ (public/beli.js). */
+export const SKRIP_BELI = "const x=document.createElement('script');x.type='module';x.src='/beli.js?v=1';document.head.append(x);";
 /** Koleksi Heroes yang sudah terbaca OpenSea (bisa dibeli di sana). Bawaan: XXXIV (89.991 token terbaca, 2 Des 2026). */
 export const TERINDEKS_BAWAAN = ['heroes-34'];
 const TOKO = '0xc619ed31ee18543431479895ff0c137b1934a94b';
@@ -115,7 +117,7 @@ const TD = {
 };
 
 /** Halaman detail satu Hero: karya, sifat, detail kontrak dan cara membeli (pemilik, 2 Des 2026: „mana detilsnya dan gimana cara belinya“). */
-export function heroesDetail(lang, n, k, alamat = {}, base = 'https://axto.io', terindeks = TERINDEKS_BAWAAN) {
+export function heroesDetail(lang, n, k, alamat = {}, base = 'https://axto.io', terindeks = TERINDEKS_BAWAAN, disentuh = {}) {
   const c = HERO_COLS[n - 1];
   if (!c || !Number.isSafeInteger(k) || k < 1 || k > c.works) return null;
   const d = heroDna(c.key, k);
@@ -124,13 +126,15 @@ export function heroesDetail(lang, n, k, alamat = {}, base = 'https://axto.io', 
   const t = T[lang] ?? T.en;
   const x = TD[lang] ?? TD.en;
   const addr = alamat[c.key];
-  const osOk = Boolean(addr) && terindeks.includes(c.key);
+  // terbaca OpenSea: seluruh koleksi (XXXIV) atau token #1..n yang sudah „disentuh“ wallet toko (cfg/heroes-opensea.json)
+  const osOk = Boolean(addr) && (terindeks.includes(c.key) || k <= Number(disentuh?.[c.key] ?? 0));
   const osUrl = addr ? `https://opensea.io/item/base/${addr}/${k}` : '';
   const pendek = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
   const crumbs = `<nav class="crumbs" aria-label="breadcrumb"><a href="/${lang}">${t.beranda}</a> › <a href="/${lang}/heroes">Heroes</a> › <a href="/${lang}/heroes/${n}?hal=${halamanUntuk(k)}">${esc(c.name)}</a> › <span aria-current="page">#${angka(k, lang)}</span></nav>`;
   const lain = HERO_COLS.map((h, i) => [h, i + 1]).filter(([h]) => alamat[h.key] && terindeks.includes(h.key) && h.key !== c.key);
+  // beli di axto.io (src/beli-os.js + public/beli.js); tanpa JavaScript tetap ada tautan OpenSea
   const beli = osOk
-    ? `<a class="btn gold big" href="${esc(osUrl)}" target="_blank" rel="noopener">${esc(x.beliOs)} ↗</a><p class="meta">${esc(x.sudahOs)}</p>`
+    ? `<div class="beli-os" data-kontrak="${esc(addr)}" data-id="${k}" data-lang="${lang}"><a class="btn gold big" href="${esc(osUrl)}" target="_blank" rel="noopener">${esc(x.beliOs)} ↗</a></div><p class="meta">${esc(x.sudahOs)} <a class="link" href="${esc(osUrl)}" target="_blank" rel="noopener">${esc(x.os)} ↗</a></p>`
     : `<span class="btn ghost big" aria-disabled="true">${esc(x.siapkan)}</span><p class="meta">${esc(x.belumOs)}</p>${lain.length ? `<p class="meta">${esc(x.kolLain)}: ${lain.map(([h, i]) => `<a class="link" href="/${lang}/heroes/${i}">${esc(h.name)}</a>`).join(' · ')}</p>` : ''}`;
   const sifat = meta.attributes.map((a) => `<div><dt>${esc(a.trait_type)}</dt><dd>${esc(a.trait_type === 'Price (USD)' ? usd(a.value, lang) : a.value)}</dd></div>`).join('');
   const detail = [
@@ -164,5 +168,5 @@ export function heroesDetail(lang, n, k, alamat = {}, base = 'https://axto.io', 
     ? `${d.title}, Hero #${angka(k, 'id')} dari ${c.name}: kartun animasi 1/1 di jaringan Base, kelangkaan ${d.tier}, harga ${usd(d.priceUsd, 'id')}.`
     : `${d.title}, Hero #${angka(k, 'en')} from ${c.name}: a one-of-one animated cartoon on Base, ${d.tier} rarity, ${usd(d.priceUsd, 'en')}.`).slice(0, 160);
   const jsonld = [{ '@context': 'https://schema.org', '@type': 'Product', name: judul, description: desk, image: `${base}/heroes/${c.key}/${k}.svg`, url: `${base}/${lang}/heroes/${n}/${k}`, brand: { '@type': 'Brand', name: 'AXTO' }, offers: { '@type': 'Offer', price: d.priceUsd, priceCurrency: 'USD', availability: 'https://schema.org/InStock', url: `${base}/${lang}/heroes/${n}/${k}` } }];
-  return { title: judul, desc: desk, body, jsonld, image: `${base}/heroes/${c.key}/${k}.svg` };
+  return { title: judul, desc: desk, body, jsonld, image: `${base}/heroes/${c.key}/${k}.svg`, ...(osOk ? { script: SKRIP_BELI } : {}) };
 }

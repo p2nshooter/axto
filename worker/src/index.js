@@ -42,6 +42,7 @@ import { isiRuang } from './museum.js';
 import { museumHome } from './museum-page.js';
 import { kasirScript } from './kasir-html.js';
 import { berkasNft, ukuranNft } from './ipfs-berkas.js';
+import { siapkanBeli } from './beli-os.js';
 import { DAFTAR_SERI as MH_SERI, JUMLAH as MH_JUMLAH } from '../../engine/src/mahakarya.js';
 import * as HP from './heroes-page.js';
 import * as KO from './koin-opensea.js';
@@ -440,6 +441,17 @@ async function api(request, env, ctx, url) {
       return json(r, r.ok ? 200 : 400, { 'cache-control': 'private, no-store' });
     }
     return json(await CART.view(env, s.wallet), 200, { 'cache-control': 'private, no-store' });
+  }
+  // Beli NFT AXTO yang dilisting di OpenSea langsung dari axto.io (pemilik, 2 Des 2026: „di jual di axto.io“): worker hanya
+  // meneruskan ke API OpenSea & menyusun calldata; pembeli menandatangani & membayar di wallet-nya (src/beli-os.js).
+  if (p === '/api/beli/os' && method === 'POST') {
+    if (!(await rateLimit(env, `beli:${ip}`, 20))) return json({ ok: false, alasan: 'terlalu-sering' }, 429);
+    const b = await readBody(request, 1024).catch(() => ({}));
+    const izinkan = new Set();
+    const [kc, kh] = await Promise.all([readJSON(env.STORE, 'cfg/contracts-8453.json').catch(() => null), readJSON(env.STORE, 'cfg/heroes-8453.json').catch(() => null)]);
+    for (const a of [...Object.values(kc?.collections ?? {}), ...Object.values(kh?.collections ?? {})]) if (typeof a === 'string') izinkan.add(a.toLowerCase());
+    const r = await siapkanBeli(env, { kontrak: b?.kontrak, id: b?.id, wallet: b?.wallet }, { izinkan });
+    return json(r, r.ok ? 200 : 400, { 'cache-control': 'private, no-store' });
   }
   if (p === '/api/cart/checkout' && method === 'POST') {
     if (!s) return json({ error: 'auth' }, 401);
@@ -984,7 +996,7 @@ async function html(request, env, ctx, url) {
       const desc = `${meta.name}: ${gal[1]} · ${meta.attributes.find((a) => a.trait_type === 'Tier')?.value} · ${e.supply} ${lang === 'id' ? 'edisi' : 'editions'} · $${usd} ${os ? (lang === 'id' ? 'di OpenSea (jaringan Base)' : 'on OpenSea (Base network)') : (lang === 'id' ? '— segera di OpenSea' : '— coming to OpenSea')}.`.slice(0, 160);
       const gs = await gpuSet(env, c);
       const gpuSerial = gs.serial[id] ? Number(gs.serial[id]) : 0;
-      return out({ page: 'home', rest: `/nft/${c}/${id}`, title: `${meta.name} — $${usd}`, desc, image: meta.image, noindex: !inStock, jsonld: [product, breadcrumb(base, [...crumbs, [meta.name, `/${lang}/nft/${c}/${id}`]])], body: P.nftPage(lang, c, id, meta, attributesFor(c, id, lang), os, { usd, ed: e.supply, crumbs, related, galleryHref: gal[0], galleryName: gal[1], desc: c === 'hadith' ? hadithBlurb(c, id, lang) : null, gpuSerial, gpuAnim: gs.anim.has(id), gpuFirst: gpuSerial > 0 && url.searchParams.get('v') === 'g' }) });
+      return out({ page: 'home', rest: `/nft/${c}/${id}`, title: `${meta.name} — $${usd}`, desc, image: meta.image, noindex: !inStock, jsonld: [product, breadcrumb(base, [...crumbs, [meta.name, `/${lang}/nft/${c}/${id}`]])], ...(os ? { script: HP.SKRIP_BELI } : {}), body: P.nftPage(lang, c, id, meta, attributesFor(c, id, lang), os, { usd, ed: e.supply, crumbs, related, galleryHref: gal[0], galleryName: gal[1], desc: c === 'hadith' ? hadithBlurb(c, id, lang) : null, gpuSerial, gpuAnim: gs.anim.has(id), gpuFirst: gpuSerial > 0 && url.searchParams.get('v') === 'g' }) });
     }
     // eksklusif: toko $1/edisi + listing pasar member untuk karya ini
     const stock = await SHOP.stockOf(env, c, id);
@@ -1008,7 +1020,7 @@ async function html(request, env, ctx, url) {
     // halaman detail satu Hero (pemilik, 2 Des 2026: „mana detilsnya dan gimana cara belinya“)
     if (/^\d{1,2}$/.test(parts[2]) && /^\d{1,7}$/.test(parts[3] ?? '') && !parts[4]) {
       const osH = await readJSON(env.STORE, 'cfg/heroes-opensea.json').catch(() => null);
-      const D = HP.heroesDetail(lang, Number(parts[2]), Number(parts[3]), alamat, base, Array.isArray(osH?.terindeks) ? osH.terindeks : HP.TERINDEKS_BAWAAN);
+      const D = HP.heroesDetail(lang, Number(parts[2]), Number(parts[3]), alamat, base, Array.isArray(osH?.terindeks) ? osH.terindeks : HP.TERINDEKS_BAWAAN, osH?.disentuh ?? {});
       if (D) return out({ page: 'heroes', rest: `/${parts[2]}/${parts[3]}`, ...D });
     }
     const nk = /^\d{1,2}$/.test(parts[2]) && !parts[3] ? Number(parts[2]) : 0;
