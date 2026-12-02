@@ -12,7 +12,7 @@ it; the IPFS signing page stays as the fallback.
 
 ## AXTO Coin: baca `docs/KOIN-AXTO.md` dulu
 
-Owner, 1–2 Dec 2026: coinaxto runs only by its smart contract (no Cloudflare, no axto.io). The contract is immutable: purchase lots, 50 % refund in the same coin before the DEX, no transfers between users before the DEX.
+Owner, 1–2 Dec 2026: coinaxto runs only by its smart contract (no Cloudflare, no axto.io). The contract is immutable: purchase lots, 50 % refund in the same coin before the DEX, no transfers between users before the DEX. axto.io only embeds the client-side cashier (`worker/public/kasir.js`: wallet ↔ contract, no server logic, no storage) on the coin page, homepage, member and admin portals.
 
 ## Biaya: hanya layanan GRATIS — dikunci
 

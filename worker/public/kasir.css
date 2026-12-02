@@ -1,0 +1,87 @@
+/* Kasir AXTO Coin — kartu swap Beli / Jual kembali (pemilik, 2 Des 2026: „bikin nya yg indah, yg elegan tampilan swap nya,
+   kaya kasir jual beli“). Mengikuti token warna situs (tema Galeri Gading) dengan cadangan bila dipakai di tempat lain. */
+.ksr{--k-panel:var(--panel,#fff);--k-line:var(--line,#eadfca);--k-text:var(--text,#1f1a15);--k-muted:var(--muted,#6b6257);--k-gold:var(--gold,#9a6b0c);--k-gold2:var(--gold-2,#d4af37);--k-slot:#fbf6ea;--k-ok:#1f7a52;--k-bad:#b3261e;
+  position:relative;width:100%;max-width:470px;margin:0 auto;padding:18px;border-radius:26px;color:var(--k-text);font-variant-numeric:tabular-nums;
+  background:linear-gradient(var(--k-panel),var(--k-panel)) padding-box,linear-gradient(140deg,#f6dc85,#e9d6a8 35%,#f3e7cc 60%,#d4af37) border-box;border:1.5px solid transparent;
+  box-shadow:0 24px 60px rgba(120,88,28,.16),0 2px 0 rgba(255,255,255,.8) inset;text-align:left}
+.ksr *{box-sizing:border-box}
+.ksr-kepala{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 14px}
+.ksr-judul{display:flex;align-items:center;gap:10px;margin:0;font-size:1.06rem;font-weight:800;letter-spacing:.01em}
+.ksr-judul img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 0 3px #f6ead1}
+.ksr-jaringan{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:#eef3ff;color:#1f4fa8;font-size:.78rem;font-weight:700;white-space:nowrap}
+.ksr-jaringan::before{content:"";width:8px;height:8px;border-radius:50%;background:#2fbf71;box-shadow:0 0 0 3px #2fbf7126}
+.ksr-tab{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin-bottom:12px;border-radius:15px;background:#f6efe0;border:1px solid var(--k-line)}
+.ksr-tab button{min-height:42px;border:0;border-radius:11px;background:transparent;color:var(--k-muted);font:inherit;font-weight:700;cursor:pointer;transition:background .2s,color .2s}
+.ksr-tab button[aria-selected=true]{background:#fff;color:var(--k-text);box-shadow:0 2px 10px rgba(120,88,28,.14)}
+.ksr-slot{position:relative;padding:14px 16px 12px;border-radius:18px;background:var(--k-slot);border:1px solid var(--k-line);transition:border-color .2s,box-shadow .2s}
+.ksr-slot:focus-within{border-color:var(--k-gold2);box-shadow:0 0 0 4px rgba(212,175,55,.16)}
+.ksr-slot label,.ksr-slot .ksr-ket{display:flex;justify-content:space-between;gap:8px;font-size:.8rem;color:var(--k-muted)}
+.ksr-ket button{padding:0;border:0;background:none;color:var(--k-gold);font:inherit;font-weight:700;cursor:pointer}
+.ksr-baris{display:flex;align-items:center;gap:10px;margin-top:4px}
+.ksr-baris input{flex:1;min-width:0;width:100%;padding:0;border:0;background:transparent;color:var(--k-text);font:650 clamp(1.55rem,6.4vw,2.05rem)/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;outline:none;box-shadow:none}
+.ksr-baris input::placeholder{color:#c9bca2}
+.ksr-token{display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:999px;background:#fff;border:1px solid var(--k-line);font-weight:800;white-space:nowrap;box-shadow:0 2px 8px rgba(120,88,28,.08)}
+.ksr-token img,.ksr-token svg{width:26px;height:26px;border-radius:50%;flex:none}
+.ksr-usd{margin-top:2px;font-size:.8rem;color:var(--k-muted);min-height:1.2em}
+.ksr-putar{position:relative;z-index:2;display:grid;place-items:center;width:44px;height:44px;margin:-13px auto;border-radius:15px;background:#fff;border:4px solid var(--k-panel);outline:1px solid var(--k-line);color:var(--k-gold);font-size:1.15rem;cursor:pointer;transition:transform .3s,box-shadow .2s;box-shadow:0 4px 14px rgba(120,88,28,.14)}
+.ksr-putar:hover{transform:rotate(180deg)}
+.ksr-cepat{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 2px}
+.ksr-cepat button{min-height:34px;padding:5px 13px;border-radius:999px;border:1px solid var(--k-line);background:#fff;color:var(--k-muted);font:inherit;font-size:.84rem;font-weight:600;cursor:pointer}
+.ksr-cepat button:hover{color:var(--k-text);border-color:var(--k-gold2)}
+.ksr-kurs{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;margin:12px 2px 8px;font-size:.84rem;color:var(--k-muted)}
+.ksr-kurs b{color:var(--k-text);font-weight:700}
+.ksr-live{display:inline-flex;align-items:center;gap:6px}
+.ksr-live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--k-gold2);animation:ksr-denyut 1.6s ease-in-out infinite}
+@keyframes ksr-denyut{50%{opacity:.2}}
+.ksr-rinci{margin:4px 0 14px;padding:10px 14px;border-radius:14px;border:1px dashed #dccdb0;font-size:.85rem;background:#fffdf8}
+.ksr-rinci div{display:flex;justify-content:space-between;gap:14px;padding:3px 0}
+.ksr-rinci dt{color:var(--k-muted)}.ksr-rinci dd{margin:0;text-align:right;font-weight:600}
+.ksr-aksi{display:block;width:100%;min-height:56px;border:0;border-radius:17px;background:linear-gradient(135deg,#f6dc85,#d4af37 55%,#b8861a);color:#1f1505;font:800 1.04rem/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.01em;cursor:pointer;box-shadow:0 10px 26px rgba(212,175,55,.38);transition:transform .15s,filter .15s,box-shadow .15s}
+.ksr-aksi:hover:not(:disabled){filter:brightness(1.05);transform:translateY(-1px)}
+.ksr-aksi:disabled{background:#efe7d6;color:#9c917e;box-shadow:none;cursor:default}
+.ksr-aksi:focus-visible,.ksr button:focus-visible,.ksr a:focus-visible{outline:2px solid var(--k-gold2);outline-offset:2px}
+.ksr-status{min-height:1.4em;margin:10px 2px 0;font-size:.86rem;color:var(--k-muted)}
+.ksr-status.ok{color:var(--k-ok)}.ksr-status.bad{color:var(--k-bad)}
+.ksr-dompet{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin-top:10px}
+.ksr-dompet a,.ksr-dompet button{display:flex;align-items:center;justify-content:center;min-height:42px;padding:8px 10px;border-radius:12px;border:1px solid var(--k-line);background:#fff;color:var(--k-text);font:inherit;font-size:.86rem;font-weight:700;text-decoration:none;cursor:pointer}
+.ksr-dompet a:hover,.ksr-dompet button:hover{border-color:var(--k-gold2)}
+.ksr-akun{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 2px 0;font-size:.8rem;color:var(--k-muted)}
+.ksr-akun code{font-size:.8rem;color:var(--k-text)}
+.ksr-akun button{padding:0;border:0;background:none;color:var(--k-gold);font:inherit;font-weight:700;cursor:pointer}
+/* struk kasir */
+.ksr-struk{position:relative;margin:16px 6px 10px;padding:18px 18px 22px;background:#fff;color:#2a241c;font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;border:1px solid #efe5cf;box-shadow:0 12px 28px rgba(120,88,28,.14);animation:ksr-cetak .5s ease-out}
+.ksr-struk::after{content:"";position:absolute;left:-1px;right:-1px;bottom:-9px;height:10px;background:radial-gradient(circle at 6px -1px,transparent 6px,#fff 6.5px) repeat-x;background-size:12px 10px;filter:drop-shadow(0 2px 1px rgba(120,88,28,.08))}
+@keyframes ksr-cetak{from{opacity:0;transform:translateY(-10px)}}
+.ksr-struk h4{margin:0 0 2px;text-align:center;font:800 13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.22em}
+.ksr-struk .sub{text-align:center;color:#8a7f6c;margin-bottom:8px}
+.ksr-struk .gr{border-top:1px dashed #b9ad95;margin:8px 0}
+.ksr-struk .bar{display:flex;justify-content:space-between;gap:12px}.ksr-struk .bar span:last-child{text-align:right;overflow-wrap:anywhere}
+.ksr-struk .total{font-weight:800;font-size:13.5px}
+.ksr-struk .cap{display:inline-block;margin:10px auto 0;padding:3px 10px;border:2px solid #1f7a52;color:#1f7a52;font-weight:800;letter-spacing:.2em;transform:rotate(-4deg);border-radius:6px}
+.ksr-struk .tengah{text-align:center}.ksr-struk a{color:#2b63c9}
+/* pembelian (lot) */
+.ksr-lot{margin-top:14px}
+.ksr-lot h3{margin:0 0 6px;font-size:.92rem}
+.ksr-lot ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.ksr-lot li{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:12px;background:var(--k-slot);border:1px solid var(--k-line);font-size:.84rem}
+.ksr-lot li span:last-child{color:var(--k-muted);text-align:right}
+.ksr-pilih{display:grid;gap:8px;margin-top:10px}
+.ksr-catatan{margin:12px 2px 0;font-size:.76rem;line-height:1.5;color:var(--k-muted)}
+/* panel admin */
+.ksr-admin{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:18px 0 10px}
+.ksr-admin div{padding:12px 14px;border-radius:14px;background:#fff;border:1px solid var(--k-line);box-shadow:var(--shadow,0 10px 30px rgba(120,88,28,.1))}
+.ksr-admin small{display:block;font-size:.76rem;color:var(--k-muted)}.ksr-admin b{font-size:1.05rem;overflow-wrap:anywhere}
+.ksr-admin-aksi{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+/* tata letak halaman koin & beranda */
+.kn-hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(18px,4vw,40px);align-items:start;margin:8px 0 26px}
+.kn-hero .ksr{margin:6px 0 0}
+.mu-koin .ksr{margin:0 auto}
+.ksr-wadah{margin:22px 0 30px}
+.ksr-wadah>h2{margin:0 0 4px}.ksr-wadah>p{margin:0 0 14px;color:var(--muted,#6b6257)}
+@media (max-width:860px){.kn-hero{grid-template-columns:1fr}}
+@media (max-width:420px){.ksr{padding:14px;border-radius:22px}.ksr-slot{padding:12px 13px 10px}}
+@media (prefers-reduced-motion:reduce){.ksr-live::before,.ksr-struk{animation:none}.ksr-putar,.ksr-aksi{transition:none}}
+/* wadah sebelum skrip siap & bagian koin di beranda */
+.ksr[data-kasir]:not(.ksr-siap){display:grid;place-items:center;min-height:430px}
+.mu-koin.ada-kasir{grid-template-columns:minmax(0,1fr) minmax(0,470px)}
+@media (max-width:860px){.mu-koin.ada-kasir{grid-template-columns:1fr}}

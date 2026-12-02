@@ -40,6 +40,7 @@ import { hadithItem, translateHadith } from './translate.js';
 import * as MH from './mahakarya.js';
 import { isiRuang } from './museum.js';
 import { museumHome } from './museum-page.js';
+import { kasirScript } from './kasir-html.js';
 import * as HP from './heroes-page.js';
 import * as KO from './koin-opensea.js';
 import { HERO_COLS as HP_COLS } from '../../engine/src/heroes.js';
@@ -905,7 +906,7 @@ async function html(request, env, ctx, url) {
     // channel Telegram (pemilik, 1 Des 2026: „Channel2 TELEGRAM nya di promosiin jg“) — tautan publik dari mesin Telegram
     const tg = await readJSON(env.STORE, 'cfg/telegram-publik.json').catch(() => null);
     const h = museumHome(lang, { coinHref: altPath('coin', lang), faq: T[lang]?.faq?.items?.slice(0, 6) ?? [], tg });
-    return out({ page: 'home', title: lang === 'id' ? 'AXTO Museum — museum NFT hidup di OpenSea' : 'AXTO Museum — the living NFT museum on OpenSea', desc: lang === 'id' ? 'Museum NFT AXTO di OpenSea: 250 mahakarya foto nyata 1/1, kaligrafi Al-Qur\'an & hadits, jam hidup, prangko & figur. Harga $1.000–$1 juta, jaringan Base. Koin AXTO dijual di OpenSea ($10, Base).' : 'The AXTO NFT museum on OpenSea: 250 photoreal 1/1 masterpieces, Qur\'an & hadith calligraphy, living clocks, stamps & figures. $1,000–$1M on Base. AXTO Coin sold on OpenSea ($10, Base).', body: h.body, jsonld: h.jsonld, script: "import('/museum.js');" });
+    return out({ page: 'home', title: lang === 'id' ? 'AXTO Museum — museum NFT hidup di OpenSea' : 'AXTO Museum — the living NFT museum on OpenSea', desc: lang === 'id' ? 'Museum NFT AXTO di OpenSea: 250 mahakarya foto nyata 1/1, kaligrafi Al-Qur\'an & hadits, jam hidup, prangko & figur. Harga $1.000–$1 juta, jaringan Base. Koin AXTO dijual di OpenSea ($10, Base).' : 'The AXTO NFT museum on OpenSea: 250 photoreal 1/1 masterpieces, Qur\'an & hadith calligraphy, living clocks, stamps & figures. $1,000–$1M on Base. AXTO Coin sold on OpenSea ($10, Base).', body: h.body, jsonld: h.jsonld, script: `import('/museum.js');${kasirScript}` });
   }
   if (sub === 'c' && COLLECTIONS[parts[2]] && !COLLECTIONS[parts[2]].exclusive) {
     const c = parts[2];
@@ -1068,7 +1069,7 @@ async function html(request, env, ctx, url) {
   if (key === 'coin') {
     // pemilik, 1 Des 2026: seluruh info koin diganti penjualan voucher Koin AXTO di OpenSea (koin-opensea.js)
     const ko = await readJSON(env.STORE, `cfg/koin-opensea-${Number(env.CHAIN_ID) || 8453}.json`).catch(() => null);
-    return out({ page: key, ...KO.halamanKoin(lang, { alamat: ko?.address ?? '', opensea: ko?.opensea ?? '' }, base) });
+    return out({ page: key, ...KO.halamanKoin(lang, { alamat: ko?.address ?? '', opensea: ko?.opensea ?? '' }, base), script: kasirScript });
   }
   if (key === 'affiliate') {
     const d = T[lang].aff;
@@ -1080,12 +1081,12 @@ async function html(request, env, ctx, url) {
   if (key === 'member') {
     // wallet admin selalu ke Portal admin (perintah pemilik #34)
     if ((await session(request, env))?.admin) return new Response(null, { status: 302, headers: { location: `/${lang}/${PATHS.admin[lang]}`, 'cache-control': 'private, no-store' } });
-    return out({ page: key, title: T[lang].member.title, body: P.memberPage(lang), noindex: true, private: true, script: mk });
+    return out({ page: key, title: T[lang].member.title, body: P.memberPage(lang), noindex: true, private: true, script: mk + kasirScript });
   }
   if (key === 'admin') {
     const s = await session(request, env);
     const loader = s?.admin ? `${mk}const y=document.createElement('script');y.type='module';y.src='/admin-deploy.js';document.head.append(y);const z=document.createElement('script');z.type='module';z.src='/kunci-toko.js';document.head.append(z);const f=document.createElement('script');f.type='module';f.src='/admin-fee.js';document.head.append(f);const k=document.createElement('script');k.type='module';k.src='/admin-kontak.js';document.head.append(k);` : '';
-    return out({ page: key, title: T[lang].admin.title, body: P.adminPage(lang, s?.admin), noindex: true, ads: false, private: true, script: loader });
+    return out({ page: key, title: T[lang].admin.title, body: P.adminPage(lang, s?.admin), noindex: true, ads: false, private: true, script: s?.admin ? loader + kasirScript : loader });
   }
   if (key === 'verify' && validToken(parts[2], Number(parts[3]))) {
     const [c, id] = [parts[2], Number(parts[3])];
@@ -1227,7 +1228,13 @@ export default {
       if (LANGS.includes(first)) return await html(request, env, ctx, url);
       const asset = await env.ASSETS.fetch(request);
       if (asset.status !== 404) return asset;
-      return new Response(null, { status: 302, headers: { location: `/${pickLang(request)}` } });
+      // alamat tanpa awalan bahasa (/coin, /koin, /member, /admin, /swap, /kasir …) → halaman yang sama dalam bahasa
+      // pengunjung: cookie pilihan bila ada, selain itu IP Indonesia → id, lainnya → en (pemilik, 2 Des 2026)
+      const lgDefault = pickLang(request);
+      const kasir = ['swap', 'kasir', 'cashier'].includes(first);
+      const kunci = kasir ? 'coin' : pageFromSlug(first);
+      if (kunci && !p.split('/')[2]) return new Response(null, { status: 302, headers: { location: `/${lgDefault}/${PATHS[kunci][lgDefault]}${kasir ? '#kasir' : ''}`, vary: 'cookie, cf-ipcountry', 'cache-control': 'private, no-store' } });
+      return new Response(null, { status: 302, headers: { location: `/${lgDefault}`, vary: 'cookie, cf-ipcountry', 'cache-control': 'private, no-store' } });
     } catch (e) {
       ctx.waitUntil(appendLog(env.STORE, 'error', { path: p, e: String(e?.stack ?? e).slice(0, 2000) }));
       return new Response(`<!doctype html><meta charset="utf-8"><title>AXTO</title><p>${esc('Terjadi gangguan sementara / Temporary error')}</p>`, { status: 500, headers: { 'content-type': 'text/html; charset=utf-8' } });
