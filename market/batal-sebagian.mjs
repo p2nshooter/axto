@@ -20,6 +20,7 @@ const KOMP = `tuple(address offerer,address zone,${ITEM}[] offer,${CONS}[] consi
 export const SEAPORT_ABI = [
   `function cancel(${KOMP}[] orders) returns (bool cancelled)`,
   'function getOrderStatus(bytes32 orderHash) view returns (bool isValidated, bool isCancelled, uint256 totalFilled, uint256 totalSize)',
+  `function getOrderHash(${KOMP} order) view returns (bytes32 orderHash)`,
 ];
 
 /** Pesanan API OpenSea → OrderComponents Seaport (counter ikut; totalOriginalConsiderationItems dibuang). */
@@ -36,27 +37,31 @@ export function komponen(o) {
 
 /**
  * Pilih `n` pesanan aktif milik `pemilik` untuk token TANPA gambar di koleksi `kontrak` (slug OpenSea `slug`).
- * get(path) = GET API OpenSea v2 (JSON). Mengembalikan [{ hash, token, komponen }].
+ * get(path) = GET API OpenSea v2 (JSON). Listing tiap token dibaca dari `/listings/collection/<slug>/nfts/<id>/best`
+ * (endpoint lama `/orders/base/seaport/listings` kini 405). Mengembalikan [{ hash, token, komponen }].
  */
-export async function pilihPesanan({ get, pemilik, kontrak, slug, n, maksHalaman = 40 }) {
+export async function pilihPesanan({ get, pemilik, kontrak, slug, n, maksHalaman = 40, maksCek = 400 }) {
   const pilih = [];
   const sudah = new Set();
   let next = '';
-  for (let hal = 0; hal < maksHalaman && pilih.length < n; hal += 1) {
+  let dicek = 0;
+  for (let hal = 0; hal < maksHalaman && pilih.length < n && dicek < maksCek; hal += 1) {
     const j = await get(`/chain/base/account/${pemilik}/nfts?collection=${encodeURIComponent(slug)}&limit=200${next ? `&next=${encodeURIComponent(next)}` : ''}`);
-    const kosong = (j.nfts ?? []).filter((x) => !(x.display_image_url || x.image_url)).map((x) => String(x.identifier));
-    for (let i = 0; i < kosong.length && pilih.length < n; i += 20) {
-      const ids = kosong.slice(i, i + 20);
-      const o = await get(`/orders/base/seaport/listings?asset_contract_address=${kontrak}&maker=${pemilik}&limit=50&${ids.map((t) => `token_ids=${t}`).join('&')}`);
-      for (const x of o.orders ?? []) {
-        if (pilih.length >= n || sudah.has(x.order_hash)) continue;
-        const k = komponen(x);
-        if (!k || k.offerer.toLowerCase() !== pemilik.toLowerCase()) continue;
-        const token = String(k.offer[0]?.identifierOrCriteria ?? '');
-        if (!ids.includes(token)) continue; // hanya pesanan yang menawarkan token tanpa gambar itu
-        sudah.add(x.order_hash);
-        pilih.push({ hash: x.order_hash, token, komponen: k });
-      }
+    const kosong = (j.nfts ?? [])
+      .filter((x) => !(x.display_image_url || x.image_url) && (!x.contract || x.contract.toLowerCase() === kontrak.toLowerCase()))
+      .map((x) => String(x.identifier));
+    for (const id of kosong) {
+      if (pilih.length >= n || dicek >= maksCek) break;
+      dicek += 1;
+      const x = await get(`/listings/collection/${encodeURIComponent(slug)}/nfts/${id}/best`).catch(() => null); // 404 = tidak terlisting
+      if (!x?.order_hash || sudah.has(x.order_hash)) continue;
+      const k = komponen(x);
+      if (!k || k.offerer.toLowerCase() !== pemilik.toLowerCase()) continue;
+      const o = k.offer[0];
+      // hanya pesanan yang menawarkan token tanpa gambar itu, dari kontrak itu
+      if (k.offer.length !== 1 || String(o?.identifierOrCriteria ?? '') !== id || String(o?.token ?? '').toLowerCase() !== kontrak.toLowerCase()) continue;
+      sudah.add(x.order_hash);
+      pilih.push({ hash: x.order_hash, token: id, komponen: k });
     }
     next = j.next ?? '';
     if (!next) break;
@@ -68,10 +73,31 @@ export async function pilihPesanan({ get, pemilik, kontrak, slug, n, maksHalaman
  * Batalkan pesanan terpilih dalam SATU transaksi bila biayanya di bawah batas. wallet = signer 0xc619.
  * Mengembalikan { dikirim, tx, biayaEth, batal: [hash…], token: [id…] } atau { dikirim: false, alasan }.
  */
-export async function batalkan({ wallet, pesanan, seaport = SEAPORT, batasBiayaWei = 30_000_000_000_000n, cadanganWei = 20_000_000_000_000n, log = console.log }) {
+/** Cek satu pesanan di Seaport: null = aktif & hash komponen sama dengan hash API (counter benar); selain itu alasannya. */
+export async function cekSeaport(c, x) {
+  const h = await c.getOrderHash(x.komponen).catch(() => null);
+  if (!h) return 'hash tidak terbaca';
+  if (h.toLowerCase() !== String(x.hash).toLowerCase()) return 'hash tidak cocok (counter/medan beda)';
+  const s = await c.getOrderStatus(h).catch(() => null);
+  if (!s) return 'status tidak terbaca';
+  if (s.isCancelled || s.totalFilled > 0n) return 'sudah tidak aktif';
+  return null;
+}
+
+export async function batalkan({ wallet, pesanan, seaport = SEAPORT, batasBiayaWei = 30_000_000_000_000n, cadanganWei = 20_000_000_000_000n, log = console.log, cek = cekSeaport }) {
   if (!pesanan.length) return { dikirim: false, alasan: 'tidak ada pesanan terpilih' };
   const prov = wallet.provider;
   const c = new ethers.Contract(seaport, SEAPORT_ABI, wallet);
+  // Sebelum bayar gas: hash setiap komponen dihitung Seaport sendiri harus sama dengan hash dari API (counter benar) dan
+  // pesanan masih aktif — selain itu dibuang, supaya tidak ada gas terbuang untuk pesanan yang salah/sudah mati.
+  const sah = [];
+  for (const x of pesanan) {
+    const alasan = await cek(c, x);
+    if (alasan) log(`Lewati ${String(x.hash).slice(0, 12)}… (token ${x.token}): ${alasan}`);
+    else sah.push(x);
+  }
+  pesanan = sah;
+  if (!pesanan.length) return { dikirim: false, alasan: 'tidak ada pesanan aktif yang cocok di Seaport' };
   const data = c.interface.encodeFunctionData('cancel', [pesanan.map((x) => x.komponen)]);
   const gas = ((await prov.estimateGas({ from: wallet.address, to: seaport, data })) * 12n) / 10n;
   const fee = await biayaNyata(prov);
