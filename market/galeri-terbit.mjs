@@ -14,6 +14,19 @@ import { ethers } from 'ethers';
 import { realIO, baseProvider } from './opensea-list.mjs';
 import { biayaNyata, biayaL1 } from './mahakarya-terbit.mjs';
 import { PEMILIK } from '../mahakarya/galeri.mjs';
+import { pilihPesanan, batalkan } from './batal-sebagian.mjs';
+
+const tidur = (ms) => new Promise((r) => setTimeout(r, ms));
+async function osApi(path) {
+  for (let i = 0; i < 6; i += 1) {
+    const r = await fetch(`https://api.opensea.io/api/v2${path}`, { headers: { accept: 'application/json', 'x-api-key': process.env.OPENSEA_API_KEY ?? '' } }).catch(() => null);
+    if (!r || r.status === 429 || r.status >= 500) { await tidur(2000 * (i + 1)); continue; }
+    if (!r.ok) throw new Error(`OpenSea ${r.status}: ${(await r.text().catch(() => '')).slice(0, 140)}`);
+    return r.json();
+  }
+  throw new Error('OpenSea sibuk');
+}
+const PENUH = /maximum limit of \d[\d,]* active listings/i;
 
 export const CONDUIT = '0x1E0049783F008A0085193E00003D00cd54003c71';
 const FEED = '0x71041dddad3595F9CEd3DcCFBe3D1F4b0a16Bb70';
@@ -30,7 +43,7 @@ export function weiSatuan(usd, ethUsd8) {
   return ((wei + langkah - 1n) / langkah) * langkah;
 }
 
-export async function terbitGaleri({ nama = process.env.GALERI || 'quran', io = realIO(), provider = null, kunci = process.env.PENJUAL_PRIVATE_KEY, pemilik = PEMILIK, now = () => Math.floor(Date.now() / 1000), log = console.log, sdk: sdkIn = null, tungguIndeksMs = 12 * 60_000, jeda = 30_000 } = {}) {
+export async function terbitGaleri({ nama = process.env.GALERI || 'quran', io = realIO(), provider = null, kunci = process.env.PENJUAL_PRIVATE_KEY, pemilik = PEMILIK, now = () => Math.floor(Date.now() / 1000), log = console.log, sdk: sdkIn = null, tungguIndeksMs = 12 * 60_000, jeda = 30_000, batalSebagian = Number(process.env.BATAL_SEBAGIAN || 0), batalDari = process.env.BATAL_DARI || 'quran', api = osApi } = {}) {
   const prov = provider ?? baseProvider({ chain: 'base' });
   const chain = 'base';
   const cfgKey = `axto-nft-data/cfg/galeri-${nama}.json`;
@@ -127,6 +140,24 @@ export async function terbitGaleri({ nama = process.env.GALERI || 'quran', io = 
   const ethUsd8 = BigInt(answer);
   cfg.ethUsd = Number(ethUsd8) / 1e8;
   const sdk = sdkIn ?? (await io.sdk(wallet, chain));
+  // Batas 50.000 listing aktif per wallet OpenSea: bila pemilik mengizinkan (input dispatch „batal“ > 0), batalkan SEBAGIAN
+  // listing lama — hanya token tanpa gambar di koleksi sumber — dalam satu transaksi Seaport, lalu listing galeri.
+  if (batalSebagian > 0) {
+    const aktif = JSON.parse(io.r2get('axto-nft-data/cfg/active.json') || '{}');
+    const kontrakSumber = aktif.collections?.[batalDari];
+    if (!kontrakSumber) errors.push(`batal sebagian: kontrak ${batalDari} tidak ada di cfg/active.json`);
+    else {
+      const slug = (await api(`/chain/base/contract/${kontrakSumber}`)).collection;
+      const pesanan = await pilihPesanan({ get: api, pemilik: wallet.address, kontrak: kontrakSumber, slug, n: batalSebagian });
+      log(`Batal sebagian: ${pesanan.length} listing ${batalDari} tanpa gambar terpilih (diminta ${batalSebagian}).`);
+      const r = await batalkan({ wallet, pesanan, log });
+      cfg.batalSebagian = [...(cfg.batalSebagian ?? []), { at: new Date().toISOString(), sumber: batalDari, diminta: batalSebagian, terpilih: pesanan.length, tx: r.tx ?? null, batal: r.batal?.length ?? 0, biayaEth: r.biayaEth ?? null, alasan: r.alasan ?? null }].slice(-10);
+      simpan(r.dikirim ? 'listing lama dibatalkan sebagian' : `batal sebagian tidak dikirim: ${r.alasan}`);
+      if (!r.dikirim || r.gagal) errors.push(`batal sebagian: ${r.alasan}`);
+      for (const t of r.token ?? []) await io.refresh('base', kontrakSumber, t).catch(() => false);
+      if (r.batal?.length) { log(`Dibatalkan ${r.batal.length} listing (tx ${r.tx}, biaya ${r.biayaEth} ETH); menunggu OpenSea membaca pembatalan…`); await tidur(Math.min(jeda * 2, 60_000)); }
+    }
+  }
   const mulai = Date.now();
   const sisa = new Set(cfg.token.map((t) => t.id));
   let dibuat = 0;
@@ -147,7 +178,13 @@ export async function terbitGaleri({ nama = process.env.GALERI || 'quran', io = 
         dibuat += 1;
         sisa.delete(t.id);
         simpan('melisting');
-      } catch (e) { errors.push(`#${t.id}: ${String(e?.message ?? e).slice(0, 160)}`); sisa.delete(t.id); }
+      } catch (e) {
+        const m = String(e?.message ?? e);
+        // OpenSea belum membaca pembatalan → coba lagi di putaran tunggu berikutnya (bukan galat permanen)
+        if (PENUH.test(m) && cfg.batalSebagian?.length) continue;
+        errors.push(`#${t.id}: ${m.slice(0, 160)}`);
+        sisa.delete(t.id);
+      }
     }
     if (!sisa.size || Date.now() - mulai > tungguIndeksMs) break;
     log(`Menunggu OpenSea mengindeks ${sisa.size} kanvas…`);

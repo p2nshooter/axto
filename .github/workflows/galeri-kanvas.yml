@@ -16,6 +16,9 @@ on:
       paksa:
         description: 'unggah ulang IPFS walau tidak berubah (1/0)'
         default: '0'
+      batal:
+        description: 'batalkan SEBAGIAN listing lama (token Qur an tanpa gambar) agar galeri bisa dilisting; 0 = tidak'
+        default: '0'
   schedule:
     - cron: '17 */6 * * *' # perpanjang listing & kanvas yang masih menunggu indeks OpenSea
 
@@ -34,6 +37,9 @@ jobs:
       GALERI: ${{ inputs.galeri || 'quran' }}
       LANGKAH: ${{ inputs.langkah || 'terbit' }}
       PAKSA: ${{ inputs.paksa == '1' && '1' || '' }}
+      # pemilik, 2 Des 2026: „Ya udah batalin sebagian, yg penting alquran ke listing“ — hanya lewat dispatch, jadwal = 0
+      BATAL_SEBAGIAN: ${{ inputs.batal || '0' }}
+      BATAL_DARI: quran
       CF_LAMA_API_KEY: ${{ secrets.CF_LAMA_API_KEY }}
       CF_LAMA_EMAIL: ${{ secrets.CF_LAMA_EMAIL }}
       CF_LAMA_ACCOUNT_ID: ${{ secrets.CF_LAMA_ACCOUNT_ID }}

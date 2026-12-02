@@ -151,7 +151,10 @@ export function realIO() {
   };
   const holdings = async (chain, owner, slug, next) => {
     const j = await osGet(`/api/v2/chain/${chain}/account/${owner}/nfts?collection=${encodeURIComponent(slug)}&limit=200${next ? `&next=${encodeURIComponent(next)}` : ''}`);
-    return { ids: (j.nfts ?? []).map((n) => Number(n.identifier)).filter((x) => Number.isFinite(x)), next: j.next ?? null };
+    const nfts = j.nfts ?? [];
+    // token yang belum bergambar di OpenSea („Content not available yet“) tidak dilisting sapu penuh (pemilik, 2 Des 2026)
+    const tanpaGambar = new Set(nfts.filter((n) => !(n.display_image_url || n.image_url)).map((n) => Number(n.identifier)));
+    return { ids: nfts.map((n) => Number(n.identifier)).filter((x) => Number.isFinite(x)), tanpaGambar, next: j.next ?? null };
   };
   const slugOf = async (chain, contract) => (await osGet(`/api/v2/chain/${chain}/contract/${contract}`)).collection ?? null;
   return { r2get, r2put, stakeApi, refresh, indexed, holdings, slugOf, api: stakeApi, sdk: async (wallet, chain) => { const { OpenSeaSDK } = await import('@opensea/sdk'); return new OpenSeaSDK(wallet, { chain, apiKey: process.env.OPENSEA_API_KEY }); } };
@@ -481,7 +484,12 @@ export async function run({ io = realIO(), chainId: chainIn = Number(process.env
   const expiration = now() + LIST_DAYS * 86_400;
   let made = 0;
   const failed = [];
-  const timeLeft = () => Date.now() - t0 < budgetMs;
+  // OpenSea: maksimal 50.000 listing aktif per akun. Begitu ditolak karena batas itu, putaran ini berhenti melisting
+  // (tidak ribuan panggilan gagal). Listing lama TIDAK dibatalkan otomatis: listing tanpa SignedZone hanya bisa dibatalkan
+  // on-chain (butuh gas) — pemilik, 2 Des 2026: „Lihat kemampuan gas sy jgn asal batalin“.
+  let penuh = false;
+  const cekPenuh = (m) => { if (/maximum limit of \d[\d,]* active listings/i.test(String(m))) penuh = true; };
+  const timeLeft = () => Date.now() - t0 < budgetMs && !penuh;
   // Karya yang belum diindeks OpenSea (ERC-2309: OpenSea membaca token bertahap) membuat satu panggilan bulk gagal seluruhnya
   // („Item with identifier … not found“, 28 Nov 2026). Batch dibelah dua sampai karya itu ketemu; karya itu dilewati putaran
   // ini dan diminta di-refresh agar terindeks — putaran berikutnya ikut terlisting. Satu karya bermasalah tidak menghentikan
@@ -493,6 +501,7 @@ export async function run({ io = realIO(), chainId: chainIn = Number(process.env
       await listBatchOnce(k, ts);
     } catch (e) {
       const msg = String(e?.message ?? e);
+      cekPenuh(msg);
       if (!/not found|identifier|does not exist|unknown asset/i.test(msg)) { failed.push(`${k}: ${msg.slice(0, 160)}`); return; }
       if (ts.length === 1) { notIndexed.push([k, ts[0]]); return; }
       const h = Math.ceil(ts.length / 2);
@@ -507,6 +516,7 @@ export async function run({ io = realIO(), chainId: chainIn = Number(process.env
     ts.forEach((t, i) => { if (!bad.has(i)) st.until[k][t] = expiration; });
     for (const f of r.failed ?? []) {
       const m = String(f.error?.message ?? f.error);
+      cekPenuh(m);
       if (/not found|does not exist|unknown asset/i.test(m)) notIndexed.push([k, ts[f.index]]);
       else if (failed.length < 200) failed.push(`${k}#${ts[f.index]}: ${m.slice(0, 160)}`);
     }
@@ -543,9 +553,9 @@ export async function run({ io = realIO(), chainId: chainIn = Number(process.env
     try {
       const r = await sdk.createBulkListings({ listings, accountAddress: wallet.address, continueOnError: true });
       const bad = new Set((r.failed ?? []).map((f) => f.index));
-      for (const f of r.failed ?? []) { const m = String(f.error?.message ?? f.error); if (failed.length < 200) failed.push(`${k}#${toks[f.index]} (sapu): ${m.slice(0, 160)}`); }
+      for (const f of r.failed ?? []) { const m = String(f.error?.message ?? f.error); cekPenuh(m); if (failed.length < 200) failed.push(`${k}#${toks[f.index]} (sapu): ${m.slice(0, 160)}`); }
       return toks.length - bad.size;
-    } catch (e) { if (failed.length < 200) failed.push(`${k} (sapu): ${String(e?.message ?? e).slice(0, 160)}`); return 0; }
+    } catch (e) { cekPenuh(e?.message ?? e); if (failed.length < 200) failed.push(`${k} (sapu): ${String(e?.message ?? e).slice(0, 160)}`); return 0; }
   };
   for (let putar = 0; timeLeft() && putar < 100_000; putar += 1) {
     let ada = false;
@@ -560,7 +570,8 @@ export async function run({ io = realIO(), chainId: chainIn = Number(process.env
       let page;
       try { page = await io.holdings(net.chain, wallet.address, slug, S.next); } catch (e) { if (failed.length < 200) failed.push(`${k} (holding): ${String(e.message).slice(0, 160)}`); continue; }
       ada = true;
-      const toks = page.ids.filter((t) => { const i = tokenInfo(k, t); return i && !st.out[k][i.work] && !tokenWin[k].has(String(t)) && !st.pend[k].includes(t); });
+      const toks = page.ids.filter((t) => { const i = tokenInfo(k, t); return i && !st.out[k][i.work] && !tokenWin[k].has(String(t)) && !st.pend[k].includes(t) && !page.tanpaGambar?.has(t); });
+      S.tanpaGambar = (S.tanpaGambar ?? 0) + (page.tanpaGambar?.size ?? 0);
       const batches = [];
       for (let i = 0; i < toks.length; i += BATCH) batches.push(toks.slice(i, i + BATCH));
       for (let i = 0; i < batches.length; i += PARALEL) {
@@ -580,6 +591,8 @@ export async function run({ io = realIO(), chainId: chainIn = Number(process.env
   status.sapu = sapuStatus;
   status.sapuTotal = Object.values(sapuStatus).reduce((a, b2) => a + b2, 0);
   status.sapuSelesai = Object.fromEntries(cols.map((c) => [c.key, Boolean(st.sapu2[c.key]?.selesai)]));
+  if (penuh) log('Batas OpenSea 50.000 listing aktif tercapai — listing baru berhenti (tidak ada listing yang dibatalkan).');
+  status.penuh = penuh;
   if (sapuKol.length) log(`Sapu penuh (holding OpenSea): +${sapuBaru} listing · total putaran ini ${status.sapuTotal.toLocaleString('id-ID')} · ${JSON.stringify(sapuStatus)}`);
 
   // Karya yang SUDAH terlisting sebelumnya juga diperbarui metadatanya (bertahap, maks. 600 per putaran) — sifat
