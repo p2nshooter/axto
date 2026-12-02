@@ -14,6 +14,9 @@ on:
       per_halaman:
         description: 'karya per halaman yang dicek'
         default: '12'
+      hitung:
+        description: 'hitung token terindeks per kontrak (1 = semua, atau daftar kunci); kosong = tidak'
+        default: '1'
   push:
     branches: [claude/audit-repo-pending-tasks-em7a63]
     paths: ['ops/nft-diagnosa-os.mjs', '.github/workflows/nft-diagnosa-os.yml']
@@ -33,6 +36,7 @@ jobs:
       HALAMAN: ${{ inputs.halaman || 'time quran hadith stamp model' }}
       TOKEN: ${{ inputs.token || 'model:9865110 g-time:1798351 quran:6903128 hadith:4882339' }}
       PER_HALAMAN: ${{ inputs.per_halaman || '12' }}
+      HITUNG: ${{ inputs.hitung || '1' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

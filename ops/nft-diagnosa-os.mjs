@@ -34,6 +34,38 @@ const asal = (u) => (!u ? 'KOSONG' : u.includes('seadn.io') ? 'cdn-os' : u.inclu
 
 const aktif = await r2('GET', 'cfg/active.json');
 const kontrak = aktif.collections ?? {};
+
+// HITUNG=1: hitung token yang BENAR-BENAR dikenal OpenSea per kontrak (daftar NFT per kontrak, 200 per halaman) —
+// rentang nomor, jumlah bergambar. Hasil → R2 os/terindeks-<koleksi>.json {ids} (dipakai mesin listing & etalase axto.io).
+if (process.env.HITUNG) {
+  const maks = Number(process.env.MAKS_HALAMAN || 60);
+  tulis(`# Token terindeks OpenSea per kontrak (maks ${maks} halaman × 200)`);
+  const ringkas = {};
+  for (const k of (process.env.HITUNG === '1' ? Object.keys(kontrak) : process.env.HITUNG.split(/\s+/))) {
+    const a = kontrak[k];
+    if (!a) continue;
+    const ids = [];
+    let gambar = 0;
+    let next = '';
+    let hal = 0;
+    let galat = null;
+    do {
+      const j = await os(`/chain/base/contract/${a}/nfts?limit=200${next ? `&next=${encodeURIComponent(next)}` : ''}`);
+      if (j.galat) { galat = j.galat; break; }
+      for (const n of j.nfts ?? []) { ids.push(Number(n.identifier)); if (n.display_image_url || n.image_url) gambar += 1; }
+      next = j.next ?? '';
+      hal += 1;
+      await tunggu(300);
+    } while (next && hal < maks);
+    ids.sort((x, y) => x - y);
+    ringkas[k] = { n: ids.length, gambar, lengkap: !next, min: ids[0] ?? null, max: ids.at(-1) ?? null, galat };
+    tulis(`- ${k} ${a}: ${ids.length}${next ? '+' : ''} token terindeks · bergambar ${gambar} · nomor ${ids[0] ?? '-'}–${ids.at(-1) ?? '-'}${galat ? ` · galat ${galat}` : ''}`);
+    if (ids.length) await r2('PUT', `os/terindeks-${k}.json`, JSON.stringify({ k, kontrak: a, ids, lengkap: !next, at: new Date().toISOString() }));
+  }
+  await r2('PUT', 'cfg/terindeks-ringkas.json', JSON.stringify({ at: new Date().toISOString(), ringkas }));
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${out.join('\n')}\n`);
+  process.exit(0);
+}
 tulis(`# Diagnosa NFT di OpenSea — ${new Date().toISOString().slice(0, 16)} UTC`);
 tulis(`kontrak di cfg/active.json: ${Object.keys(kontrak).join(' ') || '-'}`);
 
