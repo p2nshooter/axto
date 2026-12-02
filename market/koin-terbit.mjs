@@ -21,7 +21,8 @@ import { gasKey, GAS_WALLET } from './gas-relay.mjs';
 
 const ADMIN = '0x38Cd3F76a132f70b12C9E4ea6aDAFaCF62483166';
 const BAKAR = '0x289632A9be37336EF9Cce7e5958bC6BB5382d5fA';
-const FEED = '0x71041dddad3595F9CEd3DcCFBe3D1F4b0a16Bb70';
+const FEED = '0x71041dddad3595F9CEd3DcCFBe3D1F4b0a16Bb70'; // Chainlink ETH/USD Base (diverifikasi 2 Des 2026)
+const FEED_SEQUENCER = '0xBCF85224fc0756B9Fa45aA7892530B47e10b6433'; // Chainlink L2 Sequencer Uptime Status Feed Base
 const HARGA_USD = 10;
 const PAKET = (process.env.KOIN_PAKET || '10,100,1000,10000').split(',').map(Number).filter((x) => x > 0);
 const HARI = 180;
@@ -88,7 +89,8 @@ if (!cfg.address || (await prov.getCode(cfg.address)) === '0x') {
   const gas = new ethers.Wallet(key, prov);
   if (gas.address.toLowerCase() !== GAS_WALLET.toLowerCase()) throw new Error('kunci bukan wallet gas pemilik');
   const f = new ethers.ContractFactory(A.abi, A.bytecode, gas);
-  const args = [toko.address, ADMIN, BAKAR, `ipfs://${cidMeta}/1.json`, `ipfs://${cidMeta}/kontrak.json`];
+  // penjual & pencatat = wallet penjual (mencatat penjualan OpenSea + setoran titipan 50 %); owner = 0x38Cd
+  const args = [toko.address, ADMIN, BAKAR, toko.address, FEED, FEED_SEQUENCER, `ipfs://${cidMeta}/1.json`, `ipfs://${cidMeta}/kontrak.json`];
   const est = await prov.estimateGas({ ...(await f.getDeployTransaction(...args)), from: gas.address });
   const fee = await prov.getFeeData();
   const perlu = est * ((fee.maxFeePerGas ?? fee.gasPrice ?? 0n) || 1n);
@@ -131,5 +133,33 @@ if (!kenal.j?.collection) {
   cfg.listing = aktif;
   io.r2put(CFG, JSON.stringify(cfg));
   tulis(`- koleksi: ${cfg.opensea}`);
+
+  // ── 4) catat penjualan OpenSea: setiap penjualan sah dari penjual → lot pembeli + titipan 50 % (ETH) di kontrak ──
+  const ETH0 = '0x0000000000000000000000000000000000000000';
+  const vToko = v.connect(toko);
+  let next = '';
+  let dicatat = 0;
+  for (let hal = 0; hal < 10; hal += 1) {
+    const ev = await os(`/api/v2/events/chain/base/contract/${cfg.address}/nfts/1?event_type=sale&limit=50${next ? `&next=${next}` : ''}`);
+    for (const e of ev.j?.asset_events ?? []) {
+      if (String(e.seller ?? '').toLowerCase() !== toko.address.toLowerCase()) continue;
+      const koin = String(e.payment?.token_address ?? ETH0).toLowerCase();
+      if (koin !== ETH0) { tulis(`- penjualan ${e.transaction} dibayar token ${e.payment?.symbol ?? koin} — dicatat manual`); continue; }
+      const dibayar = BigInt(e.payment?.quantity ?? '0');
+      const jumlah = BigInt(e.quantity ?? 1);
+      if (dibayar <= 0n || jumlah <= 0n) continue;
+      const idJual = ethers.id(`${e.transaction}:${String(e.buyer).toLowerCase()}:${jumlah}:${dibayar}`);
+      if (await v.penjualanTercatat(idJual)) continue;
+      try {
+        const tx = await vToko.catatPembelian(e.buyer, jumlah, ETH0, dibayar, idJual, { value: (dibayar * 50n) / 100n });
+        await tx.wait();
+        dicatat += 1;
+        tulis(`- penjualan dicatat: ${e.buyer} ${jumlah} AXTO · dibayar ${ethers.formatEther(dibayar)} ETH · titipan ${ethers.formatEther((dibayar * 50n) / 100n)} ETH · tx ${tx.hash}`);
+      } catch (err) { tulis(`- catat penjualan ${e.transaction}: GAGAL ${String(err.shortMessage ?? err.message).slice(0, 160)}`); }
+    }
+    next = ev.j?.next ?? '';
+    if (!next) break;
+  }
+  tulis(`- penjualan OpenSea baru dicatat: ${dicatat}`);
 }
 selesai();

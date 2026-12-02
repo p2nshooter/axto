@@ -89,3 +89,39 @@ contract MockTransferValidator {
         if (!whitelisted[listOf[msg.sender]][caller]) revert CallerMustBeWhitelisted();
     }
 }
+
+/// @dev Hanya untuk tes: koin ERC-20 dengan desimal bebas (mis. DOGE 8 desimal).
+contract MockKoin is ERC20 {
+    uint8 private immutable _d;
+
+    constructor(string memory n, string memory s, uint8 d) ERC20(n, s) {
+        _d = d;
+    }
+
+    function decimals() public view override returns (uint8) {
+        return _d;
+    }
+
+    function mint(address to, uint256 a) external {
+        _mint(to, a);
+    }
+}
+
+/// @dev Hanya untuk tes: token yang memotong 1 % setiap transfer (harus ditolak kontrak voucher).
+contract MockKoinPotong is ERC20 {
+    constructor() ERC20("Potong", "PTG") {}
+
+    function mint(address to, uint256 a) external {
+        _mint(to, a);
+    }
+
+    function _update(address from, address to, uint256 value) internal override {
+        if (from != address(0) && to != address(0)) {
+            uint256 potong = value / 100;
+            super._update(from, address(0xdead), potong);
+            super._update(from, to, value - potong);
+        } else {
+            super._update(from, to, value);
+        }
+    }
+}
