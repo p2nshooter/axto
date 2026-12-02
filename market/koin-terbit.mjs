@@ -39,8 +39,12 @@ const A = JSON.parse(readFileSync(new URL('../contracts/out/AxtoCoinVoucher.json
 // Penjual: wallet pemilik 0xc619 bila kuncinya ditanam pemilik sebagai secret GitHub PENJUAL_PRIVATE_KEY; bila tidak,
 // wallet toko sistem dari vault. Kontrak mengunci alamat penjual sejak deploy.
 const PEMILIK_PENJUAL = '0xc619ed31ee18543431479895ff0c137b1934a94b';
-const toko = process.env.PENJUAL_PRIVATE_KEY ? new ethers.Wallet(process.env.PENJUAL_PRIVATE_KEY, prov) : new ethers.Wallet(openSealed(io.r2get('axto-vault-data/store.enc')), prov);
-if (process.env.PENJUAL_PRIVATE_KEY && toko.address.toLowerCase() !== PEMILIK_PENJUAL) throw new Error('PENJUAL_PRIVATE_KEY bukan kunci wallet 0xc619 — tidak ada yang dikirim');
+// MetaMask menampilkan private key TANPA awalan 0x (64 karakter hex) — keduanya diterima; nilainya tidak pernah dicetak.
+const mentah = (process.env.PENJUAL_PRIVATE_KEY || '').trim().replace(/^0x/i, '');
+if (mentah && !/^[0-9a-fA-F]{64}$/.test(mentah)) throw new Error('PENJUAL_PRIVATE_KEY bukan 64 karakter hex (private key MetaMask) — tidak ada yang dikirim');
+const toko = mentah ? new ethers.Wallet(`0x${mentah}`, prov) : new ethers.Wallet(openSealed(io.r2get('axto-vault-data/store.enc')), prov);
+if (mentah && toko.address.toLowerCase() !== PEMILIK_PENJUAL) throw new Error('PENJUAL_PRIVATE_KEY bukan kunci wallet 0xc619 — tidak ada yang dikirim');
+tulis(`- penjual: ${toko.address}${mentah ? ' (wallet pemilik, kunci dari secret GitHub)' : ' (wallet toko sistem)'}`);
 
 // ── 1–2) IPFS + deploy (sekali) ──
 if (!cfg.address || (await prov.getCode(cfg.address)) === '0x') {
@@ -104,7 +108,8 @@ if (penjual.toLowerCase() !== toko.address.toLowerCase()) { tulis('- penjual kon
 
 // ── 3) listing paket di OpenSea ──
 const os = async (path) => { const r = await fetch(`https://api.opensea.io${path}`, { headers: { accept: 'application/json', 'x-api-key': process.env.OPENSEA_API_KEY ?? '' } }); return { s: r.status, j: await r.json().catch(() => null) }; };
-const kenal = await os(`/api/v2/chain/base/contract/${cfg.address}`);
+let kenal = await os(`/api/v2/chain/base/contract/${cfg.address}`);
+for (let i = 0; i < 20 && !kenal.j?.collection; i += 1) { await new Promise((s) => setTimeout(s, 45_000)); kenal = await os(`/api/v2/chain/base/contract/${cfg.address}`); }
 if (!kenal.j?.collection) {
   tulis(`- OpenSea belum mengenal kontrak (${kenal.s}) — listing di putaran berikutnya (jadwal tiap 6 jam)`);
 } else {
