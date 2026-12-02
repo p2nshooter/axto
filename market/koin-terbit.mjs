@@ -18,6 +18,7 @@ import { spawnSync, execFileSync } from 'node:child_process';
 import { ethers } from 'ethers';
 import { realIO, baseProvider, openSealed, usdToEth } from './opensea-list.mjs';
 import { gasKey, GAS_WALLET } from './gas-relay.mjs';
+import { verifikasiKontrak } from '../contracts/scripts/verifikasi.mjs';
 
 const ADMIN = '0x38Cd3F76a132f70b12C9E4ea6aDAFaCF62483166';
 const BAKAR = '0x289632A9be37336EF9Cce7e5958bC6BB5382d5fA';
@@ -104,6 +105,13 @@ if (!cfg.address || (await prov.getCode(cfg.address)) === '0x') {
   tulis(`- TERBIT: ${cfg.address} · tx https://basescan.org/tx/${rc.hash} · biaya nyata ${cfg.biayaEth} ETH`);
 }
 const v = new ethers.Contract(cfg.address, A.abi, prov);
+// ── 2b) kode kontrak terbuka untuk umum: BaseScan (secret ETHERSCAN_API_KEY) + Sourcify; diulang tiap jadwal sampai berhasil ──
+if (cfg.tx && !(cfg.verifikasi?.basescan && cfg.verifikasi?.sourcify)) {
+  try {
+    cfg.verifikasi = await verifikasiKontrak({ address: cfg.address, txDeploy: cfg.tx, nama: 'AxtoCoinVoucher', log: tulis });
+    io.r2put(CFG, JSON.stringify(cfg));
+  } catch (e) { tulis(`- verifikasi kode: ${String(e.message).slice(0, 200)}`); }
+}
 const penjual = await v.penjual();
 tulis(`- kontrak ${cfg.address}: penjual ${penjual} memegang ${(await v.balanceOf(penjual, 1)).toLocaleString('id-ID')} voucher · uri ${await v.uri(1)} · DEX ${await v.dexBuka()}`);
 if (penjual.toLowerCase() !== toko.address.toLowerCase()) { tulis('- penjual kontrak bukan wallet toko sistem — listing dilakukan pemegangnya sendiri'); selesai(); process.exit(0); }

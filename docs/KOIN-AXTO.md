@@ -17,6 +17,11 @@ doge, jualnya nerima nya juga doge … hanya coin axto yg valid proses pembelian
 - Metadata: ipfs://bafybeig3w5egl3asb3hhcckcneaqmpxiyd53bmvydbvpfs7uqtr5bqvkra/1.json (+ kontrak.json) · gambar
   ipfs://bafybeiaw3dxyw4mwmojnpcsu7elm3wndrcb3mifydftvorpdb5f5mtphh4/axto-coin.png. OpenSea: https://opensea.io/collection/axto-coin
 - Halaman Beli & Jual dari wallet: `koin/dompet/` di IPFS (alamat di ringkasan run `koin-dompet-ipfs.yml`).
+- Kode kontrak terbuka (siapa pun bisa membaca aturannya): Sourcify **exact match** 2 Des 2026
+  https://repo.sourcify.dev/8453/0xA124478Aa32B055c135C59FEF8D680B92d6C81e0 · BaseScan
+  https://basescan.org/address/0xA124478Aa32B055c135C59FEF8D680B92d6C81e0#code — dikirim `koin-terbit.yml` lewat
+  `contracts/scripts/verifikasi.mjs` (secret `ETHERSCAN_API_KEY`, argumen konstruktor dari tx deploy), diulang tiap jadwal
+  sampai keduanya berhasil; status di R2 `cfg/koin-opensea-8453.json` → `verifikasi`.
 
 ## Aturan yang dijalankan kontrak (tidak bisa diubah)
 1. Harga presale $10 per voucher. Beli di OpenSea (paket 10/100/1.000/10.000 dilisting otomatis tiap 6 jam oleh
