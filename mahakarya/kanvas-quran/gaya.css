@@ -1,0 +1,212 @@
+/* Al-Qur'an — mushaf iluminasi hidup (pemilik, 2 Des 2026: „bikin yg unik, jgn cuma kaya mushaf, bikin yg super mewah …
+   jgn monoton background2 nya dan mushaf2 nya, pegantianya halamnya jg yg soft, menarik“ · „Bikin backgroundya jg hidup“ ·
+   „Jgn ada text axto mahakarya di dalam NFT, jgn ada tanda air“). Warna langit, kertas, pita bingkai & adegan latar diisi
+   app.js per juz lewat variabel CSS; semua gerak dimatikan untuk prefers-reduced-motion. */
+@font-face{font-family:"Amiri Quran";src:url(amiri-quran.woff2) format("woff2");font-display:swap}
+:root{
+  --l1:#04241d;--l2:#0b4a3a;--l3:#0f3b2c;--kertas:#fbf6e6;--kertas2:#efe4c4;--pita:#0d5a46;--pita2:#8c1c2c;--tinta:#1c1408;
+  --sorot:rgba(233,195,93,.4);--kaca:rgba(10,16,24,.5);--kaca-tepi:rgba(255,236,180,.28);--teks:#fff8e6;--putar:240s;
+  --lebar:420px;--huruf:21px;--atas:112px;--bawah:190px
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--l1);color:var(--teks);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+button,select,input{font:inherit;color:inherit}
+.defs{position:absolute;width:0;height:0;overflow:hidden}
+
+/* ── langit hidup: warna yang mengalir, foto yang melayang, girih yang berputar, adegan bergerak (kanvas) ── */
+.langit{position:fixed;inset:0;z-index:0;overflow:hidden}
+.lap{position:absolute;inset:0}
+.warna{background:radial-gradient(110% 80% at 15% 0%,var(--l2) 0%,transparent 60%),radial-gradient(90% 80% at 100% 100%,var(--l3) 0%,transparent 65%),radial-gradient(60% 50% at 70% 30%,color-mix(in srgb,var(--pita) 60%,transparent),transparent 70%),linear-gradient(160deg,var(--l1),var(--l2) 55%,var(--l3));background-size:180% 180%;animation:arus 46s ease-in-out infinite alternate}
+.foto{background-size:cover;background-position:center;opacity:0;filter:blur(2px) saturate(.9);transform:scale(1.08);mix-blend-mode:soft-light;transition:opacity 2.4s ease;animation:melayang 70s ease-in-out infinite alternate}
+.foto.tampil{opacity:.6}
+.girih{position:absolute;left:50%;top:50%;width:170vmax;height:170vmax;margin:-85vmax 0 0 -85vmax;opacity:.14;animation:putar var(--putar) linear infinite;mask-image:radial-gradient(closest-side,#000 25%,transparent 78%);-webkit-mask-image:radial-gradient(closest-side,#000 25%,transparent 78%)}
+.fajar{background:conic-gradient(from 210deg at 50% 120%,transparent,rgba(255,226,150,.12),transparent 35%,rgba(160,220,255,.07),transparent 60%);animation:fajar 30s ease-in-out infinite alternate;mix-blend-mode:screen}
+.hidup{position:absolute;inset:0;width:100%;height:100%;transition:opacity .9s ease}
+.vignet{background:radial-gradient(130% 100% at 50% 45%,transparent 52%,rgba(0,0,0,.5) 100%)}
+@keyframes arus{0%{background-position:0% 0%}50%{background-position:100% 40%}100%{background-position:30% 100%}}
+@keyframes putar{to{transform:rotate(360deg)}}
+@keyframes putar-balik{to{transform:rotate(-360deg)}}
+@keyframes melayang{from{transform:scale(1.08) translate(-1.5%,-1%)}to{transform:scale(1.16) translate(1.5%,1.4%)}}
+@keyframes fajar{from{opacity:.5;transform:translateY(2%)}to{opacity:1;transform:translateY(-2%)}}
+@keyframes napas{50%{opacity:.8;transform:translate(-50%,-50%) scale(1.05)}}
+
+/* ── mahkota (judul) ── */
+.mahkota{position:fixed;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:5;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;width:min(520px,92vw)}
+.mahkota-kartusi{position:relative;width:100%;aspect-ratio:600/90;display:flex;align-items:center;justify-content:center}
+.mahkota-kartusi svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 8px 22px rgba(0,0,0,.45))}
+.judul{position:relative;font-family:"Amiri Quran",serif;font-size:clamp(15px,3.6vw,21px);line-height:1;color:#fff6d9;text-shadow:0 1px 8px rgba(0,0,0,.55);white-space:nowrap}
+.sub{font-size:11.5px;letter-spacing:.04em;color:#f6e7bd;opacity:.88;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+
+/* ── kitab & lembar ── */
+.kitab{position:fixed;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;padding:var(--atas) 8px var(--bawah);perspective:2400px}
+.kitab::before{content:"";position:absolute;left:50%;top:50%;width:min(96vw,calc(var(--lebar) * 2.6));aspect-ratio:1.3;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(255,226,160,.2),transparent 70%);animation:napas 9s ease-in-out infinite;pointer-events:none}
+.bentang{position:relative;display:flex;flex-direction:row-reverse;filter:drop-shadow(0 30px 60px rgba(0,0,0,.55)) drop-shadow(0 4px 10px rgba(0,0,0,.35))}
+.punggung{display:none}
+.bentang.ganda .punggung{display:block;position:absolute;top:0;bottom:0;left:50%;width:56px;margin-left:-28px;background:linear-gradient(90deg,rgba(0,0,0,0),rgba(0,0,0,.2) 38%,rgba(255,255,255,.12) 50%,rgba(0,0,0,.22) 62%,rgba(0,0,0,0));pointer-events:none;z-index:3}
+.lembar{position:relative;width:var(--lebar);aspect-ratio:.66;border-radius:5px;overflow:hidden;color:var(--tinta);
+  background:radial-gradient(120% 80% at 50% 0%,rgba(255,255,255,.7),transparent 60%),radial-gradient(90% 60% at 50% 110%,rgba(160,120,50,.14),transparent 70%),linear-gradient(180deg,var(--kertas),var(--kertas2));
+  box-shadow:inset 0 0 0 1px rgba(120,84,20,.35),inset 0 0 70px rgba(150,110,40,.16)}
+.lembar::before{content:"";position:absolute;inset:0;opacity:.3;pointer-events:none;mix-blend-mode:multiply;z-index:0;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .44 0 0 0 0 .25 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.bentang.ganda #lembarKanan{border-radius:3px 6px 6px 3px}
+.bentang.ganda #lembarKiri{border-radius:6px 3px 3px 6px}
+.bentang:not(.ganda) #lembarKiri{display:none}
+.lembar .bingkai{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+
+/* teks mushaf: 15 baris setara per halaman (tata letak mushaf Madinah) */
+.isi{position:absolute;left:8.4%;right:8.4%;top:5.9%;bottom:10.2%;display:grid;grid-template-rows:repeat(15,1fr);align-items:center;font-family:"Amiri Quran",serif;font-size:var(--huruf);line-height:1.6;direction:rtl;z-index:2}
+.isi.awal{left:21%;right:21%;top:23%;bottom:26%;display:flex;flex-direction:column;justify-content:center;gap:.26em;font-size:var(--huruf)}
+.isi.awal .baris{justify-content:center;gap:.34em}
+.isi.awal .surat{height:1.7em;width:100%;align-self:center;flex:0 0 auto;margin-bottom:.1em}
+.isi.awal .surat svg{inset:0;height:100%}
+.isi.awal .surat span{font-size:.78em}
+.jendela{position:absolute;left:10%;right:10%;top:11%;bottom:13%;z-index:1;pointer-events:none}
+.jendela svg{width:100%;height:100%}
+.baris{display:flex;justify-content:space-between;align-items:center;white-space:nowrap;gap:.16em;min-width:0}
+.baris.pendek{justify-content:center;gap:.4em}
+.k{position:relative;border-radius:.3em;padding:0 .03em;transition:background-color .5s ease,color .5s ease,text-shadow .5s ease;cursor:pointer}
+.k.aktif{color:#5a2d00;background:linear-gradient(180deg,transparent 14%,var(--sorot) 14%,var(--sorot) 94%,transparent 94%);text-shadow:0 0 .55em rgba(233,180,60,.55)}
+.nomor{position:relative;display:inline-flex;align-items:center;justify-content:center;width:1.34em;height:1.34em;flex:0 0 auto;font-size:.8em;color:#5b3c08;cursor:pointer}
+.nomor svg{position:absolute;inset:0;width:100%;height:100%}
+.nomor b{position:relative;font-weight:400;font-size:.66em;line-height:1;transform:translateY(-.06em)}
+.nomor.aktif svg{filter:drop-shadow(0 0 6px rgba(240,190,70,.95))}
+.surat{position:relative;height:100%;display:flex;align-items:center;justify-content:center}
+.surat svg{position:absolute;inset:4% 0;width:100%;height:92%}
+.surat span{position:relative;color:#fff3cf;font-size:.9em;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+.basmalah{text-align:center;color:#3a2606}
+.kaki{position:absolute;left:9%;right:9%;bottom:4.2%;height:4.6%;display:flex;justify-content:space-between;align-items:center;font:600 calc(var(--huruf) * .44)/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.06em;color:#7a5a1e;z-index:2;direction:ltr}
+.kaki span:first-child,.kaki span:last-child{flex:1}
+.kaki span:last-child{text-align:right}
+.kaki .roset-kecil{width:2.3em;height:2.3em;flex:0 0 auto;position:relative;display:inline-flex;align-items:center;justify-content:center;color:#5b3c08}
+.kaki .roset-kecil svg{position:absolute;inset:0;width:100%;height:100%}
+.kaki .roset-kecil b{position:relative;font:400 1.05em/1 "Amiri Quran",serif}
+
+/* halaman pembuka & penutup (iluminasi penuh) */
+.lembar.iluminasi .panel{position:absolute;left:6.7%;right:6.7%;top:4.4%;bottom:4.4%;z-index:0;overflow:hidden;border-radius:2px;background:var(--pita)}
+.lembar.iluminasi .panel svg{display:block;width:100%;height:100%}
+.lembar.iluminasi .panel::after{content:"";position:absolute;inset:0;background:radial-gradient(70% 45% at 50% 45%,rgba(255,240,200,.3),transparent 70%),linear-gradient(180deg,rgba(0,0,0,.2),transparent 30%,transparent 70%,rgba(0,0,0,.24))}
+.pembuka{position:absolute;left:11%;right:11%;top:8%;bottom:9%;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;text-align:center;z-index:2;font-family:"Amiri Quran",serif}
+.pembuka .kart{position:relative;width:100%;aspect-ratio:1000/120;display:flex;align-items:center;justify-content:center}
+.pembuka .kart svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 4px 10px rgba(0,0,0,.35))}
+.pembuka .kart span{position:relative;color:#fff3cf;font-size:calc(var(--huruf) * 1.02);text-shadow:0 1px 6px rgba(0,0,0,.6);white-space:nowrap}
+.pembuka .medali{position:relative;width:74%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 10px 24px rgba(0,0,0,.45))}
+.pembuka .medali svg{position:absolute;inset:0;width:100%;height:100%}
+.pembuka .medali .luar{animation:putar 120s linear infinite}
+.pembuka .medali .dalam{inset:12%;width:76%;height:76%;animation:putar-balik 80s linear infinite}
+.pembuka .medali b{position:relative;font-weight:400;font-size:calc(var(--huruf) * 1.55);color:#5a3a06;text-shadow:0 0 12px rgba(255,220,140,.8);line-height:1}
+.pembuka .medali b.panjang{font-size:calc(var(--huruf) * .78);max-width:34%;line-height:1.2;white-space:normal}
+.pembuka .awal{position:relative;padding:.35em 1.1em .45em;border-radius:999px;background:linear-gradient(180deg,#fffaf0,#f3e6c4);border:2px solid #d9b25a;box-shadow:inset 0 0 0 3px rgba(255,250,240,.9),inset 0 0 0 4px rgba(185,134,42,.5),0 6px 18px rgba(0,0,0,.3);font-size:calc(var(--huruf) * .96);color:#3a2606;max-width:100%;white-space:nowrap}
+.pembuka .lat{font:600 calc(var(--huruf) * .46)/1.45 "Segoe UI",system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#fff1c8;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+
+/* daftar isi (fihris) */
+.fihris{position:absolute;left:10%;right:10%;top:7.5%;bottom:9%;z-index:2;display:flex;flex-direction:column;gap:3%}
+.fihris .kart{position:relative;width:100%;aspect-ratio:1000/110;flex:0 0 auto;display:flex;align-items:center;justify-content:center}
+.fihris .kart svg{position:absolute;inset:0;width:100%;height:100%}
+.fihris .kart span{position:relative;font-family:"Amiri Quran",serif;color:#fff3cf;font-size:calc(var(--huruf) * .98);text-shadow:0 1px 4px rgba(0,0,0,.6)}
+.fihris ol{list-style:none;margin:0;padding:0;flex:1;display:flex;flex-direction:column;justify-content:space-evenly;min-height:0}
+.fihris.rapat ol{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(15,1fr);column-gap:7%;align-items:center}
+.fihris li{display:grid;grid-template-columns:auto 1fr auto;align-items:baseline;gap:.5em;padding:.12em 0;border-bottom:1px dotted rgba(166,118,34,.55);cursor:pointer;font-size:calc(var(--huruf) * .5);color:#4a3410;transition:background .3s}
+.fihris li:hover{background:rgba(233,195,93,.18)}
+.fihris li b{font:400 calc(var(--huruf) * .86)/1.2 "Amiri Quran",serif;color:#3a2606;direction:rtl}
+.fihris li span{font-weight:600;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fihris li i{font:400 calc(var(--huruf) * .72)/1 "Amiri Quran",serif;font-style:normal;color:#7a5a1e}
+.fihris.rapat li{font-size:calc(var(--huruf) * .4)}
+.fihris.rapat li b{font-size:calc(var(--huruf) * .62)}
+.fihris.rapat li i{font-size:calc(var(--huruf) * .55)}
+.lembar.kosong .bingkai{opacity:.9}
+
+/* pergantian halaman yang lembut: lembar lama menepi & memudar, lembar baru membuka seperti kertas */
+.lembar.keluar{animation:keluar .46s cubic-bezier(.4,0,.2,1) forwards}
+.lembar.masuk{animation:masuk .8s cubic-bezier(.16,.84,.3,1) both}
+.lembar.masuk::after{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;background:linear-gradient(100deg,transparent 30%,rgba(255,246,210,.7) 48%,transparent 66%);transform:translateX(-120%);animation:kilau 1.3s .2s ease-out forwards}
+@keyframes keluar{to{opacity:0;transform:rotateY(12deg) translateX(1.5%) scale(.985);filter:blur(2px) brightness(1.05)}}
+@keyframes masuk{from{opacity:0;transform:rotateY(-14deg) translateX(-1.5%) scale(.985);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
+@keyframes kilau{to{transform:translateX(120%)}}
+
+/* tombol sisi */
+.sisi{position:absolute;top:50%;z-index:5;width:46px;height:46px;margin-top:-23px;border-radius:50%;border:1px solid var(--kaca-tepi);background:var(--kaca);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .25s,box-shadow .25s,opacity .25s}
+.sisi svg{width:22px;height:22px;fill:none;stroke:#fff3c4;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sisi:hover{transform:scale(1.08);box-shadow:0 0 22px rgba(233,195,93,.45)}
+.sisi.kiri{left:-64px}.sisi.kanan{right:-64px}
+.kitab.sempit .sisi{width:38px;height:38px;margin-top:-19px;opacity:.85}
+.kitab.sempit .sisi.kiri{left:-19px}.kitab.sempit .sisi.kanan{right:-19px}
+
+/* terjemah */
+.terjemah{position:fixed;z-index:4;left:50%;bottom:calc(var(--dok,86px) + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(760px,94vw);max-height:var(--tr,104px);overflow:auto;padding:12px 18px 10px;border-radius:18px;border:1px solid var(--kaca-tepi);background:linear-gradient(160deg,rgba(20,26,34,.74),rgba(10,14,20,.64));backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);box-shadow:0 18px 50px rgba(0,0,0,.45);transition:opacity .5s,transform .5s}
+.terjemah.tutup,.terjemah.hampa{opacity:0;transform:translate(-50%,12px);pointer-events:none}
+.terjemah-kepala{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:4px}
+#trRef{font-weight:700;color:#fff3c4;letter-spacing:.02em}
+.tutup-tr{border:0;background:none;font-size:22px;line-height:1;opacity:.7;cursor:pointer}
+#trTeks{margin:0;font-size:15px;line-height:1.6;color:#fff9ea}
+.terjemah.rtl #trTeks{direction:rtl;text-align:right;font-size:18px;font-family:"Amiri Quran",serif}
+#trSumber{display:block;margin-top:5px;opacity:.6;font-size:11.5px}
+
+/* dok kontrol */
+.dok{position:fixed;z-index:6;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;border:1px solid var(--kaca-tepi);background:linear-gradient(160deg,rgba(26,30,40,.8),rgba(12,14,20,.72));backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 12px 40px rgba(0,0,0,.5);max-width:96vw}
+.ikon{width:38px;height:38px;flex:0 0 auto;border-radius:50%;border:0;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .25s}
+.ikon:hover{background:rgba(255,236,180,.12)}
+.ikon svg{width:20px;height:20px;fill:none;stroke:#f6e7bd;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.putar{width:52px;height:52px;flex:0 0 auto;border-radius:50%;border:0;cursor:pointer;background:radial-gradient(circle at 35% 30%,#fff3c4,#e6bf5b 45%,#a8771f);box-shadow:0 0 0 3px rgba(255,232,170,.25),0 8px 24px rgba(200,150,40,.45);display:flex;align-items:center;justify-content:center;transition:transform .2s}
+.putar:hover{transform:scale(1.06)}
+.putar svg{width:22px;height:22px;fill:#3a2606}
+.putar .i-jeda,body.main .putar .i-main{display:none}
+body.main .putar .i-jeda{display:block}
+body.main .putar{animation:denyut 2.4s ease-in-out infinite}
+@keyframes denyut{50%{box-shadow:0 0 0 7px rgba(255,232,170,.12),0 8px 30px rgba(220,170,60,.6)}}
+.garis{width:1px;height:26px;background:rgba(255,236,180,.25);flex:0 0 auto}
+.pil{display:flex;flex-direction:column;min-width:0;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#e9d9a8}
+.pil select{max-width:170px;background:transparent;border:0;border-bottom:1px solid rgba(255,236,180,.3);padding:2px 2px 3px;font-size:13px;text-transform:none;letter-spacing:0;color:#fff8e6}
+.pil select option,.pil select optgroup{color:#111}
+
+/* lembar navigasi */
+.nav-lembar{position:fixed;inset:0;z-index:8;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.35)}
+.nav-lembar[hidden]{display:none}
+.nav-isi{width:min(540px,96vw);margin:0 0 max(18px,env(safe-area-inset-bottom));padding:16px 18px 18px;border-radius:20px;border:1px solid var(--kaca-tepi);background:linear-gradient(160deg,rgba(26,30,40,.96),rgba(12,14,20,.94));box-shadow:0 20px 60px rgba(0,0,0,.55);display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cari-kepala{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}
+.cari-kepala b{font-size:15px;letter-spacing:.03em;color:#fff3c4}
+.tutup-x{border:0;background:none;font-size:24px;line-height:1;opacity:.75;cursor:pointer}
+.cari-baris{grid-column:1/-1;display:flex;gap:8px}
+.cari-baris input{flex:1;min-width:0;padding:11px 14px;border-radius:12px;border:1px solid rgba(255,236,180,.4);background:rgba(255,255,255,.08);color:#fff8e6;font-size:15px;outline:none}
+.cari-baris input:focus{border-color:#e9c35d;box-shadow:0 0 0 3px rgba(233,195,93,.25)}
+.cari-go{padding:0 18px;border-radius:12px;border:0;cursor:pointer;font-weight:700;color:#3a2606;background:linear-gradient(135deg,#fff3c4,#e6bf5b 50%,#c79533)}
+.cari-pesan{grid-column:1/-1;color:#ffd9a0;font-size:12.5px}
+.cari-pesan[hidden]{display:none}
+.cari-tombol{background:rgba(233,195,93,.16)}
+.nav-isi label{display:flex;flex-direction:column;gap:4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#e9d9a8}
+.nav-isi select{padding:8px 10px;border-radius:10px;border:1px solid rgba(255,236,180,.3);background:rgba(255,255,255,.06);color:#fff8e6;font-size:14px;text-transform:none;letter-spacing:0}
+.nav-isi select option{color:#111}
+.nav-isi .cek{grid-column:1/-1;flex-direction:row;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:14px;color:#fff3d0}
+/* ayat hasil filter: ditandai denyut emas beberapa kali, lalu tetap tersorot sebagai penunjuk */
+.k.dicari,.nomor.dicari{animation:dicari 1.5s ease-in-out 4}
+.k.dicari{color:#4a1f00}
+@keyframes dicari{50%{background-color:rgba(255,206,96,.78);box-shadow:0 0 0 .16em rgba(255,206,96,.45),0 0 1.1em rgba(255,190,70,.8)}}
+
+/* kabar (mis. suara qari diblokir gateway) */
+.kabar{position:fixed;z-index:7;left:50%;top:calc(var(--atas) - 6px);transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:center;max-width:min(560px,92vw);padding:10px 16px;border-radius:14px;border:1px solid var(--kaca-tepi);background:rgba(14,16,22,.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-size:13px;color:#fff3d0;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.kabar[hidden]{display:none}
+.kabar a{color:#3a2606;font-weight:700;text-decoration:none;padding:5px 12px;border-radius:999px;background:linear-gradient(135deg,#fff3c4,#e6bf5b 50%,#c79533)}
+
+/* pemuat */
+.pemuat{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(circle at 50% 45%,var(--l2),var(--l1));transition:opacity .9s ease}
+.pemuat svg{width:132px;height:132px;animation:putar 14s linear infinite;filter:drop-shadow(0 8px 26px rgba(0,0,0,.5))}
+.pemuat span{font-family:"Amiri Quran",serif;font-size:26px;color:#f6e3a6}
+body:not(.memuat) .pemuat{opacity:0;pointer-events:none}
+
+/* sampul (gambar NFT): tanpa kontrol */
+body.sampul .dok,body.sampul .terjemah,body.sampul .sisi,body.sampul .pemuat,body.sampul .kabar{display:none}
+
+/* ponsel */
+@media (max-width:760px){
+  .dok{gap:3px;padding:6px 8px;bottom:max(10px,env(safe-area-inset-bottom))}
+  .pil select{max-width:96px;font-size:12px}
+  .ikon{width:33px;height:33px}
+  .putar{width:46px;height:46px}
+  .terjemah{padding:9px 14px}
+  #trTeks{font-size:13.5px}
+  .sub{font-size:10.5px}
+}
+@media (max-width:420px){ .pil span{display:none} #layar{display:none} .garis{display:none} }
+@media (prefers-reduced-motion:reduce){
+  .warna,.girih,.foto,.fajar,.pemuat svg,.pembuka .medali svg,body.main .putar,.kitab::before{animation:none}
+  .lembar.keluar,.lembar.masuk,.lembar.masuk::after{animation:none}
+}

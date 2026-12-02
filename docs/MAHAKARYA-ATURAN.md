@@ -97,11 +97,19 @@ cuma view nampilin link dari opensea“.
 - Heroes XXXIV (0xb44E…A79e, 1 Des 2026): 100.000 token di 0xc619 di rantai; OpenSea mengindeks 89.991, gambar di CDN,
   tidak disembunyikan, harga dasar 0,582 ETH.
 
-## 5. Status per 1 Des 2026
+## 5. Status per 2 Des 2026
 
 - Seri I–VI di IPFS (Filebase, ±1,5 GB). Kontrak keenam seri sudah ditandatangani pemilik: `tokenURI(1)` = `ipfs://…`.
 - Seri VI: 45 karya tercetak; 5 foto menunggu jatah AI gratis harian, lalu otomatis ke IPFS dan masuk halaman tanda tangan
   (setURIs + mintBatch #46–50).
-- Kanvas Al-Qur'an 30 Juz (`mahakarya/quran30/`, `worker/public/quran30/`): dibangun, BELUM dicetak, jangan ke OpenSea
-  sebelum pemilik meminta.
-- 49+ kanvas kitab (hadits lengkap): belum dibuat.
+- Kanvas Al-Qur'an 30 Juz versi lama (`mahakarya/quran30/`, `worker/public/quran30/`): diganti kanvas baru di bawah.
+- **Galeri Al-Qur'an (2 Des 2026) — 31 kanvas**: `mahakarya/kanvas-quran/` (1 kanvas 30 juz + 30 kanvas per juz, satu
+  folder IPFS, lihat `docs/BLUEPRINT.md` no. 58). Aturan tetap untuk kanvas ini dan galeri berikutnya:
+  - **Tanpa teks „AXTO Mahakarya“/merek dan tanpa tanda air di dalam karya** (judul halaman pun netral).
+  - **Suara dari CDN publik, tidak pernah disimpan di IPFS** (qari: `qari.json`, dibangun `qari.mjs`; kitab/hadits: suara
+    peramban). Gateway IPFS ber-CSP ketat (Filebase/Pinata: `default-src 'self'`) memblokir suara luar → kanvas
+    menawarkan tautan gateway tanpa CSP (`<cid>.ipfs.4everland.io`).
+  - **Latar hidup & tidak monoton**: setiap juz punya suasana sendiri; semua gerak berhenti untuk prefers-reduced-motion.
+  - **Bisa difilter** per juz, per surah, per ayat; hasil filter per ayat langsung membuka halamannya dan menandai ayatnya.
+- **Galeri kitab Muslim & hadits**: judul galeri bahasa Inggris, minimal 50 kanvas masing-masing (`docs/BLUEPRINT.md`
+  no. 59) — belum dibuat.

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04241d">
+<title>Al-Qur'an</title>
+<link rel="preload" href="amiri-quran.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="gaya.css">
+</head>
+<body class="memuat">
+<div class="langit" aria-hidden="true">
+  <div class="lap warna"></div>
+  <div class="lap foto a"></div>
+  <div class="lap foto b"></div>
+  <svg class="girih" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice"><rect width="1000" height="1000" fill="url(#pola)"/></svg>
+  <div class="lap fajar"></div>
+  <canvas class="hidup"></canvas>
+  <div class="lap vignet"></div>
+</div>
+
+<header class="mahkota">
+  <div class="mahkota-kartusi">
+    <svg viewBox="0 0 600 90" aria-hidden="true"><use href="#kartusi-atas"/></svg>
+    <span class="judul" id="judul"></span>
+  </div>
+  <span class="sub" id="sub"></span>
+</header>
+
+<main class="kitab" id="kitab">
+  <div class="bentang" id="bentang">
+    <section class="lembar" id="lembarKanan"></section>
+    <section class="lembar" id="lembarKiri"></section>
+    <div class="punggung" aria-hidden="true"></div>
+    <button class="sisi kiri" id="maju" type="button" aria-label="Next page"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="sisi kanan" id="mundur" type="button" aria-label="Previous page"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+</main>
+
+<aside class="terjemah" id="terjemah" aria-live="polite">
+  <div class="terjemah-kepala"><span id="trRef"></span><button type="button" class="tutup-tr" id="tutupTr" aria-label="Hide translation">×</button></div>
+  <p id="trTeks"></p>
+  <small id="trSumber"></small>
+</aside>
+
+<nav class="dok" id="dok" aria-label="Controls">
+  <button type="button" class="ikon" id="ayatMundur" aria-label="Previous verse"><svg viewBox="0 0 24 24"><path d="M6 6v12M18 6l-9 6 9 6z"/></svg></button>
+  <button type="button" class="putar" id="putar" aria-label="Play"><svg viewBox="0 0 24 24" class="i-main"><path d="M8 5v14l11-7z"/></svg><svg viewBox="0 0 24 24" class="i-jeda"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+  <button type="button" class="ikon" id="ayatMaju" aria-label="Next verse"><svg viewBox="0 0 24 24"><path d="M18 6v12M6 6l9 6-9 6z"/></svg></button>
+  <span class="garis"></span>
+  <label class="pil"><span id="lblQari">Reciter</span><select id="pilQari"></select></label>
+  <label class="pil"><span id="lblBahasa">Translation</span><select id="pilBahasa"></select></label>
+  <button type="button" class="ikon cari-tombol" id="bukaNav" aria-label="Find a verse"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button>
+  <button type="button" class="ikon" id="tTr" aria-label="Translation"><svg viewBox="0 0 24 24"><path d="M4 5h9M8.5 5c0 6-3 9-5 10M6 10c1.5 2.5 4 4 6 4.5M13 19l4-10 4 10M14.5 16h5"/></svg></button>
+  <button type="button" class="ikon" id="layar" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</nav>
+
+<div class="nav-lembar" id="navLembar" hidden>
+  <form class="nav-isi" id="formCari" autocomplete="off">
+    <div class="cari-kepala"><b id="judulCari">Find a verse</b><button type="button" class="tutup-x" id="tutupNav" aria-label="Close">×</button></div>
+    <div class="cari-baris"><input type="search" id="cariTeks" inputmode="search" enterkeyhint="search" placeholder="2:255 · Al-Kahf 10 · Yasin · Juz 30"><button type="submit" class="cari-go" id="cariGo">Go</button></div>
+    <small class="cari-pesan" id="cariPesan" hidden></small>
+    <label><span>Juz</span><select id="pilJuz"></select></label>
+    <label><span>Surah</span><select id="pilSurat"></select></label>
+    <label><span id="lblAyat">Verse</span><select id="pilAyat"></select></label>
+    <label><span id="lblHal">Page</span><select id="pilHal"></select></label>
+    <label class="cek"><input type="checkbox" id="otomatis" checked> <span id="lblOtomatis">Turn pages with the recitation</span></label>
+  </form>
+  </div>
+</div>
+
+<div class="kabar" id="kabar" role="status" hidden></div>
+
+<div class="pemuat" id="pemuat" aria-hidden="true">
+  <svg viewBox="0 0 200 200"><use href="#medali"/></svg>
+  <span>بِسۡمِ ٱللَّهِ</span>
+</div>
+
+<audio id="suara" preload="auto"></audio>
+
+<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="emas" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff3c4"/><stop offset=".28" stop-color="#e9c35d"/><stop offset=".52" stop-color="#b8862a"/><stop offset=".78" stop-color="#f4d77f"/><stop offset="1" stop-color="#9c6d1c"/>
+    </linearGradient>
+    <radialGradient id="emasBulat" cx=".5" cy=".42" r=".6">
+      <stop offset="0" stop-color="#fff6d2"/><stop offset=".55" stop-color="#e6bf5b"/><stop offset="1" stop-color="#946419"/>
+    </radialGradient>
+    <linearGradient id="kilap" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset=".6" stop-color="#000" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity=".35"/>
+    </linearGradient>
+    <pattern id="pola" width="120" height="120" patternUnits="userSpaceOnUse">
+      <g fill="none" stroke="url(#emas)" stroke-width="1.15" stroke-linejoin="round"></g>
+    </pattern>
+    <pattern id="pola-halus" width="64" height="64" patternUnits="userSpaceOnUse">
+      <rect width="64" height="64" style="fill:var(--pita)"/>
+      <g fill="none" stroke="#e9c35d" stroke-width="1.1" stroke-linejoin="round" opacity=".55">
+        <path d="M32 6l6.2 15.8L54 28l-15.8 6.2L32 50l-6.2-15.8L10 28l15.8-6.2z" transform="translate(0 4)"/>
+        <path d="M0 0l10 10M64 0L54 10M0 64l10-10M64 64L54 54"/>
+        <circle cx="32" cy="32" r="4.2"/>
+      </g>
+      <g fill="#fff3c4" opacity=".55"><circle cx="0" cy="32" r="1.4"/><circle cx="64" cy="32" r="1.4"/><circle cx="32" cy="0" r="1.4"/><circle cx="32" cy="64" r="1.4"/></g>
+    </pattern>
+    <symbol id="roset" viewBox="0 0 100 100">
+      <path d="M50 3l11 18 20-6-6 20 18 11-18 11 6 20-20-6-11 18-11-18-20 6 6-20L3 50l18-11-6-20 20 6z" fill="url(#emasBulat)" stroke="#7a5414" stroke-width="2"/>
+      <circle cx="50" cy="50" r="27" fill="#fffaf0" stroke="url(#emas)" stroke-width="4"/>
+      <circle cx="50" cy="50" r="21" fill="none" stroke="#c9a14a" stroke-width="1.2" stroke-dasharray="2 3"/>
+    </symbol>
+    <symbol id="medali" viewBox="0 0 200 200">
+      <path d="M100 4L105.9 10.2L112.5 4.8L117.6 11.7L124.8 7.3L128.9 14.8L136.7 11.3L139.8 19.3L148 16.9L150 25.2L158.4 23.8L159.3 32.3L167.9 32.1L167.7 40.7L176.2 41.6L174.8 50L183.1 52L180.7 60.2L188.7 63.3L185.2 71.1L192.7 75.2L188.3 82.4L195.2 87.5L189.8 94.1L196 100L189.8 105.9L195.2 112.5L188.3 117.6L192.7 124.8L185.2 128.9L188.7 136.7L180.7 139.8L183.1 148L174.8 150L176.2 158.4L167.7 159.3L167.9 167.9L159.3 167.7L158.4 176.2L150 174.8L148 183.1L139.8 180.7L136.7 188.7L128.9 185.2L124.8 192.7L117.6 188.3L112.5 195.2L105.9 189.8L100 196L94.1 189.8L87.5 195.2L82.4 188.3L75.2 192.7L71.1 185.2L63.3 188.7L60.2 180.7L52 183.1L50 174.8L41.6 176.2L40.7 167.7L32.1 167.9L32.3 159.3L23.8 158.4L25.2 150L16.9 148L19.3 139.8L11.3 136.7L14.8 128.9L7.3 124.8L11.7 117.6L4.8 112.5L10.2 105.9L4 100L10.2 94.1L4.8 87.5L11.7 82.4L7.3 75.2L14.8 71.1L11.3 63.3L19.3 60.2L16.9 52L25.2 50L23.8 41.6L32.3 40.7L32.1 32.1L40.7 32.3L41.6 23.8L50 25.2L52 16.9L60.2 19.3L63.3 11.3L71.1 14.8L75.2 7.3L82.4 11.7L87.5 4.8L94.1 10.2Z" fill="url(#emasBulat)" stroke="#7a5414" stroke-width=".8"/>
+      <circle cx="100" cy="100" r="88" style="fill:var(--pita)" stroke="url(#emas)" stroke-width="2"/>
+      <circle cx="100" cy="100" r="84" fill="none" stroke="#fff3c4" stroke-width="2.6" stroke-dasharray="0 6.6" stroke-linecap="round" opacity=".9"/>
+      <path d="M100 14L112.5 37.2L132.9 20.5L135.6 46.8L160.8 39.2L153.2 64.4L179.5 67.1L162.8 87.5L186 100L162.8 112.5L179.5 132.9L153.2 135.6L160.8 160.8L135.6 153.2L132.9 179.5L112.5 162.8L100 186L87.5 162.8L67.1 179.5L64.4 153.2L39.2 160.8L46.8 135.6L20.5 132.9L37.2 112.5L14 100L37.2 87.5L20.5 67.1L46.8 64.4L39.2 39.2L64.4 46.8L67.1 20.5L87.5 37.2Z" fill="url(#emas)" stroke="#7a5414" stroke-width="1"/>
+      <circle cx="100" cy="100" r="58" style="fill:var(--pita2)" stroke="url(#emas)" stroke-width="2"/>
+      <circle cx="100" cy="100" r="54" fill="none" stroke="#fff3c4" stroke-width="1.6" stroke-dasharray="0 5" stroke-linecap="round" opacity=".8"/>
+    </symbol>
+    <symbol id="medali-dalam" viewBox="0 0 200 200">
+      <path d="M124.1 41.8L131.8 68.2L158.2 75.9L145 100L158.2 124.1L131.8 131.8L124.1 158.2L100 145L75.9 158.2L68.2 131.8L41.8 124.1L55 100L41.8 75.9L68.2 68.2L75.9 41.8L100 55Z" fill="url(#emas)" stroke="#7a5414" stroke-width="1"/>
+      <circle cx="100" cy="100" r="40" fill="#fffaf0" stroke="url(#emas)" stroke-width="3"/>
+      <circle cx="100" cy="100" r="34" fill="none" stroke="#c9a14a" stroke-width="1.2" stroke-dasharray="2 3"/>
+    </symbol>
+    <symbol id="kartusi" viewBox="0 0 1000 90">
+      <path d="M70 8h860l52 37-52 37H70L18 45z" style="fill:var(--pita)" stroke="url(#emas)" stroke-width="3"/>
+      <path d="M70 8h860l52 37-52 37H70L18 45z" fill="url(#kilap)" opacity=".35"/>
+      <path d="M80 17h840l40 28-40 28H80L40 45z" fill="none" stroke="#e9c35d" stroke-width="1.4" stroke-dasharray="0 7" stroke-linecap="round"/>
+      <g fill="url(#emasBulat)" stroke="#7a5414" stroke-width="1"><circle cx="18" cy="45" r="12"/><circle cx="982" cy="45" r="12"/></g>
+      <g fill="none" stroke="url(#emas)" stroke-width="1.8"><path d="M118 24c-18 7-18 35 0 42M882 24c18 7 18 35 0 42"/><path d="M150 45h60M790 45h60" stroke-dasharray="2 5"/></g>
+    </symbol>
+    <symbol id="kartusi-atas" viewBox="0 0 600 90">
+      <path d="M58 8h484l40 37-40 37H58L18 45z" style="fill:var(--pita)" stroke="url(#emas)" stroke-width="3"/>
+      <path d="M58 8h484l40 37-40 37H58L18 45z" fill="url(#kilap)" opacity=".35"/>
+      <path d="M66 16h468l32 29-32 29H66L34 45z" fill="none" stroke="#e9c35d" stroke-width="1.2" stroke-dasharray="0 6" stroke-linecap="round"/>
+      <g fill="url(#emasBulat)" stroke="#7a5414" stroke-width="1"><circle cx="18" cy="45" r="11"/><circle cx="582" cy="45" r="11"/></g>
+    </symbol>
+    <symbol id="jendela" viewBox="0 0 500 640">
+      <ellipse cx="250" cy="320" rx="244" ry="314" style="fill:var(--pita)" stroke="url(#emas)" stroke-width="4"/>
+      <ellipse cx="250" cy="320" rx="244" ry="314" fill="url(#pola-halus)" opacity=".55"/>
+      <ellipse cx="250" cy="320" rx="232" ry="302" fill="none" stroke="#fff3c4" stroke-width="3.2" stroke-dasharray="0 11" stroke-linecap="round"/>
+      <ellipse cx="250" cy="320" rx="220" ry="290" fill="#fffaf0" stroke="url(#emas)" stroke-width="3"/>
+      <ellipse cx="250" cy="320" rx="212" ry="282" fill="none" stroke="#c9a14a" stroke-width="1" stroke-dasharray="3 4"/>
+    </symbol>
+  </defs>
+</svg>
+<script src="app.js" defer></script>
+</body>
+</html>

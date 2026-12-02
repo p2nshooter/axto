@@ -292,3 +292,26 @@ Aturan kerja yang terbuka untuk kontributor:
     (ikon maskable, pintasan Mahakarya/Heroes/Koin/Portal), meta iOS, tombol „Pasang aplikasi AXTO“ di kaki halaman
     (Android & komputer: prompt bawaan; iPhone/iPad: petunjuk Bagikan → Tambahkan ke Layar Utama). Chromium: 0 galat
     installability.
+58. **Mahakarya Al-Qur'an baru — super mewah, hidup, tanpa merek** (2 Des 2026: „Mahakarya alquran. 30 Juz dalam 1 canvas,
+    dan setiap juz dalam 1 canvas, semuanya punya qori dan punya translate 10 bahasa dan punya penunjuk ayat“ · „bikin yg
+    unik, jgn cuma kaya mushaf, bikin yg super mewah … jgn monoton background2 nya dan mushaf2 nya, pegantianya halamnya jg
+    yg soft, menarik“ · „Bikin backgroundya jg hidup“ · „Audio make CDN aja biar ga jadi beban ipfs“ · „Biar bisa dapet suara
+    qori seluruh dunia yg bisa per ayat“ · „Jgn ada text axto mahakarya di dalam NFT, jgn ada tanda air“ · „Bisa di filter,
+    per juz, per ayat / persurat, klo di filter per ayat langsung muncul di halamannya dengan di tandai ayat yg di cari“ ·
+    „total Galery Mahakarya Alquran ada 31 Canvas, 1 Canvas berisi 30 Juz, 30 canvas lainya berisi setiap juz“) —
+    `mahakarya/kanvas-quran/` (dirakit `bangun.mjs` ke satu folder IPFS: `index.html` = 30 juz, `juz-N.html` = juz N):
+    mushaf KFGQPC Hafs 15 baris dalam bingkai iluminasi; 30 suasana (10 palet permata × 3 varian) untuk langit, kertas,
+    pita bingkai, motif emas, pola girih & adegan bergerak (kunang-kunang, bintang jatuh, kelopak mawar, galaksi, cahaya
+    laut, aurora, cahaya mihrab, fajar, lentera, hujan cahaya); halaman pembuka beriluminasi + daftar isi; pergantian
+    halaman lembut; 17 terjemah/tafsir 14 bahasa; 149 qari per ayat dari CDN publik (EveryAyah/BunnyCDN, Quran.com,
+    Islamic Network, mp3quran dengan waktu per ayat — `qari.mjs` → `qari.json`, rekaman TIDAK di IPFS); cari/filter per
+    juz → surah → ayat + pencarian cepat („2:255“, „Al-Kahf 10“, „Yasin“, „Juz 30“, alamat `?ayat=S:A`), ayat hasil
+    filter ditandai denyut emas. Tanpa teks merek & tanpa tanda air di dalam karya.
+59. **Galeri Mahakarya Kitab Muslim & Hadits — judul galeri bahasa Inggris, minimal 50 kanvas masing-masing** (2 Des 2026:
+    „Untuk Mahakarya Kitab Muslim & Mahakarya Kitab Hadits (Pake bhs Inggris ya judul galerynya), bikin minimal 50 canvas
+    di 1 Mahakarya Kitab dan 50 Canvas Mahakarya Hadits“; sebelumnya: „setiap 1 kitab hadits 1 canvas, dan kitab2 Muslim,
+    setiap 1 kitab 1 canvas, punya voice dan punya translate bahasa Inggris dan penunjuk text“) — kanvas dengan teks Arab,
+    terjemah Inggris, suara (Web Speech peramban, gratis, tanpa berkas audio) & penunjuk teks; dibangun sesudah galeri
+    Al-Qur'an selesai. Semua galeri: listing OpenSea $10k–$500k, supply 1–10, fee kreator 2,5 % tanpa batas, tampil di
+    axto.io, berkas di IPFS (bukan worker).
+
