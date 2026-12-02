@@ -71,6 +71,42 @@ export async function pilihPesanan({ get, pemilik, kontrak, slug, n, maksHalaman
 }
 
 /**
+ * SEMUA listing aktif `pemilik` di kontrak `kontrak` (slug `slug`): `/listings/collection/<slug>/all` (berhalaman), lalu
+ * listing terbaik per token `ids` sebagai cadangan. Dipakai saat kontrak galeri diganti versi baru: listing versi lama
+ * dibatalkan agar harga lama tidak bisa dibeli lagi. Mengembalikan [{ hash, token, komponen }] tanpa duplikat.
+ */
+export async function pesananKontrak({ get, pemilik, kontrak, slug, ids = [], maksHalaman = 20 }) {
+  const pilih = new Map();
+  const ambil = (x) => {
+    const k = komponen(x);
+    if (!x?.order_hash || !k || k.offerer.toLowerCase() !== pemilik.toLowerCase()) return;
+    if (!k.offer.length || k.offer.some((o) => String(o.token).toLowerCase() !== kontrak.toLowerCase())) return;
+    pilih.set(String(x.order_hash).toLowerCase(), { hash: x.order_hash, token: String(k.offer[0].identifierOrCriteria), komponen: k });
+  };
+  let next = '';
+  for (let h = 0; h < maksHalaman; h += 1) {
+    const j = await get(`/listings/collection/${encodeURIComponent(slug)}/all?limit=100${next ? `&next=${encodeURIComponent(next)}` : ''}`).catch(() => null);
+    if (!j) break;
+    for (const x of j.listings ?? []) ambil(x);
+    next = j.next ?? '';
+    if (!next) break;
+  }
+  for (const id of ids) ambil(await get(`/listings/collection/${encodeURIComponent(slug)}/nfts/${id}/best`).catch(() => null)); // 404 = tidak terlisting
+  return [...pilih.values()];
+}
+
+/** Hash pesanan yang MASIH aktif di Seaport (belum batal, belum terisi penuh) — pemeriksa bahwa listing lama sudah mati. */
+export async function hashAktif(provider, hashes, seaport = SEAPORT) {
+  const c = new ethers.Contract(seaport, SEAPORT_ABI, provider);
+  const aktif = [];
+  for (const h of hashes) {
+    const s = await c.getOrderStatus(h).catch(() => null);
+    if (!s || (!s.isCancelled && (s.totalSize === 0n || s.totalFilled < s.totalSize))) aktif.push(h);
+  }
+  return aktif;
+}
+
+/**
  * Batalkan pesanan terpilih dalam SATU transaksi bila biayanya di bawah batas. wallet = signer 0xc619.
  * Mengembalikan { dikirim, tx, biayaEth, batal: [hash…], token: [id…] } atau { dikirim: false, alasan }.
  */

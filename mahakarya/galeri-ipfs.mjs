@@ -17,7 +17,7 @@ import { tmpdir } from 'node:os';
 import { dirname, extname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { rakit } from './kanvas-quran/bangun.mjs';
-import { GALERI, tokenQuran, metadataQuran, koleksiQuran } from './galeri.mjs';
+import { GALERI, tokenQuran, metadataQuran, koleksiQuran, naikVersi } from './galeri.mjs';
 
 const SINI = dirname(fileURLToPath(import.meta.url));
 const NAMA = process.env.GALERI || 'quran';
@@ -98,6 +98,8 @@ export async function jalankan() {
   if (NAMA !== 'quran') throw new Error(`galeri ${NAMA} belum ada`);
   const g = GALERI[NAMA];
   const cfg = JSON.parse((await r2('GET', KUNCI)) || '{}');
+  // versi baru (galeri.mjs VERSI): kontrak lama → cfg.lama (listingnya dibatalkan penerbit), metadata & kontrak baru
+  if (naikVersi(cfg)) log(`galeri ${NAMA} naik ke versi ${cfg.versi}; kontrak lama ${cfg.lama?.at(-1)?.address ?? '-'} dicatat untuk ditutup`);
   const kerja = mkdtempSync(join(tmpdir(), `galeri-${NAMA}-`));
   const media = join(kerja, 'media');
   rakit(media);

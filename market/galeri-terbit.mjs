@@ -2,6 +2,10 @@
  * Penerbit galeri kanvas Mahakarya (workflow galeri-kanvas.yml). Pemilik, 2 Des 2026: „Pastikan langsung listing di opensea
  * dengan harga $10k-$500k, supply nya dari 1-10, fee creator 2,5% tanpa batas, dan tampilin jg di axto.io“.
  *  1. Wallet = 0xc619 (secret PENJUAL_PRIVATE_KEY); kunci lain → berhenti tanpa transaksi. Kunci tidak pernah dicetak.
+ *  1b. Kontrak versi lama (cfg.lama — galeri.mjs naikVersi; pemilik 2 Des 2026: harga & suplai Al-Qur'an diganti, „Ga
+ *     apa2 pake gas baru klo saldonya cukup“): SEMUA listing 0xc619 di kontrak lama dibatalkan dulu dalam SATU transaksi
+ *     Seaport (biaya dicek, batal-sebagian.mjs). Kontrak baru baru dideploy setelah setiap listing lama yang tercatat
+ *     terbukti mati di Seaport — harga lama tidak pernah bisa dibeli berdampingan dengan harga baru.
  *  2. Kontrak AxtoKanvas dideploy SEKALI (transaksi dicatat ke R2 sebelum ditunggu) dengan metadata ipfs://<cidMeta>/.
  *  3. Folder metadata baru di IPFS → setURIs (OpenSea diberi tahu lewat ERC-4906). Kanvas yang belum ada dicetak sekali
  *     dengan edisinya (1–10).
@@ -14,7 +18,7 @@ import { ethers } from 'ethers';
 import { realIO, baseProvider } from './opensea-list.mjs';
 import { biayaNyata, biayaL1 } from './mahakarya-terbit.mjs';
 import { PEMILIK } from '../mahakarya/galeri.mjs';
-import { pilihPesanan, batalkan } from './batal-sebagian.mjs';
+import { pilihPesanan, batalkan, pesananKontrak, hashAktif } from './batal-sebagian.mjs';
 
 const tidur = (ms) => new Promise((r) => setTimeout(r, ms));
 async function osApi(path) {
@@ -43,7 +47,7 @@ export function weiSatuan(usd, ethUsd8) {
   return ((wei + langkah - 1n) / langkah) * langkah;
 }
 
-export async function terbitGaleri({ nama = process.env.GALERI || 'quran', io = realIO(), provider = null, kunci = process.env.PENJUAL_PRIVATE_KEY, pemilik = PEMILIK, now = () => Math.floor(Date.now() / 1000), log = console.log, sdk: sdkIn = null, tungguIndeksMs = 12 * 60_000, jeda = 30_000, batalSebagian = Number(process.env.BATAL_SEBAGIAN || 0), batalDari = process.env.BATAL_DARI || 'quran', api = osApi } = {}) {
+export async function terbitGaleri({ nama = process.env.GALERI || 'quran', io = realIO(), provider = null, kunci = process.env.PENJUAL_PRIVATE_KEY, pemilik = PEMILIK, now = () => Math.floor(Date.now() / 1000), log = console.log, sdk: sdkIn = null, tungguIndeksMs = 12 * 60_000, jeda = 30_000, batalSebagian = Number(process.env.BATAL_SEBAGIAN || 0), batalDari = process.env.BATAL_DARI || 'quran', api = osApi, batal = batalkan, cekAktif = null } = {}) {
   const prov = provider ?? baseProvider({ chain: 'base' });
   const chain = 'base';
   const cfgKey = `axto-nft-data/cfg/galeri-${nama}.json`;
@@ -74,6 +78,61 @@ export async function terbitGaleri({ nama = process.env.GALERI || 'quran', io = 
   const a = art();
   const dasar = `ipfs://${cfg.cidMeta}/`;
   const uriKoleksi = `${dasar}koleksi.json`;
+
+  // 1b. tutup kontrak versi lama + (bila pemilik mengizinkan lewat input dispatch „batal“) pembatalan SEBAGIAN listing lama
+  //     token tanpa gambar — SATU transaksi Seaport untuk semuanya. Batas 50.000 listing aktif per wallet OpenSea: listing
+  //     yang dibatalkan memberi tempat bagi listing galeri.
+  const lamaBuka = (cfg.lama ?? []).filter((l) => !l.tutup);
+  let adaBatal = Boolean(cfg.batalSebagian?.length);
+  if (lamaBuka.length || batalSebagian > 0) {
+    const pesanan = [];
+    const punyaLama = new Map();
+    for (const l of lamaBuka) {
+      l.slug ??= (await api(`/chain/base/contract/${l.address}`)).collection;
+      const p = await pesananKontrak({ get: api, pemilik: wallet.address, kontrak: l.address, slug: l.slug, ids: (l.token ?? []).map((t) => t.id) });
+      log(`Kontrak lama v${l.versi} ${l.address}: ${p.length} listing 0xc619 ditemukan di OpenSea.`);
+      for (const x of p) { pesanan.push(x); punyaLama.set(String(x.hash).toLowerCase(), l); }
+    }
+    let kontrakSumber = null;
+    if (batalSebagian > 0) {
+      const aktif = JSON.parse(io.r2get('axto-nft-data/cfg/active.json') || '{}');
+      kontrakSumber = aktif.collections?.[batalDari] ?? null;
+      if (!kontrakSumber) errors.push(`batal sebagian: kontrak ${batalDari} tidak ada di cfg/active.json`);
+      else {
+        const slug = (await api(`/chain/base/contract/${kontrakSumber}`)).collection;
+        const p = await pilihPesanan({ get: api, pemilik: wallet.address, kontrak: kontrakSumber, slug, n: batalSebagian });
+        log(`Batal sebagian: ${p.length} listing ${batalDari} tanpa gambar terpilih (diminta ${batalSebagian}).`);
+        pesanan.push(...p);
+      }
+    }
+    const r = pesanan.length ? await batal({ wallet, pesanan, log }) : { dikirim: false, alasan: 'tidak ada pesanan' };
+    const batalSet = new Set((r.batal ?? []).map((h) => String(h).toLowerCase()));
+    const at = new Date().toISOString();
+    if (r.dikirim) adaBatal = true;
+    if (r.dikirim && r.gagal) errors.push(`pembatalan: ${r.alasan}`);
+    if (!r.dikirim && pesanan.length && !/tidak ada pesanan aktif/.test(r.alasan ?? '')) errors.push(`pembatalan tidak dikirim: ${r.alasan}`);
+    for (const l of lamaBuka) {
+      const dariApi = pesanan.filter((x) => punyaLama.get(String(x.hash).toLowerCase()) === l).map((x) => x.hash);
+      if (dariApi.length) l.batal = [...(l.batal ?? []), { at, tx: r.tx ?? null, ditemukan: dariApi.length, dibatalkan: dariApi.filter((h) => batalSet.has(String(h).toLowerCase())).length, biayaEth: r.biayaEth ?? null, alasan: r.alasan ?? null }].slice(-5);
+      // tertutup bila setiap listing lama yang tercatat (hash dari createListing) + yang ditemukan di OpenSea sudah mati di Seaport
+      const dicatat = Object.values(l.listing ?? {}).map((x) => x?.hash).filter(Boolean);
+      const sisa = await (cekAktif ?? ((hs) => hashAktif(prov, hs)))([...new Set([...dicatat, ...dariApi])]);
+      if (!sisa.length) { l.tutup = true; l.tutupAt = at; log(`Kontrak lama v${l.versi} ${l.address}: semua listing sudah tidak aktif — ditutup.`); }
+      else errors.push(`kontrak lama ${l.address}: ${sisa.length} listing masih aktif di Seaport (${sisa.slice(0, 3).map((h) => h.slice(0, 12)).join(', ')}…)`);
+    }
+    const dariSumber = pesanan.filter((x) => !punyaLama.has(String(x.hash).toLowerCase()));
+    if (batalSebagian > 0) {
+      cfg.batalSebagian = [...(cfg.batalSebagian ?? []), { at, sumber: batalDari, diminta: batalSebagian, terpilih: dariSumber.length, tx: r.tx ?? null, batal: dariSumber.filter((x) => batalSet.has(String(x.hash).toLowerCase())).length, biayaEth: r.biayaEth ?? null, alasan: r.alasan ?? null }].slice(-10);
+      for (const x of dariSumber) if (batalSet.has(String(x.hash).toLowerCase())) await io.refresh('base', kontrakSumber, x.token).catch(() => false);
+    }
+    simpan(r.dikirim ? 'listing lama dibatalkan' : 'pembatalan diperiksa');
+    if (batalSet.size) { log(`Dibatalkan ${batalSet.size} listing (tx ${r.tx}, biaya ${r.biayaEth} ETH); menunggu OpenSea membaca pembatalan…`); await tidur(Math.min(jeda * 2, 60_000)); }
+    if (lamaBuka.some((l) => !l.tutup)) {
+      simpan('listing versi lama belum tertutup');
+      log('Listing kontrak versi lama belum semuanya mati — kontrak baru TIDAK dideploy (harga lama & baru tidak boleh berdampingan).');
+      return { waiting: 'versi-lama', errors };
+    }
+  }
 
   // 2. deploy sekali
   if (!cfg.address) {
@@ -140,24 +199,6 @@ export async function terbitGaleri({ nama = process.env.GALERI || 'quran', io = 
   const ethUsd8 = BigInt(answer);
   cfg.ethUsd = Number(ethUsd8) / 1e8;
   const sdk = sdkIn ?? (await io.sdk(wallet, chain));
-  // Batas 50.000 listing aktif per wallet OpenSea: bila pemilik mengizinkan (input dispatch „batal“ > 0), batalkan SEBAGIAN
-  // listing lama — hanya token tanpa gambar di koleksi sumber — dalam satu transaksi Seaport, lalu listing galeri.
-  if (batalSebagian > 0) {
-    const aktif = JSON.parse(io.r2get('axto-nft-data/cfg/active.json') || '{}');
-    const kontrakSumber = aktif.collections?.[batalDari];
-    if (!kontrakSumber) errors.push(`batal sebagian: kontrak ${batalDari} tidak ada di cfg/active.json`);
-    else {
-      const slug = (await api(`/chain/base/contract/${kontrakSumber}`)).collection;
-      const pesanan = await pilihPesanan({ get: api, pemilik: wallet.address, kontrak: kontrakSumber, slug, n: batalSebagian });
-      log(`Batal sebagian: ${pesanan.length} listing ${batalDari} tanpa gambar terpilih (diminta ${batalSebagian}).`);
-      const r = await batalkan({ wallet, pesanan, log });
-      cfg.batalSebagian = [...(cfg.batalSebagian ?? []), { at: new Date().toISOString(), sumber: batalDari, diminta: batalSebagian, terpilih: pesanan.length, tx: r.tx ?? null, batal: r.batal?.length ?? 0, biayaEth: r.biayaEth ?? null, alasan: r.alasan ?? null }].slice(-10);
-      simpan(r.dikirim ? 'listing lama dibatalkan sebagian' : `batal sebagian tidak dikirim: ${r.alasan}`);
-      if (!r.dikirim || r.gagal) errors.push(`batal sebagian: ${r.alasan}`);
-      for (const t of r.token ?? []) await io.refresh('base', kontrakSumber, t).catch(() => false);
-      if (r.batal?.length) { log(`Dibatalkan ${r.batal.length} listing (tx ${r.tx}, biaya ${r.biayaEth} ETH); menunggu OpenSea membaca pembatalan…`); await tidur(Math.min(jeda * 2, 60_000)); }
-    }
-  }
   const mulai = Date.now();
   const sisa = new Set(cfg.token.map((t) => t.id));
   let dibuat = 0;
@@ -181,7 +222,7 @@ export async function terbitGaleri({ nama = process.env.GALERI || 'quran', io = 
       } catch (e) {
         const m = String(e?.message ?? e);
         // OpenSea belum membaca pembatalan → coba lagi di putaran tunggu berikutnya (bukan galat permanen)
-        if (PENUH.test(m) && cfg.batalSebagian?.length) continue;
+        if (PENUH.test(m) && adaBatal) continue;
         errors.push(`#${t.id}: ${m.slice(0, 160)}`);
         sisa.delete(t.id);
       }
