@@ -414,3 +414,29 @@ input,select,textarea,.xbar select,.shopbox select,.mk-act input,.mk-sell input,
 @media (prefers-reduced-motion:reduce){body{background-attachment:scroll}}
 .buybox .price b{color:#9a6b0c}.chips a[aria-current],.stagetabs a[aria-current],.surahs a[aria-current]{color:#7a5308;background:#fff1cc;border-color:#e2c77a}.prices .tr.ex,.tshare{color:#7a5308}
 .tshare{background:rgba(255,255,255,.92);border-color:#e2c77a}
+/* ═════════════ TEMA NFT „Aurora Senja" (pemilik, 2 Des 2026: „Coba design background axto.io ganya NFT bangat, biar keren,
+   gradasi warnanya agak gelap tp tidak gelap") — lapisan terakhir. Latar: gradasi ungu → nila → biru laut dengan cahaya
+   aurora yang bergerak pelan dan kisi metaverse; header & footer kaca gelap; isi halaman di atas lembar kaca gading agar
+   semua teks & kartu lama tetap terbaca. Warna latar sedang (tidak hitam), cahaya merah muda, emas, tosca. ═════════════ */
+body{background:radial-gradient(820px 560px at 4% -8%,rgba(255,92,190,.40),transparent 62%),radial-gradient(760px 520px at 100% 0%,rgba(255,196,92,.28),transparent 60%),radial-gradient(900px 680px at 98% 100%,rgba(46,230,214,.30),transparent 62%),radial-gradient(820px 620px at 0% 100%,rgba(176,108,255,.40),transparent 60%),linear-gradient(135deg,#30266f 0%,#4b3299 30%,#3556b0 64%,#21809d 100%);background-attachment:fixed}
+body::before{background-image:linear-gradient(rgba(255,255,255,.075) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.075) 1px,transparent 1px);background-size:56px 56px;-webkit-mask-image:radial-gradient(ellipse 85% 65% at 50% 0%,#000 25%,transparent 78%);mask-image:radial-gradient(ellipse 85% 65% at 50% 0%,#000 25%,transparent 78%)}
+body::after{content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none;background:radial-gradient(38% 30% at 28% 30%,rgba(255,110,205,.26),transparent 70%),radial-gradient(34% 28% at 72% 58%,rgba(90,225,255,.24),transparent 70%),radial-gradient(30% 24% at 50% 88%,rgba(255,212,120,.18),transparent 70%);filter:blur(34px);animation:nft-aurora 28s ease-in-out infinite alternate}
+@keyframes nft-aurora{0%{transform:translate3d(-4%,-2%,0) rotate(0)}50%{transform:translate3d(3%,2%,0) rotate(7deg)}100%{transform:translate3d(-2%,4%,0) rotate(-5deg)}}
+::selection{background:#ff9fd6;color:#1f1a15}
+.top{background:rgba(28,20,70,.56);border-bottom:1px solid rgba(255,255,255,.14);box-shadow:0 10px 30px rgba(12,6,48,.22);-webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%)}
+.brand span{color:#fff}.brand img{box-shadow:0 0 0 2px rgba(255,255,255,.25),0 0 18px rgba(255,150,220,.45)}
+.top nav a{color:rgba(255,255,255,.78)}.top nav a[aria-current],.top nav a:hover{color:#fff;background:rgba(255,255,255,.16)}
+.lang{color:rgba(255,255,255,.85)}
+.top .btn{background:#fff;color:#1f1a15;border-color:transparent;box-shadow:0 6px 18px rgba(12,6,48,.25)}
+main#main{max-width:1240px;margin:22px auto 34px;padding:4px clamp(12px,2.6vw,30px) 40px;background:rgba(255,252,246,.93);border:1px solid rgba(255,255,255,.6);border-radius:30px;box-shadow:0 30px 90px rgba(12,6,48,.40),inset 0 1px 0 rgba(255,255,255,.8);-webkit-backdrop-filter:blur(18px) saturate(130%);backdrop-filter:blur(18px) saturate(130%)}
+.foot{background:rgba(24,16,62,.58);border-top:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.78);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.foot-nav a{color:rgba(255,255,255,.88)}.foot-nav a:hover{color:#f6dc85}
+/* bingkai holografik khas NFT pada panel utama beranda & koin */
+@property --nft-sudut{syntax:'<angle>';inherits:false;initial-value:0deg}
+.mu-hero,.mu-koin,.mh-home{border:1.5px solid transparent!important;background-origin:border-box}
+.mu-hero{background:radial-gradient(800px 420px at 8% 0%,#fff0c9 0%,transparent 60%) padding-box,radial-gradient(700px 420px at 100% 100%,#e3ecff 0%,transparent 62%) padding-box,radial-gradient(500px 300px at 70% 10%,#ffe3ee 0%,transparent 60%) padding-box,linear-gradient(#fffdf8,#fffdf8) padding-box,conic-gradient(from var(--nft-sudut),#ff5cb8,#8b5cff,#2ee6d6,#ffd15c,#ff5cb8) border-box;animation:nft-bingkai 9s linear infinite}
+.mu-koin{background:radial-gradient(600px 300px at 0 50%,#fff0c9,transparent 70%) padding-box,linear-gradient(135deg,#fffdf8,#fff6e2) padding-box,conic-gradient(from var(--nft-sudut),#ffd15c,#ff5cb8,#8b5cff,#2ee6d6,#ffd15c) border-box;animation:nft-bingkai 11s linear infinite}
+.mh-home{background:radial-gradient(1000px 380px at 10% 0%,#fff0c9,transparent) padding-box,radial-gradient(800px 380px at 100% 100%,#e3ecff,transparent) padding-box,linear-gradient(#fffdf8,#fffdf8) padding-box,conic-gradient(from var(--nft-sudut),#8b5cff,#2ee6d6,#ffd15c,#ff5cb8,#8b5cff) border-box;animation:nft-bingkai 12s linear infinite}
+@keyframes nft-bingkai{to{--nft-sudut:360deg}}
+@media (max-width:640px){main#main{margin:10px 8px 22px;border-radius:22px;padding:2px 10px 28px}}
+@media (prefers-reduced-motion:reduce){body::after,.mu-hero,.mu-koin,.mh-home{animation:none}}

@@ -41,6 +41,7 @@ import * as MH from './mahakarya.js';
 import { isiRuang } from './museum.js';
 import { museumHome } from './museum-page.js';
 import { kasirScript } from './kasir-html.js';
+import { DAFTAR_SERI as MH_SERI, JUMLAH as MH_JUMLAH } from '../../engine/src/mahakarya.js';
 import * as HP from './heroes-page.js';
 import * as KO from './koin-opensea.js';
 import { HERO_COLS as HP_COLS } from '../../engine/src/heroes.js';
@@ -905,8 +906,8 @@ async function html(request, env, ctx, url) {
     void showcaseIds2; void exSold; void mhSemua;
     // channel Telegram (pemilik, 1 Des 2026: „Channel2 TELEGRAM nya di promosiin jg“) — tautan publik dari mesin Telegram
     const tg = await readJSON(env.STORE, 'cfg/telegram-publik.json').catch(() => null);
-    const h = museumHome(lang, { coinHref: altPath('coin', lang), faq: T[lang]?.faq?.items?.slice(0, 6) ?? [], tg });
-    return out({ page: 'home', title: lang === 'id' ? 'AXTO Museum — museum NFT hidup di OpenSea' : 'AXTO Museum — the living NFT museum on OpenSea', desc: lang === 'id' ? 'Museum NFT AXTO di OpenSea: 250 mahakarya foto nyata 1/1, kaligrafi Al-Qur\'an & hadits, jam hidup, prangko & figur. Harga $1.000–$1 juta, jaringan Base. Koin AXTO dijual di OpenSea ($10, Base).' : 'The AXTO NFT museum on OpenSea: 250 photoreal 1/1 masterpieces, Qur\'an & hadith calligraphy, living clocks, stamps & figures. $1,000–$1M on Base. AXTO Coin sold on OpenSea ($10, Base).', body: h.body, jsonld: h.jsonld, script: `import('/museum.js');${kasirScript}` });
+    const h = museumHome(lang, { coinHref: altPath('coin', lang), faq: T[lang]?.faq?.items ?? [], tg });
+    return out({ page: 'home', title: lang === 'id' ? 'AXTO Museum — museum NFT hidup di OpenSea' : 'AXTO Museum — the living NFT museum on OpenSea', desc: lang === 'id' ? `Museum NFT AXTO di OpenSea: ${MH_SERI.length * MH_JUMLAH} mahakarya foto nyata 1/1, kaligrafi Al-Qur'an & hadits, jam hidup, prangko, figur & AXTO Heroes. Harga $1.000–$1 juta, jaringan Base. Koin AXTO $10 di kasir axto.io & OpenSea.` : `The AXTO NFT museum on OpenSea: ${MH_SERI.length * MH_JUMLAH} photoreal 1/1 masterpieces, Qur'an & hadith calligraphy, living clocks, stamps, figures & AXTO Heroes. $1,000–$1M on Base. AXTO Coin $10 in the axto.io cashier & on OpenSea.`, body: h.body, jsonld: h.jsonld, script: `import('/museum.js');${kasirScript}` });
   }
   if (sub === 'c' && COLLECTIONS[parts[2]] && !COLLECTIONS[parts[2]].exclusive) {
     const c = parts[2];
@@ -1032,7 +1033,7 @@ async function html(request, env, ctx, url) {
   if (key === 'mahakarya') {
     const semua = await MH.semuaSeri(env);
     const crumbs = [[BREAD[lang].home, `/${lang}`], [lang === 'id' ? 'Mahakarya' : 'Masterpieces', `/${lang}/${PATHS.mahakarya[lang]}`]];
-    if (!parts[2]) return out({ page: key, title: '250 AXTO Masterpieces — 100,000 living artworks in one canvas', desc: 'Five series of AXTO one-of-one masterpieces: art & nature, vehicles, wild earth, ocean worlds and cosmos. Each living canvas holds 100,000 tiles you can explore, with sound. From $25,000 to $1,000,000 on OpenSea (Base).', image: `${base}/mahakarya/img/1.png`, jsonld: [breadcrumb(base, crumbs)], body: MH.halamanDaftar(lang, semua) });
+    if (!parts[2]) return out({ page: key, title: `${MH_SERI.length * MH_JUMLAH} AXTO Masterpieces — 100,000 living artworks in one canvas`, desc: 'Six series of AXTO one-of-one masterpieces: art & nature, vehicles, wild earth, ocean worlds, cosmos, flagship & odyssey. Each living canvas holds 100,000 tiles you can explore, with sound. From $25,000 to $1,000,000 on OpenSea (Base).', image: `${base}/mahakarya/img/1.png`, jsonld: [breadcrumb(base, crumbs)], body: MH.halamanDaftar(lang, semua) });
     const srSlug = MH.seriDariSlug(parts[2]);
     const sr = srSlug ?? 1;
     const nTeks = srSlug ? parts[3] : parts[2];

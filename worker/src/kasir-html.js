@@ -3,13 +3,13 @@
  * Server hanya menaruh wadah + memuat /kasir.js & /kasir.css (aset statis). Harga, stok, saldo & transaksi dibaca dan
  * ditandatangani langsung antara wallet pengguna dan kontrak di Base — tanpa beban worker, tanpa penyimpanan.
  */
-export const KASIR_V = '1';
+export const KASIR_V = '2';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /** Wadah kasir. `mode`: publik | member | admin (admin menampilkan panel kontrak). */
 export function kasirHtml(lang, { mode = 'publik', kontrak = '' } = {}) {
   const k = /^0x[0-9a-fA-F]{40}$/.test(kontrak) ? ` data-kontrak="${esc(kontrak)}"` : '';
-  return `<link rel="stylesheet" href="/kasir.css?v=${KASIR_V}"><div class="ksr" id="kasir" data-kasir data-lang="${lang === 'id' ? 'id' : 'en'}" data-mode="${esc(mode)}"${k}><p class="ksr-status">${lang === 'id' ? 'Memuat kasir AXTO Coin…' : 'Loading the AXTO Coin cashier…'}</p></div>`;
+  return `<link rel="stylesheet" href="/kasir.css?v=${KASIR_V}"><div class="ksr" id="kasir" data-kasir data-lang="${lang === 'id' ? 'id' : 'en'}" data-mode="${esc(mode)}"${k}><p class="ksr-status">${lang === 'id' ? 'Memuat kasir Koin AXTO…' : 'Loading the AXTO Coin cashier…'}</p></div>`;
 }
 
 /** Pemuat skrip (dijalankan skrip ber-nonce halaman; CSP strict-dynamic mengizinkan skrip turunannya). */
