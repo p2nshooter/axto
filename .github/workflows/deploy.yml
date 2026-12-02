@@ -198,6 +198,9 @@ jobs:
 
       - name: Cek live (AdSense 4 akun, ads.txt, halaman, metadata)
         run: |
+          # uji asap tepat sesudah deploy: versi baru belum menyebar ke semua tepi → permintaan yang gagal sementara diulang
+          # (pemeriksaan tetap sama ketat; galat yang menetap tetap menggagalkan deploy)
+          curl() { command curl --retry 5 --retry-all-errors --retry-delay 4 --max-time 25 "$@"; }
           for i in $(seq 1 24); do
             ads=$(curl -sf https://axto.io/ads.txt || true)
             [ "$(echo "$ads" | grep -c '^google.com, pub-')" = "5" ] && break
