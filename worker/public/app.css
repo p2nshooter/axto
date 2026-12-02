@@ -428,8 +428,10 @@ body::after{content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none;
 .top nav a{color:rgba(255,255,255,.78)}.top nav a[aria-current],.top nav a:hover{color:#fff;background:rgba(255,255,255,.16)}
 .lang{color:rgba(255,255,255,.85)}
 .top .btn{background:#fff;color:#1f1a15;border-color:transparent;box-shadow:0 6px 18px rgba(12,6,48,.25)}
-main#main{max-width:1240px;margin:22px auto 34px;padding:4px clamp(12px,2.6vw,30px) 40px;background:rgba(255,252,246,.93);border:1px solid rgba(255,255,255,.6);border-radius:30px;box-shadow:0 30px 90px rgba(12,6,48,.40),inset 0 1px 0 rgba(255,255,255,.8);-webkit-backdrop-filter:blur(18px) saturate(130%);backdrop-filter:blur(18px) saturate(130%)}
-.foot{background:rgba(24,16,62,.58);border-top:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.78);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+/* TANPA backdrop-filter di main: filter pada leluhur membuat elemen position:fixed di dalamnya (.peek pratinjau karya,
+   .share-toast) menempel ke main, bukan ke layar — pratinjau sempat muncul jauh di bawah & terpotong (pemilik, 2 Des 2026). */
+main#main{max-width:1240px;margin:22px auto 34px;padding:4px clamp(12px,2.6vw,30px) 40px;background:rgba(255,252,246,.97);border:1px solid rgba(255,255,255,.6);border-radius:30px;box-shadow:0 30px 90px rgba(12,6,48,.40),inset 0 1px 0 rgba(255,255,255,.8)}
+.foot{background:rgba(24,16,62,.72);border-top:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.78)}
 .foot-nav a{color:rgba(255,255,255,.88)}.foot-nav a:hover{color:#f6dc85}
 /* bingkai holografik khas NFT pada panel utama beranda & koin */
 @property --nft-sudut{syntax:'<angle>';inherits:false;initial-value:0deg}
@@ -440,3 +442,5 @@ main#main{max-width:1240px;margin:22px auto 34px;padding:4px clamp(12px,2.6vw,30
 @keyframes nft-bingkai{to{--nft-sudut:360deg}}
 @media (max-width:640px){main#main{margin:10px 8px 22px;border-radius:22px;padding:2px 10px 28px}}
 @media (prefers-reduced-motion:reduce){body::after,.mu-hero,.mu-koin,.mh-home{animation:none}}
+/* pratinjau karya (.peek) berlatar gelap: teks terang (sempat mewarisi warna teks gelap tema terang) */
+.peek{color:#f5f3ff}.peek-name{color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.6)}

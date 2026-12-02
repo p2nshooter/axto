@@ -821,15 +821,15 @@ async function gpuPlay(env, c, id, origin) {
 }
 
 async function player(request, env, ctx, c, id, origin) {
-  // Qur'an: kunci cache baru untuk pemutar mandiri (cache lama berisi pemutar dengan alamat luar); koleksi lain tetap.
+  // Qur'an: kunci cache baru setiap kali isi pemutar berubah (-q3: qari kembali menjadi bawaan); koleksi lain tetap.
   return cached(request, ctx, async () => {
     const d = dna(c, id);
     const meta = metadata(c, id, env.BASE_URL);
     const rctx = await renderCtx(d, assetProvider(env, origin));
-    // Qur'an: animation_url OpenSea = pemutar MANDIRI (font tersemat, halaman mushaf disisipkan, tanpa alamat luar) supaya
-    // OpenSea menyalinnya ke CDN-nya dan NFT tetap tampil walau axto.io mati (pemilik 1 Des 2026). ?suara=1 = pemutar
-    // lengkap dengan qari untuk halaman axto.io.
-    const suara = new URL(request.url).searchParams.get('suara') === '1';
+    // Qur'an: pemilik, 2 Des 2026: „NFT alquran ini kmn qori, kok jadi beda sama yg awal gw bikin“ — animation_url OpenSea
+    // kembali ke rancangan awal: pemutar LENGKAP dengan qari pilihan & penunjuk tiap kata (audio qari dari sumbernya).
+    // ?suara=0 = varian mandiri tanpa alamat luar (font tersemat, halaman mushaf disisipkan) — cadangan, bukan bawaan.
+    const suara = new URL(request.url).searchParams.get('suara') !== '0';
     let halaman = null;
     if (d.kind === 'quran' && !suara && d.series?.series !== 'ayah' && Array.isArray(rctx.pages) && rctx.pages.length && rctx.pages.length <= 40) {
       halaman = {};
@@ -838,7 +838,7 @@ async function player(request, env, ctx, c, id, origin) {
     const html = renderPlayerLive(d, meta, rctx, { base: env.BASE_URL, suara, halaman });
     // /play boleh di-frame (OpenSea animation_url); tanpa iklan
     return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': IMMUTABLE, 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' } });
-  }, /quran/.test(c) ? '-q2' : '');
+  }, /quran/.test(c) ? '-q3' : '');
 }
 
 async function sitemap(env, url) {

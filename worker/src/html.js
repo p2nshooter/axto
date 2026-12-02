@@ -92,7 +92,7 @@ ${noindex ? '<meta name="robots" content="noindex, nofollow">' : '<meta name="ro
 <link rel="icon" href="/logo-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/app.css?v=20261202a">
+<link rel="stylesheet" href="/app.css?v=20261202b">
 ${ads ? adsenseHead().replaceAll('<script async', `<script nonce="${n}" async`) : ''}
 ${ld.map((x) => `<script type="application/ld+json" nonce="${n}">${JSON.stringify(x).replace(/</g, '\\u003c')}</script>`).join('\n')}
 </head>
