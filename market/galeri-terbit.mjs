@@ -1,0 +1,170 @@
+/**
+ * Penerbit galeri kanvas Mahakarya (workflow galeri-kanvas.yml). Pemilik, 2 Des 2026: „Pastikan langsung listing di opensea
+ * dengan harga $10k-$500k, supply nya dari 1-10, fee creator 2,5% tanpa batas, dan tampilin jg di axto.io“.
+ *  1. Wallet = 0xc619 (secret PENJUAL_PRIVATE_KEY); kunci lain → berhenti tanpa transaksi. Kunci tidak pernah dicetak.
+ *  2. Kontrak AxtoKanvas dideploy SEKALI (transaksi dicatat ke R2 sebelum ditunggu) dengan metadata ipfs://<cidMeta>/.
+ *  3. Folder metadata baru di IPFS → setURIs (OpenSea diberi tahu lewat ERC-4906). Kanvas yang belum ada dicetak sekali
+ *     dengan edisinya (1–10).
+ *  4. Konduit OpenSea disetujui sekali; setiap kanvas yang masih di wallet dilisting harga tetap per eksemplar (Chainlink
+ *     ETH/USD, 3 angka penting) untuk seluruh sisa edisi dalam satu listing, 180 hari; diperbarui 3 hari sebelum habis.
+ *  5. Status → R2 axto-nft-data/cfg/galeri-<nama>.json (juga dibaca halaman galeri axto.io).
+ */
+import { readFileSync, appendFileSync } from 'node:fs';
+import { ethers } from 'ethers';
+import { realIO, baseProvider } from './opensea-list.mjs';
+import { biayaNyata, biayaL1 } from './mahakarya-terbit.mjs';
+import { PEMILIK } from '../mahakarya/galeri.mjs';
+
+export const CONDUIT = '0x1E0049783F008A0085193E00003D00cd54003c71';
+const FEED = '0x71041dddad3595F9CEd3DcCFBe3D1F4b0a16Bb70';
+const FEED_ABI = ['function latestRoundData() view returns (uint80,int256,uint256,uint256,uint80)'];
+export const LIST_HARI = 180;
+const PERBARUI = 3 * 86_400;
+const art = () => JSON.parse(readFileSync(new URL('../contracts/out/AxtoKanvas.json', import.meta.url), 'utf8'));
+
+/** USD → wei per eksemplar, dibulatkan KE ATAS ke 3 angka penting (total ≤ 10 eksemplar tetap ≤ 4 angka penting OpenSea). */
+export function weiSatuan(usd, ethUsd8) {
+  const wei = (BigInt(usd) * 10n ** 26n + ethUsd8 - 1n) / ethUsd8;
+  const digit = wei.toString().length;
+  const langkah = digit > 3 ? 10n ** BigInt(digit - 3) : 1n;
+  return ((wei + langkah - 1n) / langkah) * langkah;
+}
+
+export async function terbitGaleri({ nama = process.env.GALERI || 'quran', io = realIO(), provider = null, kunci = process.env.PENJUAL_PRIVATE_KEY, pemilik = PEMILIK, now = () => Math.floor(Date.now() / 1000), log = console.log, sdk: sdkIn = null, tungguIndeksMs = 12 * 60_000, jeda = 30_000 } = {}) {
+  const prov = provider ?? baseProvider({ chain: 'base' });
+  const chain = 'base';
+  const cfgKey = `axto-nft-data/cfg/galeri-${nama}.json`;
+  const cfg = JSON.parse(io.r2get(cfgKey) || '{}');
+  cfg.listing ??= {};
+  const errors = [];
+  const simpan = (step) => { cfg.step = step; cfg.at = new Date().toISOString(); cfg.errors = errors.slice(-10); io.r2put(cfgKey, JSON.stringify(cfg)); };
+  if (!cfg.cidMeta || !cfg.token?.length) { log('Galeri belum di IPFS — jalankan langkah ipfs dulu.'); return { waiting: 'ipfs' }; }
+  if (!kunci) { simpan('menunggu PENJUAL_PRIVATE_KEY'); log('PENJUAL_PRIVATE_KEY belum ada.'); return { waiting: 'kunci' }; }
+  const wallet = new ethers.Wallet(/^0x/.test(kunci) ? kunci : `0x${kunci}`, prov);
+  if (wallet.address.toLowerCase() !== pemilik.toLowerCase()) {
+    simpan('kunci bukan wallet pemilik');
+    log(`Kunci ${wallet.address} bukan wallet pemilik ${pemilik} — berhenti tanpa transaksi.`);
+    return { waiting: 'pemilik' };
+  }
+  const fmt = (x) => ethers.formatEther(x);
+  log(`Wallet pemilik ${wallet.address} · saldo ${fmt(await prov.getBalance(wallet.address))} ETH`);
+  const cukup = async (gas, ukuranData, untuk) => {
+    const fee = await biayaNyata(prov);
+    const perlu = gas * fee.maxFeePerGas + (await biayaL1(prov, ukuranData));
+    const saldo = await prov.getBalance(wallet.address);
+    if (saldo >= perlu) return fee;
+    errors.push(`gas kurang untuk ${untuk}: ${fmt(saldo)} / ${fmt(perlu)} ETH`);
+    simpan('gas kurang');
+    log(`Gas 0xc619 kurang untuk ${untuk}: saldo ${fmt(saldo)} ETH, perlu ${fmt(perlu)} ETH.`);
+    return null;
+  };
+  const a = art();
+  const dasar = `ipfs://${cfg.cidMeta}/`;
+  const uriKoleksi = `${dasar}koleksi.json`;
+
+  // 2. deploy sekali
+  if (!cfg.address) {
+    if (cfg.deployTx) {
+      const rc = await prov.getTransactionReceipt(cfg.deployTx);
+      if (!rc) { simpan('menunggu konfirmasi deploy'); log(`Menunggu konfirmasi deploy ${cfg.deployTx}.`); return { waiting: 'deploy' }; }
+      if (rc.status !== 1) { delete cfg.deployTx; delete cfg.calonAddress; errors.push('deploy gagal di rantai — dicoba lagi'); simpan('deploy gagal'); return { waiting: 'deploy-gagal' }; }
+      cfg.address = rc.contractAddress ?? cfg.calonAddress;
+    } else {
+      const f = new ethers.ContractFactory(a.abi, a.bytecode, wallet);
+      const tx = await f.getDeployTransaction(wallet.address, cfg.nama, cfg.simbol, dasar, uriKoleksi);
+      const nonce = await prov.getTransactionCount(wallet.address, 'pending');
+      const gas = ((await prov.estimateGas({ ...tx, from: wallet.address })) * 12n) / 10n;
+      const fee = await cukup(gas, (tx.data.length - 2) / 2, 'deploy kontrak galeri');
+      if (!fee) return { waiting: 'gas' };
+      cfg.calonAddress = ethers.getCreateAddress({ from: wallet.address, nonce });
+      const sent = await wallet.sendTransaction({ ...tx, nonce, gasLimit: gas, ...fee });
+      cfg.deployTx = sent.hash;
+      simpan('deploy terkirim');
+      log(`Deploy AxtoKanvas „${cfg.nama}“: ${sent.hash} → ${cfg.calonAddress}`);
+      const rc = await sent.wait();
+      if (rc.status !== 1) throw new Error('deploy gagal');
+      cfg.address = rc.contractAddress ?? cfg.calonAddress;
+    }
+    cfg.deployedAt = new Date().toISOString();
+    simpan('kontrak aktif');
+    log(`Kontrak galeri aktif: ${cfg.address}`);
+  }
+  const c = new ethers.Contract(cfg.address, a.abi, wallet);
+
+  // 3. metadata terbaru & cetak edisi yang belum ada
+  if ((await c.contractURI()) !== uriKoleksi) {
+    const fee = await cukup(150_000n, 400, 'setURIs');
+    if (!fee) return { waiting: 'gas' };
+    await (await c.setURIs(dasar, uriKoleksi, { gasLimit: 150_000n, ...fee })).wait();
+    log(`Metadata galeri → ${dasar}`);
+  }
+  const belum = [];
+  for (const t of cfg.token) if (!(await c.exists(t.id))) belum.push(t);
+  if (belum.length) {
+    const ids = belum.map((t) => t.id);
+    const jml = belum.map((t) => t.edisi);
+    const gas = (((await c.mintBatch.estimateGas(ids, jml).catch(() => 70_000n * BigInt(ids.length) + 90_000n))) * 12n) / 10n;
+    const fee = await cukup(gas, 68 + 64 * ids.length, `cetak ${ids.length} kanvas`);
+    if (!fee) return { waiting: 'gas' };
+    const tx = await c.mintBatch(ids, jml, { gasLimit: gas, ...fee });
+    log(`mintBatch ${ids.length} kanvas (${jml.reduce((x, y) => x + y, 0)} eksemplar): ${tx.hash}`);
+    await tx.wait();
+  }
+  cfg.minted = cfg.token.map((t) => t.id);
+  simpan('tercetak');
+
+  // 4. konduit OpenSea & listing
+  if (!(await c.isApprovedForAll(wallet.address, CONDUIT))) {
+    const fee = await cukup(80_000n, 68, 'persetujuan konduit OpenSea');
+    if (!fee) return { waiting: 'gas' };
+    await (await c.setApprovalForAll(CONDUIT, true, { gasLimit: 80_000n, ...fee })).wait();
+    log('Konduit OpenSea disetujui.');
+  }
+  if (!process.env.OPENSEA_API_KEY && !sdkIn) { simpan('menunggu OPENSEA_API_KEY'); log('OPENSEA_API_KEY belum ada.'); return { waiting: 'apikey' }; }
+  const feed = new ethers.Contract(io.feed ?? FEED, FEED_ABI, prov);
+  const [, answer, , updatedAt] = await feed.latestRoundData();
+  if (answer <= 0n || now() - Number(updatedAt) > 86_400) throw new Error('harga ETH/USD Chainlink basi');
+  const ethUsd8 = BigInt(answer);
+  cfg.ethUsd = Number(ethUsd8) / 1e8;
+  const sdk = sdkIn ?? (await io.sdk(wallet, chain));
+  const mulai = Date.now();
+  const sisa = new Set(cfg.token.map((t) => t.id));
+  let dibuat = 0;
+  for (;;) {
+    for (const t of cfg.token) {
+      if (!sisa.has(t.id)) continue;
+      const punya = Number(await c.balanceOf(wallet.address, t.id));
+      if (!punya) { sisa.delete(t.id); delete cfg.listing[t.id]; continue; }
+      const l = cfg.listing[t.id];
+      if (l && l.until > now() + PERBARUI && l.usd === t.usd && l.qty === punya) { sisa.delete(t.id); continue; }
+      try {
+        if (!(await io.indexed(chain, cfg.address, t.id))) { await io.refresh(chain, cfg.address, t.id).catch(() => false); continue; }
+        const satuan = weiSatuan(t.usd, ethUsd8);
+        const until = now() + LIST_HARI * 86_400;
+        // SDK: amount = harga SELURUH jumlah dalam listing (pembeli boleh membeli sebagian, harga per eksemplar tetap)
+        const baru = await sdk.createListing({ asset: { tokenAddress: cfg.address, tokenId: String(t.id) }, accountAddress: wallet.address, amount: fmt(satuan * BigInt(punya)), quantity: punya, expirationTime: until });
+        cfg.listing[t.id] = { until, usd: t.usd, eth: fmt(satuan), qty: punya, at: new Date().toISOString(), ...(baru?.orderHash ? { hash: baru.orderHash } : {}) };
+        dibuat += 1;
+        sisa.delete(t.id);
+        simpan('melisting');
+      } catch (e) { errors.push(`#${t.id}: ${String(e?.message ?? e).slice(0, 160)}`); sisa.delete(t.id); }
+    }
+    if (!sisa.size || Date.now() - mulai > tungguIndeksMs) break;
+    log(`Menunggu OpenSea mengindeks ${sisa.size} kanvas…`);
+    await new Promise((r) => setTimeout(r, jeda));
+  }
+  cfg.menungguIndeks = [...sisa];
+  simpan(sisa.size ? 'sebagian menunggu indeks OpenSea' : 'berjalan');
+  const terlisting = Object.keys(cfg.listing).length;
+  log(`Galeri ${cfg.nama}: kontrak ${cfg.address} · ${cfg.minted.length} kanvas tercetak · listing baru ${dibuat} · terlisting ${terlisting} · menunggu indeks ${sisa.size} · ETH $${cfg.ethUsd}`);
+  return { address: cfg.address, minted: cfg.minted.length, dibuat, terlisting, menunggu: sisa.size, errors };
+}
+
+if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
+  terbitGaleri().then((r) => {
+    const teks = r.waiting ? `## Penerbit galeri\n\nMenunggu: ${r.waiting}\n` : `## Penerbit galeri\n\n- kontrak: https://basescan.org/address/${r.address}\n- OpenSea: https://opensea.io/assets/base/${r.address}/1\n- kanvas tercetak: ${r.minted} · terlisting: ${r.terlisting} (baru ${r.dibuat}) · menunggu indeks: ${r.menunggu}\n${r.errors.length ? `- galat: ${r.errors.join(' · ')}\n` : ''}`;
+    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, teks);
+    console.log(teks);
+    if (r.errors?.length && !r.terlisting) process.exitCode = 1;
+  }).catch((e) => { console.error(e.shortMessage || e.message || e); process.exit(1); });
+}
