@@ -253,3 +253,15 @@ Aturan kerja yang terbuka untuk kontributor:
 50. **Cadangan semua database ke Google Drive setelah 100%** („Backup semua databasenya jika sudah 100% ke google drive yg
     sy kineksiin di claude ai“) — arsip AES-256 dari workflow → artefak sebentar → diunduh sesi Claude → konektor Google
     Drive → artefak dihapus.
+51. **Heroes: detail & cara beli** (tangkapan layar pemutar mentah: „Ini kok masih begini, mana detilsnya dan gimana cara
+    belinya“) — halaman detail `/{id|en}/heroes/<n>/<k>` (karya, sifat, detail kontrak, harga, tombol beli: OpenSea untuk
+    koleksi yang sudah terbaca — bawaan XXXIV, daftar di R2 `cfg/heroes-opensea.json`; selain itu beli langsung on-chain
+    menyusul); kisi koleksi menuju halaman detail; pemutar `/heroes/…` yang dibuka di tab (Sec-Fetch-Dest: document)
+    dialihkan ke halaman detail, iframe OpenSea & crawler tetap mendapat pemutar (`?penuh=1` = layar penuh);
+    `external_url` metadata → halaman detail.
+52. **Semua NFT yang belum tampil di OpenSea tampil & dijual di axto.io; promosi konsisten; desain profesional**
+    („Jgn lupa 270jt NFT yg blm tampil di opensea dan seluruh NFT yg blm tampil di opensea karena bermasalah di tampillan
+    dam di jual di axto.io... Konsistenkan semuanya di promosi2 axto, juga design yg profesional, indah, elegan, keren,
+    cantik portal member dan portal admin beserta marketplace axto.io“) — urutan: detail Heroes → beli langsung on-chain
+    (pesanan Seaport ditandatangani 0xc619 di workflow, bayar ETH/USDC Base, NFT langsung ke wallet pembeli, tanpa
+    database CF) → galeri statis 270 jt → desain ulang marketplace, portal member & admin, promosi (cek ponsel & desktop).

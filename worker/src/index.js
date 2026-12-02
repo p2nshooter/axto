@@ -1005,6 +1005,12 @@ async function html(request, env, ctx, url) {
     const cfgH = await readJSON(env.STORE, `cfg/heroes-${Number(env.CHAIN_ID) || 8453}.json`).catch(() => null);
     const alamat = cfgH?.collections ?? {};
     if (!parts[2]) return out({ page: 'heroes', ...HP.heroesIndex(lang, alamat, base) });
+    // halaman detail satu Hero (pemilik, 2 Des 2026: „mana detilsnya dan gimana cara belinya“)
+    if (/^\d{1,2}$/.test(parts[2]) && /^\d{1,7}$/.test(parts[3] ?? '') && !parts[4]) {
+      const osH = await readJSON(env.STORE, 'cfg/heroes-opensea.json').catch(() => null);
+      const D = HP.heroesDetail(lang, Number(parts[2]), Number(parts[3]), alamat, base, Array.isArray(osH?.terindeks) ? osH.terindeks : HP.TERINDEKS_BAWAAN);
+      if (D) return out({ page: 'heroes', rest: `/${parts[2]}/${parts[3]}`, ...D });
+    }
     const nk = /^\d{1,2}$/.test(parts[2]) && !parts[3] ? Number(parts[2]) : 0;
     const no = Number(url.searchParams.get('no'));
     if (nk && Number.isSafeInteger(no) && no > 0) return new Response(null, { status: 302, headers: { location: `/${lang}/heroes/${nk}?hal=${HP.halamanUntuk(no)}`, 'cache-control': 'no-store' } });
@@ -1116,10 +1122,16 @@ export default {
       {
         let hm = /^\/api\/token\/(heroes-\d{1,2})\/(\d{1,7})$/.exec(p);
         // '-h2': animation_url Heroes pindah dari GitHub Pages (404) ke pemutar mandiri — kunci cache baru
-        if (hm) return await cached(request, ctx, async () => { const meta = HR.heroMetadata(hm[1], Number(hm[2]), env.BASE_URL); return meta ? json(meta, 200, { 'cache-control': IMMUTABLE, 'access-control-allow-origin': '*' }) : json({ error: 'not_found' }, 404); }, '-h2');
+        if (hm) return await cached(request, ctx, async () => { const meta = HR.heroMetadata(hm[1], Number(hm[2]), env.BASE_URL); return meta ? json(meta, 200, { 'cache-control': IMMUTABLE, 'access-control-allow-origin': '*' }) : json({ error: 'not_found' }, 404); }, '-h3'); // -h3: external_url → halaman detail Hero
         hm = /^\/api\/contract\/(heroes-\d{1,2})$/.exec(p);
         if (hm && HR.heroCol(hm[1])) return json(HR.heroContractMetadata(hm[1], env.BASE_URL), 200, { 'cache-control': 'public, max-age=86400', 'access-control-allow-origin': '*' });
         hm = /^\/heroes\/(heroes-\d{1,2})\/(\d{1,7})(\.svg)?$/.exec(p);
+        // Orang yang membuka pemutar langsung di tab (bukan iframe OpenSea / bukan crawler) → halaman detail + cara beli
+        // (pemilik, 2 Des 2026: „Ini kok masih begini, mana detilsnya dan gimana cara belinya“). ?penuh=1 = tetap pemutar.
+        if (hm && !hm[3] && request.headers.get('sec-fetch-dest') === 'document' && !url.searchParams.has('penuh')) {
+          const no = HR.HERO_COLS.findIndex((x) => x.key === hm[1]) + 1;
+          if (no > 0 && Number(hm[2]) <= HR.HERO_COLS[no - 1].works) return new Response(null, { status: 302, headers: { location: `/${pickLang(request)}/heroes/${no}/${hm[2]}`, 'cache-control': 'no-store' } });
+        }
         if (hm) {
           return await cached(request, ctx, async () => {
             const body = hm[3] ? HR.heroSvg(hm[1], Number(hm[2])) : HR.heroPlayerHtml(hm[1], Number(hm[2]), env.BASE_URL);
