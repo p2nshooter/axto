@@ -41,6 +41,7 @@ import * as MH from './mahakarya.js';
 import { isiRuang } from './museum.js';
 import { museumHome } from './museum-page.js';
 import { kasirScript } from './kasir-html.js';
+import { berkasNft, ukuranNft } from './ipfs-berkas.js';
 import { DAFTAR_SERI as MH_SERI, JUMLAH as MH_JUMLAH } from '../../engine/src/mahakarya.js';
 import * as HP from './heroes-page.js';
 import * as KO from './koin-opensea.js';
@@ -1148,7 +1149,7 @@ export default {
       if (m && validToken(m[1], Number(m[2]))) {
         // gambar lolos-mutu saja (bahan video GPU & poster)
         if (!(await gpuSet(env, m[1])).bersih.has(Number(m[2]))) return new Response('not found', { status: 404 });
-        const o = await env.STORE.get(`gpu/${m[1]}/${m[2]}.png`);
+        const o = await berkasNft(env, `gpu/${m[1]}/${m[2]}.png`); // R2 (karya baru) → IPFS
         if (!o) return new Response('not found', { status: 404 });
         return new Response(o.body, { headers: { 'content-type': o.httpMetadata?.contentType ?? 'image/png', 'cache-control': 'public, max-age=86400, s-maxage=31536000, immutable', 'x-content-type-options': 'nosniff' } });
       }
@@ -1158,18 +1159,19 @@ export default {
         if (!(await gpuSet(env, m[1])).anim.has(Number(m[2]))) return new Response('not found', { status: 404 });
         const key = `gpu/${m[1]}/${m[2]}.mp4`;
         const rg = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('range') ?? '');
-        const head = await env.STORE.head(key);
-        if (!head) return new Response('not found', { status: 404 });
-        const size = head.size;
+        const size = await ukuranNft(env, key); // R2 (karya baru) → catatan IPFS
+        if (!size) return new Response('not found', { status: 404 });
         const H = { 'content-type': 'video/mp4', 'accept-ranges': 'bytes', 'cache-control': 'public, max-age=86400, immutable', 'x-content-type-options': 'nosniff' };
         if (rg && (rg[1] || rg[2])) {
           const start = rg[1] ? Number(rg[1]) : Math.max(0, size - Number(rg[2]));
           const end = rg[1] && rg[2] ? Math.min(size - 1, Number(rg[2])) : size - 1;
           if (start >= size || start > end) return new Response(null, { status: 416, headers: { 'content-range': `bytes */${size}` } });
-          const o = await env.STORE.get(key, { range: { offset: start, length: end - start + 1 } });
+          const o = await berkasNft(env, key, { range: { offset: start, length: end - start + 1 } });
+          if (!o) return new Response('not found', { status: 404 });
           return new Response(o.body, { status: 206, headers: { ...H, 'content-range': `bytes ${start}-${end}/${size}`, 'content-length': String(end - start + 1) } });
         }
-        const o = await env.STORE.get(key);
+        const o = await berkasNft(env, key);
+        if (!o) return new Response('not found', { status: 404 });
         return new Response(o.body, { headers: { ...H, 'content-length': String(size) } });
       }
       m = /^\/gplay\/([a-z-]+)\/(\d+)$/.exec(p);

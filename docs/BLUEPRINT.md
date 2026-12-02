@@ -222,3 +222,21 @@ Aturan kerja yang terbuka untuk kontributor:
     (`market/opensea-koleksi-cek.mjs`): XXXIV normal (89.991 terbaca, listing 0xc619, lantai 0,582 ETH, ada di Created);
     Heroes I–XXXIII (300 rb/kontrak, 60 event ERC-2309 di tx deploy) 0 terbaca di OpenSea — perlu OpenSea mengindeks
     (permintaan dukungan) atau terbit ulang ≤ 100 rb per kontrak (keputusan pemilik).
+45. **Pratinjau karya pas layar & qari Al-Qur'an kembali** („design nya jg pada ga pas sama layarnya“ · „NFT alquran ini kmn
+    qori, kok jadi beda sama yg awal gw bikin“) — `backdrop-filter` di `main#main` dibuang (membuat `.peek` `position:fixed`
+    terlempar); pemutar `animation_url` Al-Qur'an kembali LENGKAP dengan qari (`?suara=0` = varian mandiri); token yang
+    sempat tersalin CDN OpenSea tanpa qari disegarkan (`quran-segarkan.yml`, `ignoreCachedItemUrls`).
+46. **Semua berkas NFT ke IPFS, tidak disimpan di Cloudflare** („Pindahin ke IPFS jg, jgn di save di CF / Semua file NFT
+    pindahin ke ipfs“ · „Pastikan di IPFS cukup, klo ga cukup nanti sy bikin IPFS yg lagi filebase“) —
+    `ops/nft-ke-ipfs.mjs` + `nft-ke-ipfs.yml`: lukisan G-/eksklusif, pratinjau & foto mahakarya disalin ke Filebase (CAR),
+    dicek SHA-256 dari gateway, dicatat di R2 `cfg/ipfs-berkas.json`; baru dihapus dari R2 setelah berkas uji tetap
+    terbuka utuh lewat axto.io. Worker membaca R2 → IPFS (`worker/src/ipfs-berkas.js`). Harian 08:47 UTC: lukisan baru
+    pindah. Kuota nyata 2 Des: Filebase 1,48/5 GB, Pinata 0/1 GB. Akun Filebase kedua → secret `FILEBASE2_API_TOKEN` /
+    `FILEBASE2_API_SECRET` (dipakai otomatis bila akun pertama penuh).
+47. **270 jt NFT generatif yang belum terbaca OpenSea** („gmn nasibnya? Apakah bisa di tampilkan di axto.io tp tanpa beban
+    worker dan database CF? Dan bisa di beli menggunakan coinaxto dengan diskon 20%“) — tetap sah di rantai (milik wallet
+    toko). Tampil di axto.io sebagai galeri berkas statis: gambar digambar di browser dari nomor token (mesin yang sama),
+    kepemilikan dibaca dari rantai; berkas statis dilayani tanpa worker (`run_worker_first` dengan pola `!/…`).
+    Koin AXTO 20 %: kontrak koin (tidak bisa diubah) melarang pindah antar-wallet sebelum DEX & tidak punya fungsi tukar
+    NFT → pembayaran koin di rantai baru bisa setelah DEX; sebelum DEX ETH/USDC Base. Diskon pemegang koin sebelum DEX:
+    menunggu keputusan pemilik.
