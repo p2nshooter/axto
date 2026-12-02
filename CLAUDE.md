@@ -6,8 +6,13 @@ These rules come from the owner and apply to every change in this repository.
 
 Owner, 1 Dec 2026: „catat agar AI berikutnya bisa membaca aturan pembuatan mahakarya dan karya2“. Masterpieces live on IPFS
 (never point their contracts back to axto.io or GitHub Pages), are produced in GitHub Actions with free AI only, and every
-contract transaction is signed by the owner's wallet 0xc619…a94b through the IPFS signing page — the system holds no key
-for it.
+contract transaction is signed by the owner's wallet 0xc619…a94b. Since 2 Dec 2026 its key is the GitHub secret
+`PENJUAL_PRIVATE_KEY` (64 hex without 0x, as MetaMask shows it) — use it only in workflows that sign for 0xc619, never print
+it; the IPFS signing page stays as the fallback.
+
+## AXTO Coin: baca `docs/KOIN-AXTO.md` dulu
+
+Owner, 1–2 Dec 2026: coinaxto runs only by its smart contract (no Cloudflare, no axto.io). The contract is immutable: purchase lots, 50 % refund in the same coin before the DEX, no transfers between users before the DEX.
 
 ## Biaya: hanya layanan GRATIS — dikunci
 
