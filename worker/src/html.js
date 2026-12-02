@@ -23,6 +23,8 @@ export function securityHeaders(n, { frame = false } = {}) {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
+    "worker-src 'self'",
+    "manifest-src 'self'",
     "media-src 'self' https://everyayah.com https://verses.quran.com https://audio.qurancdn.com",
     "connect-src 'self' https://mainnet.base.org https://base-rpc.publicnode.com https://api.quran.com https://*.google.com https://*.googlesyndication.com https://*.doubleclick.net https://*.adtrafficquality.google",
     "frame-src 'self' https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://www.paypal.com",
@@ -92,6 +94,10 @@ ${noindex ? '<meta name="robots" content="noindex, nofollow">' : '<meta name="ro
 <link rel="icon" href="/logo-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AXTO">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="/app.css?v=20261202b">
 ${ads ? adsenseHead().replaceAll('<script async', `<script nonce="${n}" async`) : ''}
 ${ld.map((x) => `<script type="application/ld+json" nonce="${n}">${JSON.stringify(x).replace(/</g, '\\u003c')}</script>`).join('\n')}
@@ -110,6 +116,8 @@ ${body}
 </main>
 <footer class="foot">
   <nav class="foot-nav" aria-label="footer"><a href="${altPath('services', lang)}">${lang === 'id' ? 'Layanan' : 'Services'}</a><a href="${altPath('privacy', lang)}">${esc(t.footer.privacy)}</a><a href="${altPath('terms', lang)}">${esc(t.footer.terms)}</a><a href="${altPath('services', lang)}#contact">${esc(t.footer.contact)}</a></nav>
+  <p class="pasang-app" id="pasang-app" hidden><button type="button" class="btn gold" data-pasang>${lang === 'id' ? 'Pasang aplikasi AXTO' : 'Install the AXTO app'}</button></p>
+  <p class="pasang-ios" id="pasang-ios" hidden>${lang === 'id' ? 'iPhone/iPad: ketuk <b>Bagikan</b> (kotak bertanda panah) lalu <b>Tambahkan ke Layar Utama</b>.' : 'iPhone/iPad: tap <b>Share</b> (the square with an arrow), then <b>Add to Home Screen</b>.'}</p>
   <p>${esc(t.footer.rights)}</p>
   <p>© ${new Date().getUTCFullYear()} AXTO · axto.io</p>
 </footer>

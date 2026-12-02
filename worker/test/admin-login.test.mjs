@@ -50,5 +50,21 @@ test('kunci 2FA milik axto.io (R2 privat): kode TOTP diperiksa lokal, sandi teta
   const log = [];
   await assert.rejects(adminPasswordLogin(env, { email: 'owner@ulyah.com', password: 'salah', code: '000000' }, ulyah(log)), /kredensial/);
   await assert.rejects(adminPasswordLogin(env, { email: 'owner@ulyah.com', password: 'benar', code: '000000' }, ulyah(log)), /kode_2fa/);
-  assert.ok(!log.some(([u]) => u.endsWith('/admin/auth/totp')), 'kode tidak dikirim ke ulyah.com bila kunci axto ada');
+});
+
+test('kode dari 2FA ulyah.com juga diterima walau kunci axto ada (pemilik 2 Des 2026: „2Fa nya ini bermasalah“)', async () => {
+  const env = { STORE: mem(), ADMIN_WALLET: ADMIN };
+  await env.STORE.put('private/admin-2fa.json', JSON.stringify({ totp: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ' }));
+  const log = [];
+  // 123456 bukan kode kunci axto saat ini, tetapi kode 2FA ulyah.com yang sah → masuk
+  const r = await adminPasswordLogin(env, { email: 'owner@ulyah.com', password: 'benar', code: '123456' }, ulyah(log));
+  assert.equal(r.wallet, ADMIN);
+  assert.ok(log.some(([u]) => u.endsWith('/admin/auth/totp')));
+});
+
+test('jendela waktu: kode yang baru berganti (sampai 2 langkah ke belakang) masih diterima, lebih jauh ditolak', async () => {
+  const { totpOk } = await import('../src/auth.js');
+  const K = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
+  assert.equal(await totpOk(K, '287082', 59_000 + 60_000), true); // kode t=59 s dipakai 60 s kemudian
+  assert.equal(await totpOk(K, '287082', 59_000 + 120_000), false);
 });

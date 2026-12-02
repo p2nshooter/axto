@@ -109,7 +109,9 @@ export async function totpOk(secretB32, code, now = Date.now()) {
   if (!key.length || !/^\d{6}$/.test(String(code))) return false;
   const k = await crypto.subtle.importKey('raw', key, { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
   const step = Math.floor(now / 30_000);
-  for (const d of [0, -1, 1]) {
+  // ±1 langkah + 1 langkah lagi ke belakang: kode yang baru berganti saat diketik pelan di ponsel tetap diterima
+  // (pemilik, 2 Des 2026, tangkapan layar „Kode 2FA salah atau sudah berganti“)
+  for (const d of [0, -1, 1, -2]) {
     const msg = new Uint8Array(8);
     let c = step + d;
     for (let i = 7; i >= 0; i -= 1) { msg[i] = c & 0xff; c = Math.floor(c / 256); }
@@ -139,16 +141,20 @@ export async function adminPasswordLogin(env, { email, password, code }, fetchIm
   // Kunci 2FA admin axto.io dari pemilik (28 Nov 2026), tersegel di R2 privat (private/admin-2fa.json lewat saluran
   // privat; tidak pernah ada di GitHub dalam bentuk terbaca). Bila ada: sandi diperiksa ulyah.com (langkah 1 di atas),
   // kode 2FA diperiksa di sini dengan kunci itu.
+  // Pemilik, 2 Des 2026 (tangkapan layar „Kode 2FA salah atau sudah berganti“): kode diterima bila cocok dengan kunci 2FA
+  // axto.io ATAU dengan 2FA akun ulyah.com pemilik (keduanya milik pemilik; sandi tetap wajib benar di langkah 1) — kode
+  // dari entri autentikator mana pun yang dibuka pemilik tidak lagi ditolak.
   const own = await readJSON(env.STORE, 'private/admin-2fa.json').catch(() => null);
-  if (own?.totp && (a.j?.needsTotpCode || a.j?.needsTotpSetup || a.j?.ok)) {
-    if (!(await totpOk(own.totp, String(code)))) throw new Error('kode_2fa');
-  } else {
-  // akun tanpa 2FA (admin situs saudara / demo) tidak boleh masuk axto.io: 2FA wajib
-  if (!a.j?.needsTotpCode || !a.j?.pendingToken) throw new Error(a.j?.ok ? 'wajib_2fa' : 'server_200');
-  const b = await post('/admin/auth/totp', { pendingToken: a.j.pendingToken, code: String(code) });
-  if (b.status === 429) throw new Error('rate_limited');
-  if (b.status === 401 && /expired/i.test(String(b.j?.error ?? ''))) throw new Error('sesi');
-  if (b.status !== 200 || !b.j?.ok) throw new Error(b.status === 401 ? 'kode_2fa' : `server_${b.status}`);
+  const lokal = Boolean(own?.totp && (a.j?.needsTotpCode || a.j?.needsTotpSetup || a.j?.ok));
+  let lolos = lokal && (await totpOk(own.totp, String(code)));
+  if (!lolos) {
+    // akun tanpa 2FA (admin situs saudara / demo) tidak boleh masuk axto.io: 2FA wajib
+    if (!a.j?.needsTotpCode || !a.j?.pendingToken) throw new Error(lokal ? 'kode_2fa' : a.j?.ok ? 'wajib_2fa' : 'server_200');
+    const b = await post('/admin/auth/totp', { pendingToken: a.j.pendingToken, code: String(code) });
+    if (b.status === 429) throw new Error('rate_limited');
+    if (b.status === 200 && b.j?.ok) lolos = true;
+    else if (b.status === 401 && /expired/i.test(String(b.j?.error ?? '')) && !lokal) throw new Error('sesi');
+    else throw new Error(b.status === 401 || lokal ? 'kode_2fa' : `server_${b.status}`);
   }
   const tok = randB64u(32);
   await putJSON(env.STORE, `s/${await sha256(tok)}.json`, { wallet: String(env.ADMIN_WALLET), via: 'ulyah-admin', exp: Date.now() + 12 * 3600_000 });

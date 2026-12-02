@@ -411,3 +411,22 @@ if (document.querySelector('[data-np]')) {
     setTimeout(() => document.addEventListener('click', function off(ev) { if (!pop.contains(ev.target)) { pop.remove(); document.removeEventListener('click', off); } }), 0);
   });
 }
+
+// ── Aplikasi AXTO (pemilik, 2 Des 2026: „Buatkan app agar axto bisa di install di semua device“) ──
+// Android & komputer: prompt pasang bawaan peramban; iPhone/iPad: petunjuk Bagikan → Tambahkan ke Layar Utama.
+(() => {
+  const tombol = document.getElementById('pasang-app');
+  const ios = document.getElementById('pasang-ios');
+  const sudah = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+  if (sudah || !tombol) return;
+  let tunda = null;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); tunda = e; tombol.hidden = false; });
+  window.addEventListener('appinstalled', () => { tombol.hidden = true; if (ios) ios.hidden = true; });
+  const apel = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (apel) tombol.hidden = false;
+  tombol.querySelector('[data-pasang]')?.addEventListener('click', async () => {
+    if (tunda) { tunda.prompt(); await tunda.userChoice.catch(() => null); tunda = null; tombol.hidden = true; return; }
+    if (ios) ios.hidden = !ios.hidden;
+  });
+})();

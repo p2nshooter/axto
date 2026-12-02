@@ -285,3 +285,10 @@ Aturan kerja yang terbuka untuk kontributor:
     AXTO Hadith Calligraphy · „… · 1/1 (II/III)“ · „AXTO Exclusive — …“ (contractURI). `opensea-koleksi-segar.yml` meminta
     OpenSea membaca ulang; nama `name()` di kontrak tidak bisa diubah, jadi bila API menolak (bukan pemilik koleksi) pemilik
     mengganti di OpenSea Studio.
+56. **2FA admin** (tangkapan layar „Kode 2FA salah atau sudah berganti“) — kode diterima bila cocok dengan kunci 2FA axto.io
+    (R2 `private/admin-2fa.json`) ATAU 2FA akun ulyah.com pemilik (sandi tetap wajib benar); jendela waktu ±60 detik.
+57. **Aplikasi AXTO di semua perangkat** („Buatkan app agar axto bisa di install di semua device“) — service worker ringan
+    `public/sw.js` (halaman selalu dari jaringan, luring → `/luring.html`, hanya aset tetap yang di-cache), manifest lengkap
+    (ikon maskable, pintasan Mahakarya/Heroes/Koin/Portal), meta iOS, tombol „Pasang aplikasi AXTO“ di kaki halaman
+    (Android & komputer: prompt bawaan; iPhone/iPad: petunjuk Bagikan → Tambahkan ke Layar Utama). Chromium: 0 galat
+    installability.
