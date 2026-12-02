@@ -8,7 +8,8 @@
  *   - kunci publik (bukan rahasia) di `axto-nft-data/cfg/bundle-pub.pem` + dicetak di log, dipakai menyegel berkas
  *     (ops/seal-private.mjs) sebelum di-commit.
  * Workflow membuka setiap private/<nama>.enc dan menaruh isinya di `axto-nft-data/private/<nama>` (bucket privat;
- * worker membacanya untuk Portal admin). Isi terbuka tidak pernah dicetak.
+ * worker membacanya untuk Portal admin). Isi terbuka tidak pernah dicetak. Pengecualian `kunci-*` (kunci layanan pemilik):
+ * disegel ulang di vault `axto-vault-data/kunci/<nama>` dan tidak pernah disimpan terbuka.
  */
 import { readFileSync, writeFileSync, readdirSync, mkdtempSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -71,6 +72,16 @@ if (process.argv[1] && /private-bundle\.mjs$/.test(process.argv[1])) {
     const name = f.slice(0, -4);
     if (!/^[a-z0-9][a-z0-9._-]{0,80}$/.test(name)) { console.log(`lewati nama tidak sah: ${f}`); continue; }
     const plain = openBundle(readFileSync(new URL(f, dir), 'utf8'), priv);
+    if (name.startsWith('kunci-')) {
+      // Pemilik, 2 Des 2026: „save key nya di R2, dan lock, karena nanti kita mau migrasi CF, ambil dan sambung ke situ IPFS
+      // dari situ“ — kunci layanan TETAP TERKUNCI di R2: disegel ulang (AES-256-GCM, kunci vault) di bucket vault, tidak
+      // pernah terbuka di bucket data. Dibuka hanya di runner oleh ops/kunci-vault.mjs.
+      JSON.parse(plain.toString('utf8'));
+      r2put(`axto-vault-data/kunci/${name}`, seal(plain.toString('utf8')), 'application/json');
+      console.log(`🔒 private/${name} → vault R2 tersegel (${plain.length} bita)`);
+      summary(`- 🔒 ${name} → vault R2, tetap tersegel ✅`);
+      continue;
+    }
     const type = name.endsWith('.json') ? 'application/json' : name.endsWith('.md') ? 'text/markdown; charset=utf-8' : 'application/octet-stream';
     if (type === 'application/json') JSON.parse(plain.toString('utf8')); // harus JSON sah
     r2put(`axto-nft-data/private/${name}`, plain.toString('utf8'), type);

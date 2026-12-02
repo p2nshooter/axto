@@ -23,6 +23,7 @@ import { mkdirSync, writeFileSync, readdirSync, statSync, rmSync, appendFileSync
 import { join, dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { alamatIpfs } from '../worker/src/ipfs-berkas.js'; // aturan alamat SAMA dengan yang dibaca worker
+import { bukaKunciVault } from './kunci-vault.mjs';
 
 export { alamatIpfs };
 
@@ -183,7 +184,7 @@ export async function jalankan(io, { mode = 'salin', jumlahSeri = 50, log = cons
 
 // ─────────────────────────────── IO nyata (GitHub Actions) ───────────────────────────────
 
-function ioNyata() {
+async function ioNyata() {
   const C = { acc: process.env.CF_LAMA_ACCOUNT_ID, email: process.env.CF_LAMA_EMAIL, key: process.env.CF_LAMA_API_KEY, bucket: 'axto-nft-data' };
   if (!C.acc || !C.email || !C.key) throw new Error('kredensial akun Cloudflare lama (CF_LAMA_*) tidak ada');
   const API = `https://api.cloudflare.com/client/v4/accounts/${C.acc}/r2/buckets/${C.bucket}`;
@@ -202,12 +203,21 @@ function ioNyata() {
   }
   const obj = (key) => `/objects/${encodeURIComponent(key)}`;
   const akun = [
-    { n: 1, token: process.env.FILEBASE_API_TOKEN, secret: process.env.FILEBASE_API_SECRET },
-    { n: 2, token: process.env.FILEBASE2_API_TOKEN, secret: process.env.FILEBASE2_API_SECRET },
+    { n: 1, token: process.env.FILEBASE_API_TOKEN, secret: process.env.FILEBASE_API_SECRET, label: 'secret FILEBASE' },
+    { n: 2, token: process.env.FILEBASE2_API_TOKEN, secret: process.env.FILEBASE2_API_SECRET, label: 'secret FILEBASE2' },
   ].filter((a) => a.token && a.secret);
-  if (!akun.length) throw new Error('secret Filebase tidak ada');
   const BUCKET = process.env.FILEBASE_BUCKET || 'axto-mahakarya-ipfs';
   const aws = (a, ...args) => execFileSync('aws', [...args, '--endpoint-url', 'https://s3.filebase.com', '--region', 'us-east-1'], { encoding: 'utf8', maxBuffer: 256 << 20, env: { ...process.env, AWS_ACCESS_KEY_ID: a.token, AWS_SECRET_ACCESS_KEY: a.secret }, stdio: ['ignore', 'pipe', 'pipe'] });
+  // akun IPFS tambahan dari kunci pemilik yang TERKUNCI di vault R2 (pemilik, 2 Des 2026: „save key nya di R2, dan lock …
+  // ambil dan sambung ke situ IPFS dari situ“). Dipakai hanya bila Filebase menerimanya; nilainya tidak pernah dicetak.
+  const catatanAkun = [];
+  const kv = await bukaKunciVault('kunci-penyimpanan.json').catch(() => null);
+  const sk = kv?.storacha;
+  if (sk?.access_key && sk?.secret_access_key && !akun.some((a) => a.token === sk.access_key)) {
+    const cal = { n: akun.length + 1, token: sk.access_key, secret: sk.secret_access_key, label: 'kunci vault R2 („Storacha“)' };
+    try { aws(cal, 's3api', 'list-buckets'); akun.push(cal); catatanAkun.push(`akun ${cal.n} dari kunci vault R2 („Storacha“) tersambung ke Filebase`); } catch { catatanAkun.push('kunci „Storacha“ dari vault R2 tidak diterima Filebase — belum dipakai untuk IPFS'); }
+  } else if (!kv) catatanAkun.push('kunci vault R2 (kunci-penyimpanan.json) belum ada');
+  if (!akun.length) throw new Error('akun Filebase tidak ada (secret maupun vault R2)');
   const pakai = new Map();
   function terpakai(a) {
     if (pakai.has(a.n)) return pakai.get(a.n);
@@ -324,17 +334,19 @@ function ioNyata() {
       rmSync(car, { force: true });
       return { id, cid, akun: a.n, byte, berkas: lolos };
     },
-    laporKuota() { return akun.map((x) => `Filebase akun ${x.n}: ${mb(terpakai(x))} / 5 GB`).join(' · '); },
+    laporKuota() { return akun.map((x) => `Filebase akun ${x.n} (${x.label}): ${mb(terpakai(x))} / 5 GB`).join(' · '); },
+    catatanAkun,
   };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const out = [];
   const log = (s) => { console.log(s); out.push(s); };
-  const io = ioNyata();
+  const io = await ioNyata();
   const { JUMLAH } = await import('../engine/src/mahakarya.js');
   const mode = process.env.MODE || 'salin';
   log(`# Berkas NFT → IPFS (${mode}, ${new Date().toISOString().slice(0, 16)} UTC)`);
+  for (const c of io.catatanAkun) log(`- ${c}`);
   log(`- kuota sebelum: ${io.laporKuota()}`);
   try {
     const { ringkas } = await jalankan(io, { mode, jumlahSeri: JUMLAH ?? 50, log: (s) => log(`- ${s}`) });
