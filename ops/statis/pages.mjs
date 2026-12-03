@@ -248,6 +248,13 @@ async function lalu() {
   console.log('agen teratas:');
   for (const r of zz.u ?? []) console.log(`  ${String(r.count).padStart(8)}  ${String(r.dimensions.userAgent).slice(0, 110)}`);
   console.log(`status: ${(zz.s ?? []).map((r) => `${r.dimensions.edgeResponseStatus}=${r.count}`).join(' ')}`);
+  const sejam = new Date(kini - 3600_000).toISOString();
+  const ip = await gql(`query($z:String!,$s:Time!,$t:Time!){viewer{zones(filter:{zoneTag:$z}){
+    httpRequestsAdaptiveGroups(limit:200,filter:{datetime_geq:$s,datetime_leq:$t,userAgent_like:"OpenSea%"},orderBy:[count_DESC]){count dimensions{clientIP}}}}}`,
+  { z: z.id, s: sejam, t: kini.toISOString() });
+  const baris = ip?.zones?.[0]?.httpRequestsAdaptiveGroups ?? [];
+  const tot = baris.reduce((n, r) => n + r.count, 0);
+  console.log(`OpenSea 1 jam terakhir: ${tot} permintaan dari ${baris.length} IP · teratas: ${baris.slice(0, 8).map((r) => `${String(r.dimensions.clientIP).split(/[.:]/).slice(0, 2).join('.')}…=${r.count}`).join(' ')}`);
 }
 
 /** Token yang diminta OpenSea untuk satu koleksi (24 jam terakhir, per jam) → berkas JSON [id…] (untuk metadata statis). */
