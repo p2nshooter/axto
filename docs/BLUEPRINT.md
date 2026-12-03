@@ -313,5 +313,79 @@ Aturan kerja yang terbuka untuk kontributor:
     setiap 1 kitab 1 canvas, punya voice dan punya translate bahasa Inggris dan penunjuk text“) — kanvas dengan teks Arab,
     terjemah Inggris, suara (Web Speech peramban, gratis, tanpa berkas audio) & penunjuk teks; dibangun sesudah galeri
     Al-Qur'an selesai. Semua galeri: listing OpenSea $10k–$500k, supply 1–10, fee kreator 2,5 % tanpa batas, tampil di
-    axto.io, berkas di IPFS (bukan worker).
-
+    axto.io, berkas di IPFS (bukan worker). **Diperbarui 3 Des 2026 — lihat no. 61–62** (10.000/10.000 @ $1.000; kitab
+    hanya dijual di axto.io).
+60. **Kanvas Al-Qur'an: halaman terjemah yang dibacakan, mode Arab / Terjemah / Keduanya** (3 Des 2026: „Alquran juga
+    bikinin halaman translate nya yg bisa di bacakan, jika ingin membaca tafsirnya saja, atau ke duanya kanan kiri“) —
+    tombol „Mode baca“ di 31 kanvas: *Halaman* = Arab / Terjemah / Keduanya (Keduanya = dua halaman besar: mushaf di kanan,
+    halaman terjemahnya di kiri; di ponsel bergantian), *Dibacakan* = Qari / Terjemah / Keduanya (qari membaca ayat, lalu
+    terjemahnya). Terjemah dibacakan rekaman manusia bila ada (Inggris Sahih International, Rusia Kuliev, Persia Makarem),
+    selain itu suara perangkat (Web Speech peramban — gratis, tanpa berkas audio); perangkat tanpa suara bahasa itu diberi
+    tahu dan qari tetap berjalan. Satu halaman terjemah untuk setiap halaman mushaf (604), ayat yang dibacakan ditandai,
+    tafsir panjang digulir di dalam halaman. Alamat `?tampil=ar|tr|dua&baca=qari|tr|dua`. Teks terjemah/tafsir apa adanya
+    dari edisi manusia (tidak pernah terjemahan mesin).
+61. **Galeri kitab: 1 jilid = 1 kanvas, dibacakan, Inggris + Indonesia, hanya dijual di axto.io** (3 Des 2026: „Mahakarya 50
+    Kitab2 islam & Mahakarya 50 kitab hadits jg blm di bikin ya, bikin aja tp jual di axto.io jgn di opensea … semua di
+    bacakan & punya translate bahasa Inggris + bahasa Indonesia, ada pilihan Baca Text Arab nya saja, baca translate nya
+    saja dan baca ke duanya, ada jg menampilkan halaman, Translate jg punya halaman yg bisa di tampilkan, jadi make 2
+    halaman besar kanan kiri, satunya text Arab sebelahnaya translate nya“ · „12 kitab, 1 jilid 1 NFT, klo lebih dari 50
+    canvas, bikin se adanya, klo 12 kitab ada 100 jilid, bikin semuanya“ · „Hanya terjemahan manusia“ · harga: „Per kitab
+    harga $5k saja“ → „Maksudnya per jilid“ → „$1k aja per jilid“ · suplai: „Tiap kitab 100 edisi“ → „Kitab2 jg supply nya
+    setiap kanvas 10000/10000“) — setiap jilid satu kanvas, 10.000 eksemplar, seluruhnya dijual, $1.000 per eksemplar,
+    harga tetap; kontrak AxtoKanvas (batas 10.000 eksemplar per kanvas) ditandatangani 0xc619; TIDAK dilisting di OpenSea.
+    Belum dibuat.
+62. **Al-Qur'an v2: listing biasa, 10.000/10.000 @ $1.000** (3 Des 2026: „Alquran jadiin listing biasa aja“ · „Supply alquran
+    juga di bikin 10000/10000 harga $1000“) — menggantikan syarat 2 Des (10 eksemplar per juz, 5 kanvas 30 juz, $100k–$250k
+    menurut warna premium, $500k, bisa ditawar), sebelum kontrak v2 di-deploy. 31 kanvas (30 juz + kanvas 30 juz; kanvas
+    30 juz ikut — asumsi yang dilaporkan ke pemilik) masing-masing 10.000 eksemplar = 310.000, seluruhnya dilisting harga
+    tetap $1.000 per eksemplar (Chainlink ETH/USD, 3 angka penting), tanpa tawaran; satu listing per kanvas di OpenSea yang
+    bisa dibeli sebagian. Kontrak v2 baru (AxtoKanvas `MAKS_EDISI` = 10.000) karena suplai v1 (0x62e6…1549, edisi 1–10) tidak
+    bisa ditambah.
+63. **Menu „NFT Muslim“ + SEO berkualitas** (3 Des 2026: „Di menu axto.io nanti di pisahkan husus NFT Muslim Beserta Galeri
+    nya, agar mudah di cari“ · „SEO nya jg di update, pastikan SEO berkualiats“) — menu sendiri di axto.io untuk galeri
+    Al-Qur'an, Kitab Hadits dan Kitab Islam; halaman galeri & per kanvas statis dengan SEO lengkap: judul & deskripsi unik
+    EN/ID, canonical, hreflang, Open Graph/Twitter dari sampul IPFS, data terstruktur JSON-LD (koleksi, daftar kanvas,
+    penawaran $1.000), sitemap, tautan internal; tanpa membebani worker. Dikerjakan bersama desain ulang axto.io
+    (`docs/PEKERJAAN-TERTUNDA.md` A5 & A10).
+64. **Harga baru Al-Qur'an & kitab** (3 Des 2026: „Harganya di rubah jadi $100, untuk yg 30 juz harganya $250, klo kitab &
+    hadits harganya $100 jg.“) — kanvas juz 1–30: $100 per eksemplar; kanvas 30 juz (id 31): $250; kitab Muslim & kitab
+    hadits: $100 per eksemplar per jilid. Suplai tetap 10.000/10.000, harga tetap tanpa tawaran. Menggantikan $1.000
+    (no. 61–62), sebelum kontrak v2 dicetak.
+65. **axto.io di akun Cloudflare sendiri + arsitektur statis** (3 Des 2026: „Skrg axto.io sudah punya CF nya sendiri tanpa
+    domain lain, api globalnya sudah sy tanam di repo CoinAxto dan axto“ · „Ini goblok, udah kumplit, migrasiin semua, dan
+    baca jg screen shoot gw td...akun CF axto.io jg udah gw koneksiin ke ke claude“ · 26 tangkapan layar: Pages untuk aset
+    statis, rute Worker axto.io/* dilepas, `_redirects`, `_headers` (`/*.json Cache-Control: public, max-age=86400`), data
+    OpenSea/IPFS diambil peramban, Web3 langsung ke RPC Base, GitHub Actions berkala yang melewati deploy bila data tidak
+    berubah, kunci hanya di GitHub Secrets) —
+    - Secret `CLOUDFLARE_*` (repo axto & coinaxto) = akun axto.io (hanya zona axto.io, paket gratis); `CF_LAMA_*` = akun
+      lama (worker asli `axto-web`, R2, KV, vault).
+    - Tahap 1 (3 Des): proyek Pages `axto-io` di akun axto.io. `ops/statis/bangun.mjs` merender halaman publik (sitemap
+      halaman & galeri + semua menu, id & en) dari worker asli dan menyimpannya sebagai berkas statis; aset `worker/public`;
+      sitemap, robots.txt, ads.txt statis; `_redirects` (alamat lama), `_headers` (CSP ber-nonce per build, HSTS, nosniff,
+      cache JSON 1 hari, font immutable); `_routes.json` → fungsi kecil `_worker.js` HANYA untuk API, metadata/gambar/pemutar
+      NFT, halaman NFT, portal member & admin, verifikasi; varian ber-parameter (`?from=`, `?hal=` …) dan halaman yang tidak
+      dirender dibuka lewat `/_d/`. Domain axto.io & www dilepas dari worker `jembatan`, dipasang ke Pages (CNAME proksi),
+      www → axto.io 301 (Single Redirect gratis). `axto-statis.yml` membangun ulang tiap 6 jam (repo privat: jatah menit
+      Actions gratis), deploy dilewati bila hash isi sama (`ops/statis/pages.mjs`).
+    - Batas gratis yang tersisa: fungsi Pages memakai jatah Workers 100 rb permintaan/hari akun axto.io. Bila habis, halaman &
+      aset tetap hidup (statis, tanpa batas); hanya API/metadata yang berhenti sampai 00:00 UTC.
+    - Tahap 2: metadata & gambar NFT ke IPFS (baseURI kontrak, ditandatangani 0xc619) agar crawler OpenSea tidak memakai
+      jatah fungsi; data R2/KV/Durable Object + vault pindah ke akun axto.io (SIGNER_KEY lama dipertahankan); portal member &
+      admin sepenuhnya di sisi klien; IP pengunjung asli diteruskan ke worker (header bertanda tangan) untuk pembatas laju;
+      WAF/Bot Fight dengan hati-hati (jangan memblokir pengambil metadata OpenSea).
+    - Tahap 1b (3 Des, diukur dulu dengan `pages.mjs lalu` / `axto-lalu-lintas.yml`): penyebab galat 1027 = OpenSea mengambil
+      metadata koleksi model (`/api/token/model/<id>`, id 9,58–10 jt) ±27 rb permintaan/jam dari 3 IP — 85 % lalu lintas —
+      dan mengulang tanpa henti selama dijawab 429. Sesudah pindah ke Pages (jawaban 404) turun sendiri ke ±600/jam.
+      Pemakai jatah fungsi berikutnya: GPTBot ±54 rb/hari (halaman NFT per token & pemutar Heroes), peramban ±47 rb/hari
+      (museum, `/api/me`, verifikasi). Dipasang, semuanya GRATIS (`axto-perisai.yml` → `pages.mjs batas`):
+      1. Aturan batas laju (paket Free: 1 aturan, ekspresi hanya jalur, per IP, 10 dtk): `/api/token/model/*` 1 per
+         10 dtk per IP; kelebihannya 429 di tepi Cloudflare (tidak memakai jatah fungsi).
+      2. Aturan WAF kustom (1 dari 5): 18 crawler AI/SEO (`ops/statis/crawler.mjs`: GPTBot, CCBot, Bytespider, Ahrefs,
+         Semrush, …) diblokir HANYA di jalur dinamis; halaman statis tetap dirayapi. robots.txt memuat larangan yang sama;
+         halaman verifikasi per token dilarang untuk semua crawler. OpenSea & Googlebot tidak tersentuh.
+      3. `/museum-data/<ruang>.json` dibangun tiap 6 jam (OpenSea lewat worker asli; gagal → salinan yang tayang); museum.js
+         memakainya untuk halaman pertama, `?next=` tetap lewat API.
+      4. app.js memanggil `/api/me` saat halaman dibuka hanya bila peramban pernah masuk (tanda `axto-masuk` di
+         localStorage; sesi tetap di cookie HttpOnly).
+      Bot Fight Mode TIDAK dinyalakan: di paket Free tidak bisa dikecualikan, sehingga berisiko menantang pengambil metadata
+      OpenSea (gambar NFT hilang di OpenSea). Probe Early Hints Pages (`nginx-ssl early hints`) tidak memakai jatah.

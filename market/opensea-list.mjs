@@ -13,9 +13,9 @@
  *     publik ditulis ke R2 axto-nft-data/os/showcase-<c>.json (dibaca worker).
  *  5. Listing HARGA TETAP per token (USD → ETH memakai Chainlink ETH/USD di Base, satu tanda tangan Seaport bulk per
  *     batch), kedaluwarsa sendiri setelah 30 hari lalu diperbarui dengan harga ETH terbaru. Tanpa lelang.
- *  6. ETH hasil penjualan + royalti 10% (keduanya masuk wallet toko) di atas cadangan gas pencetakan diteruskan ke alamat
- *     deposit ETH jaringan Base milik akun Indodax (axto-nft-data/pay/cfg.json, dibaca worker dari API Indodax); bila
- *     alamat itu belum dibuat di Indodax, ke treasury pemilik (R2 privat). Setiap kiriman dicatat (pay/sweep/<tx>).
+ *  6. Hasil penjualan TIDAK lagi dikirim ke Indodax atau treasury (pemilik, 3 Des 2026: „Jgn gunakan indodax“; semua
+ *     dana NFT berakhir di 2 wallet akhir lewat kontrak Kas NFT — docs/ALIRAN-DANA.md). Sampai Kas NFT live, hasil
+ *     penjualan ditahan di wallet toko (hanya dilaporkan); sesudahnya pencatat meneruskannya per penjualan ke Kas NFT.
  *  7. Status ringkas → axto-nft-data/cfg/opensea.json (Portal admin).
  *
  * ENV: CLOUDFLARE_API_KEY, CLOUDFLARE_EMAIL, CLOUDFLARE_ACCOUNT_ID, OPENSEA_API_KEY, CHAIN_ID (8453), [BUDGET_MIN], [OS_WINDOW]
@@ -46,9 +46,6 @@ const MINT_BATCH = 200; // edisi berikutnya per transaksi mintBatch
 const MINT_GAS = (n) => 60_000n + 60_000n * BigInt(n); // batas gas mintBatch (terukur ±35 rb per token)
 const LOG_CHUNK = 5_000; // blok per eth_getLogs
 export const RESERVE = ethers.parseEther('0.0005'); // cadangan gas pencetakan edisi berikutnya di wallet toko
-const SWEEP_MIN = ethers.parseEther('0.002'); // teruskan ke treasury bila saldo wallet toko ≥ 0,002 ETH
-/** Kiriman ke Indodax minimal 0,01 ETH: deposit di bawah batas minimum bursa tidak dikreditkan. */
-export const SWEEP_MIN_EXCHANGE = ethers.parseEther('0.01');
 const ABI = [
   'event Transfer(address indexed from, address indexed to, uint256 indexed tokenId)',
   'function mintBatch(address to, uint256[] tokenIds)',
@@ -151,7 +148,10 @@ export function realIO() {
   };
   const holdings = async (chain, owner, slug, next) => {
     const j = await osGet(`/api/v2/chain/${chain}/account/${owner}/nfts?collection=${encodeURIComponent(slug)}&limit=200${next ? `&next=${encodeURIComponent(next)}` : ''}`);
-    return { ids: (j.nfts ?? []).map((n) => Number(n.identifier)).filter((x) => Number.isFinite(x)), next: j.next ?? null };
+    const nfts = j.nfts ?? [];
+    // token yang belum bergambar di OpenSea („Content not available yet“) tidak dilisting sapu penuh (pemilik, 2 Des 2026)
+    const tanpaGambar = new Set(nfts.filter((n) => !(n.display_image_url || n.image_url)).map((n) => Number(n.identifier)));
+    return { ids: nfts.map((n) => Number(n.identifier)).filter((x) => Number.isFinite(x)), tanpaGambar, next: j.next ?? null };
   };
   const slugOf = async (chain, contract) => (await osGet(`/api/v2/chain/${chain}/contract/${contract}`)).collection ?? null;
   return { r2get, r2put, stakeApi, refresh, indexed, holdings, slugOf, api: stakeApi, sdk: async (wallet, chain) => { const { OpenSeaSDK } = await import('@opensea/sdk'); return new OpenSeaSDK(wallet, { chain, apiKey: process.env.OPENSEA_API_KEY }); } };
@@ -232,16 +232,6 @@ export async function run({ io = realIO(), chainId: chainIn = Number(process.env
   }
   if (cfg.store && cfg.store.toLowerCase() !== wallet.address.toLowerCase()) throw new Error(`wallet toko tidak cocok dengan kontrak (kontrak ${cfg.store.slice(0, 6)}…${cfg.store.slice(-4)}, kunci ${wallet.address.slice(0, 6)}…${wallet.address.slice(-4)})`);
   status.store = wallet.address;
-  let priv = {};
-  try { priv = JSON.parse(io.r2get('axto-nft-data/private/config.json') || '{}'); } catch { priv = {}; }
-  const treasury = ethers.isAddress(priv.wallets?.treasury ?? '') ? priv.wallets.treasury : null;
-  // alamat deposit ETH jaringan Base milik akun Indodax (pemilik: „semua ter central menggunakan indodax")
-  let exchange = null;
-  try {
-    const pc = JSON.parse(io.r2get('axto-nft-data/pay/cfg.json') || '{}');
-    const a = pc.opts?.find((o) => o.coin === 'eth')?.nets?.find((n) => n.net === 'base')?.addr ?? '';
-    if (ethers.isAddress(a)) exchange = ethers.getAddress(a);
-  } catch { exchange = null; }
 
   const stKey = `axto-vault-data/opensea-${chainId}.json`;
   const st = JSON.parse(io.r2get(stKey) || '{}');
@@ -451,26 +441,16 @@ export async function run({ io = realIO(), chainId: chainIn = Number(process.env
     }
   }
 
-  // 6) teruskan hasil penjualan + royalti ke Indodax (atau treasury), sisakan cadangan gas pencetakan edisi berikutnya
+  // 6) hasil penjualan TIDAK dikirim ke mana pun dari sini (pemilik 3 Des: „Jgn gunakan indodax“). Ditahan di wallet toko
+  //    sampai Kas NFT live; pencatat Kas NFT yang meneruskannya per penjualan bersama catatan pembeli pertama.
   const bal = await provider.getBalance(wallet.address);
-  const dest = exchange ?? treasury;
-  const reserve = 21_000n * maxFee + RESERVE;
-  const amount = bal > reserve ? bal - reserve : 0n;
-  if (dest && amount >= (exchange ? SWEEP_MIN_EXCHANGE : SWEEP_MIN)) {
-    const tx = await wallet.sendTransaction({ to: dest, value: amount, gasLimit: 21_000n, maxFeePerGas: maxFee, maxPriorityFeePerGas: tip, nonce: nonce++ });
-    await tx.wait();
-    const to = exchange ? 'indodax' : 'treasury';
-    // dicatat agar sinkron deposit Indodax mengenalinya sebagai setoran hasil penjualan, bukan pembayaran member
-    io.r2put(`axto-nft-data/pay/sweep/${tx.hash.toLowerCase()}.json`, JSON.stringify({ tx: tx.hash, to, eth: ethers.formatEther(amount), at: new Date().toISOString() }));
-    status.swept = { eth: ethers.formatEther(amount), tx: tx.hash, to };
-    log(`Hasil penjualan ${ethers.formatEther(amount)} ETH → ${to} (${tx.hash})`);
-  } else if (!dest && amount >= SWEEP_MIN) status.sweep = 'alamat deposit ETH Base Indodax & treasury belum ada';
-  else if (!exchange && amount >= SWEEP_MIN) status.sweep = 'alamat deposit ETH jaringan Base di Indodax belum dibuat — sementara ke treasury';
+  const ditahan = bal > RESERVE ? bal - RESERVE : 0n;
+  if (ditahan > 0n) status.ditahan = { eth: ethers.formatEther(ditahan), alasan: 'menunggu Kas NFT (docs/ALIRAN-DANA.md)' };
 
   const base = { collections: summary, minted, sold };
   // 5) listing harga tetap. Zero hand admin (#48): berjalan sendiri; admin hanya BISA menjeda (cfg/opensea-pause.json).
   const pause = JSON.parse(io.r2get('axto-nft-data/cfg/opensea-pause.json') || '{}');
-  if (pause.paused) { putStatus({ step: 'dijeda admin', ...base }); log('Listing dijeda dari Portal admin.'); return { waiting: 'paused', ...base, swept: status.swept ?? null }; }
+  if (pause.paused) { putStatus({ step: 'dijeda admin', ...base }); log('Listing dijeda dari Portal admin.'); return { waiting: 'paused', ...base, ditahan: status.ditahan ?? null }; }
   if (!process.env.OPENSEA_API_KEY && !io.fakeListing) { putStatus({ step: 'menunggu OPENSEA_API_KEY', ...base }); return { waiting: 'apikey', ...base }; }
   const feed = new ethers.Contract(io.feed ?? net.feed, ['function latestRoundData() view returns (uint80,int256,uint256,uint256,uint80)'], provider);
   const [, answer, , updatedAt] = await feed.latestRoundData();
@@ -481,7 +461,12 @@ export async function run({ io = realIO(), chainId: chainIn = Number(process.env
   const expiration = now() + LIST_DAYS * 86_400;
   let made = 0;
   const failed = [];
-  const timeLeft = () => Date.now() - t0 < budgetMs;
+  // OpenSea: maksimal 50.000 listing aktif per akun. Begitu ditolak karena batas itu, putaran ini berhenti melisting
+  // (tidak ribuan panggilan gagal). Listing lama TIDAK dibatalkan otomatis: listing tanpa SignedZone hanya bisa dibatalkan
+  // on-chain (butuh gas) — pemilik, 2 Des 2026: „Lihat kemampuan gas sy jgn asal batalin“.
+  let penuh = false;
+  const cekPenuh = (m) => { if (/maximum limit of \d[\d,]* active listings/i.test(String(m))) penuh = true; };
+  const timeLeft = () => Date.now() - t0 < budgetMs && !penuh;
   // Karya yang belum diindeks OpenSea (ERC-2309: OpenSea membaca token bertahap) membuat satu panggilan bulk gagal seluruhnya
   // („Item with identifier … not found“, 28 Nov 2026). Batch dibelah dua sampai karya itu ketemu; karya itu dilewati putaran
   // ini dan diminta di-refresh agar terindeks — putaran berikutnya ikut terlisting. Satu karya bermasalah tidak menghentikan
@@ -493,6 +478,7 @@ export async function run({ io = realIO(), chainId: chainIn = Number(process.env
       await listBatchOnce(k, ts);
     } catch (e) {
       const msg = String(e?.message ?? e);
+      cekPenuh(msg);
       if (!/not found|identifier|does not exist|unknown asset/i.test(msg)) { failed.push(`${k}: ${msg.slice(0, 160)}`); return; }
       if (ts.length === 1) { notIndexed.push([k, ts[0]]); return; }
       const h = Math.ceil(ts.length / 2);
@@ -507,6 +493,7 @@ export async function run({ io = realIO(), chainId: chainIn = Number(process.env
     ts.forEach((t, i) => { if (!bad.has(i)) st.until[k][t] = expiration; });
     for (const f of r.failed ?? []) {
       const m = String(f.error?.message ?? f.error);
+      cekPenuh(m);
       if (/not found|does not exist|unknown asset/i.test(m)) notIndexed.push([k, ts[f.index]]);
       else if (failed.length < 200) failed.push(`${k}#${ts[f.index]}: ${m.slice(0, 160)}`);
     }
@@ -543,9 +530,9 @@ export async function run({ io = realIO(), chainId: chainIn = Number(process.env
     try {
       const r = await sdk.createBulkListings({ listings, accountAddress: wallet.address, continueOnError: true });
       const bad = new Set((r.failed ?? []).map((f) => f.index));
-      for (const f of r.failed ?? []) { const m = String(f.error?.message ?? f.error); if (failed.length < 200) failed.push(`${k}#${toks[f.index]} (sapu): ${m.slice(0, 160)}`); }
+      for (const f of r.failed ?? []) { const m = String(f.error?.message ?? f.error); cekPenuh(m); if (failed.length < 200) failed.push(`${k}#${toks[f.index]} (sapu): ${m.slice(0, 160)}`); }
       return toks.length - bad.size;
-    } catch (e) { if (failed.length < 200) failed.push(`${k} (sapu): ${String(e?.message ?? e).slice(0, 160)}`); return 0; }
+    } catch (e) { cekPenuh(e?.message ?? e); if (failed.length < 200) failed.push(`${k} (sapu): ${String(e?.message ?? e).slice(0, 160)}`); return 0; }
   };
   for (let putar = 0; timeLeft() && putar < 100_000; putar += 1) {
     let ada = false;
@@ -560,7 +547,8 @@ export async function run({ io = realIO(), chainId: chainIn = Number(process.env
       let page;
       try { page = await io.holdings(net.chain, wallet.address, slug, S.next); } catch (e) { if (failed.length < 200) failed.push(`${k} (holding): ${String(e.message).slice(0, 160)}`); continue; }
       ada = true;
-      const toks = page.ids.filter((t) => { const i = tokenInfo(k, t); return i && !st.out[k][i.work] && !tokenWin[k].has(String(t)) && !st.pend[k].includes(t); });
+      const toks = page.ids.filter((t) => { const i = tokenInfo(k, t); return i && !st.out[k][i.work] && !tokenWin[k].has(String(t)) && !st.pend[k].includes(t) && !page.tanpaGambar?.has(t); });
+      S.tanpaGambar = (S.tanpaGambar ?? 0) + (page.tanpaGambar?.size ?? 0);
       const batches = [];
       for (let i = 0; i < toks.length; i += BATCH) batches.push(toks.slice(i, i + BATCH));
       for (let i = 0; i < batches.length; i += PARALEL) {
@@ -580,6 +568,8 @@ export async function run({ io = realIO(), chainId: chainIn = Number(process.env
   status.sapu = sapuStatus;
   status.sapuTotal = Object.values(sapuStatus).reduce((a, b2) => a + b2, 0);
   status.sapuSelesai = Object.fromEntries(cols.map((c) => [c.key, Boolean(st.sapu2[c.key]?.selesai)]));
+  if (penuh) log('Batas OpenSea 50.000 listing aktif tercapai — listing baru berhenti (tidak ada listing yang dibatalkan).');
+  status.penuh = penuh;
   if (sapuKol.length) log(`Sapu penuh (holding OpenSea): +${sapuBaru} listing · total putaran ini ${status.sapuTotal.toLocaleString('id-ID')} · ${JSON.stringify(sapuStatus)}`);
 
   // Karya yang SUDAH terlisting sebelumnya juga diperbarui metadatanya (bertahap, maks. 600 per putaran) — sifat
@@ -611,7 +601,7 @@ export async function run({ io = realIO(), chainId: chainIn = Number(process.env
   log(`Listing baru: ${made} · terlisting ${JSON.stringify(showcase)} · gagal ${failed.length}`);
   // contoh galat (tanpa rahasia) agar penyebab gagal terbaca di log Actions
   for (const e of [...new Set(failed.map((x) => x.replace(/#\d+/, '#…')))].slice(0, 6)) log(`  galat: ${e}`);
-  return { made, showcase, ...base, swept: status.swept ?? null, errors: failed };
+  return { made, showcase, ...base, ditahan: status.ditahan ?? null, errors: failed };
 }
 
 if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {

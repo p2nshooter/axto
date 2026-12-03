@@ -1,6 +1,7 @@
 /* Al-Qur'an — kanvas mushaf iluminasi yang hidup (IPFS, tanpa server).
    index.html = 30 juz dalam satu kanvas · juz-N.html (atau ?juz=N) = kanvas juz N · ?sampul=1 = gambar sampul NFT
-   ?ayat=S:A = langsung ke ayat (filter per ayat) · ?p=N = halaman. Tanpa teks merek & tanpa tanda air (pemilik, 2 Des 2026).
+   ?ayat=S:A = langsung ke ayat (filter per ayat) · ?p=N = halaman · ?tampil=ar|tr|dua (halaman Arab / terjemah / keduanya
+   kanan-kiri) · ?baca=qari|tr|dua (yang dibacakan). Tanpa teks merek & tanpa tanda air (pemilik, 2 Des 2026).
    Teks & tata letak mushaf KFGQPC Hafs (15 baris); qari per ayat dari CDN publik (qari.json: EveryAyah, Quran.com, Islamic
    Network, mp3quran) — rekaman TIDAK disimpan di IPFS; terjemah/tafsir 17 edisi 14 bahasa. */
 (() => {
@@ -11,8 +12,8 @@
   const SAMPUL = q.get('sampul') === '1';
   const ID = /^(id|ms)/i.test(navigator.language || '');
   const T = ID
-    ? { juz: 'Juz', hal: 'Halaman', ayat: 'Ayat', qari: 'Qari', terjemah: 'Terjemah', otomatis: 'Balik halaman mengikuti bacaan', akhir: 'Akhir', fihris: 'Daftar isi', g: ['Murattal · per ayat', 'Mujawwad', 'Muallim (belajar)', 'Qari dunia', 'Terjemah lisan'], blokir: 'Suara qari tidak diizinkan oleh gateway ini.', buka: 'Buka dengan suara qari ↗', khatam: 'Khatam Al-Qur\'an', lengkap: '30 Juz · 114 Surah · 6.236 Ayat · 604 Halaman', cari: 'Cari ayat', go: 'Buka', tidakAda: 'Ayat tidak ditemukan. Contoh: 2:255, Al-Kahf 10, Yasin, Juz 30.', diJuz: 'Ayat ini ada di Juz {j}, di luar kanvas juz ini.' }
-    : { juz: 'Juz', hal: 'Page', ayat: 'Verse', qari: 'Reciter', terjemah: 'Translation', otomatis: 'Turn pages with the recitation', akhir: 'End of', fihris: 'Contents', g: ['Murattal · verse by verse', 'Mujawwad', 'Muallim (teaching)', 'Reciters of the world', 'Spoken translation'], blokir: 'This gateway does not allow the reciter audio.', buka: 'Open with recitation ↗', khatam: 'Completion of the Qur\'an', lengkap: '30 Juz · 114 Surahs · 6,236 Verses · 604 Pages', cari: 'Find a verse', go: 'Go', tidakAda: 'Verse not found. Try 2:255, Al-Kahf 10, Yasin or Juz 30.', diJuz: 'This verse is in Juz {j}, outside this juz canvas.' };
+    ? { juz: 'Juz', hal: 'Halaman', ayat: 'Ayat', qari: 'Qari', terjemah: 'Terjemah', otomatis: 'Balik halaman mengikuti bacaan', akhir: 'Akhir', fihris: 'Daftar isi', g: ['Murattal · per ayat', 'Mujawwad', 'Muallim (belajar)', 'Qari dunia', 'Terjemah lisan'], blokir: 'Suara qari tidak diizinkan oleh gateway ini.', buka: 'Buka dengan suara qari ↗', khatam: 'Khatam Al-Qur\'an', lengkap: '30 Juz · 114 Surah · 6.236 Ayat · 604 Halaman', cari: 'Cari ayat', go: 'Buka', tidakAda: 'Ayat tidak ditemukan. Contoh: 2:255, Al-Kahf 10, Yasin, Juz 30.', diJuz: 'Ayat ini ada di Juz {j}, di luar kanvas juz ini.', dokSembunyi: 'Gulung pemutar', dokTampil: 'Buka pemutar', geser: 'Geser lembar ke kanan/kiri untuk membalik halaman', mode: 'Mode baca', tampil: 'Halaman', baca: 'Dibacakan', vAr: 'Arab', vTr: 'Terjemah', vDua: 'Keduanya', bQari: 'Qari', bTr: 'Terjemah', bDua: 'Qari + terjemah', strip: 'Panel terjemah ayat di bawah', suaraPerangkat: 'Terjemah dibacakan suara perangkat ini ({b}). Edisinya dipilih di menu Terjemah.', suaraRekaman: 'Terjemah dibacakan rekaman suara {n}.', tanpaSuara: 'Perangkat ini belum punya suara {b}, jadi terjemahnya belum bisa dibacakan. Terjemah tetap tampil di halaman; suara bahasa itu bisa dipasang di pengaturan Teks ke Ucapan perangkat.', berikut: 'Halaman berikutnya', sebelum: 'Halaman sebelumnya' }
+    : { juz: 'Juz', hal: 'Page', ayat: 'Verse', qari: 'Reciter', terjemah: 'Translation', otomatis: 'Turn pages with the recitation', akhir: 'End of', fihris: 'Contents', g: ['Murattal · verse by verse', 'Mujawwad', 'Muallim (teaching)', 'Reciters of the world', 'Spoken translation'], blokir: 'This gateway does not allow the reciter audio.', buka: 'Open with recitation ↗', khatam: 'Completion of the Qur\'an', lengkap: '30 Juz · 114 Surahs · 6,236 Verses · 604 Pages', cari: 'Find a verse', go: 'Go', tidakAda: 'Verse not found. Try 2:255, Al-Kahf 10, Yasin or Juz 30.', diJuz: 'This verse is in Juz {j}, outside this juz canvas.', dokSembunyi: 'Roll up the player', dokTampil: 'Unroll the player', geser: 'Swipe the page right or left to turn it', mode: 'Reading mode', tampil: 'Pages', baca: 'Read aloud', vAr: 'Arabic', vTr: 'Translation', vDua: 'Both', bQari: 'Reciter', bTr: 'Translation', bDua: 'Reciter + translation', strip: 'Verse translation strip below', suaraPerangkat: 'The translation is read by this device\'s voice ({b}). Pick the edition in the Translation menu.', suaraRekaman: 'The translation is read by the recorded voice of {n}.', tanpaSuara: 'This device has no {b} voice yet, so the translation cannot be read aloud. It stays on the page; the voice can be added in the device\'s text-to-speech settings.', berikut: 'Next page', sebelum: 'Previous page' };
   const simpan = (k, v) => { try { localStorage.setItem(`axq:${k}`, v); } catch { /* tanpa penyimpanan (iframe) */ } };
   const muat = (k, d) => { try { return localStorage.getItem(`axq:${k}`) ?? d; } catch { return d; } };
   const angkaAr = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
@@ -36,7 +37,7 @@
   const POLA = ['khatam', 'duabelas', 'heksa'];
   const ADEGAN = ['kunang', 'bintang', 'kelopak', 'galaksi', 'samudra', 'aurora', 'mihrab', 'fajar', 'lentera', 'hujan'];
 
-  const S = { meta: null, qari: [], qmap: new Map(), bahasa: [], kum: [], daun: [], i: 0, ganda: false, ayat: [], idx: -1, main: false, tr: {}, terakhir: null, cacheHal: new Map(), tema: -1, motif: 0, giliran: 0, target: null, gagal: 0 };
+  const S = { meta: null, qari: [], qmap: new Map(), bahasa: [], kum: [], daun: [], i: 0, ganda: false, ayat: [], idx: -1, main: false, tr: {}, terakhir: null, cacheHal: new Map(), tema: -1, motif: 0, giliran: 0, target: null, gagal: 0, tampil: 'ar', baca: 'qari', fase: 'qari', ttsMati: null, rekGagal: false };
   const audio = $('#suara');
   let pratinjau = null;
 
@@ -50,6 +51,12 @@
   const rentangJuz = (j) => [S.meta.juz[j - 1].hal, j < 30 ? S.meta.juz[j].hal - 1 : 604];
   const ayatAkhirJuz = (j) => { if (j >= 30) return '114:6'; const [s, a] = S.meta.juz[j].mulai.split(':').map(Number); return a > 1 ? `${s}:${a - 1}` : `${s - 1}:${S.meta.surah[s - 2].ayat}`; };
   const namaAyat = (key) => { const [s, a] = key.split(':').map(Number); return `${S.meta.surah[s - 1].lt} ${a}`; };
+  // daun: angka = halaman mushaf, 'T81' = halaman terjemah dari halaman mushaf 81 (ayatnya sama persis)
+  const halDari = (d) => (typeof d === 'number' ? d : typeof d === 'string' && d[0] === 'T' ? Number(d.slice(1)) : null);
+  const bahasaAktif = () => S.bahasa.find((x) => x.kode === $('#pilBahasa').value);
+  // hanya halaman terjemah berbahasa kiri-ke-kanan yang dibaca dari kiri; mushaf & „keduanya“ tetap dari kanan
+  const arahLtr = () => S.tampil === 'tr' && !bahasaAktif()?.rtl;
+  const arah = () => (arahLtr() ? -1 : 1);
 
   // ── tema per juz: langit, kertas, pita bingkai, pola girih, foto & adegan bergerak ──
   function tema(j) {
@@ -272,29 +279,81 @@
     requestAnimationFrame(jalan);
   }
 
-  // ── tata letak: lembar terbesar yang muat di layar, ruang untuk dok & terjemah ──
+  // ── tata letak: lembar SEBESAR mungkin (pemilik, 3 Des 2026: „halamannya mushaf nya supaya bisa lebih besar, biar jelas, dan
+  //    text manjang aja di atas, tp yg rapih“). Di atas hanya satu pita tipis memanjang (judul ✦ halaman · surah); di bawah dok
+  //    yang diukur nyata, dan terjemah bila dibuka. Tidak ada yang menumpuk di atas lembar.
   function ukur() {
     const W = innerWidth;
     const H = innerHeight;
     const hp = W < 760;
     S.ganda = (SAMPUL || W >= 980) && W / H > 0.95;
-    const trBuka = !SAMPUL && !$('#terjemah').classList.contains('tutup');
-    const dok = hp ? 66 : 82;
-    const tr = hp ? 92 : 100;
-    const atas = SAMPUL ? 120 : hp ? 96 : 112;
-    const bawah = SAMPUL ? 34 : dok + (trBuka ? tr + 8 : 0) + 10;
-    const tinggi = H - atas - bawah;
-    const lebarMaks = (W - (hp ? 16 : 150)) / (S.ganda ? 2 : 1);
-    const lebar = Math.floor(Math.max(200, Math.min(lebarMaks, tinggi * 0.66)));
+    const kolom = S.ganda ? 2 : 1;
+    const trBuka = !SAMPUL && S.tampil === 'ar' && !$('#terjemah').classList.contains('tutup');
+    const tergulung = !SAMPUL && document.body.classList.contains('dok-tergulung');
     const r = document.documentElement.style;
+    const kh = Math.round(Math.max(28, Math.min(44, H * 0.056, W * 0.1)));
+    const kw = Math.round(Math.min(980, W - (hp ? 16 : 48)));
+    r.setProperty('--kepala-w', `${kw}px`);
+    r.setProperty('--kepala-h', `${kh}px`);
+    if (S.kepala !== `${kw}x${kh}`) {
+      S.kepala = `${kw}x${kh}`; S.kh = kh;
+      const svg = $('#pitaKepala');
+      svg.setAttribute('viewBox', `0 0 ${kw} ${kh}`);
+      svg.innerHTML = pitaKepala(kw, kh);
+    }
+    pasKepala();
+    const atas = Math.ceil($('#mahkota').getBoundingClientRect().bottom) + (hp ? 8 : 12);
+    // jarak dari tepi bawah layar ke puncak dok (tinggi dok berbeda per layar) — terjemah duduk tepat di atasnya
+    const dok = SAMPUL ? 0 : Math.ceil(H - $('#dok').getBoundingClientRect().top) + 6;
+    // dok tergulung = tinggal gulungan kecil di pojok kanan bawah: yang tidak mengenainya boleh turun sampai dekat tepi bawah
+    const sisaKanan = (lebarIsi) => (W - lebarIsi) / 2 >= 84;
+    const tr = H < 560 ? 70 : hp ? 92 : 100;
+    const dokTr = tergulung && sisaKanan(Math.min(760, W * 0.94)) ? 14 : dok;
+    const lebarMaks = (W - (hp ? 12 : 140)) / kolom;
+    const lebarUntuk = (b) => Math.floor(Math.max(120, Math.min(lebarMaks, (H - atas - b) * 0.66)));
+    let bawah = SAMPUL ? 18 : trBuka ? dokTr + tr + 8 : dok;
+    let lebar = lebarUntuk(bawah);
+    if (tergulung && !trBuka) {
+      const l2 = lebarUntuk(14);
+      if (sisaKanan(l2 * kolom)) { bawah = 14; lebar = l2; }
+    }
     r.setProperty('--lebar', `${lebar}px`);
     r.setProperty('--huruf', `${(lebar * 0.0505).toFixed(2)}px`);
     r.setProperty('--atas', `${atas}px`);
     r.setProperty('--bawah', `${bawah}px`);
-    r.setProperty('--dok', `${dok}px`);
+    r.setProperty('--dok', `${dokTr}px`);
     r.setProperty('--tr', `${tr}px`);
     $('#bentang').classList.toggle('ganda', S.ganda);
-    $('#kitab').classList.toggle('sempit', (W - lebar * (S.ganda ? 2 : 1)) / 2 < 60);
+    const sisi = Math.max(0, (W - lebar * kolom) / 2);
+    r.setProperty('--sisi', `${sisi.toFixed(1)}px`);
+    $('#kitab').classList.toggle('sempit', sisi < 66);
+    $('#kitab').classList.toggle('tanpa-sisi', sisi < 40);
+  }
+
+  // pita judul: segi enam memanjang berujung lancip, garis emas ganda, dua permata — digambar seukuran piksel aslinya (tidak melar)
+  function pitaKepala(w, h) {
+    const e = Math.round(h * 0.52);
+    const m = h / 2;
+    const d = 4.5;
+    const luar = `M${e} 1H${w - e}L${w - 1} ${m}L${w - e} ${h - 1}H${e}L1 ${m}Z`;
+    const dalam = `M${e + 1.5} ${d}H${w - e - 1.5}L${w - d - 2.5} ${m}L${w - e - 1.5} ${h - d}H${e + 1.5}L${d + 2.5} ${m}Z`;
+    const p = h * 0.22;
+    const k = (n) => (n * p).toFixed(1);
+    const permata = (x) => `<g transform="translate(${x.toFixed(1)} ${m})"><path d="M0 ${k(-1)}L${k(0.42)} ${k(-0.42)}L${k(1)} 0L${k(0.42)} ${k(0.42)}L0 ${k(1)}L${k(-0.42)} ${k(0.42)}L${k(-1)} 0L${k(-0.42)} ${k(-0.42)}Z" fill="url(#emasBulat)" stroke="#7a5414" stroke-width=".8"/><circle r="${k(0.36)}" style="fill:var(--pita2)" stroke="#fff3c4" stroke-width=".6"/></g>`;
+    return `<path d="${luar}" style="fill:var(--pita)" stroke="url(#emas)" stroke-width="2"/><path d="${luar}" fill="url(#kilap)" opacity=".3"/>`
+      + `<path d="${dalam}" fill="none" stroke="#e9c35d" stroke-width="1.1" stroke-dasharray="0 5.5" stroke-linecap="round"/>`
+      + permata(e + p * 0.4) + permata(w - e - p * 0.4);
+  }
+  // satu baris judul ✦ halaman · surah selalu muat di dalam pita (dikecilkan seperlunya, tidak pernah keluar pita)
+  function pasKepala() {
+    const baris = $('#mahkotaBaris');
+    const dasar = Math.max(10.5, (S.kh || 40) * 0.36);
+    baris.style.setProperty('--kepala-f', `${dasar.toFixed(2)}px`);
+    const g = getComputedStyle(baris);
+    const ruang = baris.clientWidth - parseFloat(g.paddingLeft) - parseFloat(g.paddingRight);
+    const anak = [...baris.children].filter((x) => x.offsetWidth > 0);
+    const isi = anak.reduce((n, x) => n + x.offsetWidth, 0) + (parseFloat(g.columnGap) || 0) * Math.max(0, anak.length - 1);
+    if (ruang > 0 && isi > ruang) baris.style.setProperty('--kepala-f', `${Math.max(8, (dasar * ruang) / isi * 0.97).toFixed(2)}px`);
   }
 
   // ── bingkai: pita permata berwarna juz + motif emas (3 gaya) + medali sudut ──
@@ -410,6 +469,110 @@
     return [];
   }
 
+  // halaman terjemah: ayat-ayat yang sama dengan halaman mushafnya (mushaf Madinah selalu dimulai & diakhiri di batas ayat),
+  // satu paragraf per ayat dengan roset nomor, kepala surah & basmalah. Teksnya terjemah/tafsir manusia yang sudah ada di
+  // kanvas — tidak pernah diterjemahkan mesin (pemilik: „alquran jgn d terjemahin sembarangan“).
+  const keluargaId = (kode) => /^(id|ms)/.test(kode);
+  const namaEdisi = (b) => String(b?.label ?? '').split(' — ').pop();
+  const namaBahasa = (b) => String(b?.label ?? '').split(' — ')[0];
+  function judulSurat(m, b) {
+    if (b?.rtl) return `سُورَةُ ${m.ar}`;
+    return keluargaId(b?.kode ?? '') ? `${m.lt} · ${m.id}` : `${m.n}. ${m.en}`;
+  }
+  function infoSurat(m, b) {
+    const makki = m.tempat === 'makki';
+    if (b?.rtl) return `${angkaAr(m.ayat)} آيَة · ${makki ? 'مَكِّيَّة' : 'مَدَنِيَّة'}`;
+    if (keluargaId(b?.kode ?? '')) return `Surah ke-${m.n} · ${m.ayat} ayat · ${makki ? 'Makkiyah' : 'Madaniyah'}`;
+    return `Surah ${m.n} · ${m.ayat} verses · ${makki ? 'Meccan' : 'Medinan'}`;
+  }
+  async function isiTerjemah(el, p) {
+    const d = await hal(p);
+    const b = bahasaAktif();
+    const rtl = Boolean(b?.rtl);
+    const kunci = [];
+    for (const x of d.baris) if (x.t === 'b') for (const [, k] of x.k) if (!kunci.includes(k)) kunci.push(k);
+    const juzPerlu = new Set(kunci.map(juzAyat));
+    if (d.baris.some((x) => x.t === 'basmalah')) juzPerlu.add(1);
+    const tr = Object.assign({}, ...(await Promise.all([...juzPerlu].map((j) => terjemah(j)))));
+    el.classList.remove('iluminasi');
+    el.classList.add('terjemahan');
+    el.innerHTML = bingkai(S.motif);
+    const isi = document.createElement('div');
+    isi.className = p <= 2 ? 'isi-tr awal' : 'isi-tr';
+    if (/tafsir|تفسير/i.test(b?.label ?? '')) isi.classList.add('tafsir');
+    isi.dir = rtl ? 'rtl' : 'ltr';
+    isi.lang = logat(b?.kode ?? 'en');
+    const angka = rtl ? angkaAr : String;
+    const sudah = new Set();
+    for (const x of d.baris) {
+      if (x.t === 'surat') {
+        const m = S.meta.surah[x.n - 1];
+        const h = document.createElement('div'); h.className = 'tr-surat';
+        h.innerHTML = '<svg viewBox="0 0 1000 90" aria-hidden="true"><use href="#kartusi"/></svg><span></span>';
+        h.lastChild.textContent = judulSurat(m, b);
+        const info = document.createElement('div'); info.className = 'tr-info'; info.textContent = infoSurat(m, b);
+        isi.append(h, info);
+        continue;
+      }
+      if (x.t === 'basmalah') {
+        const w = document.createElement('div'); w.className = 'tr-basmalah';
+        const ar = document.createElement('b'); ar.lang = 'ar'; ar.dir = 'rtl'; ar.textContent = S.meta.basmalah; w.appendChild(ar);
+        const t1 = tr['1:1'];
+        if (!rtl && t1 && t1.length < 160) { const i = document.createElement('i'); i.textContent = t1; w.appendChild(i); }
+        isi.appendChild(w);
+        continue;
+      }
+      for (const [, k] of x.k) {
+        if (sudah.has(k)) continue;
+        sudah.add(k);
+        const par = document.createElement('p'); par.className = 'tr-ayat'; par.dataset.k = k;
+        const no = document.createElement('span'); no.className = 'tr-no';
+        no.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#roset"/></svg><b></b>';
+        no.lastChild.textContent = angka(Number(k.split(':')[1]));
+        par.append(no, document.createTextNode(tr[k] || '…'));
+        isi.appendChild(par);
+      }
+    }
+    el.appendChild(isi);
+    // tafsir yang digulir: tepi bawah memudar selama masih ada lanjutannya
+    isi.addEventListener('scroll', () => isi.classList.toggle('ujung', isi.scrollTop + isi.clientHeight >= isi.scrollHeight - 2), { passive: true });
+    const kaki = document.createElement('div'); kaki.className = 'kaki';
+    kaki.innerHTML = '<span></span><span class="roset-kecil"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#roset"/></svg><b></b></span><span></span>';
+    kaki.children[0].textContent = namaEdisi(b);
+    kaki.children[1].lastChild.textContent = angka(p);
+    kaki.children[2].textContent = S.meta.surah[suratDi(p) - 1].lt;
+    el.appendChild(kaki);
+    return kunci;
+  }
+  // huruf halaman terjemah sebesar mungkin selama satu halaman muat (dalam kelipatan --huruf, jadi ikut membesar halus saat
+  // pemutar digulung); tafsir yang terlalu panjang tetap di ukuran baca terkecil dan bisa digulir di dalam lembarnya
+  function pasTerjemah(el) {
+    const isi = el.querySelector('.isi-tr');
+    if (!isi) return;
+    const h = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--huruf')) || 20;
+    const maks = isi.classList.contains('awal') ? 0.78 : 0.64;
+    const min = Math.min(maks, Math.max(0.3, 11 / h));
+    const muat = (k) => { isi.style.setProperty('--k', k.toFixed(4)); return isi.scrollHeight <= isi.clientHeight + 1; };
+    const terbaik = () => {
+      if (muat(maks)) return maks;
+      if (!muat(min)) return 0;
+      let lo = min;
+      let hi = maks;
+      for (let n = 0; n < 8; n += 1) { const m = (lo + hi) / 2; if (muat(m)) lo = m; else hi = m; }
+      return lo;
+    };
+    isi.classList.remove('gulir', 'alir');
+    let k = terbaik();
+    if (k < 0.56 && !isi.classList.contains('tafsir')) {
+      isi.classList.add('alir');
+      const k2 = terbaik();
+      if (k2 > k + 0.02 || !k) k = k2; else isi.classList.remove('alir');
+    }
+    if (k) muat(k); else { isi.classList.add('gulir'); muat(min); }
+  }
+  const pasLembar = (el) => { pasBaris(el); pasTerjemah(el); };
+  const pasSemua = () => { pasLembar($('#lembarKanan')); if (S.ganda) pasLembar($('#lembarKiri')); };
+
   // baris mushaf tidak boleh meluap: baris yang lebih panjang dari lembarnya dikecilkan sedikit (huruf tetap utuh)
   function pasBaris(el) {
     for (const b of el.querySelectorAll('.baris, .surat span, .basmalah, .pembuka .awal, .kart span')) {
@@ -440,6 +603,47 @@
     }
   }
 
+  // daun kanvas menurut mode: Arab saja · terjemah saja · keduanya (Arab di kanan, terjemahnya di kiri — pemilik: „2 halaman
+  // besar kanan kiri, satunya text Arab sebelahnya translate nya“). „Keduanya“ selalu memakai daftar isi supaya halaman
+  // mushaf tetap di kanan.
+  function bangunDaun() {
+    const [a, b] = JUZ ? rentangJuz(JUZ) : [1, 604];
+    const d = ['pembuka'];
+    if (S.tampil === 'dua' || a % 2 === 1) d.push('fihris');
+    for (let p = a; p <= b; p += 1) {
+      if (S.tampil !== 'tr') d.push(p);
+      if (S.tampil !== 'ar') d.push(`T${p}`);
+    }
+    d.push('penutup');
+    S.daun = d;
+  }
+  // arah bentang & tombol: mushaf dibuka dari kanan; terjemah kiri-ke-kanan dibuka dari kiri (panah & geser ikut berbalik)
+  function aturArah() {
+    const ltr = arahLtr();
+    $('#bentang').classList.toggle('ltr', ltr);
+    $('#maju').setAttribute('aria-label', ltr ? T.sebelum : T.berikut);
+    $('#mundur').setAttribute('aria-label', ltr ? T.berikut : T.sebelum);
+  }
+  const halSekarang = () => S.daun.slice(S.i, S.i + (S.ganda ? 2 : 1)).map(halDari).find(Boolean) ?? null;
+  // halaman berikutnya untuk bacaan berlanjut: lompati halaman terjemah dari halaman yang baru selesai dibaca (layar sempit,
+  // mode „keduanya“); bila yang dibacakan hanya terjemahnya, buka halaman terjemahnya
+  function daunBerikut() {
+    const w = S.ganda ? 2 : 1;
+    const kini = Math.max(0, ...S.daun.slice(S.i, S.i + w).map(halDari).filter(Boolean));
+    for (let j = S.i + w; j < S.daun.length; j += 1) {
+      const p = halDari(S.daun[j]);
+      if (p == null) return j;
+      if (p <= kini) continue;
+      if (!S.ganda && S.tampil === 'dua' && S.baca === 'tr') { const k = S.daun.indexOf(`T${p}`); if (k >= 0) return k; }
+      return j;
+    }
+    return -1;
+  }
+  const bukaStrip = () => {
+    if (S.tampil !== 'ar' || !$('#terjemah').classList.contains('tutup')) return;
+    $('#terjemah').classList.remove('tutup'); ukur(); pasSemua();
+  };
+
   // ── tampil (satu atau dua lembar) dengan pergantian lembut ──
   async function tampil(i, { lanjut = false } = {}) {
     const giliran = (S.giliran += 1);
@@ -450,8 +654,9 @@
     const kiri = $('#lembarKiri');
     const daunKanan = S.daun[i];
     const daunKiri = S.ganda ? S.daun[i + 1] : null;
-    const halTampil = [daunKanan, daunKiri].filter((x) => typeof x === 'number');
+    const halTampil = [...new Set([daunKanan, daunKiri].map(halDari).filter(Boolean))];
     const hp = halTampil[0] ?? (daunKanan === 'penutup' ? (JUZ ? rentangJuz(JUZ)[1] : 604) : null);
+    aturArah();
     tema(JUZ || (hp ? juzDari(hp) : 1));
     const siap = halTampil.map((p) => hal(p));
     for (const el of [kanan, kiri]) { el.classList.remove('masuk'); el.classList.add('keluar'); }
@@ -459,42 +664,48 @@
     if (giliran !== S.giliran) return;
     const ayat = [];
     const isi = async (el, daun) => {
-      el.classList.remove('kosong', 'iluminasi');
+      el.classList.remove('kosong', 'iluminasi', 'terjemahan');
       if (daun == null) { el.innerHTML = bingkai(S.motif); el.classList.add('kosong'); return; }
-      const a = typeof daun === 'number' ? await isiHalaman(el, daun) : daun === 'fihris' ? isiFihris(el) : await isiIluminasi(el, daun);
+      const a = typeof daun === 'number' ? await isiHalaman(el, daun) : halDari(daun) ? await isiTerjemah(el, halDari(daun)) : daun === 'fihris' ? isiFihris(el) : await isiIluminasi(el, daun);
       for (const k of a) if (!ayat.includes(k)) ayat.push(k);
     };
     await isi(kanan, daunKanan);
     if (S.ganda) await isi(kiri, daunKiri);
     if (giliran !== S.giliran) return;
-    pasBaris(kanan); if (S.ganda) pasBaris(kiri);
+    pasLembar(kanan); if (S.ganda) pasLembar(kiri);
     for (const el of [kanan, kiri]) { el.classList.remove('keluar'); void el.offsetWidth; el.classList.add('masuk'); }
-    for (const d of S.daun.slice(i + (S.ganda ? 2 : 1), i + (S.ganda ? 4 : 2))) if (typeof d === 'number') hal(d).catch(() => {});
+    for (const d of S.daun.slice(i + (S.ganda ? 2 : 1), i + (S.ganda ? 4 : 2))) {
+      const p = halDari(d);
+      if (!p) continue;
+      hal(p).catch(() => {});
+      if (typeof d === 'string') terjemah(juzDari(p));
+    }
     S.ayat = ayat;
     S.idx = lanjut && S.terakhir && ayat[0] === S.terakhir ? 0 : -1;
     if (S.target && ayat.includes(S.target)) {
       S.idx = ayat.indexOf(S.target);
       const t = S.target;
       S.target = null;
-      if ($('#terjemah').classList.contains('tutup')) { $('#terjemah').classList.remove('tutup'); ukur(); pasBaris(kanan); if (S.ganda) pasBaris(kiri); }
+      bukaStrip();
       setTimeout(() => tandaiDicari(t), 380);
     }
     if (hp) { simpan(`p${JUZ}`, String(hp)); $('#pilHal').value = String(hp); }
     $('#terjemah').classList.toggle('hampa', !ayat.length);
     $('#sub').textContent = halTampil.length ? `${T.hal} ${halTampil.join(' – ')} · ${S.meta.surah[suratDi(halTampil[0]) - 1].lt}` : (JUZ ? `${T.juz} ${JUZ}` : T.lengkap);
+    pasKepala();
     tandai();
     if (lanjut) maju();
   }
-  const keDaun = (p) => { const i = S.daun.indexOf(p); return i < 0 ? 0 : i; };
+  const keDaun = (p) => { const i = S.daun.findIndex((d) => halDari(d) === p); return i < 0 ? 0 : i; };
   // filter per ayat: buka halaman ayat itu lalu tandai ayatnya (denyut emas + penunjuk + terjemah)
   function keAyat(key, { putar = false } = {}) {
     const p = halAyat(key);
-    if (!S.daun.includes(p)) return false;
+    if (!S.daun.some((d) => halDari(d) === p)) return false;
     jeda();
-    const terbuka = [S.daun[S.i], S.ganda ? S.daun[S.i + 1] : null].includes(p) && S.ayat.includes(key);
+    const terbuka = [S.daun[S.i], S.ganda ? S.daun[S.i + 1] : null].map(halDari).includes(p) && S.ayat.includes(key);
     if (terbuka) {
       S.idx = S.ayat.indexOf(key); tandai(); tandaiDicari(key);
-      if ($('#terjemah').classList.contains('tutup')) { $('#terjemah').classList.remove('tutup'); ukur(); pasBaris($('#lembarKanan')); if (S.ganda) pasBaris($('#lembarKiri')); }
+      bukaStrip();
       if (putar) main();
       return true;
     }
@@ -556,13 +767,44 @@
     return cocok ? `${cocok.n}:${m[2] ? Number(m[2]) : 1}` : null;
   }
   const sah = (key) => { const [s, a] = (key ?? '').split(':').map(Number); return s >= 1 && s <= 114 && a >= 1 && a <= S.meta.surah[s - 1].ayat; };
-  const tutupCari = () => { $('#navLembar').hidden = true; $('#cariPesan').hidden = true; };
+  const tutupCari = () => { $('#navLembar').hidden = true; };
+  function kabar(teks, ms = 4800) {
+    const k = $('#kabar');
+    k.textContent = teks;
+    k.hidden = false;
+    clearTimeout(S.kabarTutup); S.kabarTutup = setTimeout(() => { k.hidden = true; }, ms);
+  }
+  // dok digulung ke kanan seperti karpet (pelan) lalu lembar membesar; dibuka: lembar mengecil dulu, lalu karpet terbentang
+  function gulungDok(ya, beranimasi = false) {
+    const b = $('#gulung');
+    document.body.classList.toggle('dok-tergulung', ya);
+    b.setAttribute('aria-expanded', String(!ya));
+    b.setAttribute('aria-label', ya ? T.dokTampil : T.dokSembunyi);
+    b.title = ya ? T.dokTampil : T.dokSembunyi;
+    for (const el of $('#dok').children) if (el !== b) el.inert = ya;
+    if (!beranimasi) return;
+    simpan('dok', ya ? '0' : '1');
+    const html = document.documentElement;
+    const tata = () => {
+      html.classList.add('anim-tata');
+      ukur();
+      clearTimeout(S.animT);
+      S.animT = setTimeout(() => { html.classList.remove('anim-tata'); pasSemua(); }, 1200);
+    };
+    clearTimeout(S.tataT);
+    if (ya && !matchMedia('(prefers-reduced-motion: reduce)').matches) S.tataT = setTimeout(tata, 1700); else tata();
+  }
 
   // ── penunjuk ayat & terjemah ──
   function tandai() {
     const key = S.ayat[S.idx];
     document.querySelectorAll('.aktif').forEach((x) => x.classList.remove('aktif'));
     if (key) document.querySelectorAll(`[data-k="${key}"]`).forEach((x) => x.classList.add('aktif'));
+    // halaman tafsir yang digulir: ayat yang sedang dibaca dibawa ke dalam pandangan (hanya wadahnya yang bergulir)
+    if (key) for (const x of document.querySelectorAll(`.isi-tr.gulir [data-k="${key}"]`)) {
+      const w = x.closest('.isi-tr');
+      w.scrollTo({ top: Math.max(0, x.offsetTop - w.clientHeight * 0.22), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
     if (key || S.ayat[0]) sinkronFilter(key ?? S.ayat[0]);
     tulisTerjemah(key ?? S.ayat[0]);
   }
@@ -596,8 +838,9 @@
     const cid = m?.[1] ?? h?.[1];
     if (!cid || /4everland/.test(location.hostname)) return null;
     const p = new URLSearchParams(location.search);
-    const hp = S.daun.slice(S.i, S.i + 2).find((x) => typeof x === 'number');
+    const hp = S.daun.slice(S.i, S.i + 2).map(halDari).find(Boolean);
     if (hp) p.set('p', String(hp));
+    p.set('tampil', S.tampil); p.set('baca', S.baca);
     return `https://${cid}.ipfs.4everland.io${m ? m[2] || '/' : location.pathname}?${p}`;
   }
   function suaraTerblokir() {
@@ -626,6 +869,9 @@
     if (!key) return;
     S.terakhir = key;
     tandai();
+    hentikanUcap();
+    if (S.baca === 'tr') { bacaTerjemah(key); return; }
+    S.fase = 'qari';
     const qr = qariAktif();
     if (qr.jenis === 'waktu') putarWaktu(qr, key); else putarBerkas(qr, key, true);
   }
@@ -676,6 +922,8 @@
   function lanjutWaktu() {
     const kini = batas;
     batas = null;
+    // mode „keduanya“: rekaman surah berhenti di akhir ayat, terjemahnya dibacakan, lalu rekaman berlanjut dari ayat berikutnya
+    if (S.baca === 'dua') { cancelAnimationFrame(pantau); audio.pause(); bacaTerjemah(kini?.key ?? S.ayat[S.idx]); return; }
     const nk = S.ayat[S.idx + 1];
     const [ns, na] = nk ? nk.split(':').map(Number) : [];
     if (kini && nk && ns === kini.s && na === kini.a + 1) {
@@ -693,52 +941,219 @@
   function maju() {
     S.idx += 1;
     if (S.idx < S.ayat.length) { putarAyat(); return; }
-    const langkah = S.ganda ? 2 : 1;
-    if ($('#otomatis').checked && S.i + langkah < S.daun.length) { tampil(S.i + langkah, { lanjut: true }); return; }
+    const j = daunBerikut();
+    if ($('#otomatis').checked && j >= 0) { tampil(j, { lanjut: true }); return; }
     jeda();
   }
   audio.addEventListener('ended', () => {
     if (!S.main) return;
+    if (S.fase === 'tr') { selesaiTr(); return; }
     if (S.mode === 'waktu') { if (batas) lanjutWaktu(); else maju(); return; }
     if (S.sesudah) { const f = S.sesudah; S.sesudah = null; f(); return; }
+    if (S.baca === 'dua') { bacaTerjemah(S.ayat[S.idx]); return; }
     maju();
   });
   audio.addEventListener('playing', () => { S.gagal = 0; $('#kabar').hidden = true; });
   audio.addEventListener('error', () => {
     if (!S.main || !audio.getAttribute('src')) return;
     if (S.calon && S.calonI < S.calon.length - 1) { S.calonI += 1; audio.dataset.src = S.calon[S.calonI]; audio.src = S.calon[S.calonI]; audio.play().catch(() => {}); return; }
+    // rekaman terjemah tidak terjangkau: suara perangkat menggantikannya
+    if (S.fase === 'tr') { S.rekGagal = true; bacaTerjemah(S.ayat[S.idx]); return; }
     gagal();
   });
+
+  // ── terjemah yang dibacakan: rekaman suara manusia bila ada untuk edisi yang sama persis (en: Ibrahim Walk membaca Saheeh
+  //    International, ru: Kuliev, fa: Makarem), selain itu suara perangkat (Web Speech API, gratis, tanpa server). Teksnya
+  //    dipotong per kalimat pendek supaya tidak terputus di Chrome; tiap potongan dijaga bila „selesai“ tidak pernah datang.
+  const REKAMAN_TR = { en: 'ea:English/Sahih_Intnl_Ibrahim_Walk_192kbps', ru: 'in:ru.kuliev-audio', fa: 'ea:translations/Makarem_Kabiri_16Kbps' };
+  const LOGAT = { id: 'id-ID', ms: 'ms-MY', en: 'en-US', ar: 'ar-SA', ur: 'ur-PK', tr: 'tr-TR', fr: 'fr-FR', de: 'de-DE', es: 'es-ES', ru: 'ru-RU', bn: 'bn-BD', zh: 'zh-CN', hi: 'hi-IN', fa: 'fa-IR' };
+  const logat = (kode) => LOGAT[String(kode).split('-')[0]] ?? 'en-US';
+  const U = { giliran: 0, jaga: 0, u: null };
+  const adaTts = () => typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance === 'function';
+  const rekamanTr = (b) => (S.rekGagal ? null : S.qmap.get(REKAMAN_TR[b?.kode]) ?? null);
+  function suaraUntuk(lang) {
+    const semua = adaTts() ? speechSynthesis.getVoices() : [];
+    const norm = (v) => String(v.lang || '').replace('_', '-').toLowerCase();
+    const awal = lang.slice(0, 2).toLowerCase();
+    let calon = semua.filter((v) => norm(v).startsWith(awal));
+    if (!calon.length && awal === 'ms') calon = semua.filter((v) => norm(v).startsWith('id'));
+    const nilai = (v) => (norm(v) === lang.toLowerCase() ? 4 : 0) + (/natural|neural|premium|enhanced|online|google/i.test(v.name) ? 2 : 0) + (v.localService ? 1 : 0);
+    return { daftar: semua.length > 0, suara: calon.sort((a, b) => nilai(b) - nilai(a))[0] ?? null };
+  }
+  function tungguSuara() {
+    return new Promise((r) => {
+      if (!adaTts() || speechSynthesis.getVoices().length) { r(); return; }
+      const t = setTimeout(r, 1500);
+      speechSynthesis.addEventListener?.('voiceschanged', () => { clearTimeout(t); r(); }, { once: true });
+    });
+  }
+  // potong per kalimat, lalu per koma, lalu per kata (tanpa lookbehind supaya Safari lama tetap bisa membaca kode ini)
+  function potong(teks, maks = 170) {
+    const pecah = (x, pola) => x.replace(pola, '$1\u0001').split('\u0001').map((y) => y.trim()).filter(Boolean);
+    const atom = [];
+    for (const kal of pecah(teks, /([.!?。！？؟۔])\s*/g)) {
+      if (kal.length <= maks) { atom.push(kal); continue; }
+      for (const bag of pecah(kal, /([,;:،؛，、；：])\s*/g)) {
+        if (bag.length <= maks) { atom.push(bag); continue; }
+        let buf = '';
+        for (const w of bag.split(/\s+/)) { if (buf && `${buf} ${w}`.length > maks) { atom.push(buf); buf = w; } else buf = buf ? `${buf} ${w}` : w; }
+        if (buf) atom.push(buf);
+      }
+    }
+    const hasil = [];
+    for (const a of atom) { const n = hasil.length; if (n && `${hasil[n - 1]} ${a}`.length <= maks) hasil[n - 1] = `${hasil[n - 1]} ${a}`; else hasil.push(a); }
+    return hasil;
+  }
+  const bersih = (t) => String(t).replace(/[[\]{}~]+/g, '').replace(/\s+/g, ' ').trim();
+  function hentikanUcap() {
+    U.giliran += 1; U.u = null; clearTimeout(U.jaga);
+    if (adaTts()) try { speechSynthesis.cancel(); } catch { /* tidak apa-apa */ }
+  }
+  function ucapkan(teks, lang, selesai, tanpa) {
+    const g = (U.giliran += 1);
+    const { daftar, suara } = suaraUntuk(lang);
+    if (!adaTts() || (daftar && !suara)) { tanpa(); return; }
+    const bagian = potong(bersih(teks));
+    let i = 0;
+    let bersuara = false;
+    const lanjut = () => {
+      if (g !== U.giliran) return;
+      clearTimeout(U.jaga);
+      if (i >= bagian.length) { U.u = null; selesai(); return; }
+      const t = bagian[i]; i += 1;
+      const u = new SpeechSynthesisUtterance(t);
+      u.lang = suara?.lang?.replace('_', '-') ?? lang;
+      if (suara) u.voice = suara;
+      u.rate = 0.95;
+      let mulai = false;
+      const habis = () => { if (U.u !== u) return; U.u = null; try { speechSynthesis.cancel(); } catch { /* — */ } if (bersuara) lanjut(); else tanpa(); };
+      const jaga = (ms) => { clearTimeout(U.jaga); U.jaga = setTimeout(habis, ms); };
+      u.onstart = () => { if (U.u !== u) return; mulai = true; bersuara = true; jaga(t.length * 150 + 5000); };
+      u.onend = () => { if (U.u === u) lanjut(); };
+      u.onerror = (e) => { if (U.u !== u || e.error === 'interrupted' || e.error === 'canceled') return; U.u = null; clearTimeout(U.jaga); if (bersuara) lanjut(); else tanpa(); };
+      U.u = u; // rujukan disimpan: Chrome bisa membuang ucapan tanpa rujukan sebelum „selesai“ datang
+      speechSynthesis.speak(u);
+      // penjaga: belum mulai bicara dalam 7 detik = perangkat tanpa suara itu; sudah bicara = beri waktu sepanjang potongannya
+      if (U.u === u && !mulai) jaga(bersuara ? t.length * 150 + 5000 : 7000);
+    };
+    if (!bagian.length) { selesai(); return; }
+    lanjut();
+  }
+  async function bacaTerjemah(key) {
+    if (!key) { maju(); return; }
+    S.fase = 'tr';
+    const b = bahasaAktif();
+    const rek = rekamanTr(b);
+    const [s, a] = key.split(':').map(Number);
+    if (rek) { S.mode = 'berkas'; batas = null; S.sesudah = null; pasang(rek.url.map((u) => isiPola(u, s, a))); return; }
+    const lang = logat(b?.kode ?? 'en');
+    if (S.ttsMati === lang) { if (S.baca === 'tr') tanpaSuara(b, lang); else selesaiTr(); return; }
+    const [tr] = await Promise.all([terjemah(juzAyat(key)), tungguSuara()]);
+    if (!S.main || S.fase !== 'tr' || S.ayat[S.idx] !== key) return;
+    ucapkan(tr[key] || '', lang, selesaiTr, () => tanpaSuara(b, lang));
+  }
+  function selesaiTr() { if (!S.main || S.fase !== 'tr') return; S.fase = 'qari'; maju(); }
+  function tanpaSuara(b, lang) {
+    S.ttsMati = lang;
+    kabar(T.tanpaSuara.replaceAll('{b}', namaBahasa(b)), 9000);
+    if (S.baca === 'tr') { jeda(); return; }
+    selesaiTr();
+  }
+  // iOS/Safari hanya mengizinkan suara perangkat bila ucapan pertama lahir dari ketukan: dibuka dengan ucapan kosong
+  function bukaTts() {
+    if (S.baca === 'qari' || !adaTts() || rekamanTr(bahasaAktif())) return;
+    try { const u = new SpeechSynthesisUtterance(''); u.volume = 0; speechSynthesis.speak(u); } catch { /* — */ }
+  }
+
   function main() { S.main = true; document.body.classList.add('main'); if (S.idx < 0) S.idx = 0; if (!S.ayat.length) { maju(); return; } putarAyat(); }
-  function jeda() { S.main = false; document.body.classList.remove('main'); audio.pause(); cancelAnimationFrame(pantau); }
+  function jeda() { S.main = false; S.fase = 'qari'; document.body.classList.remove('main'); audio.pause(); cancelAnimationFrame(pantau); hentikanUcap(); }
+
+  // ── mode baca: halaman (Arab · Terjemah · Keduanya) & yang dibacakan (Qari · Terjemah · Keduanya) ──
+  function segarkanMode() {
+    document.body.classList.toggle('mode-tr', S.tampil === 'tr');
+    document.body.classList.toggle('mode-dua', S.tampil === 'dua');
+    for (const b of document.querySelectorAll('#segTampil button')) b.setAttribute('aria-pressed', String(b.dataset.v === S.tampil));
+    for (const b of document.querySelectorAll('#segBaca button')) b.setAttribute('aria-pressed', String(b.dataset.v === S.baca));
+    $('#barisStrip').hidden = S.tampil !== 'ar';
+    $('#pilStrip').checked = !$('#terjemah').classList.contains('tutup');
+    const b = bahasaAktif();
+    const rek = rekamanTr(b);
+    $('#catatanSuara').textContent = S.baca === 'qari' ? '' : rek ? T.suaraRekaman.replace('{n}', rek.nama.split(' — ').pop()) : T.suaraPerangkat.replace('{b}', namaBahasa(b));
+  }
+  function gantiTampil(v) {
+    if (!['ar', 'tr', 'dua'].includes(v) || v === S.tampil) return;
+    const p = halSekarang();
+    const akhir = S.daun[S.i] === 'penutup';
+    jeda();
+    S.tampil = v;
+    simpan('tampil', v);
+    bangunDaun();
+    segarkanMode();
+    ukur();
+    S.idx = -1;
+    tampil(p ? keDaun(p) : akhir ? S.daun.length - 1 : 0);
+  }
+  function gantiBaca(v) {
+    if (!['qari', 'tr', 'dua'].includes(v)) return;
+    const sedang = S.main;
+    if (sedang) jeda();
+    S.baca = v; S.ttsMati = null;
+    simpan('baca', v);
+    segarkanMode();
+    if (sedang) { bukaTts(); main(); }
+  }
 
   // ── kontrol ──
   function pasangKontrol() {
     const ganti = (i) => { jeda(); S.idx = -1; tampil(i); };
     const langkah = () => (S.ganda ? 2 : 1);
-    $('#putar').onclick = () => (S.main ? jeda() : main());
-    $('#maju').onclick = () => ganti(S.i + langkah());
-    $('#mundur').onclick = () => ganti(S.i - langkah());
-    $('#ayatMaju').onclick = () => { if (S.idx < S.ayat.length - 1) { S.idx += 1; if (S.main) putarAyat(); else tandai(); } else ganti(S.i + langkah()); };
+    $('#putar').onclick = () => { if (S.main) { jeda(); return; } S.ttsMati = null; bukaTts(); main(); };
+    // tombol kiri = halaman berikutnya pada mushaf (dibuka dari kanan), halaman sebelumnya pada terjemah kiri-ke-kanan
+    $('#maju').onclick = () => ganti(S.i + arah() * langkah());
+    $('#mundur').onclick = () => ganti(S.i - arah() * langkah());
+    $('#ayatMaju').onclick = () => { if (S.idx < S.ayat.length - 1) { S.idx += 1; if (S.main) putarAyat(); else tandai(); } else { const j = daunBerikut(); if (j >= 0) ganti(j); } };
     $('#ayatMundur').onclick = () => { if (S.idx > 0) { S.idx -= 1; if (S.main) putarAyat(); else tandai(); } };
-    $('#pilHal').onchange = (e) => ganti(keDaun(Number(e.target.value)));
+    $('#pilHal').onchange = (e) => { ganti(keDaun(Number(e.target.value))); tutupCari(); };
     $('#pilJuz').onchange = (e) => { const j = Number(e.target.value); isiPilSurat(j); keAyat(S.meta.juz[j - 1].mulai); };
     $('#pilSurat').onchange = (e) => { const j = Number($('#pilJuz').value); const n = Number(e.target.value); isiPilAyat(j, n); keAyat(`${n}:${ayatJuz(j, n)[0]}`); };
     $('#pilAyat').onchange = (e) => { if (keAyat(`${$('#pilSurat').value}:${e.target.value}`)) tutupCari(); };
-    $('#formCari').onsubmit = (e) => {
-      e.preventDefault();
-      const key = cariCepat($('#cariTeks').value);
-      const pesan = $('#cariPesan');
-      if (!sah(key)) { pesan.textContent = T.tidakAda; pesan.hidden = false; return; }
-      if (!keAyat(key)) { pesan.textContent = T.diJuz.replaceAll('{j}', String(juzAyat(key))); pesan.hidden = false; return; }
-      $('#cariTeks').blur(); tutupCari();
+    // cari: tombol „Buka“ & Enter ditangani langsung, bukan lewat kirim form — pemutar OpenSea memuat kanvas dalam iframe
+    // ber-sandbox tanpa allow-forms, jadi form tidak pernah terkirim dan panel diam seperti galat. Panel SELALU langsung
+    // tertutup; ayat dibuka & ditandai, pesan (tidak ditemukan / di juz lain) muncul sebentar di atas.
+    const jalankanCari = () => {
+      const teks = $('#cariTeks').value.trim();
+      $('#cariTeks').blur();
+      tutupCari();
+      if (!teks) return;
+      const key = cariCepat(teks);
+      if (!sah(key)) { kabar(T.tidakAda); return; }
+      if (!keAyat(key)) kabar(T.diJuz.replaceAll('{j}', String(juzAyat(key))));
     };
+    $('#formCari').onsubmit = (e) => { e.preventDefault(); jalankanCari(); };
+    $('#cariGo').onclick = jalankanCari;
+    $('#cariTeks').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); jalankanCari(); } });
+    $('#gulung').onclick = () => gulungDok(!document.body.classList.contains('dok-tergulung'), true);
     $('#pilQari').onchange = (e) => { simpan('qari2', e.target.value); if (S.main) putarAyat(); else tandai(); };
-    $('#pilBahasa').onchange = (e) => { simpan('bahasa', e.target.value); tandai(); };
+    $('#pilBahasa').onchange = (e) => {
+      simpan('bahasa', e.target.value);
+      S.ttsMati = null;
+      segarkanMode();
+      if (S.tampil === 'ar') { tandai(); return; }
+      // halaman terjemah ditulis ulang dengan edisi baru; ayat yang sedang ditunjuk tetap ditunjuk
+      const k = S.ayat[S.idx];
+      jeda();
+      tampil(S.i).then(() => { if (k && S.ayat.includes(k)) { S.idx = S.ayat.indexOf(k); tandai(); } });
+    };
     $('#otomatis').onchange = (e) => simpan('otomatis', e.target.checked ? '1' : '0');
-    const ukurUlang = () => { ukur(); pasBaris($('#lembarKanan')); if (S.ganda) pasBaris($('#lembarKiri')); };
-    $('#tTr').onclick = () => { $('#terjemah').classList.toggle('tutup'); ukurUlang(); };
-    $('#tutupTr').onclick = () => { $('#terjemah').classList.add('tutup'); ukurUlang(); };
+    const ukurUlang = () => { ukur(); pasSemua(); };
+    $('#tutupTr').onclick = () => { $('#terjemah').classList.add('tutup'); simpan('tr', '0'); ukurUlang(); };
+    const tutupMode = () => { $('#panelMode').hidden = true; };
+    $('#bukaMode').onclick = () => { segarkanMode(); $('#panelMode').hidden = false; };
+    $('#tutupMode').onclick = tutupMode;
+    $('#panelMode').onclick = (e) => { if (e.target.id === 'panelMode') tutupMode(); };
+    for (const b of document.querySelectorAll('#segTampil button')) b.onclick = () => { gantiTampil(b.dataset.v); tutupMode(); };
+    for (const b of document.querySelectorAll('#segBaca button')) b.onclick = () => gantiBaca(b.dataset.v);
+    $('#pilStrip').onchange = (e) => { $('#terjemah').classList.toggle('tutup', !e.target.checked); simpan('tr', e.target.checked ? '1' : '0'); ukurUlang(); };
     $('#bukaNav').onclick = () => { $('#navLembar').hidden = false; if (matchMedia('(pointer:fine)').matches) $('#cariTeks').focus(); };
     $('#tutupNav').onclick = tutupCari;
     $('#navLembar').onclick = (e) => { if (e.target.id === 'navLembar') tutupCari(); };
@@ -753,22 +1168,31 @@
       if (n < 0) return;
       S.idx = n;
       if (S.main) putarAyat(); else tandai();
-      if ($('#terjemah').classList.contains('tutup')) { $('#terjemah').classList.remove('tutup'); ukurUlang(); }
+      bukaStrip();
     });
     addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && !$('#navLembar').hidden) { tutupCari(); return; }
+      if (e.key === 'Escape' && !$('#panelMode').hidden) { tutupMode(); return; }
       if (/INPUT|SELECT/.test(e.target.tagName)) return;
       if (e.key === '/' || (e.key === 'f' && (e.ctrlKey || e.metaKey))) { e.preventDefault(); $('#bukaNav').click(); $('#cariTeks').focus(); return; }
       if (e.code === 'Space') { e.preventDefault(); if (S.main) jeda(); else main(); }
-      if (e.key === 'ArrowLeft') ganti(S.i + langkah());
-      if (e.key === 'ArrowRight') ganti(S.i - langkah());
+      if (e.key === 'ArrowLeft') ganti(S.i + arah() * langkah());
+      if (e.key === 'ArrowRight') ganti(S.i - arah() * langkah());
       if (e.key === 'ArrowDown') $('#ayatMaju').click();
       if (e.key === 'ArrowUp') $('#ayatMundur').click();
     });
-    // geser jari: ke kanan = halaman berikutnya (mushaf dibuka dari kanan ke kiri)
+    // geser jari: ke kanan = halaman berikutnya (mushaf dibuka dari kanan ke kiri; terjemah kiri-ke-kanan sebaliknya).
+    // gerak yang lebih banyak tegak (menggulir tafsir panjang) tidak membalik halaman
     let x0 = null;
-    $('#kitab').addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
-    $('#kitab').addEventListener('touchend', (e) => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 60) ganti(S.i + (dx > 0 ? langkah() : -langkah())); }, { passive: true });
+    let y0 = 0;
+    $('#kitab').addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    $('#kitab').addEventListener('touchend', (e) => {
+      if (x0 == null) return;
+      const dx = e.changedTouches[0].clientX - x0;
+      const dy = e.changedTouches[0].clientY - y0;
+      x0 = null;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.4) ganti(S.i + (dx > 0 ? 1 : -1) * arah() * langkah());
+    }, { passive: true });
     let tunda;
     addEventListener('resize', () => { clearTimeout(tunda); tunda = setTimeout(() => { const g = S.ganda; ukur(); if (g !== S.ganda) tampil(S.i); else ukurUlang(); }, 180); });
   }
@@ -801,17 +1225,27 @@
     $('#judulCari').textContent = T.cari;
     $('#cariGo').textContent = T.go;
     $('#bukaNav').setAttribute('aria-label', T.cari);
+    $('#bukaMode').setAttribute('aria-label', T.mode); $('#bukaMode').title = T.mode;
+    $('#judulMode').textContent = T.mode;
+    $('#lblTampil').textContent = T.tampil;
+    $('#lblBaca').textContent = T.baca;
+    $('#lblStrip').textContent = T.strip;
+    const label = { ar: T.vAr, tr: T.vTr, dua: T.vDua };
+    for (const b of document.querySelectorAll('#segTampil button')) b.lastChild.textContent = label[b.dataset.v];
+    const labelBaca = { qari: T.bQari, tr: T.bTr, dua: T.bDua };
+    for (const b of document.querySelectorAll('#segBaca button')) b.lastChild.textContent = labelBaca[b.dataset.v];
     const [meta, qari, bahasa] = await Promise.all([json('meta.json'), json('qari.json'), json('bahasa.json')]);
     S.meta = meta; S.bahasa = bahasa; S.qari = qari.qari; S.bawaanQari = qari.bawaan;
     for (const x of S.qari) S.qmap.set(x.id, x);
     let n = 0;
     for (const m of S.meta.surah) { S.kum.push(n); n += m.ayat; }
     const [a, b] = JUZ ? rentangJuz(JUZ) : [1, 604];
+    // mode tampilan & bacaan (alamat ?tampil= & ?baca= lebih dulu, lalu pilihan yang diingat); sampul NFT selalu mushaf Arab
+    const pilih = (nama, sah2, d) => { const v = q.get(nama) || muat(nama, d); return sah2.includes(v) ? v : d; };
+    S.tampil = SAMPUL ? 'ar' : pilih('tampil', ['ar', 'tr', 'dua'], 'ar');
+    S.baca = SAMPUL ? 'qari' : pilih('baca', ['qari', 'tr', 'dua'], 'qari');
     // halaman ganjil selalu di kanan seperti mushaf Madinah: juz yang dimulai di halaman ganjil mendapat daftar isi di kiri pembuka
-    S.daun = ['pembuka'];
-    if (a % 2 === 1) S.daun.push('fihris');
-    for (let p = a; p <= b; p += 1) S.daun.push(p);
-    S.daun.push('penutup');
+    bangunDaun();
     $('#judul').textContent = JUZ ? `الجُزْءُ ${URUTAN[JUZ - 1]} · Juz ${JUZ}` : 'القُرْآنُ الكَرِيمُ · Al-Qur\'an';
     document.title = JUZ ? `Al-Qur'an · Juz ${JUZ}` : "Al-Qur'an · 30 Juz";
     const opsi = (sel, list) => { for (const [v, t] of list) { const o = document.createElement('option'); o.value = String(v); o.textContent = t; sel.appendChild(o); } };
@@ -826,17 +1260,25 @@
     const pilihBahasa = q.get('bahasa') || muat('bahasa', ID ? 'id' : kodeAsal ?? 'en');
     $('#pilBahasa').value = S.bahasa.some((x) => x.kode === pilihBahasa) ? pilihBahasa : 'en';
     $('#otomatis').checked = muat('otomatis', '1') === '1';
-    if (SAMPUL) $('#terjemah').classList.add('tutup');
+    // layar pendek (mis. pemutar OpenSea): lembar didahulukan — terjemah tertutup sampai dibuka (pilihan diingat)
+    if (SAMPUL || muat('tr', innerHeight < 760 ? '0' : '1') === '0') $('#terjemah').classList.add('tutup');
+    segarkanMode();
+    if (adaTts()) speechSynthesis.getVoices();
+    document.body.classList.add('diam');
+    $('#gulung').setAttribute('aria-label', T.dokSembunyi); $('#gulung').title = T.dokSembunyi;
+    if (!SAMPUL && muat('dok', '1') === '0') gulungDok(true);
+    requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('diam')));
     ukur();
     hidupkanLangit();
     pasangKontrol();
     const kunciAyat = /^\d{1,3}:\d{1,3}$/.test(q.get('ayat') ?? '') ? q.get('ayat') : /^\d{1,3}$/.test(q.get('surat') ?? '') ? `${q.get('surat')}:1` : null;
-    if (sah(kunciAyat) && S.daun.includes(halAyat(kunciAyat))) S.target = kunciAyat;
+    if (sah(kunciAyat) && S.daun.some((d) => halDari(d) === halAyat(kunciAyat))) S.target = kunciAyat;
     const awal = S.target ? halAyat(S.target) : Number(q.get('p')) || (SAMPUL ? 0 : Number(muat(`p${JUZ}`, 0)));
     await tampil(awal ? keDaun(awal) : 0);
     if (document.fonts?.ready) await document.fonts.ready;
-    pasBaris($('#lembarKanan')); if (S.ganda) pasBaris($('#lembarKiri'));
+    pasSemua();
     document.body.classList.remove('memuat');
+    if (!SAMPUL && $('#kitab').classList.contains('tanpa-sisi') && muat('geser', '0') !== '1') { simpan('geser', '1'); setTimeout(() => kabar(T.geser, 3800), 900); }
     document.body.dataset.siap = '1';
   }
   mulai().catch((e) => { document.body.classList.remove('memuat'); const p = document.createElement('p'); p.className = 'galat'; p.textContent = `Gagal memuat: ${e.message}`; document.body.appendChild(p); });

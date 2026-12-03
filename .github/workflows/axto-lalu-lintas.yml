@@ -1,0 +1,30 @@
+name: axto.io lalu lintas & jatah (hanya baca)
+
+# Pemakaian jatah Workers/Pages Functions akun axto.io hari ini + jalur & agen yang paling banyak meminta axto.io.
+# Hanya membaca (ops/statis/pages.mjs lalu). Dasar keputusan jalur crawler OpenSea (BLUEPRINT no. 65, Tahap 2).
+on:
+  push:
+    branches: [claude/audit-repo-pending-tasks-em7a63]
+    paths: ['.github/workflows/axto-lalu-lintas.yml']
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  lalu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: ops/statis
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Lalu lintas & jatah
+        run: node ops/statis/pages.mjs lalu && node ops/statis/pages.mjs ids model
+        env:
+          CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+          CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

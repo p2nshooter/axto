@@ -2,7 +2,8 @@
  * Uji mesin listing OpenSea (keputusan pemilik 24 Nov 2026: 10 koleksi ERC-721 × 10 juta karya, edisi 1 tercetak saat
  * deploy, edisi berikutnya otomatis saat laku, harga tetap $10–$10.000, tanpa lelang) di ganache: kontrak AxtoCollection
  * sungguhan dengan premint 10 juta, listing lewat SDK tiruan (tanpa jaringan), penjualan dibaca dari event Transfer,
- * edisi berikutnya dicetak wallet toko, karya habis diganti calon berikutnya, hasil jual → treasury dari R2 privat.
+ * edisi berikutnya dicetak wallet toko, karya habis diganti calon berikutnya. Hasil jual TIDAK lagi dikirim ke Indodax /
+ * treasury (pemilik 3 Des 2026) — ditahan di wallet toko sampai Kas NFT live (docs/ALIRAN-DANA.md).
  */
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -110,23 +111,21 @@ test('laku di OpenSea: edisi berikutnya dicetak & dilisting; karya yang edisi te
     assert.equal(show.ids.length, WIN);
     assert.ok(ids.includes(tokenOf(showcaseCandidate('time', WIN), 1)), 'diganti calon berikutnya');
   }
-  // hasil penjualan → treasury, cadangan gas cetak tetap di wallet toko
-  assert.ok(r.swept && Number(r.swept.eth) > 0);
-  const left = await provider.getBalance(store.address);
-  assert.ok(left >= RESERVE && left < RESERVE + ethers.parseEther('0.001'), `sisa ${ethers.formatEther(left)}`);  assert.equal(r.swept.to, 'treasury', 'alamat deposit Indodax belum ada → treasury');
-  // alamat deposit ETH (Base) Indodax sudah dibaca worker → hasil penjualan + royalti ke Indodax, dicatat sebagai setoran
+  // hasil penjualan TIDAK dikirim ke treasury maupun Indodax (pemilik 3 Des: „Jgn gunakan indodax“): tetap di wallet toko,
+  // dilaporkan sebagai „ditahan“ sampai Kas NFT live — walaupun alamat deposit Indodax & treasury ada di R2
+  const balOf = async (a) => BigInt(await provider.send('eth_getBalance', [a, 'latest']));
   const EXCHANGE = '0x' + 'ec'.repeat(20);
   R2['axto-nft-data/pay/cfg.json'] = JSON.stringify({ opts: [{ coin: 'eth', nets: [{ net: 'base', addr: EXCHANGE }] }], at: Date.now() });
-  await (await buyer.sendTransaction({ to: store.address, value: ethers.parseEther('0.004'), nonce: Number(await provider.send('eth_getTransactionCount', [buyer.address, 'latest'])) })).wait();
-  const small = await go({ budgetMs: 60_000 });
-  assert.equal(small.swept ?? null, null, 'di bawah 0,01 ETH tidak dikirim ke bursa (batas minimum deposit)');
+  assert.equal(r.swept, undefined, 'tidak ada kiriman hasil penjualan');
+  assert.ok(r.ditahan && Number(r.ditahan.eth) > 0, 'hasil penjualan dilaporkan ditahan');
   await (await buyer.sendTransaction({ to: store.address, value: ethers.parseEther('0.02'), nonce: Number(await provider.send('eth_getTransactionCount', [buyer.address, 'latest'])) })).wait();
-  const balOf = async (a) => BigInt(await provider.send('eth_getBalance', [a, 'latest']));
-  const before = await balOf(EXCHANGE);
+  const [t0, e0, s0] = [await balOf(TREASURY), await balOf(EXCHANGE), await balOf(store.address)];
   const r2 = await go({ budgetMs: 60_000 });
-  assert.equal(r2.swept.to, 'indodax');
-  assert.equal(await balOf(EXCHANGE) - before, ethers.parseEther(r2.swept.eth));
-  assert.ok(R2[`axto-nft-data/pay/sweep/${r2.swept.tx.toLowerCase()}.json`], 'setoran dicatat untuk sinkron deposit');
+  assert.equal(await balOf(TREASURY), t0, 'treasury tidak menerima apa pun');
+  assert.equal(await balOf(EXCHANGE), e0, 'deposit Indodax tidak menerima apa pun');
+  assert.ok(s0 - (await balOf(store.address)) < ethers.parseEther('0.001'), 'hasil penjualan tetap di wallet toko (hanya gas yang terpakai)');
+  assert.ok(Number(r2.ditahan.eth) >= 0.02);
+  assert.equal(Object.keys(R2).filter((k) => k.startsWith('axto-nft-data/pay/sweep/')).length, 0, 'tidak ada catatan setoran bursa');
   delete R2['axto-nft-data/pay/cfg.json'];
 });
 

@@ -4,6 +4,8 @@ name: Galeri kanvas Mahakarya — IPFS → kontrak → cetak → listing OpenSea
 # di opensea dengan harga $10k-$500k, supply nya dari 1-10, fee creator 2,5% tanpa batas, dan tampilin jg di axto.io“ ·
 # „simpan di CDN atau IPFS“ · „Audio make CDN aja biar ga jadi beban ipfs“. Semua transaksi ditandatangani wallet pemilik
 # 0xc619 (secret PENJUAL_PRIVATE_KEY — tidak pernah dicetak). Lihat docs/MAHAKARYA-ATURAN.md §5 & docs/BLUEPRINT.md no. 58.
+# Pemilik, 3 Des 2026: „Alquran jadiin listing biasa aja“ · „Supply alquran juga di bikin 10000/10000 harga $1000“ —
+# edisi & harga dari mahakarya/galeri.mjs (31 kanvas × 10.000 eksemplar, $1.000, harga tetap; BLUEPRINT no. 62).
 on:
   workflow_dispatch:
     inputs:
@@ -15,6 +17,9 @@ on:
         default: 'semua'
       paksa:
         description: 'unggah ulang IPFS walau tidak berubah (1/0)'
+        default: '0'
+      batal:
+        description: 'batalkan SEBAGIAN listing lama (token Qur an tanpa gambar) agar galeri bisa dilisting; 0 = tidak'
         default: '0'
   schedule:
     - cron: '17 */6 * * *' # perpanjang listing & kanvas yang masih menunggu indeks OpenSea
@@ -34,6 +39,9 @@ jobs:
       GALERI: ${{ inputs.galeri || 'quran' }}
       LANGKAH: ${{ inputs.langkah || 'terbit' }}
       PAKSA: ${{ inputs.paksa == '1' && '1' || '' }}
+      # pemilik, 2 Des 2026: „Ya udah batalin sebagian, yg penting alquran ke listing“ — hanya lewat dispatch, jadwal = 0
+      BATAL_SEBAGIAN: ${{ inputs.batal || '0' }}
+      BATAL_DARI: quran
       CF_LAMA_API_KEY: ${{ secrets.CF_LAMA_API_KEY }}
       CF_LAMA_EMAIL: ${{ secrets.CF_LAMA_EMAIL }}
       CF_LAMA_ACCOUNT_ID: ${{ secrets.CF_LAMA_ACCOUNT_ID }}

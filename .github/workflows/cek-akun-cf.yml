@@ -1,0 +1,31 @@
+name: Cek akun Cloudflare (hanya baca)
+
+# Mencetak isi setiap akun Cloudflare yang kuncinya tertanam di repo ini: zona, worker,
+# R2, KV, Pages, pemakaian Workers hari ini. Tidak mengubah apa pun. Lihat ops/cek-akun-cf.mjs.
+on:
+  push:
+    branches: [claude/audit-repo-pending-tasks-em7a63]
+    paths: ['ops/cek-akun-cf.mjs', '.github/workflows/cek-akun-cf.yml']
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  cek:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Periksa akun
+        run: node ops/cek-akun-cf.mjs
+        env:
+          CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+          CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_LAMA_API_KEY: ${{ secrets.CF_LAMA_API_KEY }}
+          CF_LAMA_EMAIL: ${{ secrets.CF_LAMA_EMAIL }}
+          CF_LAMA_ACCOUNT_ID: ${{ secrets.CF_LAMA_ACCOUNT_ID }}

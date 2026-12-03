@@ -1,4 +1,4 @@
-/** AxtoKanvas: galeri edisi ERC-1155 — edisi 1–10 dicetak sekali, metadata IPFS, fee kreator 2,5 % tanpa batas. */
+/** AxtoKanvas: galeri edisi ERC-1155 — edisi 1–10.000 dicetak sekali, metadata IPFS, fee kreator 2,5 % tanpa batas. */
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -18,17 +18,21 @@ before(async () => {
 });
 after(async () => { await server.close(); });
 
-test('pemilik mencetak edisi 1–10 sekali per kanvas; edisi di luar batas, id ganda & bukan pemilik ditolak', async () => {
-  await (await c.mintBatch([1, 2, 31], [1, 5, 10])).wait();
+test('pemilik mencetak edisi 1–10.000 sekali per kanvas; edisi di luar batas, id ganda & bukan pemilik ditolak', async () => {
+  // pemilik, 3 Des 2026: „Supply alquran juga di bikin 10000/10000 harga $1000“ · „Kitab2 jg supply nya setiap kanvas 10000/10000“
+  await (await c.mintBatch([1, 2, 31], [1, 100, 10_000])).wait();
+  assert.equal(await c.MAKS_EDISI(), 10_000n);
   assert.equal(await c.balanceOf(w[0].address, 1), 1n);
-  assert.equal(await c.balanceOf(w[0].address, 2), 5n);
-  assert.equal(await c.balanceOf(w[0].address, 31), 10n);
-  assert.equal(await c.totalSupply(2), 5n);
+  assert.equal(await c.balanceOf(w[0].address, 2), 100n);
+  assert.equal(await c.balanceOf(w[0].address, 31), 10_000n);
+  assert.equal(await c.totalSupply(2), 100n);
+  assert.equal(await c.totalSupply(31), 10_000n);
   assert.equal(await c.kanvas(), 3n);
   assert.equal(await c.exists(31), true);
   assert.equal(await c.exists(3), false);
   await assert.rejects(c.mintBatch([2], [1]));
-  await assert.rejects(c.mintBatch([3], [11]));
+  await assert.rejects(c.mintBatch([31], [1]), 'suplai kanvas tidak bisa ditambah');
+  await assert.rejects(c.mintBatch([3], [10_001]));
   await assert.rejects(c.mintBatch([3], [0]));
   await assert.rejects(c.mintBatch([0], [1]));
   await assert.rejects(c.mintBatch([3, 4], [1]));

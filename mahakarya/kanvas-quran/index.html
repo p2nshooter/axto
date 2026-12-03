@@ -19,12 +19,9 @@
   <div class="lap vignet"></div>
 </div>
 
-<header class="mahkota">
-  <div class="mahkota-kartusi">
-    <svg viewBox="0 0 600 90" aria-hidden="true"><use href="#kartusi-atas"/></svg>
-    <span class="judul" id="judul"></span>
-  </div>
-  <span class="sub" id="sub"></span>
+<header class="mahkota" id="mahkota">
+  <svg class="pita-kepala" id="pitaKepala" aria-hidden="true"></svg>
+  <div class="mahkota-baris" id="mahkotaBaris"><span class="judul" id="judul"></span><span class="sela" aria-hidden="true"></span><span class="sub" id="sub"></span></div>
 </header>
 
 <main class="kitab" id="kitab">
@@ -51,21 +48,34 @@
   <label class="pil"><span id="lblQari">Reciter</span><select id="pilQari"></select></label>
   <label class="pil"><span id="lblBahasa">Translation</span><select id="pilBahasa"></select></label>
   <button type="button" class="ikon cari-tombol" id="bukaNav" aria-label="Find a verse"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button>
-  <button type="button" class="ikon" id="tTr" aria-label="Translation"><svg viewBox="0 0 24 24"><path d="M4 5h9M8.5 5c0 6-3 9-5 10M6 10c1.5 2.5 4 4 6 4.5M13 19l4-10 4 10M14.5 16h5"/></svg></button>
+  <button type="button" class="ikon" id="bukaMode" aria-label="Reading mode" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M12 6.5C9.6 4.9 6.6 4.5 3 5.3v13.2c3.6-.8 6.6-.4 9 1.2 2.4-1.6 5.4-2 9-1.2V5.3c-3.6-.8-6.6-.4-9 1.2zM12 6.5v13.2"/></svg></button>
   <button type="button" class="ikon" id="layar" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <button type="button" class="ikon gulung" id="gulung" aria-label="Hide player" aria-expanded="true"><svg viewBox="0 0 24 24"><path d="M6 6l6 6-6 6M13 6l6 6-6 6"/></svg></button>
 </nav>
 
 <div class="nav-lembar" id="navLembar" hidden>
   <form class="nav-isi" id="formCari" autocomplete="off">
     <div class="cari-kepala"><b id="judulCari">Find a verse</b><button type="button" class="tutup-x" id="tutupNav" aria-label="Close">×</button></div>
-    <div class="cari-baris"><input type="search" id="cariTeks" inputmode="search" enterkeyhint="search" placeholder="2:255 · Al-Kahf 10 · Yasin · Juz 30"><button type="submit" class="cari-go" id="cariGo">Go</button></div>
-    <small class="cari-pesan" id="cariPesan" hidden></small>
+    <div class="cari-baris"><input type="search" id="cariTeks" inputmode="search" enterkeyhint="search" placeholder="2:255 · Al-Kahf 10 · Yasin · Juz 30"><button type="button" class="cari-go" id="cariGo">Go</button></div>
     <label><span>Juz</span><select id="pilJuz"></select></label>
     <label><span>Surah</span><select id="pilSurat"></select></label>
     <label><span id="lblAyat">Verse</span><select id="pilAyat"></select></label>
     <label><span id="lblHal">Page</span><select id="pilHal"></select></label>
     <label class="cek"><input type="checkbox" id="otomatis" checked> <span id="lblOtomatis">Turn pages with the recitation</span></label>
   </form>
+</div>
+
+<div class="nav-lembar" id="panelMode" hidden>
+  <div class="nav-isi mode-isi" role="dialog" aria-modal="true" aria-labelledby="judulMode">
+    <div class="cari-kepala"><b id="judulMode">Reading mode</b><button type="button" class="tutup-x" id="tutupMode" aria-label="Close">×</button></div>
+    <div class="mode-grup"><span id="lblTampil">Pages</span>
+      <div class="segmen" id="segTampil" role="group" aria-labelledby="lblTampil"><button type="button" data-v="ar"><i lang="ar">ع</i><span>Arabic</span></button><button type="button" data-v="tr"><i>Aa</i><span>Translation</span></button><button type="button" data-v="dua"><i><b lang="ar">ع</b>·Aa</i><span>Both</span></button></div>
+    </div>
+    <div class="mode-grup"><span id="lblBaca">Read aloud</span>
+      <div class="segmen" id="segBaca" role="group" aria-labelledby="lblBaca"><button type="button" data-v="qari"><span>Reciter</span></button><button type="button" data-v="tr"><span>Translation</span></button><button type="button" data-v="dua"><span>Both</span></button></div>
+      <small class="mode-catatan" id="catatanSuara"></small>
+    </div>
+    <label class="cek" id="barisStrip"><input type="checkbox" id="pilStrip"> <span id="lblStrip">Verse translation strip</span></label>
   </div>
 </div>
 
@@ -125,12 +135,6 @@
       <path d="M80 17h840l40 28-40 28H80L40 45z" fill="none" stroke="#e9c35d" stroke-width="1.4" stroke-dasharray="0 7" stroke-linecap="round"/>
       <g fill="url(#emasBulat)" stroke="#7a5414" stroke-width="1"><circle cx="18" cy="45" r="12"/><circle cx="982" cy="45" r="12"/></g>
       <g fill="none" stroke="url(#emas)" stroke-width="1.8"><path d="M118 24c-18 7-18 35 0 42M882 24c18 7 18 35 0 42"/><path d="M150 45h60M790 45h60" stroke-dasharray="2 5"/></g>
-    </symbol>
-    <symbol id="kartusi-atas" viewBox="0 0 600 90">
-      <path d="M58 8h484l40 37-40 37H58L18 45z" style="fill:var(--pita)" stroke="url(#emas)" stroke-width="3"/>
-      <path d="M58 8h484l40 37-40 37H58L18 45z" fill="url(#kilap)" opacity=".35"/>
-      <path d="M66 16h468l32 29-32 29H66L34 45z" fill="none" stroke="#e9c35d" stroke-width="1.2" stroke-dasharray="0 6" stroke-linecap="round"/>
-      <g fill="url(#emasBulat)" stroke="#7a5414" stroke-width="1"><circle cx="18" cy="45" r="11"/><circle cx="582" cy="45" r="11"/></g>
     </symbol>
     <symbol id="jendela" viewBox="0 0 500 640">
       <ellipse cx="250" cy="320" rx="244" ry="314" style="fill:var(--pita)" stroke="url(#emas)" stroke-width="4"/>
