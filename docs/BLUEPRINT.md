@@ -347,3 +347,29 @@ Aturan kerja yang terbuka untuk kontributor:
     EN/ID, canonical, hreflang, Open Graph/Twitter dari sampul IPFS, data terstruktur JSON-LD (koleksi, daftar kanvas,
     penawaran $1.000), sitemap, tautan internal; tanpa membebani worker. Dikerjakan bersama desain ulang axto.io
     (`docs/PEKERJAAN-TERTUNDA.md` A5 & A10).
+64. **Harga baru Al-Qur'an & kitab** (3 Des 2026: „Harganya di rubah jadi $100, untuk yg 30 juz harganya $250, klo kitab &
+    hadits harganya $100 jg.“) — kanvas juz 1–30: $100 per eksemplar; kanvas 30 juz (id 31): $250; kitab Muslim & kitab
+    hadits: $100 per eksemplar per jilid. Suplai tetap 10.000/10.000, harga tetap tanpa tawaran. Menggantikan $1.000
+    (no. 61–62), sebelum kontrak v2 dicetak.
+65. **axto.io di akun Cloudflare sendiri + arsitektur statis** (3 Des 2026: „Skrg axto.io sudah punya CF nya sendiri tanpa
+    domain lain, api globalnya sudah sy tanam di repo CoinAxto dan axto“ · „Ini goblok, udah kumplit, migrasiin semua, dan
+    baca jg screen shoot gw td...akun CF axto.io jg udah gw koneksiin ke ke claude“ · 26 tangkapan layar: Pages untuk aset
+    statis, rute Worker axto.io/* dilepas, `_redirects`, `_headers` (`/*.json Cache-Control: public, max-age=86400`), data
+    OpenSea/IPFS diambil peramban, Web3 langsung ke RPC Base, GitHub Actions berkala yang melewati deploy bila data tidak
+    berubah, kunci hanya di GitHub Secrets) —
+    - Secret `CLOUDFLARE_*` (repo axto & coinaxto) = akun axto.io (hanya zona axto.io, paket gratis); `CF_LAMA_*` = akun
+      lama (worker asli `axto-web`, R2, KV, vault).
+    - Tahap 1 (3 Des): proyek Pages `axto-io` di akun axto.io. `ops/statis/bangun.mjs` merender halaman publik (sitemap
+      halaman & galeri + semua menu, id & en) dari worker asli dan menyimpannya sebagai berkas statis; aset `worker/public`;
+      sitemap, robots.txt, ads.txt statis; `_redirects` (alamat lama), `_headers` (CSP ber-nonce per build, HSTS, nosniff,
+      cache JSON 1 hari, font immutable); `_routes.json` → fungsi kecil `_worker.js` HANYA untuk API, metadata/gambar/pemutar
+      NFT, halaman NFT, portal member & admin, verifikasi; varian ber-parameter (`?from=`, `?hal=` …) dan halaman yang tidak
+      dirender dibuka lewat `/_d/`. Domain axto.io & www dilepas dari worker `jembatan`, dipasang ke Pages (CNAME proksi),
+      www → axto.io 301 (Single Redirect gratis). `axto-statis.yml` membangun ulang tiap 6 jam (repo privat: jatah menit
+      Actions gratis), deploy dilewati bila hash isi sama (`ops/statis/pages.mjs`).
+    - Batas gratis yang tersisa: fungsi Pages memakai jatah Workers 100 rb permintaan/hari akun axto.io. Bila habis, halaman &
+      aset tetap hidup (statis, tanpa batas); hanya API/metadata yang berhenti sampai 00:00 UTC.
+    - Tahap 2: metadata & gambar NFT ke IPFS (baseURI kontrak, ditandatangani 0xc619) agar crawler OpenSea tidak memakai
+      jatah fungsi; data R2/KV/Durable Object + vault pindah ke akun axto.io (SIGNER_KEY lama dipertahankan); portal member &
+      admin sepenuhnya di sisi klien; IP pengunjung asli diteruskan ke worker (header bertanda tangan) untuk pembatas laju;
+      WAF/Bot Fight dengan hati-hati (jangan memblokir pengambil metadata OpenSea).

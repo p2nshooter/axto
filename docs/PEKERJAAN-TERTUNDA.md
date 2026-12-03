@@ -12,6 +12,8 @@ semua pekerjaan koin AXTO ditunda sampai NFT live.
 ## A. Pekerjaan NFT (dikerjakan pertama sesudah aliran dana live)
 
 ### A1. Al-Qur'an Al-Karim v2 — 31 kanvas × 10.000 eksemplar (10000/10000), $1.000 per eksemplar, harga tetap
+- **Pemilik, 3 Des (terbaru): „Harganya di rubah jadi $100, untuk yg 30 juz harganya $250, klo kitab & hadits harganya $100 jg.“**
+  — juz 1–30 $100, kanvas 30 juz (id 31) $250, kitab & hadits $100 per eksemplar; suplai tetap 10.000. Menggantikan $1.000 di bawah.
 - **Pemilik, 3 Des: „Supply alquran juga di bikin 10000/10000 harga $1000“** — berlaku untuk 31 kanvas (30 juz + kanvas
   30 juz; asumsi kanvas 30 juz ikut, dilaporkan ke pemilik): 310.000 eksemplar, seluruhnya dilisting $1.000 per eksemplar.
   Menggantikan syarat 2 Des: ~~„supply nya 10 semua, harganya $100k-$250k, harga mengikuti warna premium, yg 30 Juz Supply
@@ -136,6 +138,11 @@ berlaku di 31 kanvas alquranul karim“.
   menu, nama koleksi, terjual) dari manifes IPFS/CDN yang dibuat Actions; transaksi langsung wallet ↔ kontrak (Kas NFT,
   Seaport, kontrak koin). Daftar lewat email + portal member/admin: bagian dinamis sekecil mungkin di akun CF baru, tetap
   di paket gratis. PWA: tombol pasang hanya tampil bila belum terpasang (hilang setelah dipasang di HP).
+
+- **3 Des, akun Cloudflare axto.io sendiri** (BLUEPRINT no. 65): Tahap 1 = halaman & aset statis di Cloudflare Pages
+  (`ops/statis/`, `axto-statis.yml`), domain axto.io & www dipindah dari worker `jembatan` ke Pages; fungsi kecil hanya untuk
+  jalur dinamis. Tahap 2 (berikutnya): metadata/gambar NFT ke IPFS (crawler OpenSea tidak lagi memakai jatah fungsi), data
+  R2/KV/DO + vault ke akun axto.io, portal di sisi klien, IP pengunjung asli untuk pembatas laju, WAF.
 
 ## B. Pekerjaan lain (sesudah NFT)
 - Koin AXTO — DITUNDA (pemilik 3 Des: „Axto coin di lewatin dulu“): penjualan di Base/OpenSea + promosi & SEO (#31);
