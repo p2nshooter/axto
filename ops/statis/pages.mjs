@@ -1,0 +1,214 @@
+/**
+ * API Cloudflare untuk axto.io statis (lihat bangun.mjs). Akun axto.io = secret CLOUDFLARE_*; akun lama (worker asli) =
+ * CF_LAMA_*. Kunci hanya dikirim ke api.cloudflare.com dan tidak pernah dicetak; alamat workers.dev disamarkan di log.
+ *
+ *   node ops/statis/pages.mjs asal     → ASAL=https://axto-web.<sub>.workers.dev ke GITHUB_ENV (+ cek hidup)
+ *   node ops/statis/pages.mjs proyek   → proyek Pages axto-io ada, env ASAL (rahasia), tanggal kompatibilitas, fail open
+ *   node ops/statis/pages.mjs sama H   → sama=ya bila terbitan produksi terakhir ber-hash H (lewati deploy)
+ *   node ops/statis/pages.mjs cek      → <proyek>.pages.dev melayani halaman, aset & fungsi
+ *   node ops/statis/pages.mjs domain   → axto.io & www.axto.io dilepas dari worker jembatan, dipasang ke Pages (CNAME
+ *                                        tersembunyi-proksi), www → axto.io 301, lalu cek https://axto.io hidup
+ */
+import { appendFileSync } from 'node:fs';
+
+const PROYEK = 'axto-io';
+const ZONA = 'axto.io';
+const HOST = ['axto.io', 'www.axto.io'];
+const BARU = { acc: process.env.CLOUDFLARE_ACCOUNT_ID, key: process.env.CLOUDFLARE_API_KEY, email: process.env.CLOUDFLARE_EMAIL };
+const LAMA = { acc: process.env.CF_LAMA_ACCOUNT_ID, key: process.env.CF_LAMA_API_KEY, email: process.env.CF_LAMA_EMAIL };
+const tunggu = (ms) => new Promise((r) => setTimeout(r, ms));
+const galat = (j) => (j?.errors ?? []).map((e) => `${e.code ?? ''} ${e.message ?? ''}`.trim()).join('; ').replace(/[^\s@'"]+@[^\s@'"]+/g, '…@…');
+const keluar = (k, v) => process.env.GITHUB_OUTPUT && appendFileSync(process.env.GITHUB_OUTPUT, `${k}=${v}\n`);
+
+async function cf(akun, jalur, init = {}) {
+  const r = await fetch(`https://api.cloudflare.com/client/v4${jalur}`, {
+    ...init,
+    headers: { 'X-Auth-Email': akun.email, 'X-Auth-Key': akun.key, ...(typeof init.body === 'string' ? { 'content-type': 'application/json' } : {}), ...(init.headers ?? {}) },
+  });
+  const t = await r.text();
+  try {
+    return { http: r.status, ...JSON.parse(t) };
+  } catch {
+    return { http: r.status, success: false, errors: [{ message: t.slice(0, 200) }] };
+  }
+}
+const baru = (j, i) => cf(BARU, j, i);
+async function cekUrl(url, harap = 200, coba = 1) {
+  for (let i = 1; ; i += 1) {
+    try {
+      const r = await fetch(url, { redirect: 'manual', headers: { 'user-agent': 'axto-statis/1' }, signal: AbortSignal.timeout(30_000) });
+      const t = await r.text();
+      if (r.status === harap || i >= coba) return { status: r.status, t, ct: r.headers.get('content-type') || '', loc: r.headers.get('location') || '' };
+    } catch (e) {
+      if (i >= coba) return { status: 0, t: String(e?.message ?? e), ct: '', loc: '' };
+    }
+    await tunggu(15_000);
+  }
+}
+
+async function asal() {
+  const s = await cf(LAMA, `/accounts/${LAMA.acc}/workers/subdomain`);
+  const sub = s.result?.subdomain;
+  if (!sub) throw new Error(`subdomain workers.dev akun lama tidak terbaca (${s.http} ${galat(s)})`);
+  console.log(`::add-mask::${sub}`);
+  const url = `https://axto-web.${sub}.workers.dev`;
+  const c = await cekUrl(`${url}/id`, 200, 3);
+  console.log(`worker asli /id → ${c.status}`);
+  if (c.status !== 200) throw new Error('worker asli (akun lama) tidak melayani /id');
+  if (process.env.GITHUB_ENV) appendFileSync(process.env.GITHUB_ENV, `ASAL=${url}\n`);
+}
+
+function konfig() {
+  const env = process.env.ASAL ? { ASAL: { type: 'secret_text', value: process.env.ASAL } } : undefined;
+  const c = { compatibility_date: '2025-09-01', fail_open: true, ...(env ? { env_vars: env } : {}) };
+  return { production: c, preview: c };
+}
+
+async function proyek() {
+  let g = await baru(`/accounts/${BARU.acc}/pages/projects/${PROYEK}`);
+  if (!g.success) {
+    const c = await baru(`/accounts/${BARU.acc}/pages/projects`, { method: 'POST', body: JSON.stringify({ name: PROYEK, production_branch: 'main', deployment_configs: konfig() }) });
+    console.log(`buat proyek Pages ${PROYEK}: ${c.success ? 'ok' : `GAGAL ${c.http} ${galat(c)}`}`);
+    if (!c.success) throw new Error('proyek Pages tidak bisa dibuat');
+  } else {
+    const p = await baru(`/accounts/${BARU.acc}/pages/projects/${PROYEK}`, { method: 'PATCH', body: JSON.stringify({ deployment_configs: konfig() }) });
+    console.log(`perbarui konfigurasi proyek ${PROYEK}: ${p.success ? 'ok' : `GAGAL ${p.http} ${galat(p)}`}`);
+  }
+  g = await baru(`/accounts/${BARU.acc}/pages/projects/${PROYEK}`);
+  const pc = g.result?.deployment_configs?.production ?? {};
+  console.log(`proyek: ${g.result?.subdomain} · cabang produksi ${g.result?.production_branch} · env ${Object.keys(pc.env_vars ?? {}).join(',') || '-'} · fail_open ${pc.fail_open} · kompatibilitas ${pc.compatibility_date}`);
+  console.log(`domain proyek: ${(g.result?.domains ?? []).join(', ') || '-'}`);
+}
+
+async function sama(hash) {
+  const d = await baru(`/accounts/${BARU.acc}/pages/projects/${PROYEK}/deployments?env=production&per_page=5`);
+  const pesan = (d.result ?? []).map((x) => x.deployment_trigger?.metadata?.commit_message ?? '');
+  const ya = Boolean(hash) && pesan[0] === `statis:${hash}`;
+  console.log(`terbitan terakhir: ${pesan[0] || '-'} → ${ya ? 'sama, deploy dilewati' : 'berubah, diterbitkan'}`);
+  keluar('sama', ya ? 'ya' : 'tidak');
+}
+
+async function cekSitus(akar) {
+  const uji = ['/', '/id', '/en', '/app.js', '/ads.txt', '/sitemap.xml', '/robots.txt', '/api/config'];
+  let gagalWajib = 0;
+  for (const p of uji) {
+    const r = await cekUrl(akar + p, 200, p === '/id' || p === '/en' ? 4 : 1);
+    const isi = p === '/' ? (/location\.replace/.test(r.t) ? 'pengalih bahasa' : '?') : r.ct.split(';')[0];
+    console.log(`  ${akar}${p} → ${r.status} ${isi}`);
+    if ((p === '/id' || p === '/en') && (r.status !== 200 || !/<html/i.test(r.t))) gagalWajib += 1;
+    if (p === '/ads.txt' && r.status !== 200) gagalWajib += 1;
+  }
+  return gagalWajib === 0;
+}
+
+async function cek() {
+  const g = await baru(`/accounts/${BARU.acc}/pages/projects/${PROYEK}`);
+  const sub = g.result?.subdomain;
+  if (!sub) throw new Error('proyek Pages belum ada');
+  if (!(await cekSitus(`https://${sub}`))) throw new Error(`${sub} belum melayani halaman wajib`);
+}
+
+async function domain() {
+  const g = await baru(`/accounts/${BARU.acc}/pages/projects/${PROYEK}`);
+  const target = g.result?.subdomain;
+  if (!target) throw new Error('proyek Pages belum ada');
+  const z = (await baru(`/zones?name=${ZONA}&account.id=${BARU.acc}`)).result?.[0];
+  if (!z) throw new Error(`zona ${ZONA} tidak ada di akun ini`);
+  console.log(`zona ${ZONA}: ${z.status} · paket ${z.plan?.name}`);
+  if (!(await cekSitus(`https://${target}`))) throw new Error('Pages belum siap — domain TIDAK dipindah');
+
+  // SSL: Pages butuh Full/Strict (Flexible membuat putaran pengalihan)
+  const ssl = await baru(`/zones/${z.id}/settings/ssl`);
+  console.log(`SSL zona: ${ssl.result?.value}`);
+  if (['off', 'flexible'].includes(ssl.result?.value)) {
+    const s = await baru(`/zones/${z.id}/settings/ssl`, { method: 'PATCH', body: JSON.stringify({ value: 'full' }) });
+    console.log(`  → full: ${s.success ? 'ok' : `GAGAL ${galat(s)}`}`);
+  }
+
+  // 1) lepas dari Worker (custom domain & rute)
+  const wd = (await baru(`/accounts/${BARU.acc}/workers/domains`)).result ?? [];
+  for (const d of wd.filter((x) => HOST.includes(x.hostname))) {
+    const r = await baru(`/accounts/${BARU.acc}/workers/domains/${d.id}`, { method: 'DELETE' });
+    console.log(`lepas custom domain worker ${d.hostname} (${d.service}): ${r.success || r.http === 200 ? 'ok' : `GAGAL ${r.http} ${galat(r)}`}`);
+  }
+  const rt = (await baru(`/zones/${z.id}/workers/routes`)).result ?? [];
+  for (const r0 of rt.filter((x) => /(^|\.)axto\.io(\/|$)/.test(String(x.pattern).replace(/^\*\.?/, '')))) {
+    const r = await baru(`/zones/${z.id}/workers/routes/${r0.id}`, { method: 'DELETE' });
+    console.log(`hapus rute worker ${r0.pattern} → ${r0.script}: ${r.success ? 'ok' : `GAGAL ${galat(r)}`}`);
+  }
+  await tunggu(5000);
+
+  // 2) DNS: CNAME (proksi) ke <proyek>.pages.dev; MX/TXT tidak disentuh
+  for (const host of HOST) {
+    const rec = (await baru(`/zones/${z.id}/dns_records?name=${host}&per_page=100`)).result ?? [];
+    console.log(`DNS ${host} sebelum: ${rec.map((r) => `${r.type} ${r.content}${r.proxied ? ' (proksi)' : ''}`).join(' | ') || '-'}`);
+    const cocok = rec.find((r) => r.type === 'CNAME' && r.content === target);
+    for (const r of rec.filter((x) => ['A', 'AAAA', 'CNAME'].includes(x.type) && x !== cocok)) {
+      const d = await baru(`/zones/${z.id}/dns_records/${r.id}`, { method: 'DELETE' });
+      console.log(`  hapus ${r.type} ${r.content}: ${d.success ? 'ok' : `GAGAL ${galat(d)}`}`);
+    }
+    if (!cocok) {
+      const c = await baru(`/zones/${z.id}/dns_records`, { method: 'POST', body: JSON.stringify({ type: 'CNAME', name: host, content: target, proxied: true, ttl: 1, comment: 'axto.io statis — Cloudflare Pages' }) });
+      console.log(`  CNAME ${host} → ${target}: ${c.success ? 'ok' : `GAGAL ${galat(c)}`}`);
+    } else if (!cocok.proxied) {
+      const c = await baru(`/zones/${z.id}/dns_records/${cocok.id}`, { method: 'PATCH', body: JSON.stringify({ proxied: true }) });
+      console.log(`  proksi CNAME ${host}: ${c.success ? 'ok' : `GAGAL ${galat(c)}`}`);
+    }
+  }
+
+  // 3) custom domain Pages
+  for (const host of HOST) {
+    const c = await baru(`/accounts/${BARU.acc}/pages/projects/${PROYEK}/domains`, { method: 'POST', body: JSON.stringify({ name: host }) });
+    console.log(`domain Pages ${host}: ${c.success ? 'ditambahkan' : galat(c)}`);
+  }
+
+  // 4) www → axto.io (Single Redirect, gratis, tanpa Worker)
+  const jalur = `/zones/${z.id}/rulesets/phases/http_request_dynamic_redirect/entrypoint`;
+  const aturan = {
+    description: 'www.axto.io → axto.io (axto.io statis)',
+    expression: '(http.host eq "www.axto.io")',
+    action: 'redirect',
+    action_parameters: { from_value: { status_code: 301, target_url: { expression: 'concat("https://axto.io", http.request.uri.path)' }, preserve_query_string: true } },
+    enabled: true,
+  };
+  const ep = await baru(jalur);
+  if (ep.success && ep.result?.id) {
+    if ((ep.result.rules ?? []).some((r) => r.description === aturan.description)) console.log('pengalihan www: sudah ada');
+    else {
+      const a = await baru(`/zones/${z.id}/rulesets/${ep.result.id}/rules`, { method: 'POST', body: JSON.stringify(aturan) });
+      console.log(`pengalihan www: ${a.success ? 'ditambahkan' : `GAGAL ${galat(a)}`}`);
+    }
+  } else {
+    const a = await baru(jalur, { method: 'PUT', body: JSON.stringify({ rules: [aturan] }) });
+    console.log(`pengalihan www: ${a.success ? 'dibuat' : `GAGAL ${galat(a)}`}`);
+  }
+
+  // 5) tunggu aktif & sertifikat, lalu cek dari luar
+  for (let i = 0; i < 24; i += 1) {
+    const ds = (await baru(`/accounts/${BARU.acc}/pages/projects/${PROYEK}/domains`)).result ?? [];
+    const st = HOST.map((h) => `${h}=${ds.find((d) => d.name === h)?.status ?? '?'}`).join(' ');
+    console.log(`status domain Pages: ${st}`);
+    if (HOST.every((h) => ds.find((d) => d.name === h)?.status === 'active')) break;
+    await tunggu(20_000);
+  }
+  const hidup = await cekSitus('https://axto.io');
+  const w = await cekUrl('https://www.axto.io/id?uji=1', 301, 3);
+  console.log(`  https://www.axto.io/id?uji=1 → ${w.status} ${w.loc}`);
+  if (!hidup) throw new Error('https://axto.io belum melayani halaman — cek status domain di atas');
+  console.log('axto.io hidup dari Cloudflare Pages');
+}
+
+const perintah = process.argv[2];
+const tugas = { asal, proyek, sama: () => sama(process.argv[3]), cek, domain }[perintah];
+if (!tugas) {
+  console.error('perintah: asal | proyek | sama <hash> | cek | domain');
+  process.exit(2);
+}
+if (!BARU.key || !BARU.email || !BARU.acc) {
+  console.error('::error::secret CLOUDFLARE_* belum lengkap');
+  process.exit(1);
+}
+tugas().catch((e) => {
+  console.error(`::error::${String(e?.message ?? e)}`);
+  process.exit(1);
+});

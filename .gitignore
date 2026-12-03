@@ -4,3 +4,4 @@ contracts/out/
 .wrangler/
 dist/
 worker/public/contracts/
+dist-statis/

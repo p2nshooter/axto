@@ -1,0 +1,69 @@
+name: axto.io statis (Cloudflare Pages, akun axto.io)
+
+# Pemilik, 3 Des 2026: „Ini goblok, udah kumplit, migrasiin semua“ + 26 tangkapan layar arsitektur „Pure Static +
+# Client-Side“: halaman & aset di Cloudflare Pages (permintaan statis tanpa batas, gratis), Worker dilepas dari axto.io,
+# _redirects/_headers, dibangun ulang berkala, deploy dilewati bila isinya tidak berubah. Hanya jalur dinamis (API,
+# metadata & gambar NFT, portal) lewat fungsi kecil yang meneruskan ke worker asli. Lihat ops/statis/.
+# Repo privat → jatah menit Actions gratis: bangun ulang tiap 6 jam (±5 menit per jalan), bukan tiap 2 jam.
+on:
+  push:
+    branches: [claude/audit-repo-pending-tasks-em7a63]
+    paths: ['ops/statis/**', '.github/workflows/axto-statis.yml']
+  schedule:
+    - cron: '41 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      domain:
+        description: 'Pasang axto.io & www.axto.io ke Pages (ya/tidak)'
+        default: 'ya'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: axto-statis
+  cancel-in-progress: false
+
+jobs:
+  statis:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+      CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CF_LAMA_API_KEY: ${{ secrets.CF_LAMA_API_KEY }}
+      CF_LAMA_EMAIL: ${{ secrets.CF_LAMA_EMAIL }}
+      CF_LAMA_ACCOUNT_ID: ${{ secrets.CF_LAMA_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Alamat worker asli (akun lama)
+        run: node ops/statis/pages.mjs asal
+      - name: Bangun situs statis
+        id: bangun
+        run: node ops/statis/bangun.mjs
+        env:
+          KELUAR: dist-statis
+      - name: Proyek Pages
+        run: node ops/statis/pages.mjs proyek
+      - name: Sudah terbit?
+        id: sama
+        run: node ops/statis/pages.mjs sama "${{ steps.bangun.outputs.hash }}"
+      - name: Terbitkan ke Pages
+        if: steps.sama.outputs.sama != 'ya'
+        run: |
+          for i in 1 2 3; do
+            npx --yes wrangler@4.156.1 pages deploy dist-statis --project-name axto-io --branch main --commit-dirty=true \
+              --commit-message "statis:${{ steps.bangun.outputs.hash }}" && exit 0
+            sleep 20
+          done
+          exit 1
+      - name: Cek pages.dev
+        run: node ops/statis/pages.mjs cek
+      - name: Pindah domain axto.io ke Pages
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.domain == 'ya')
+        run: node ops/statis/pages.mjs domain
