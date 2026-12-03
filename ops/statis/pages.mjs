@@ -210,19 +210,19 @@ async function lalu() {
     if (r.errors?.length) console.log(`  (GraphQL: ${galat({ errors: r.errors })})`);
     return r.data?.viewer;
   };
-  const a = await gql(`query($a:String!,$s:Time!,$t:Time!){accounts(filter:{accountTag:$a}){
+  const a = await gql(`query($a:String!,$s:Time!,$t:Time!){viewer{accounts(filter:{accountTag:$a}){
     w:workersInvocationsAdaptive(limit:50,filter:{datetime_geq:$s,datetime_leq:$t}){sum{requests errors}dimensions{scriptName}}
-    p:pagesFunctionsInvocationsAdaptiveGroups(limit:50,filter:{datetime_geq:$s,datetime_leq:$t}){sum{requests errors}dimensions{scriptName}}}}`,
+    p:pagesFunctionsInvocationsAdaptiveGroups(limit:50,filter:{datetime_geq:$s,datetime_leq:$t}){sum{requests errors}dimensions{scriptName}}}}}`,
   { a: BARU.acc, s: hari, t: kini.toISOString() });
   const ak = a?.accounts?.[0] ?? {};
   const jumlah = (xs) => (xs ?? []).reduce((n, x) => n + (x.sum?.requests ?? 0), 0);
   console.log(`jatah hari ini (UTC, akun axto.io): Workers ${jumlah(ak.w)} · Pages Functions ${jumlah(ak.p)} · batas gratis 100.000`);
   for (const x of [...(ak.w ?? []), ...(ak.p ?? [])]) console.log(`  ${x.dimensions?.scriptName}: ${x.sum.requests} (galat ${x.sum.errors})`);
   if (!z) return;
-  const v = await gql(`query($z:String!,$s:Time!,$t:Time!){zones(filter:{zoneTag:$z}){
+  const v = await gql(`query($z:String!,$s:Time!,$t:Time!){viewer{zones(filter:{zoneTag:$z}){
     j:httpRequestsAdaptiveGroups(limit:5000,filter:{datetime_geq:$s,datetime_leq:$t},orderBy:[count_DESC]){count dimensions{clientRequestPath}}
     u:httpRequestsAdaptiveGroups(limit:15,filter:{datetime_geq:$s,datetime_leq:$t},orderBy:[count_DESC]){count dimensions{userAgent}}
-    s:httpRequestsAdaptiveGroups(limit:10,filter:{datetime_geq:$s,datetime_leq:$t},orderBy:[count_DESC]){count dimensions{edgeResponseStatus}}}}`,
+    s:httpRequestsAdaptiveGroups(limit:10,filter:{datetime_geq:$s,datetime_leq:$t},orderBy:[count_DESC]){count dimensions{edgeResponseStatus}}}}}`,
   { z: z.id, s: tigaJam, t: kini.toISOString() });
   const zz = v?.zones?.[0] ?? {};
   const awalan = {};
