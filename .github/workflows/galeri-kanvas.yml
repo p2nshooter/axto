@@ -4,6 +4,8 @@ name: Galeri kanvas Mahakarya — IPFS → kontrak → cetak → listing OpenSea
 # di opensea dengan harga $10k-$500k, supply nya dari 1-10, fee creator 2,5% tanpa batas, dan tampilin jg di axto.io“ ·
 # „simpan di CDN atau IPFS“ · „Audio make CDN aja biar ga jadi beban ipfs“. Semua transaksi ditandatangani wallet pemilik
 # 0xc619 (secret PENJUAL_PRIVATE_KEY — tidak pernah dicetak). Lihat docs/MAHAKARYA-ATURAN.md §5 & docs/BLUEPRINT.md no. 58.
+# Pemilik, 3 Des 2026: „Alquran jadiin listing biasa aja“ · „Supply alquran juga di bikin 10000/10000 harga $1000“ —
+# edisi & harga dari mahakarya/galeri.mjs (31 kanvas × 10.000 eksemplar, $1.000, harga tetap; BLUEPRINT no. 62).
 on:
   workflow_dispatch:
     inputs:

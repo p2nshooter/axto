@@ -4,46 +4,35 @@
  * berisi 30 Juz, 30 canvas lainya berisi setiap juz“ · „bisa di filter per ayat, perjuz dll“ (di OpenSea: trait Juz & Surah;
  * di dalam kanvas: cari juz → surah → ayat).
  *
- * VERSI 2 (pemilik, 2 Des 2026: „Alquranul karim harganya rubah dar, klo bisa supply nya rubah, supply nya 10 semua,
- * harganya $100k-$250k, harga mengikuti warna premium, yg 30 Juz Supply 5 harga $500k, semuanya bisa di tawar“ · „Ga apa2
- * pake gas baru klo saldonya cukup“). Kontrak v1 (0x62e6…1549: edisi 1–10, $10k–$250k menurut edisi) sudah tercetak dan
- * suplainya tidak bisa diubah (AxtoKanvas.mintBatch hanya sekali per id) → kontrak v2 baru: 10 eksemplar per juz dan 5
- * eksemplar kanvas 30 juz; listing v1 dibatalkan lebih dulu agar harga lama tidak bisa dibeli lagi.
+ * VERSI 2. Kontrak v1 (0x62e6…1549: edisi 1–10, $10k–$250k menurut edisi) sudah tercetak dan suplainya tidak bisa diubah
+ * (AxtoKanvas.mintBatch hanya sekali per id) → kontrak v2 baru; listing v1 dibatalkan lebih dulu agar harga lama tidak bisa
+ * dibeli lagi (pemilik, 2 Des 2026: „Ga apa2 pake gas baru klo saldonya cukup“). Syarat v2 berganti sebelum v2 di-deploy:
+ *  - 2 Des: „supply nya 10 semua, harganya $100k-$250k, harga mengikuti warna premium, yg 30 Juz Supply 5 harga $500k,
+ *    semuanya bisa di tawar“ — DIGANTI;
+ *  - 3 Des: „Alquran jadiin listing biasa aja“ (harga tetap, tanpa tawaran) dan „Supply alquran juga di bikin 10000/10000
+ *    harga $1000“ (sama seperti kitab: „$1k aja per jilid“) — BERLAKU: 31 kanvas (30 juz + kanvas 30 juz) masing-masing
+ *    10.000 eksemplar, seluruhnya dijual, $1.000 per eksemplar.
  *
  * Galeri Al-Qur'an: token 1–30 = kanvas Juz 1–30 (`juz-N.html`), token 31 = kanvas 30 juz (`index.html`).
  */
 export const PEMILIK = '0xc619ed31ee18543431479895ff0c137b1934a94b';
 export const VERSI = 2;
-export const EDISI_JUZ = 10; // „supply nya 10 semua“
-export const KANVAS_LENGKAP = { id: 31, edisi: 5, usd: 500_000 }; // „yg 30 Juz Supply 5 harga $500k“
+export const EDISI = 10_000; // „Supply alquran juga di bikin 10000/10000“ — setiap kanvas, seluruhnya dijual
+export const HARGA_USD = 1_000; // „harga $1000“ per eksemplar, harga tetap
+export const KANVAS_LENGKAP = { id: 31, edisi: EDISI, usd: HARGA_USD };
 // harus sama dengan app.js kanvas: palet = (juz-1) % 10, varian = floor((juz-1)/10), adegan = (palet + varian*3) % 10,
 // bingkai = (palet + varian) % 3
 const PALET = ['Emerald', 'Lapis Lazuli', 'Rose Dawn', 'Sapphire Night', 'Turquoise', 'Amethyst', 'Ivory Marble', 'Golden Sand', 'Pomegranate', 'Midnight Teal'];
 const ADEGAN = ['Fireflies', 'Starry Night', 'Rose Petals', 'Galaxy', 'Ocean Light', 'Aurora', 'Mihrab Light', 'Sunrise', 'Lanterns', 'Rain of Light'];
 const BINGKAI = ['Pearl Band', 'Gilded Chain', 'Double Pearl Band'];
 export const suasana = (j) => { const k = j - 1; const p = k % 10; const v = Math.floor(k / 10); return { mood: PALET[p], scene: ADEGAN[(p + v * 3) % 10], border: BINGKAI[(p + v) % 3] }; };
-// „harga mengikuti warna premium“ ($100k–$250k per eksemplar): urutan pigmen termahal iluminasi mushaf klasik — emas,
-// lapis lazuli (ultramarin), lalu batu permata (zamrud, nilam, delima, kecubung, pirus), lalu warna lembut.
-export const HARGA_WARNA = {
-  'Golden Sand': 250_000,
-  'Lapis Lazuli': 225_000,
-  Emerald: 200_000,
-  'Sapphire Night': 185_000,
-  Pomegranate: 170_000,
-  Amethyst: 155_000,
-  Turquoise: 140_000,
-  'Midnight Teal': 125_000,
-  'Ivory Marble': 110_000,
-  'Rose Dawn': 100_000,
-};
-export const hargaJuz = (j) => HARGA_WARNA[suasana(j).mood];
 
 export const GALERI = {
   quran: {
     nama: "Al-Qur'an Al-Karim — The Living Illuminated Mushaf",
     simbol: 'QURAN',
     folder: 'kanvas-quran',
-    deskripsi: "Thirty-one living canvases of the Holy Qur'an: one canvas holding all 30 juz and one canvas for each juz. Every page of the 15-line Madinah mushaf (Hafs 'an 'Asim, King Fahd Complex text) is set in a gilded, illuminated frame whose jewel colours, borders, girih patterns and living backgrounds change with every juz — fireflies, falling stars, rose petals, aurora, lanterns and light. Every verse can be heard from 149 reciters of the world, verse by verse, streamed from public Qur'an audio CDNs; 17 translations and tafsir in 14 languages; a verse pointer that follows the recitation; search and filter by juz, surah or verse. No watermark and no branding inside the artwork. Editions of 10 for every juz and 5 for the complete mushaf, priced by the jewel colour of each canvas; creator fee 2.5%. Open to offers.",
+    deskripsi: "Thirty-one living canvases of the Holy Qur'an: one canvas holding all 30 juz and one canvas for each juz. Every page of the 15-line Madinah mushaf (Hafs 'an 'Asim, King Fahd Complex text) is set in a gilded, illuminated frame whose jewel colours, borders, girih patterns and living backgrounds change with every juz — fireflies, falling stars, rose petals, aurora, lanterns and light. Every verse can be heard from 149 reciters of the world, verse by verse, streamed from public Qur'an audio CDNs; 17 translations and tafsir in 14 languages; a verse pointer that follows the recitation; search and filter by juz, surah or verse. No watermark and no branding inside the artwork. Every canvas is an edition of 10,000 at one fixed price; creator fee 2.5%.",
   },
 };
 
@@ -79,10 +68,10 @@ export function naikVersi(cfg, versi = VERSI, at = new Date().toISOString()) {
   return true;
 }
 
-/** Daftar token galeri Al-Qur'an: { id, juz (0 = lengkap), edisi, usd, halaman: berkas kanvas, sampul } */
+/** Daftar token galeri Al-Qur'an: { id, juz (0 = lengkap), edisi, usd per eksemplar, halaman: berkas kanvas, sampul } */
 export function tokenQuran() {
   const t = [];
-  for (let j = 1; j <= 30; j += 1) t.push({ id: j, juz: j, edisi: EDISI_JUZ, usd: hargaJuz(j), halaman: `juz-${j}.html`, sampul: `sampul/${j}.jpg`, render: `juz-${j}.html?sampul=1` });
+  for (let j = 1; j <= 30; j += 1) t.push({ id: j, juz: j, edisi: EDISI, usd: HARGA_USD, halaman: `juz-${j}.html`, sampul: `sampul/${j}.jpg`, render: `juz-${j}.html?sampul=1` });
   t.push({ ...KANVAS_LENGKAP, juz: 0, halaman: 'index.html', sampul: `sampul/${KANVAS_LENGKAP.id}.jpg`, render: 'index.html?sampul=1' });
   return t;
 }
@@ -95,7 +84,7 @@ export function metadataQuran(meta, t, cidMedia, jumlahQari = 149, jumlahTerjema
   if (!t.juz) {
     return {
       name: "Al-Qur'an — The Complete Mushaf (30 Juz)",
-      description: `The complete Holy Qur'an in one living canvas: all 30 juz, 114 surahs, 6,236 verses on 604 gilded pages of the 15-line Madinah mushaf, opening with an illuminated frontispiece and an index of the 30 juz. The jewel colours, borders, girih patterns and living backgrounds change with every juz as you turn the pages. Every verse can be heard from ${jumlahQari} reciters of the world, verse by verse, with ${jumlahTerjemah} translations and tafsir in 14 languages, a verse pointer that follows the recitation, and search by juz, surah or verse. Edition of ${t.edisi}. Creator fee 2.5%. Open to offers.`,
+      description: `The complete Holy Qur'an in one living canvas: all 30 juz, 114 surahs, 6,236 verses on 604 gilded pages of the 15-line Madinah mushaf, opening with an illuminated frontispiece and an index of the 30 juz. The jewel colours, borders, girih patterns and living backgrounds change with every juz as you turn the pages. Every verse can be heard from ${jumlahQari} reciters of the world, verse by verse, with ${jumlahTerjemah} translations and tafsir in 14 languages, a verse pointer that follows the recitation, and search by juz, surah or verse. Edition of ${t.edisi.toLocaleString('en-US')} at one fixed price. Creator fee 2.5%.`,
       image: `${dasar}${t.sampul}`,
       animation_url: `${dasar}${t.halaman}`,
       attributes: [
@@ -113,7 +102,7 @@ export function metadataQuran(meta, t, cidMedia, jumlahQari = 149, jumlahTerjema
   const rentang = `${meta.surah[r.as - 1].lt} ${r.aa} – ${meta.surah[r.es - 1].lt} ${r.ea}`;
   return {
     name: `Al-Qur'an — Juz ${t.juz} · ${rentang}`,
-    description: `Juz ${t.juz} of the Holy Qur'an as a living illuminated mushaf: ${rentang}, ${r.ayat} verses on ${r.halaman} gilded pages (pages ${r.halAwal}–${r.halAkhir} of the 15-line Madinah mushaf), opening with an illuminated frontispiece. Mood: ${s.mood}, with a living ${s.scene.toLowerCase()} background and a ${s.border.toLowerCase()} border. Every verse can be heard from ${jumlahQari} reciters of the world, verse by verse, with ${jumlahTerjemah} translations and tafsir in 14 languages, a verse pointer that follows the recitation, and search by surah or verse. Edition of ${t.edisi}. Creator fee 2.5%. Open to offers.`,
+    description: `Juz ${t.juz} of the Holy Qur'an as a living illuminated mushaf: ${rentang}, ${r.ayat} verses on ${r.halaman} gilded pages (pages ${r.halAwal}–${r.halAkhir} of the 15-line Madinah mushaf), opening with an illuminated frontispiece. Mood: ${s.mood}, with a living ${s.scene.toLowerCase()} background and a ${s.border.toLowerCase()} border. Every verse can be heard from ${jumlahQari} reciters of the world, verse by verse, with ${jumlahTerjemah} translations and tafsir in 14 languages, a verse pointer that follows the recitation, and search by surah or verse. Edition of ${t.edisi.toLocaleString('en-US')} at one fixed price. Creator fee 2.5%.`,
     image: `${dasar}${t.sampul}`,
     animation_url: `${dasar}${t.halaman}`,
     attributes: [

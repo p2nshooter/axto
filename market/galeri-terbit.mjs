@@ -1,6 +1,8 @@
 /**
  * Penerbit galeri kanvas Mahakarya (workflow galeri-kanvas.yml). Pemilik, 2 Des 2026: „Pastikan langsung listing di opensea
- * dengan harga $10k-$500k, supply nya dari 1-10, fee creator 2,5% tanpa batas, dan tampilin jg di axto.io“.
+ * dengan harga $10k-$500k, supply nya dari 1-10, fee creator 2,5% tanpa batas, dan tampilin jg di axto.io“. Pemilik, 3 Des
+ * 2026: „Alquran jadiin listing biasa aja“ · „Supply alquran juga di bikin 10000/10000 harga $1000“ — edisi & harga per
+ * token dari galeri.mjs (Al-Qur'an v2: 31 kanvas × 10.000 eksemplar, $1.000 per eksemplar, harga tetap tanpa tawaran).
  *  1. Wallet = 0xc619 (secret PENJUAL_PRIVATE_KEY); kunci lain → berhenti tanpa transaksi. Kunci tidak pernah dicetak.
  *  1b. Kontrak versi lama (cfg.lama — galeri.mjs naikVersi; pemilik 2 Des 2026: harga & suplai Al-Qur'an diganti, „Ga
  *     apa2 pake gas baru klo saldonya cukup“): SEMUA listing 0xc619 di kontrak lama dibatalkan dulu dalam SATU transaksi
@@ -8,9 +10,12 @@
  *     terbukti mati di Seaport — harga lama tidak pernah bisa dibeli berdampingan dengan harga baru.
  *  2. Kontrak AxtoKanvas dideploy SEKALI (transaksi dicatat ke R2 sebelum ditunggu) dengan metadata ipfs://<cidMeta>/.
  *  3. Folder metadata baru di IPFS → setURIs (OpenSea diberi tahu lewat ERC-4906). Kanvas yang belum ada dicetak sekali
- *     dengan edisinya (1–10).
+ *     dengan edisinya (1–10.000, AxtoKanvas.MAKS_EDISI).
  *  4. Konduit OpenSea disetujui sekali; setiap kanvas yang masih di wallet dilisting harga tetap per eksemplar (Chainlink
  *     ETH/USD, 3 angka penting) untuk seluruh sisa edisi dalam satu listing, 180 hari; diperbarui 3 hari sebelum habis.
+ *     Listing ERC-1155 bisa dibeli sebagian: sisanya tetap aktif, jadi penjualan TIDAK memicu listing baru (tidak ada
+ *     listing ganda untuk eksemplar yang sama). Bila OpenSea menolak total harga sisa edisi yang tidak bulat (> 4 angka
+ *     penting), sisa itu dipecah per digit (mis. 9.997 = 9.000 + 900 + 90 + 7) — harga per eksemplar tetap sama.
  *  5. Status → R2 axto-nft-data/cfg/galeri-<nama>.json (juga dibaca halaman galeri axto.io).
  */
 import { readFileSync, appendFileSync } from 'node:fs';
@@ -31,6 +36,7 @@ async function osApi(path) {
   throw new Error('OpenSea sibuk');
 }
 const PENUH = /maximum limit of \d[\d,]* active listings/i;
+const KELIPATAN = /significant digits|allowed increment/i;
 
 export const CONDUIT = '0x1E0049783F008A0085193E00003D00cd54003c71';
 const FEED = '0x71041dddad3595F9CEd3DcCFBe3D1F4b0a16Bb70';
@@ -39,12 +45,24 @@ export const LIST_HARI = 180;
 const PERBARUI = 3 * 86_400;
 const art = () => JSON.parse(readFileSync(new URL('../contracts/out/AxtoKanvas.json', import.meta.url), 'utf8'));
 
-/** USD → wei per eksemplar, dibulatkan KE ATAS ke 3 angka penting (total ≤ 10 eksemplar tetap ≤ 4 angka penting OpenSea). */
+/**
+ * USD → wei per eksemplar, dibulatkan KE ATAS ke 3 angka penting. Total untuk 10.000 eksemplar (pangkat 10) tetap 3 angka
+ * penting dan satu digit × harga per eksemplar ≤ 4 angka penting (aturan OpenSea). Banyak nol di belakang juga membuat fee
+ * OpenSea/kreator (basis poin) habis dibagi jumlah eksemplar, syarat Seaport untuk pembelian sebagian.
+ */
 export function weiSatuan(usd, ethUsd8) {
   const wei = (BigInt(usd) * 10n ** 26n + ethUsd8 - 1n) / ethUsd8;
   const digit = wei.toString().length;
   const langkah = digit > 3 ? 10n ** BigInt(digit - 3) : 1n;
   return ((wei + langkah - 1n) / langkah) * langkah;
+}
+
+/** Jumlah eksemplar → bagian satu digit (9.997 → [9000, 900, 90, 7]); total tiap bagian ≤ 4 angka penting. */
+export function pecahDigit(n) {
+  const out = [];
+  let k = 1;
+  for (let x = n; x > 0; x = Math.floor(x / 10), k *= 10) if (x % 10) out.unshift((x % 10) * k);
+  return out;
 }
 
 export async function terbitGaleri({ nama = process.env.GALERI || 'quran', io = realIO(), provider = null, kunci = process.env.PENJUAL_PRIVATE_KEY, pemilik = PEMILIK, now = () => Math.floor(Date.now() / 1000), log = console.log, sdk: sdkIn = null, tungguIndeksMs = 12 * 60_000, jeda = 30_000, batalSebagian = Number(process.env.BATAL_SEBAGIAN || 0), batalDari = process.env.BATAL_DARI || 'quran', api = osApi, batal = batalkan, cekAktif = null } = {}) {
@@ -115,7 +133,7 @@ export async function terbitGaleri({ nama = process.env.GALERI || 'quran', io = 
       const dariApi = pesanan.filter((x) => punyaLama.get(String(x.hash).toLowerCase()) === l).map((x) => x.hash);
       if (dariApi.length) l.batal = [...(l.batal ?? []), { at, tx: r.tx ?? null, ditemukan: dariApi.length, dibatalkan: dariApi.filter((h) => batalSet.has(String(h).toLowerCase())).length, biayaEth: r.biayaEth ?? null, alasan: r.alasan ?? null }].slice(-5);
       // tertutup bila setiap listing lama yang tercatat (hash dari createListing) + yang ditemukan di OpenSea sudah mati di Seaport
-      const dicatat = Object.values(l.listing ?? {}).map((x) => x?.hash).filter(Boolean);
+      const dicatat = Object.values(l.listing ?? {}).flatMap((x) => [x?.hash, ...(x?.bagian ?? []).map((b) => b?.hash)]).filter(Boolean);
       const sisa = await (cekAktif ?? ((hs) => hashAktif(prov, hs)))([...new Set([...dicatat, ...dariApi])]);
       if (!sisa.length) { l.tutup = true; l.tutupAt = at; log(`Kontrak lama v${l.versi} ${l.address}: semua listing sudah tidak aktif — ditutup.`); }
       else errors.push(`kontrak lama ${l.address}: ${sisa.length} listing masih aktif di Seaport (${sisa.slice(0, 3).map((h) => h.slice(0, 12)).join(', ')}…)`);
@@ -208,14 +226,27 @@ export async function terbitGaleri({ nama = process.env.GALERI || 'quran', io = 
       const punya = Number(await c.balanceOf(wallet.address, t.id));
       if (!punya) { sisa.delete(t.id); delete cfg.listing[t.id]; continue; }
       const l = cfg.listing[t.id];
-      if (l && l.until > now() + PERBARUI && l.usd === t.usd && l.qty === punya) { sisa.delete(t.id); continue; }
+      // listing yang sudah terbeli sebagian tetap aktif untuk sisanya (punya ≤ qty) → tidak dilisting ulang sebelum habis
+      if (l && l.until > now() + PERBARUI && l.usd === t.usd && punya <= l.qty) { sisa.delete(t.id); continue; }
       try {
         if (!(await io.indexed(chain, cfg.address, t.id))) { await io.refresh(chain, cfg.address, t.id).catch(() => false); continue; }
         const satuan = weiSatuan(t.usd, ethUsd8);
         const until = now() + LIST_HARI * 86_400;
         // SDK: amount = harga SELURUH jumlah dalam listing (pembeli boleh membeli sebagian, harga per eksemplar tetap)
-        const baru = await sdk.createListing({ asset: { tokenAddress: cfg.address, tokenId: String(t.id) }, accountAddress: wallet.address, amount: fmt(satuan * BigInt(punya)), quantity: punya, expirationTime: until });
-        cfg.listing[t.id] = { until, usd: t.usd, eth: fmt(satuan), qty: punya, at: new Date().toISOString(), ...(baru?.orderHash ? { hash: baru.orderHash } : {}) };
+        const pasang = (qty) => sdk.createListing({ asset: { tokenAddress: cfg.address, tokenId: String(t.id) }, accountAddress: wallet.address, amount: fmt(satuan * BigInt(qty)), quantity: qty, expirationTime: until });
+        const catat = { until, usd: t.usd, eth: fmt(satuan), qty: punya, at: new Date().toISOString() };
+        try {
+          const baru = await pasang(punya);
+          cfg.listing[t.id] = { ...catat, ...(baru?.orderHash ? { hash: baru.orderHash } : {}) };
+        } catch (e) {
+          if (!KELIPATAN.test(String(e?.message ?? e)) || pecahDigit(punya).length < 2) throw e;
+          // total sisa edisi yang tidak bulat ditolak OpenSea → satu listing per digit, harga per eksemplar sama
+          const bagian = [];
+          try { for (const q of pecahDigit(punya)) bagian.push({ qty: q, hash: (await pasang(q))?.orderHash ?? null }); } finally {
+            if (bagian.length) cfg.listing[t.id] = { ...catat, qty: bagian.reduce((n, b) => n + b.qty, 0), bagian };
+          }
+          log(`#${t.id}: ${punya} eksemplar dilisting dalam ${bagian.length} bagian (${bagian.map((b) => b.qty).join(' + ')}).`);
+        }
         dibuat += 1;
         sisa.delete(t.id);
         simpan('melisting');

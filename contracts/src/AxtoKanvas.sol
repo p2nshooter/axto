@@ -10,8 +10,9 @@ import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
  * @title AxtoKanvas
  * @notice Galeri kanvas Mahakarya berbentuk edisi (ERC-1155) — pemilik, 2 Des 2026: „Pastikan langsung listing di opensea
  *  dengan harga $10k-$500k, supply nya dari 1-10, fee creator 2,5% tanpa batas“ · „total Galery Mahakarya Alquran ada 31
- *  Canvas“ · galeri kitab Muslim & hadits minimal 50 kanvas masing-masing.
- *  - Setiap kanvas = satu id; edisinya (1–10) dicetak SEKALI ke wallet pemilik dan tidak pernah bisa ditambah.
+ *  Canvas“ · galeri kitab Muslim & hadits minimal 50 kanvas masing-masing. Pemilik, 3 Des 2026: „Supply alquran juga di
+ *  bikin 10000/10000 harga $1000“ · „Kitab2 jg supply nya setiap kanvas 10000/10000“ → batas edisi per kanvas 10.000.
+ *  - Setiap kanvas = satu id; edisinya (1–10.000) dicetak SEKALI ke wallet pemilik dan tidak pernah bisa ditambah.
  *  - Metadata & kanvas di IPFS: uri(id) = <base><id>.json, contractURI = <contract> (ipfs://…). Pemilik bisa memindah alamat
  *    (setURIs) — OpenSea diberi tahu lewat ERC-4906 BatchMetadataUpdate.
  *  - Fee kreator 2,5 % (ERC-2981) untuk SETIAP penjualan, tanpa batas jumlah pembeli.
@@ -23,6 +24,8 @@ contract AxtoKanvas is ERC1155, ERC2981, Ownable {
     string private _contract;
     mapping(uint256 => uint256) private _supply;
     uint256 public kanvas;
+    /// @notice Batas eksemplar satu kanvas (Al-Qur'an dan kitab: 10.000).
+    uint256 public constant MAKS_EDISI = 10_000;
 
     /// @dev ERC-4906: OpenSea memuat ulang metadata.
     event BatchMetadataUpdate(uint256 _fromTokenId, uint256 _toTokenId);
@@ -39,12 +42,12 @@ contract AxtoKanvas is ERC1155, ERC2981, Ownable {
         _setDefaultRoyalty(owner_, 250);
     }
 
-    /// @notice Cetak edisi kanvas (sekali per id, 1–10 eksemplar) ke wallet pemilik.
+    /// @notice Cetak edisi kanvas (sekali per id, 1–MAKS_EDISI eksemplar) ke wallet pemilik.
     function mintBatch(uint256[] calldata ids, uint256[] calldata amounts) external onlyOwner {
         require(ids.length == amounts.length && ids.length > 0, "panjang");
         for (uint256 i; i < ids.length; ++i) {
             require(ids[i] > 0, "id 0");
-            require(amounts[i] >= 1 && amounts[i] <= 10, "edisi 1-10");
+            require(amounts[i] >= 1 && amounts[i] <= MAKS_EDISI, "edisi 1-10000");
             require(_supply[ids[i]] == 0, "sudah dicetak");
             _supply[ids[i]] = amounts[i];
         }

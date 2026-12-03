@@ -111,5 +111,10 @@ cuma view nampilin link dari opensea“.
     menawarkan tautan gateway tanpa CSP (`<cid>.ipfs.4everland.io`).
   - **Latar hidup & tidak monoton**: setiap juz punya suasana sendiri; semua gerak berhenti untuk prefers-reduced-motion.
   - **Bisa difilter** per juz, per surah, per ayat; hasil filter per ayat langsung membuka halamannya dan menandai ayatnya.
-- **Galeri kitab Muslim & hadits**: judul galeri bahasa Inggris, minimal 50 kanvas masing-masing (`docs/BLUEPRINT.md`
-  no. 59) — belum dibuat.
+- **Galeri kitab Muslim & hadits**: judul galeri bahasa Inggris, minimal 50 kanvas masing-masing; 1 jilid = 1 kanvas,
+  dibacakan, terjemah manusia Inggris + Indonesia, dua halaman besar Arab/terjemah (`docs/BLUEPRINT.md` no. 59 & 61) —
+  belum dibuat.
+- **Suplai & harga galeri Muslim (pemilik, 3 Des 2026: „Supply alquran juga di bikin 10000/10000 harga $1000“ · „Kitab2 jg
+  supply nya setiap kanvas 10000/10000“ · „$1k aja per jilid“)**: setiap kanvas Al-Qur'an dan kitab 10.000 eksemplar,
+  seluruhnya dijual, $1.000 per eksemplar, harga tetap tanpa tawaran („listing biasa“). Al-Qur'an dilisting di OpenSea;
+  kitab hanya dijual di axto.io. Satu kontrak AxtoKanvas per galeri (`MAKS_EDISI` 10.000, cetak sekali per kanvas).

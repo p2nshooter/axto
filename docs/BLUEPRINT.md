@@ -313,5 +313,37 @@ Aturan kerja yang terbuka untuk kontributor:
     setiap 1 kitab 1 canvas, punya voice dan punya translate bahasa Inggris dan penunjuk text“) — kanvas dengan teks Arab,
     terjemah Inggris, suara (Web Speech peramban, gratis, tanpa berkas audio) & penunjuk teks; dibangun sesudah galeri
     Al-Qur'an selesai. Semua galeri: listing OpenSea $10k–$500k, supply 1–10, fee kreator 2,5 % tanpa batas, tampil di
-    axto.io, berkas di IPFS (bukan worker).
-
+    axto.io, berkas di IPFS (bukan worker). **Diperbarui 3 Des 2026 — lihat no. 61–62** (10.000/10.000 @ $1.000; kitab
+    hanya dijual di axto.io).
+60. **Kanvas Al-Qur'an: halaman terjemah yang dibacakan, mode Arab / Terjemah / Keduanya** (3 Des 2026: „Alquran juga
+    bikinin halaman translate nya yg bisa di bacakan, jika ingin membaca tafsirnya saja, atau ke duanya kanan kiri“) —
+    tombol „Mode baca“ di 31 kanvas: *Halaman* = Arab / Terjemah / Keduanya (Keduanya = dua halaman besar: mushaf di kanan,
+    halaman terjemahnya di kiri; di ponsel bergantian), *Dibacakan* = Qari / Terjemah / Keduanya (qari membaca ayat, lalu
+    terjemahnya). Terjemah dibacakan rekaman manusia bila ada (Inggris Sahih International, Rusia Kuliev, Persia Makarem),
+    selain itu suara perangkat (Web Speech peramban — gratis, tanpa berkas audio); perangkat tanpa suara bahasa itu diberi
+    tahu dan qari tetap berjalan. Satu halaman terjemah untuk setiap halaman mushaf (604), ayat yang dibacakan ditandai,
+    tafsir panjang digulir di dalam halaman. Alamat `?tampil=ar|tr|dua&baca=qari|tr|dua`. Teks terjemah/tafsir apa adanya
+    dari edisi manusia (tidak pernah terjemahan mesin).
+61. **Galeri kitab: 1 jilid = 1 kanvas, dibacakan, Inggris + Indonesia, hanya dijual di axto.io** (3 Des 2026: „Mahakarya 50
+    Kitab2 islam & Mahakarya 50 kitab hadits jg blm di bikin ya, bikin aja tp jual di axto.io jgn di opensea … semua di
+    bacakan & punya translate bahasa Inggris + bahasa Indonesia, ada pilihan Baca Text Arab nya saja, baca translate nya
+    saja dan baca ke duanya, ada jg menampilkan halaman, Translate jg punya halaman yg bisa di tampilkan, jadi make 2
+    halaman besar kanan kiri, satunya text Arab sebelahnaya translate nya“ · „12 kitab, 1 jilid 1 NFT, klo lebih dari 50
+    canvas, bikin se adanya, klo 12 kitab ada 100 jilid, bikin semuanya“ · „Hanya terjemahan manusia“ · harga: „Per kitab
+    harga $5k saja“ → „Maksudnya per jilid“ → „$1k aja per jilid“ · suplai: „Tiap kitab 100 edisi“ → „Kitab2 jg supply nya
+    setiap kanvas 10000/10000“) — setiap jilid satu kanvas, 10.000 eksemplar, seluruhnya dijual, $1.000 per eksemplar,
+    harga tetap; kontrak AxtoKanvas (batas 10.000 eksemplar per kanvas) ditandatangani 0xc619; TIDAK dilisting di OpenSea.
+    Belum dibuat.
+62. **Al-Qur'an v2: listing biasa, 10.000/10.000 @ $1.000** (3 Des 2026: „Alquran jadiin listing biasa aja“ · „Supply alquran
+    juga di bikin 10000/10000 harga $1000“) — menggantikan syarat 2 Des (10 eksemplar per juz, 5 kanvas 30 juz, $100k–$250k
+    menurut warna premium, $500k, bisa ditawar), sebelum kontrak v2 di-deploy. 31 kanvas (30 juz + kanvas 30 juz; kanvas
+    30 juz ikut — asumsi yang dilaporkan ke pemilik) masing-masing 10.000 eksemplar = 310.000, seluruhnya dilisting harga
+    tetap $1.000 per eksemplar (Chainlink ETH/USD, 3 angka penting), tanpa tawaran; satu listing per kanvas di OpenSea yang
+    bisa dibeli sebagian. Kontrak v2 baru (AxtoKanvas `MAKS_EDISI` = 10.000) karena suplai v1 (0x62e6…1549, edisi 1–10) tidak
+    bisa ditambah.
+63. **Menu „NFT Muslim“ + SEO berkualitas** (3 Des 2026: „Di menu axto.io nanti di pisahkan husus NFT Muslim Beserta Galeri
+    nya, agar mudah di cari“ · „SEO nya jg di update, pastikan SEO berkualiats“) — menu sendiri di axto.io untuk galeri
+    Al-Qur'an, Kitab Hadits dan Kitab Islam; halaman galeri & per kanvas statis dengan SEO lengkap: judul & deskripsi unik
+    EN/ID, canonical, hreflang, Open Graph/Twitter dari sampul IPFS, data terstruktur JSON-LD (koleksi, daftar kanvas,
+    penawaran $1.000), sitemap, tautan internal; tanpa membebani worker. Dikerjakan bersama desain ulang axto.io
+    (`docs/PEKERJAAN-TERTUNDA.md` A5 & A10).

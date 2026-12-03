@@ -11,25 +11,32 @@ semua pekerjaan koin AXTO ditunda sampai NFT live.
 
 ## A. Pekerjaan NFT (dikerjakan pertama sesudah aliran dana live)
 
-### A1. Al-Qur'an Al-Karim v2 — supply 10 per juz, 5 kanvas 30 juz, harga menurut warna premium
-- Pemilik, 2 Des: „supply nya 10 semua, harganya $100k-$250k, harga mengikuti warna premium, yg 30 Juz Supply 5 harga
-  $500k, semuanya bisa di tawar“ · „Ga apa2 pake gas baru klo saldonya cukup“.
-- Kode sudah ada di PR #80 (`mahakarya/galeri.mjs` versi 2, `market/galeri-terbit.mjs` langkah 1b, uji 44/44 lulus).
+### A1. Al-Qur'an Al-Karim v2 — 31 kanvas × 10.000 eksemplar (10000/10000), $1.000 per eksemplar, harga tetap
+- **Pemilik, 3 Des: „Supply alquran juga di bikin 10000/10000 harga $1000“** — berlaku untuk 31 kanvas (30 juz + kanvas
+  30 juz; asumsi kanvas 30 juz ikut, dilaporkan ke pemilik): 310.000 eksemplar, seluruhnya dilisting $1.000 per eksemplar.
+  Menggantikan syarat 2 Des: ~~„supply nya 10 semua, harganya $100k-$250k, harga mengikuti warna premium, yg 30 Juz Supply
+  5 harga $500k, semuanya bisa di tawar“~~ (v2 belum pernah di-deploy, jadi tidak ada biaya tambahan). Tetap berlaku:
+  „Ga apa2 pake gas baru klo saldonya cukup“.
+- Kode di PR #80: `mahakarya/galeri.mjs` versi 2 (3 Des: `EDISI` 10.000, `HARGA_USD` 1.000, teks tawaran dihapus dari
+  metadata), `contracts/src/AxtoKanvas.sol` (3 Des: `MAKS_EDISI` 10.000 — v1 hanya 1–10), `market/galeri-terbit.mjs`
+  langkah 1b + (3 Des) listing yang terbeli sebagian tidak dilisting ulang, sisa edisi tak bulat yang ditolak OpenSea
+  dipecah per digit. Uji 3 Des: kontrak AxtoKanvas 3/3, pasar 46/46.
   Satu pemeriksaan PR gagal: `foto (6)` (produksi foto mahakarya Seri VI, bukan kode galeri) — dicek sebelum merge.
 - `galeri-kanvas.yml` sengaja DIMATIKAN (disabled_manually) sampai PR #80 masuk, supaya kode lama tidak men-deploy v2
   tanpa menutup v1 atau melisting harga lama.
 - Rencana jalan: jeda `opensea-list.yml` → hidupkan `galeri-kanvas.yml` → dispatch `galeri=quran, langkah=semua, batal=4`
   (27 listing v1 harga lama + 4 listing Qur'an generatif tanpa gambar = 31 slot untuk 31 listing v2) → baca log (tx batal,
-  alamat kontrak v2, cetak 305 eksemplar, 31 listing) → hidupkan lagi `opensea-list.yml`.
-- Biaya nyata (struk): deploy ±0,0000122 ETH, cetak ±0,0000089 ETH, batal 30 pesanan ±0,0000073 ETH → total ±0,000029 ETH;
-  saldo 0xc619 0,000109 ETH cukup.
+  alamat kontrak v2, cetak 310.000 eksemplar = 31 × 10.000, 31 listing) → hidupkan lagi `opensea-list.yml`.
+- Biaya nyata (struk): deploy ±0,0000122 ETH, cetak ±0,0000089 ETH (biaya cetak tidak bergantung jumlah eksemplar), batal
+  30 pesanan ±0,0000073 ETH → total ±0,000029 ETH; saldo 0xc619 0,000109 ETH cukup.
 - **BARU (3 Des): listing v2 harus memakai aliran dana baru** — hasil penjualannya ikut aturan Kas NFT (fee kreator 2,5 %
   → Owner, sisanya 50 % BuyBack / 50 % Owner, pembeli pertama tercatat).
 - **BARU (3 Des): „Alquran jadiin listing biasa aja“** — listing harga tetap, TANPA tawaran: teks „bisa ditawar / Bisa
-  ditawar / negotiable“ dihapus dari kanvas, metadata v2, museum (A4), dan mesin listing.
+  ditawar / negotiable“ dihapus dari kanvas, metadata v2, museum (A4), dan mesin listing. Metadata v2 sudah (3 Des).
+  Sisa: museum (A4).
 - **BARU (3 Des): tampilan 31 kanvas harus beres DULU sebelum listing v2** — lihat A2.
-- Sesudah live: lapor ke pemilik (tabel warna → harga), sarankan menyembunyikan koleksi v1 di OpenSea. Membakar token v1
-  hanya dengan izin tertulis pemilik.
+- Sesudah live: lapor ke pemilik (alamat kontrak v2, 31 listing × 10.000 @ $1.000 dalam ETH), sarankan menyembunyikan
+  koleksi v1 di OpenSea. Membakar token v1 hanya dengan izin tertulis pemilik.
 
 ### A2. Tampilan 31 kanvas Al-Qur'an (berlaku untuk `index.html` dan `juz-1…30.html`, satu `app.js`)
 Pemilik, 3 Des (tangkapan OpenSea „The Complete Mushaf (30 Juz)“): „Sebelum listing Sully terbaru, lihat dulu atas bawahnya,
@@ -46,6 +53,10 @@ berlaku di 31 kanvas alquranul karim“.
 5. Panel cari/filter: begitu pengguna mengetik lalu menekan „Buka“, panel langsung tertutup dan halaman/ayat yang dicari
    terbuka dan ditandai — tidak diam seperti galat.
 6. Media di IPFS ikut berubah (CID media baru) → metadata v2 menunjuk CID baru. Sampul diambil ulang.
+7. **BARU (3 Des): halaman terjemah yang dibacakan** — „Alquran juga bikinin halaman translate nya yg bisa di bacakan, jika
+   ingin membaca tafsirnya saja, atau ke duanya kanan kiri“ (`docs/BLUEPRINT.md` no. 60): mode Halaman Arab / Terjemah /
+   Keduanya (mushaf kanan, terjemah kiri) dan Dibacakan Qari / Terjemah / Keduanya. Kode selesai & diuji di peramban
+   (9 tampilan + 7 skenario suara); sisa: uji tumpang-tindih semua ukuran layar, commit ke PR #80.
 
 ### A3. Galeri „ratusan juta NFT“ di axto.io (belum di OpenSea, bisa dibeli di axto.io)
 - Pemilik, 2–3 Des: „Yg kosong2 gini jgn di tampilin klo di opensea nya g ada, tampilinya ke menu yg gabung ratusan juta NFT,
@@ -72,6 +83,10 @@ berlaku di 31 kanvas alquranul karim“.
 ### A5. Menu axto.io dipisah jelas (perintah 3 Des, bagian dari aliran dana)
 - „Sudah di OpenSea — bisa dibeli di axto.io“ (listing resmi OpenSea, beli dari halaman axto.io).
 - „Belum di OpenSea — beli langsung di axto.io“ (galeri ratusan juta NFT).
+- **„NFT Muslim“** — pemilik, 3 Des: „Di menu axto.io nanti di pisahkan husus NFT Muslim Beserta Galeri nya, agar mudah di
+  cari“ · „SEO nya jg di update, pastikan SEO berkualiats“: menu khusus galeri Al-Qur'an, Kitab Hadits, Kitab Islam;
+  halaman galeri & per kanvas statis dengan SEO lengkap (judul/deskripsi unik EN+ID, canonical, hreflang, OG/Twitter dari
+  sampul IPFS, JSON-LD, sitemap, tautan internal). `docs/BLUEPRINT.md` no. 63; dikerjakan bersama A10.
 
 ### A6. Konsistensi informasi
 - Teks i18n (mis. halaman OpenSea „Pembelian terjadi langsung di OpenSea; axto.io hanya menampilkan“ → bisa juga dibeli di
@@ -87,6 +102,11 @@ berlaku di 31 kanvas alquranul karim“.
 - Pemilik: „Mahakarya Kitab Muslim & Mahakarya Kitab Hadits (Pake bhs Inggris ya judul galerynya), bikin minimal 50 canvas di
   1 Mahakarya Kitab dan 50 Canvas Mahakarya Hadits“. Aturan sama dengan Al-Qur'an: tanpa merek/tanda air, suara lewat CDN,
   latar hidup, filter, IPFS, kontrak ditandatangani 0xc619.
+- **3 Des** (`docs/BLUEPRINT.md` no. 61): „bikin aja tp jual di axto.io jgn di opensea“; 12 kitab hadits berlisensi, 1 jilid
+  = 1 kanvas, semua jilidnya; dibacakan, terjemah Inggris + Indonesia **hanya terjemahan manusia**; tampilan Arab /
+  terjemah / keduanya (dua halaman besar kanan-kiri); **„Kitab2 jg supply nya setiap kanvas 10000/10000“** + „$1k aja per
+  jilid“ → 10.000 eksemplar per jilid, seluruhnya dijual, $1.000 per eksemplar, harga tetap. Kontrak AxtoKanvas
+  (`MAKS_EDISI` 10.000) dipakai ulang, satu kontrak per galeri.
 
 ### A9. Lain-lain NFT
 - Batas 50.000 listing aktif per wallet OpenSea (#55): mesin berhenti rapi, sapu hanya token bergambar.

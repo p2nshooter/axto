@@ -1,10 +1,10 @@
-/** Penerbit galeri kanvas di ganache: hanya wallet pemilik, deploy sekali, cetak edisi 1–10, listing per kanvas. */
+/** Penerbit galeri kanvas di ganache: hanya wallet pemilik, deploy sekali, cetak edisi 1–10.000, listing per kanvas. */
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ganache from 'ganache';
 import { ethers } from 'ethers';
-import { terbitGaleri, weiSatuan, CONDUIT } from '../galeri-terbit.mjs';
+import { terbitGaleri, weiSatuan, pecahDigit, CONDUIT } from '../galeri-terbit.mjs';
 
 const art = (n) => JSON.parse(readFileSync(new URL(`../../contracts/out/${n}.json`, import.meta.url), 'utf8'));
 let server, provider, w, feed;
@@ -27,6 +27,22 @@ test('harga per eksemplar dibulatkan ke atas 3 angka penting', () => {
   assert.equal(wei, 83_400_000_000_000_000_000n); // 83,333… ETH → 83,4 ETH
   assert.ok(wei * 3000n >= 250_000n * 10n ** 18n);
   assert.equal(weiSatuan(10_000, 3123_45678901n), 3_210_000_000_000_000_000n);
+  // Al-Qur'an v2: $1.000 per eksemplar → 0,334 ETH; total 10.000 eksemplar = 3.340 ETH (tetap 3 angka penting)
+  const satu = weiSatuan(1_000, 3000n * 10n ** 8n);
+  assert.equal(satu, 334_000_000_000_000_000n);
+  assert.equal((satu * 10_000n).toString().replace(/0+$/, ''), '334');
+});
+
+test('sisa edisi dipecah per digit; total tiap bagian ≤ 4 angka penting', () => {
+  assert.deepEqual(pecahDigit(10_000), [10_000]);
+  assert.deepEqual(pecahDigit(9_997), [9_000, 900, 90, 7]);
+  assert.deepEqual(pecahDigit(10_500), [10_000, 500]);
+  assert.deepEqual(pecahDigit(7), [7]);
+  for (const n of [9_997, 1_234, 9_999, 5_001]) {
+    const b = pecahDigit(n);
+    assert.equal(b.reduce((x, y) => x + y, 0), n);
+    for (const q of b) assert.ok((999n * BigInt(q)).toString().replace(/0+$/, '').length <= 4, `${q}`);
+  }
 });
 
 test('berhenti tanpa transaksi bila kunci bukan wallet pemilik', async () => {
@@ -77,23 +93,25 @@ test('kanvas yang belum terindeks OpenSea diminta refresh dan dicatat menunggu',
   assert.deepEqual(JSON.parse(R2[KUNCI]).menungguIndeks, [31]);
 });
 
-// ── versi 2 (pemilik, 2 Des 2026: supply 10 per juz, 5 kanvas 30 juz, harga $100k–$250k menurut warna, bisa ditawar) ──
-import { tokenQuran, naikVersi, hargaJuz, suasana, HARGA_WARNA, VERSI } from '../../mahakarya/galeri.mjs';
+// ── versi 2 (pemilik, 3 Des 2026: „Supply alquran juga di bikin 10000/10000 harga $1000“ · „listing biasa aja“) ──
+import { tokenQuran, naikVersi, metadataQuran, koleksiQuran, EDISI, HARGA_USD, VERSI } from '../../mahakarya/galeri.mjs';
 import { pesananKontrak } from '../batal-sebagian.mjs';
 
-test('galeri Al-Qur\'an v2: 30 juz × 10 eksemplar + kanvas 30 juz × 5, harga menurut warna $100k–$250k, lengkap $500k', () => {
+test('galeri Al-Qur\'an v2: 31 kanvas (30 juz + kanvas 30 juz) × 10.000 eksemplar, $1.000 per eksemplar, tanpa tawaran', () => {
   const t = tokenQuran();
   assert.equal(t.length, 31);
-  assert.equal(t.reduce((n, x) => n + x.edisi, 0), 305);
-  for (const x of t.slice(0, 30)) {
-    assert.equal(x.edisi, 10);
-    assert.ok(x.usd >= 100_000 && x.usd <= 250_000, `juz ${x.juz}`);
-    assert.equal(x.usd, HARGA_WARNA[suasana(x.juz).mood]);
+  assert.deepEqual([EDISI, HARGA_USD], [10_000, 1_000]);
+  assert.equal(t.reduce((n, x) => n + x.edisi, 0), 310_000);
+  for (const x of t) assert.deepEqual([x.edisi, x.usd], [10_000, 1_000], `token ${x.id}`);
+  assert.deepEqual([t[30].id, t[30].juz], [31, 0]);
+  const meta = { surah: [{ n: 1, lt: 'Al-Fatihah', ayat: 7 }, { n: 2, lt: 'Al-Baqarah', ayat: 286 }], juz: [{ mulai: '1:1', hal: 1 }, { mulai: '2:142', hal: 22 }] };
+  const m1 = metadataQuran(meta, t[0], 'bafymedia');
+  const m31 = metadataQuran(meta, t[30], 'bafymedia');
+  for (const teks of [m1.description, m31.description, koleksiQuran('bafymedia').description]) {
+    assert.doesNotMatch(teks, /offer|negotia|tawar/i, 'listing biasa — tanpa tawaran');
+    assert.match(teks, /10,000/);
   }
-  assert.deepEqual([t[30].id, t[30].edisi, t[30].usd], [31, 5, 500_000]);
-  assert.equal(hargaJuz(8), 250_000); // Golden Sand (emas) termahal
-  assert.equal(hargaJuz(3), 100_000); // Rose Dawn
-  assert.equal(Object.keys(HARGA_WARNA).length, 10);
+  assert.ok(m31.attributes.some((a) => a.trait_type === 'Edition Size' && a.value === 10_000));
 });
 
 test('naik versi: kontrak lama dicatat di cfg.lama, medan kontrak dikosongkan, media dipakai ulang; tidak berulang', () => {
@@ -147,7 +165,7 @@ test('versi baru: listing kontrak lama dibatalkan DULU; masih ada yang aktif →
   assert.match(cfg.errors.join(' '), /masih aktif/);
 });
 
-test('versi baru: listing lama mati → kontrak lama ditutup, kontrak baru dideploy & dicetak 10/5, lalu dilisting', async () => {
+test('versi baru: listing lama mati → kontrak lama ditutup, kontrak baru dideploy & dicetak 31 × 10.000, lalu dilisting', async () => {
   const lamaAddr = '0x62e6E2c44a4b3E7C68d44626C7B80B6e243e1549';
   const token = tokenQuran().map(({ id, juz, edisi, usd }) => ({ id, juz, edisi, usd }));
   const R2 = { [KUNCI]: JSON.stringify({ ...cfgAwal(), token, versi: 2, lama: [{ versi: 1, address: lamaAddr, token: [{ id: 1 }], listing: { 1: { hash: '0xaa' } } }] }) };
@@ -166,13 +184,55 @@ test('versi baru: listing lama mati → kontrak lama ditutup, kontrak baru didep
   assert.equal(cfg.lama[0].batal[0].dibatalkan, 1);
   assert.notEqual(cfg.address.toLowerCase(), lamaAddr.toLowerCase());
   const c = new ethers.Contract(cfg.address, art('AxtoKanvas').abi, provider);
-  assert.equal(await c.balanceOf(w[1].address, 8), 10n);
-  assert.equal(await c.balanceOf(w[1].address, 31), 5n);
+  assert.equal(await c.balanceOf(w[1].address, 8), 10_000n);
+  assert.equal(await c.balanceOf(w[1].address, 31), 10_000n);
+  assert.equal(await c.totalSupply(31), 10_000n);
   const l31 = listings.find((l) => l.asset.tokenId === '31');
-  assert.equal(l31.quantity, 5);
-  assert.equal(ethers.parseEther(l31.amount), weiSatuan(500_000, 3000n * 10n ** 8n) * 5n);
+  assert.equal(l31.quantity, 10_000);
+  assert.equal(ethers.parseEther(l31.amount), weiSatuan(1_000, 3000n * 10n ** 8n) * 10_000n);
+  assert.equal(listings.length, 31);
   // putaran berikutnya: kontrak lama sudah tertutup → tidak ada pembatalan lagi
   dibatal = [];
   await terbitGaleri({ io: x, provider, sdk, kunci: w[1].privateKey, pemilik: w[1].address, log: () => {}, api, batal, cekAktif: async () => [], jeda: 0 });
   assert.deepEqual(dibatal, []);
+});
+
+test('terbeli sebagian: listing yang ada tetap dipakai (tanpa listing ganda); saat diperpanjang, total yang ditolak OpenSea dipecah per digit', async () => {
+  const R2 = { [KUNCI]: JSON.stringify({ ...cfgAwal(), token: [{ id: 7, juz: 7, edisi: 10_000, usd: 1_000 }] }) };
+  const listings = [];
+  let tolak = false;
+  const sdk = {
+    createListing: async (o) => {
+      // OpenSea (bila memeriksa total harga listing): lebih dari 4 angka penting ditolak
+      if (tolak && ethers.parseEther(o.amount).toString().replace(/0+$/, '').length > 4) throw new Error('Listings at this price are not allowed. Please list at the nearest allowed increment (up to 4 significant digits)');
+      listings.push(o);
+      return { orderHash: `0x${String(listings.length).padStart(64, '0')}` };
+    },
+  };
+  const x = { ...io(R2), feed: await feed.getAddress() };
+  const opsi = { io: x, provider, sdk, kunci: w[1].privateKey, pemilik: w[1].address, log: () => {} };
+  assert.equal((await terbitGaleri(opsi)).dibuat, 1);
+  const satuan = weiSatuan(1_000, 3000n * 10n ** 8n);
+  assert.deepEqual([listings[0].quantity, ethers.parseEther(listings[0].amount)], [10_000, satuan * 10_000n]);
+  // 3 eksemplar terjual dari listing itu (Seaport: pembelian sebagian) → sisa 9.997, listing lama tetap berlaku
+  const cfg = JSON.parse(R2[KUNCI]);
+  const c = new ethers.Contract(cfg.address, art('AxtoKanvas').abi, w[1]);
+  await (await c.safeTransferFrom(w[1].address, w[2].address, 7, 3, '0x')).wait();
+  assert.equal((await terbitGaleri(opsi)).dibuat, 0, 'penjualan sebagian tidak memicu listing baru');
+  assert.equal(listings.length, 1);
+  // 1 hari sebelum habis → diperpanjang; total 9.997 × harga ditolak → 9.000 + 900 + 90 + 7, harga per eksemplar sama
+  const c2 = JSON.parse(R2[KUNCI]);
+  c2.listing[7].until = Math.floor(Date.now() / 1000) + 86_400;
+  R2[KUNCI] = JSON.stringify(c2);
+  tolak = true;
+  const r = await terbitGaleri(opsi);
+  assert.equal(r.dibuat, 1);
+  assert.deepEqual(r.errors, []);
+  const baru = listings.slice(1);
+  assert.deepEqual(baru.map((o) => o.quantity), [9_000, 900, 90, 7]);
+  for (const o of baru) assert.equal(ethers.parseEther(o.amount), satuan * BigInt(o.quantity));
+  const l = JSON.parse(R2[KUNCI]).listing[7];
+  assert.equal(l.qty, 9_997);
+  assert.deepEqual(l.bagian.map((b) => b.qty), [9_000, 900, 90, 7]);
+  assert.equal(l.bagian.length, 4);
 });
