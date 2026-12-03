@@ -267,6 +267,31 @@ async function lalu() {
     const semua = bs.reduce((n, r) => n + r.count, 0);
     console.log(`metadata model ${nama} terakhir: ${semua} permintaan · 429 ${blok} · lolos ${semua - blok} (≈${Math.round(((semua - blok) * 86_400_000) / mulai)}/hari) · ${bs.map((r) => `${r.dimensions.edgeResponseStatus}=${r.count}`).join(' ')}`);
   }
+  // Jalur yang memanggil fungsi Pages (= _routes.json include di bangun.mjs) dalam 30 menit terakhir → perkiraan per hari.
+  const DIN = [/^\/api\//, /^\/internal\//, /^\/tokenlist\.json$/, /^\/(img|play|gpu|gplay|heroes|x|unduh)\//, /^\/mahakarya[2-6]?\//, /^\/(id|en)\/nft\//, /^\/(id|en)\/(member|admin)$/, /^\/id\/verifikasi\//, /^\/en\/verify\//, /^\/_d\//];
+  const tiga0 = 1_800_000;
+  const f = await gql(`query($z:String!,$s:Time!,$t:Time!){viewer{zones(filter:{zoneTag:$z}){
+    httpRequestsAdaptiveGroups(limit:9000,filter:{datetime_geq:$s,datetime_leq:$t},orderBy:[count_DESC]){count dimensions{clientRequestPath edgeResponseStatus userAgent}}}}}`,
+  { z: z.id, s: new Date(kini - tiga0).toISOString(), t: kini.toISOString() });
+  const fb = f?.zones?.[0]?.httpRequestsAdaptiveGroups ?? [];
+  const per = {};
+  const agen = {};
+  let fn = 0;
+  let blok = 0;
+  for (const r of fb) {
+    const pth = String(r.dimensions.clientRequestPath);
+    if (!DIN.some((x) => x.test(pth))) continue;
+    if (r.dimensions.edgeResponseStatus === 429) { blok += r.count; continue; }
+    fn += r.count;
+    const k = pth.split('/').slice(0, 3).join('/');
+    per[k] = (per[k] ?? 0) + r.count;
+    const a = String(r.dimensions.userAgent).replace(/^Mozilla\/5\.0 \([^)]*\) AppleWebKit\/[\d.]+ \(KHTML, like Gecko\) (Chrome|Version)\/[\d.]+.*$/, 'peramban (Chrome/Safari)').slice(0, 70);
+    agen[a] = (agen[a] ?? 0) + r.count;
+  }
+  console.log(`fungsi Pages 30 menit terakhir (jalur dinamis, tanpa 429): ${fn} (≈${Math.round((fn * 86_400_000) / tiga0)}/hari; jatah 100.000) · diblokir batas laju ${blok}`);
+  for (const [k, n] of Object.entries(per).sort((x, y) => y[1] - x[1]).slice(0, 20)) console.log(`  ${String(n).padStart(7)} (≈${String(Math.round((n * 86_400_000) / tiga0)).padStart(6)}/hari)  ${k}`);
+  console.log('  agen pada jalur dinamis:');
+  for (const [k, n] of Object.entries(agen).sort((x, y) => y[1] - x[1]).slice(0, 12)) console.log(`  ${String(n).padStart(7)}  ${k}`);
 }
 
 /** Token yang diminta OpenSea untuk satu koleksi (24 jam terakhir, per jam) → berkas JSON [id…] (untuk metadata statis). */
