@@ -11,8 +11,8 @@
   const SAMPUL = q.get('sampul') === '1';
   const ID = /^(id|ms)/i.test(navigator.language || '');
   const T = ID
-    ? { juz: 'Juz', hal: 'Halaman', ayat: 'Ayat', qari: 'Qari', terjemah: 'Terjemah', otomatis: 'Balik halaman mengikuti bacaan', akhir: 'Akhir', fihris: 'Daftar isi', g: ['Murattal · per ayat', 'Mujawwad', 'Muallim (belajar)', 'Qari dunia', 'Terjemah lisan'], blokir: 'Suara qari tidak diizinkan oleh gateway ini.', buka: 'Buka dengan suara qari ↗', khatam: 'Khatam Al-Qur\'an', lengkap: '30 Juz · 114 Surah · 6.236 Ayat · 604 Halaman', cari: 'Cari ayat', go: 'Buka', tidakAda: 'Ayat tidak ditemukan. Contoh: 2:255, Al-Kahf 10, Yasin, Juz 30.', diJuz: 'Ayat ini ada di Juz {j}, di luar kanvas juz ini.' }
-    : { juz: 'Juz', hal: 'Page', ayat: 'Verse', qari: 'Reciter', terjemah: 'Translation', otomatis: 'Turn pages with the recitation', akhir: 'End of', fihris: 'Contents', g: ['Murattal · verse by verse', 'Mujawwad', 'Muallim (teaching)', 'Reciters of the world', 'Spoken translation'], blokir: 'This gateway does not allow the reciter audio.', buka: 'Open with recitation ↗', khatam: 'Completion of the Qur\'an', lengkap: '30 Juz · 114 Surahs · 6,236 Verses · 604 Pages', cari: 'Find a verse', go: 'Go', tidakAda: 'Verse not found. Try 2:255, Al-Kahf 10, Yasin or Juz 30.', diJuz: 'This verse is in Juz {j}, outside this juz canvas.' };
+    ? { juz: 'Juz', hal: 'Halaman', ayat: 'Ayat', qari: 'Qari', terjemah: 'Terjemah', otomatis: 'Balik halaman mengikuti bacaan', akhir: 'Akhir', fihris: 'Daftar isi', g: ['Murattal · per ayat', 'Mujawwad', 'Muallim (belajar)', 'Qari dunia', 'Terjemah lisan'], blokir: 'Suara qari tidak diizinkan oleh gateway ini.', buka: 'Buka dengan suara qari ↗', khatam: 'Khatam Al-Qur\'an', lengkap: '30 Juz · 114 Surah · 6.236 Ayat · 604 Halaman', cari: 'Cari ayat', go: 'Buka', tidakAda: 'Ayat tidak ditemukan. Contoh: 2:255, Al-Kahf 10, Yasin, Juz 30.', diJuz: 'Ayat ini ada di Juz {j}, di luar kanvas juz ini.', dokSembunyi: 'Gulung pemutar', dokTampil: 'Buka pemutar', geser: 'Geser lembar ke kanan/kiri untuk membalik halaman' }
+    : { juz: 'Juz', hal: 'Page', ayat: 'Verse', qari: 'Reciter', terjemah: 'Translation', otomatis: 'Turn pages with the recitation', akhir: 'End of', fihris: 'Contents', g: ['Murattal · verse by verse', 'Mujawwad', 'Muallim (teaching)', 'Reciters of the world', 'Spoken translation'], blokir: 'This gateway does not allow the reciter audio.', buka: 'Open with recitation ↗', khatam: 'Completion of the Qur\'an', lengkap: '30 Juz · 114 Surahs · 6,236 Verses · 604 Pages', cari: 'Find a verse', go: 'Go', tidakAda: 'Verse not found. Try 2:255, Al-Kahf 10, Yasin or Juz 30.', diJuz: 'This verse is in Juz {j}, outside this juz canvas.', dokSembunyi: 'Roll up the player', dokTampil: 'Unroll the player', geser: 'Swipe the page right or left to turn it' };
   const simpan = (k, v) => { try { localStorage.setItem(`axq:${k}`, v); } catch { /* tanpa penyimpanan (iframe) */ } };
   const muat = (k, d) => { try { return localStorage.getItem(`axq:${k}`) ?? d; } catch { return d; } };
   const angkaAr = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
@@ -272,29 +272,81 @@
     requestAnimationFrame(jalan);
   }
 
-  // ── tata letak: lembar terbesar yang muat di layar, ruang untuk dok & terjemah ──
+  // ── tata letak: lembar SEBESAR mungkin (pemilik, 3 Des 2026: „halamannya mushaf nya supaya bisa lebih besar, biar jelas, dan
+  //    text manjang aja di atas, tp yg rapih“). Di atas hanya satu pita tipis memanjang (judul ✦ halaman · surah); di bawah dok
+  //    yang diukur nyata, dan terjemah bila dibuka. Tidak ada yang menumpuk di atas lembar.
   function ukur() {
     const W = innerWidth;
     const H = innerHeight;
     const hp = W < 760;
     S.ganda = (SAMPUL || W >= 980) && W / H > 0.95;
+    const kolom = S.ganda ? 2 : 1;
     const trBuka = !SAMPUL && !$('#terjemah').classList.contains('tutup');
-    const dok = hp ? 66 : 82;
-    const tr = hp ? 92 : 100;
-    const atas = SAMPUL ? 120 : hp ? 96 : 112;
-    const bawah = SAMPUL ? 34 : dok + (trBuka ? tr + 8 : 0) + 10;
-    const tinggi = H - atas - bawah;
-    const lebarMaks = (W - (hp ? 16 : 150)) / (S.ganda ? 2 : 1);
-    const lebar = Math.floor(Math.max(200, Math.min(lebarMaks, tinggi * 0.66)));
+    const tergulung = !SAMPUL && document.body.classList.contains('dok-tergulung');
     const r = document.documentElement.style;
+    const kh = Math.round(Math.max(28, Math.min(44, H * 0.056, W * 0.1)));
+    const kw = Math.round(Math.min(980, W - (hp ? 16 : 48)));
+    r.setProperty('--kepala-w', `${kw}px`);
+    r.setProperty('--kepala-h', `${kh}px`);
+    if (S.kepala !== `${kw}x${kh}`) {
+      S.kepala = `${kw}x${kh}`; S.kh = kh;
+      const svg = $('#pitaKepala');
+      svg.setAttribute('viewBox', `0 0 ${kw} ${kh}`);
+      svg.innerHTML = pitaKepala(kw, kh);
+    }
+    pasKepala();
+    const atas = Math.ceil($('#mahkota').getBoundingClientRect().bottom) + (hp ? 8 : 12);
+    // jarak dari tepi bawah layar ke puncak dok (tinggi dok berbeda per layar) — terjemah duduk tepat di atasnya
+    const dok = SAMPUL ? 0 : Math.ceil(H - $('#dok').getBoundingClientRect().top) + 6;
+    // dok tergulung = tinggal gulungan kecil di pojok kanan bawah: yang tidak mengenainya boleh turun sampai dekat tepi bawah
+    const sisaKanan = (lebarIsi) => (W - lebarIsi) / 2 >= 84;
+    const tr = H < 560 ? 70 : hp ? 92 : 100;
+    const dokTr = tergulung && sisaKanan(Math.min(760, W * 0.94)) ? 14 : dok;
+    const lebarMaks = (W - (hp ? 12 : 140)) / kolom;
+    const lebarUntuk = (b) => Math.floor(Math.max(120, Math.min(lebarMaks, (H - atas - b) * 0.66)));
+    let bawah = SAMPUL ? 18 : trBuka ? dokTr + tr + 8 : dok;
+    let lebar = lebarUntuk(bawah);
+    if (tergulung && !trBuka) {
+      const l2 = lebarUntuk(14);
+      if (sisaKanan(l2 * kolom)) { bawah = 14; lebar = l2; }
+    }
     r.setProperty('--lebar', `${lebar}px`);
     r.setProperty('--huruf', `${(lebar * 0.0505).toFixed(2)}px`);
     r.setProperty('--atas', `${atas}px`);
     r.setProperty('--bawah', `${bawah}px`);
-    r.setProperty('--dok', `${dok}px`);
+    r.setProperty('--dok', `${dokTr}px`);
     r.setProperty('--tr', `${tr}px`);
     $('#bentang').classList.toggle('ganda', S.ganda);
-    $('#kitab').classList.toggle('sempit', (W - lebar * (S.ganda ? 2 : 1)) / 2 < 60);
+    const sisi = Math.max(0, (W - lebar * kolom) / 2);
+    r.setProperty('--sisi', `${sisi.toFixed(1)}px`);
+    $('#kitab').classList.toggle('sempit', sisi < 66);
+    $('#kitab').classList.toggle('tanpa-sisi', sisi < 40);
+  }
+
+  // pita judul: segi enam memanjang berujung lancip, garis emas ganda, dua permata — digambar seukuran piksel aslinya (tidak melar)
+  function pitaKepala(w, h) {
+    const e = Math.round(h * 0.52);
+    const m = h / 2;
+    const d = 4.5;
+    const luar = `M${e} 1H${w - e}L${w - 1} ${m}L${w - e} ${h - 1}H${e}L1 ${m}Z`;
+    const dalam = `M${e + 1.5} ${d}H${w - e - 1.5}L${w - d - 2.5} ${m}L${w - e - 1.5} ${h - d}H${e + 1.5}L${d + 2.5} ${m}Z`;
+    const p = h * 0.22;
+    const k = (n) => (n * p).toFixed(1);
+    const permata = (x) => `<g transform="translate(${x.toFixed(1)} ${m})"><path d="M0 ${k(-1)}L${k(0.42)} ${k(-0.42)}L${k(1)} 0L${k(0.42)} ${k(0.42)}L0 ${k(1)}L${k(-0.42)} ${k(0.42)}L${k(-1)} 0L${k(-0.42)} ${k(-0.42)}Z" fill="url(#emasBulat)" stroke="#7a5414" stroke-width=".8"/><circle r="${k(0.36)}" style="fill:var(--pita2)" stroke="#fff3c4" stroke-width=".6"/></g>`;
+    return `<path d="${luar}" style="fill:var(--pita)" stroke="url(#emas)" stroke-width="2"/><path d="${luar}" fill="url(#kilap)" opacity=".3"/>`
+      + `<path d="${dalam}" fill="none" stroke="#e9c35d" stroke-width="1.1" stroke-dasharray="0 5.5" stroke-linecap="round"/>`
+      + permata(e + p * 0.4) + permata(w - e - p * 0.4);
+  }
+  // satu baris judul ✦ halaman · surah selalu muat di dalam pita (dikecilkan seperlunya, tidak pernah keluar pita)
+  function pasKepala() {
+    const baris = $('#mahkotaBaris');
+    const dasar = Math.max(10.5, (S.kh || 40) * 0.36);
+    baris.style.setProperty('--kepala-f', `${dasar.toFixed(2)}px`);
+    const g = getComputedStyle(baris);
+    const ruang = baris.clientWidth - parseFloat(g.paddingLeft) - parseFloat(g.paddingRight);
+    const anak = [...baris.children].filter((x) => x.offsetWidth > 0);
+    const isi = anak.reduce((n, x) => n + x.offsetWidth, 0) + (parseFloat(g.columnGap) || 0) * Math.max(0, anak.length - 1);
+    if (ruang > 0 && isi > ruang) baris.style.setProperty('--kepala-f', `${Math.max(8, (dasar * ruang) / isi * 0.97).toFixed(2)}px`);
   }
 
   // ── bingkai: pita permata berwarna juz + motif emas (3 gaya) + medali sudut ──
@@ -482,6 +534,7 @@
     if (hp) { simpan(`p${JUZ}`, String(hp)); $('#pilHal').value = String(hp); }
     $('#terjemah').classList.toggle('hampa', !ayat.length);
     $('#sub').textContent = halTampil.length ? `${T.hal} ${halTampil.join(' – ')} · ${S.meta.surah[suratDi(halTampil[0]) - 1].lt}` : (JUZ ? `${T.juz} ${JUZ}` : T.lengkap);
+    pasKepala();
     tandai();
     if (lanjut) maju();
   }
@@ -556,7 +609,33 @@
     return cocok ? `${cocok.n}:${m[2] ? Number(m[2]) : 1}` : null;
   }
   const sah = (key) => { const [s, a] = (key ?? '').split(':').map(Number); return s >= 1 && s <= 114 && a >= 1 && a <= S.meta.surah[s - 1].ayat; };
-  const tutupCari = () => { $('#navLembar').hidden = true; $('#cariPesan').hidden = true; };
+  const tutupCari = () => { $('#navLembar').hidden = true; };
+  function kabar(teks, ms = 4800) {
+    const k = $('#kabar');
+    k.textContent = teks;
+    k.hidden = false;
+    clearTimeout(S.kabarTutup); S.kabarTutup = setTimeout(() => { k.hidden = true; }, ms);
+  }
+  // dok digulung ke kanan seperti karpet (pelan) lalu lembar membesar; dibuka: lembar mengecil dulu, lalu karpet terbentang
+  function gulungDok(ya, beranimasi = false) {
+    const b = $('#gulung');
+    document.body.classList.toggle('dok-tergulung', ya);
+    b.setAttribute('aria-expanded', String(!ya));
+    b.setAttribute('aria-label', ya ? T.dokTampil : T.dokSembunyi);
+    b.title = ya ? T.dokTampil : T.dokSembunyi;
+    for (const el of $('#dok').children) if (el !== b) el.inert = ya;
+    if (!beranimasi) return;
+    simpan('dok', ya ? '0' : '1');
+    const html = document.documentElement;
+    const tata = () => {
+      html.classList.add('anim-tata');
+      ukur();
+      clearTimeout(S.animT);
+      S.animT = setTimeout(() => { html.classList.remove('anim-tata'); pasBaris($('#lembarKanan')); if (S.ganda) pasBaris($('#lembarKiri')); }, 1200);
+    };
+    clearTimeout(S.tataT);
+    if (ya && !matchMedia('(prefers-reduced-motion: reduce)').matches) S.tataT = setTimeout(tata, 1700); else tata();
+  }
 
   // ── penunjuk ayat & terjemah ──
   function tandai() {
@@ -721,24 +800,32 @@
     $('#mundur').onclick = () => ganti(S.i - langkah());
     $('#ayatMaju').onclick = () => { if (S.idx < S.ayat.length - 1) { S.idx += 1; if (S.main) putarAyat(); else tandai(); } else ganti(S.i + langkah()); };
     $('#ayatMundur').onclick = () => { if (S.idx > 0) { S.idx -= 1; if (S.main) putarAyat(); else tandai(); } };
-    $('#pilHal').onchange = (e) => ganti(keDaun(Number(e.target.value)));
+    $('#pilHal').onchange = (e) => { ganti(keDaun(Number(e.target.value))); tutupCari(); };
     $('#pilJuz').onchange = (e) => { const j = Number(e.target.value); isiPilSurat(j); keAyat(S.meta.juz[j - 1].mulai); };
     $('#pilSurat').onchange = (e) => { const j = Number($('#pilJuz').value); const n = Number(e.target.value); isiPilAyat(j, n); keAyat(`${n}:${ayatJuz(j, n)[0]}`); };
     $('#pilAyat').onchange = (e) => { if (keAyat(`${$('#pilSurat').value}:${e.target.value}`)) tutupCari(); };
-    $('#formCari').onsubmit = (e) => {
-      e.preventDefault();
-      const key = cariCepat($('#cariTeks').value);
-      const pesan = $('#cariPesan');
-      if (!sah(key)) { pesan.textContent = T.tidakAda; pesan.hidden = false; return; }
-      if (!keAyat(key)) { pesan.textContent = T.diJuz.replaceAll('{j}', String(juzAyat(key))); pesan.hidden = false; return; }
-      $('#cariTeks').blur(); tutupCari();
+    // cari: tombol „Buka“ & Enter ditangani langsung, bukan lewat kirim form — pemutar OpenSea memuat kanvas dalam iframe
+    // ber-sandbox tanpa allow-forms, jadi form tidak pernah terkirim dan panel diam seperti galat. Panel SELALU langsung
+    // tertutup; ayat dibuka & ditandai, pesan (tidak ditemukan / di juz lain) muncul sebentar di atas.
+    const jalankanCari = () => {
+      const teks = $('#cariTeks').value.trim();
+      $('#cariTeks').blur();
+      tutupCari();
+      if (!teks) return;
+      const key = cariCepat(teks);
+      if (!sah(key)) { kabar(T.tidakAda); return; }
+      if (!keAyat(key)) kabar(T.diJuz.replaceAll('{j}', String(juzAyat(key))));
     };
+    $('#formCari').onsubmit = (e) => { e.preventDefault(); jalankanCari(); };
+    $('#cariGo').onclick = jalankanCari;
+    $('#cariTeks').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); jalankanCari(); } });
+    $('#gulung').onclick = () => gulungDok(!document.body.classList.contains('dok-tergulung'), true);
     $('#pilQari').onchange = (e) => { simpan('qari2', e.target.value); if (S.main) putarAyat(); else tandai(); };
     $('#pilBahasa').onchange = (e) => { simpan('bahasa', e.target.value); tandai(); };
     $('#otomatis').onchange = (e) => simpan('otomatis', e.target.checked ? '1' : '0');
     const ukurUlang = () => { ukur(); pasBaris($('#lembarKanan')); if (S.ganda) pasBaris($('#lembarKiri')); };
-    $('#tTr').onclick = () => { $('#terjemah').classList.toggle('tutup'); ukurUlang(); };
-    $('#tutupTr').onclick = () => { $('#terjemah').classList.add('tutup'); ukurUlang(); };
+    $('#tTr').onclick = () => { $('#terjemah').classList.toggle('tutup'); simpan('tr', $('#terjemah').classList.contains('tutup') ? '0' : '1'); ukurUlang(); };
+    $('#tutupTr').onclick = () => { $('#terjemah').classList.add('tutup'); simpan('tr', '0'); ukurUlang(); };
     $('#bukaNav').onclick = () => { $('#navLembar').hidden = false; if (matchMedia('(pointer:fine)').matches) $('#cariTeks').focus(); };
     $('#tutupNav').onclick = tutupCari;
     $('#navLembar').onclick = (e) => { if (e.target.id === 'navLembar') tutupCari(); };
@@ -826,7 +913,12 @@
     const pilihBahasa = q.get('bahasa') || muat('bahasa', ID ? 'id' : kodeAsal ?? 'en');
     $('#pilBahasa').value = S.bahasa.some((x) => x.kode === pilihBahasa) ? pilihBahasa : 'en';
     $('#otomatis').checked = muat('otomatis', '1') === '1';
-    if (SAMPUL) $('#terjemah').classList.add('tutup');
+    // layar pendek (mis. pemutar OpenSea): lembar didahulukan — terjemah tertutup sampai dibuka (pilihan diingat)
+    if (SAMPUL || muat('tr', innerHeight < 760 ? '0' : '1') === '0') $('#terjemah').classList.add('tutup');
+    document.body.classList.add('diam');
+    $('#gulung').setAttribute('aria-label', T.dokSembunyi); $('#gulung').title = T.dokSembunyi;
+    if (!SAMPUL && muat('dok', '1') === '0') gulungDok(true);
+    requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('diam')));
     ukur();
     hidupkanLangit();
     pasangKontrol();
@@ -837,6 +929,7 @@
     if (document.fonts?.ready) await document.fonts.ready;
     pasBaris($('#lembarKanan')); if (S.ganda) pasBaris($('#lembarKiri'));
     document.body.classList.remove('memuat');
+    if (!SAMPUL && $('#kitab').classList.contains('tanpa-sisi') && muat('geser', '0') !== '1') { simpan('geser', '1'); setTimeout(() => kabar(T.geser, 3800), 900); }
     document.body.dataset.siap = '1';
   }
   mulai().catch((e) => { document.body.classList.remove('memuat'); const p = document.createElement('p'); p.className = 'galat'; p.textContent = `Gagal memuat: ${e.message}`; document.body.appendChild(p); });

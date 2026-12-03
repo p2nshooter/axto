@@ -3,6 +3,12 @@
    „Jgn ada text axto mahakarya di dalam NFT, jgn ada tanda air“). Warna langit, kertas, pita bingkai & adegan latar diisi
    app.js per juz lewat variabel CSS; semua gerak dimatikan untuk prefers-reduced-motion. */
 @font-face{font-family:"Amiri Quran";src:url(amiri-quran.woff2) format("woff2");font-display:swap}
+/* ukuran lembar terdaftar sebagai <length> supaya lembar membesar/mengecil halus saat pemutar digulung (pemilik, 3 Des 2026:
+   „halamannya mushaf nya supaya bisa lebih besar, biar jelas, dan text manjang aja di atas, tp yg rapih“) */
+@property --lebar{syntax:"<length>";inherits:true;initial-value:420px}
+@property --huruf{syntax:"<length>";inherits:true;initial-value:21px}
+@property --bawah{syntax:"<length>";inherits:true;initial-value:190px}
+html.anim-tata{transition:--lebar 1.1s cubic-bezier(.4,0,.2,1),--huruf 1.1s cubic-bezier(.4,0,.2,1),--bawah 1.1s cubic-bezier(.4,0,.2,1)}
 :root{
   --l1:#04241d;--l2:#0b4a3a;--l3:#0f3b2c;--kertas:#fbf6e6;--kertas2:#efe4c4;--pita:#0d5a46;--pita2:#8c1c2c;--tinta:#1c1408;
   --sorot:rgba(233,195,93,.4);--kaca:rgba(10,16,24,.5);--kaca-tepi:rgba(255,236,180,.28);--teks:#fff8e6;--putar:240s;
@@ -30,12 +36,14 @@ button,select,input{font:inherit;color:inherit}
 @keyframes fajar{from{opacity:.5;transform:translateY(2%)}to{opacity:1;transform:translateY(-2%)}}
 @keyframes napas{50%{opacity:.8;transform:translate(-50%,-50%) scale(1.05)}}
 
-/* ── mahkota (judul) ── */
-.mahkota{position:fixed;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:5;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;width:min(520px,92vw)}
-.mahkota-kartusi{position:relative;width:100%;aspect-ratio:600/90;display:flex;align-items:center;justify-content:center}
-.mahkota-kartusi svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 8px 22px rgba(0,0,0,.45))}
-.judul{position:relative;font-family:"Amiri Quran",serif;font-size:clamp(15px,3.6vw,21px);line-height:1;color:#fff6d9;text-shadow:0 1px 8px rgba(0,0,0,.55);white-space:nowrap}
-.sub{font-size:11.5px;letter-spacing:.04em;color:#f6e7bd;opacity:.88;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+/* ── mahkota: SATU pita tipis memanjang di atas — judul ✦ halaman · surah dalam satu baris, tidak pernah menutupi lembar ── */
+.mahkota{position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:5;width:var(--kepala-w,min(980px,94vw));height:var(--kepala-h,42px);pointer-events:none}
+.pita-kepala{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 6px 16px rgba(0,0,0,.42))}
+.mahkota-baris{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:.6em;padding:0 calc(var(--kepala-h,42px) * 1.08);white-space:nowrap;line-height:1;font-size:var(--kepala-f,14px);overflow:hidden}
+.judul{font-family:"Amiri Quran",serif;font-size:1.24em;color:#fff6d9;text-shadow:0 1px 6px rgba(0,0,0,.55);transform:translateY(.06em)}
+.sela{width:.5em;height:.5em;flex:0 0 auto;transform:rotate(45deg);background:linear-gradient(135deg,#fff3c4,#e6bf5b 50%,#a8771f);box-shadow:0 0 6px rgba(233,195,93,.65)}
+.sub{font-size:.84em;font-weight:600;letter-spacing:.06em;color:#f6e7bd;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+.sub:empty,.sub:empty~.sela,.sela:has(+.sub:empty){display:none}
 
 /* ── kitab & lembar ── */
 .kitab{position:fixed;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;padding:var(--atas) 8px var(--bawah);perspective:2400px}
@@ -128,11 +136,15 @@ button,select,input{font:inherit;color:inherit}
 .sisi svg{width:22px;height:22px;fill:none;stroke:#fff3c4;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .sisi:hover{transform:scale(1.08);box-shadow:0 0 22px rgba(233,195,93,.45)}
 .sisi.kiri{left:-64px}.sisi.kanan{right:-64px}
-.kitab.sempit .sisi{width:38px;height:38px;margin-top:-19px;opacity:.85}
-.kitab.sempit .sisi.kiri{left:-19px}.kitab.sempit .sisi.kanan{right:-19px}
+/* layar sempit: panah kecil di tengah ruang kosong samping lembar — tidak pernah menutupi bingkai; tanpa ruang → geser jari */
+.kitab.sempit .sisi{width:34px;height:34px;margin-top:-17px;opacity:.9}
+.kitab.sempit .sisi svg{width:18px;height:18px}
+.kitab.sempit .sisi.kiri{left:calc((var(--sisi,0px) + 34px) / -2)}
+.kitab.sempit .sisi.kanan{right:calc((var(--sisi,0px) + 34px) / -2)}
+.kitab.tanpa-sisi .sisi{display:none}
 
 /* terjemah */
-.terjemah{position:fixed;z-index:4;left:50%;bottom:calc(var(--dok,86px) + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(760px,94vw);max-height:var(--tr,104px);overflow:auto;padding:12px 18px 10px;border-radius:18px;border:1px solid var(--kaca-tepi);background:linear-gradient(160deg,rgba(20,26,34,.74),rgba(10,14,20,.64));backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);box-shadow:0 18px 50px rgba(0,0,0,.45);transition:opacity .5s,transform .5s}
+.terjemah{position:fixed;z-index:4;left:50%;bottom:var(--dok,86px);transform:translateX(-50%);width:min(760px,94vw);max-height:var(--tr,104px);overflow:auto;padding:12px 18px 10px;border-radius:18px;border:1px solid var(--kaca-tepi);background:linear-gradient(160deg,rgba(20,26,34,.74),rgba(10,14,20,.64));backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);box-shadow:0 18px 50px rgba(0,0,0,.45);transition:opacity .5s,transform .5s,bottom 1.1s cubic-bezier(.4,0,.2,1)}
 .terjemah.tutup,.terjemah.hampa{opacity:0;transform:translate(-50%,12px);pointer-events:none}
 .terjemah-kepala{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:4px}
 #trRef{font-weight:700;color:#fff3c4;letter-spacing:.02em}
@@ -141,8 +153,25 @@ button,select,input{font:inherit;color:inherit}
 .terjemah.rtl #trTeks{direction:rtl;text-align:right;font-size:18px;font-family:"Amiri Quran",serif}
 #trSumber{display:block;margin-top:5px;opacity:.6;font-size:11.5px}
 
-/* dok kontrol */
-.dok{position:fixed;z-index:6;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;border:1px solid var(--kaca-tepi);background:linear-gradient(160deg,rgba(26,30,40,.8),rgba(12,14,20,.72));backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 12px 40px rgba(0,0,0,.5);max-width:96vw}
+/* dok kontrol — bisa digulung ke kanan seperti karpet (pelan), lalu dibuka lagi dari gulungannya */
+.dok{position:fixed;z-index:6;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;max-width:96vw;
+  --gulir:2.4s cubic-bezier(.35,.1,.3,1);
+  clip-path:inset(-30px -30px -60px -30px round 999px);transition:clip-path var(--gulir) .9s,transform var(--gulir) .9s}
+/* permukaan karpet (kaca gelap) — memudar setelah tergulung habis, tinggal gulungannya */
+.dok::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;border:1px solid var(--kaca-tepi);background:linear-gradient(160deg,rgba(26,30,40,.8),rgba(12,14,20,.72));backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 12px 40px rgba(0,0,0,.5);transition:opacity .3s .9s}
+body.dok-tergulung .dok::before{opacity:0;transition:opacity .45s 2.2s}
+/* gulungan karpet: silinder gelap bertepi emas yang berjalan di tepi kiri potongan */
+.dok::after{content:"";position:absolute;top:2px;bottom:2px;left:-30px;width:30px;border-radius:999px;pointer-events:none;opacity:0;z-index:1;
+  background:linear-gradient(90deg,rgba(0,0,0,.65),#2a303e 28%,#4a5266 48%,#1f2430 72%,rgba(0,0,0,.7));border:1px solid rgba(233,195,93,.6);box-shadow:inset 0 0 0 2px rgba(233,195,93,.16),0 0 16px rgba(233,195,93,.3);
+  transition:left var(--gulir) .9s,width var(--gulir) .9s,opacity .4s 3.1s}
+body.dok-tergulung .dok{clip-path:inset(-30px -30px -60px calc(100% - var(--gulungan,56px)) round 999px);transform:translateX(calc(50vw - max(14px,env(safe-area-inset-right)) - 100%));transition-delay:0s}
+body.dok-tergulung .dok::after{left:calc(100% - var(--gulungan,56px));width:var(--gulungan,56px);opacity:1;transition:left var(--gulir),width var(--gulir),opacity .2s}
+.dok .gulung{position:relative;z-index:2}
+/* isi karpet ikut tergulung: memudar tepat saat gulungan tiba di sudut (tidak ada ujung ikon yang mengintip di sisi gulungan) */
+.dok>:not(.gulung){transition:opacity .35s .9s,background .25s,transform .2s}
+body.dok-tergulung .dok>:not(.gulung){opacity:0;transition:opacity .35s 2.05s,background .25s,transform .2s}
+.dok .gulung svg{transition:transform 1.2s ease .9s}
+body.dok-tergulung .dok .gulung svg{transform:rotate(180deg);transition-delay:1.6s}
 .ikon{width:38px;height:38px;flex:0 0 auto;border-radius:50%;border:0;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .25s}
 .ikon:hover{background:rgba(255,236,180,.12)}
 .ikon svg{width:20px;height:20px;fill:none;stroke:#f6e7bd;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -192,6 +221,9 @@ body.main .putar{animation:denyut 2.4s ease-in-out infinite}
 .pemuat span{font-family:"Amiri Quran",serif;font-size:26px;color:#f6e3a6}
 body:not(.memuat) .pemuat{opacity:0;pointer-events:none}
 
+/* tanpa animasi saat kanvas pertama kali menata diri (status gulungan & terjemah yang diingat langsung berlaku) */
+body.diam .dok,body.diam .dok::before,body.diam .dok::after,body.diam .dok>*,body.diam .dok .gulung svg,body.diam .terjemah{transition:none!important}
+
 /* sampul (gambar NFT): tanpa kontrol */
 body.sampul .dok,body.sampul .terjemah,body.sampul .sisi,body.sampul .pemuat,body.sampul .kabar{display:none}
 
@@ -206,7 +238,16 @@ body.sampul .dok,body.sampul .terjemah,body.sampul .sisi,body.sampul .pemuat,bod
   .sub{font-size:10.5px}
 }
 @media (max-width:420px){ .pil span{display:none} #layar{display:none} .garis{display:none} }
+@media (max-height:520px){
+  .dok{padding:4px 8px;gap:2px}
+  .ikon{width:30px;height:30px}
+  .ikon svg{width:18px;height:18px}
+  .putar{width:40px;height:40px}
+  .putar svg{width:19px;height:19px}
+  .pil select{font-size:11.5px}
+}
 @media (prefers-reduced-motion:reduce){
   .warna,.girih,.foto,.fajar,.pemuat svg,.pembuka .medali svg,body.main .putar,.kitab::before{animation:none}
   .lembar.keluar,.lembar.masuk,.lembar.masuk::after{animation:none}
+  html.anim-tata,.dok,.dok::before,.dok::after,.dok>*,.dok .gulung svg,body.dok-tergulung .dok,body.dok-tergulung .dok::before,body.dok-tergulung .dok::after,body.dok-tergulung .dok>*{transition:none}
 }
