@@ -234,6 +234,17 @@ async function lalu() {
   }
   console.log(`permintaan axto.io 3 jam terakhir (sampel ${total}): jalur teratas`);
   for (const [k, n] of Object.entries(awalan).sort((x, y) => y[1] - x[1]).slice(0, 30)) console.log(`  ${String(n).padStart(8)}  ${k}`);
+  const kol = {};
+  for (const r of zz.j ?? []) {
+    const m = /^\/api\/(token|edition|contract)\/([^/]+)(?:\/(\d+))?/.exec(String(r.dimensions.clientRequestPath));
+    if (!m) continue;
+    const k = `${m[1]}/${m[2]}`;
+    kol[k] ??= { n: 0, id: new Set() };
+    kol[k].n += r.count;
+    if (m[3]) kol[k].id.add(m[3]);
+  }
+  console.log('metadata per koleksi (permintaan · token berbeda dalam sampel):');
+  for (const [k, o] of Object.entries(kol).sort((x, y) => y[1].n - x[1].n).slice(0, 40)) console.log(`  ${String(o.n).padStart(8)} · ${String(o.id.size).padStart(6)}  ${k}`);
   console.log('agen teratas:');
   for (const r of zz.u ?? []) console.log(`  ${String(r.count).padStart(8)}  ${String(r.dimensions.userAgent).slice(0, 110)}`);
   console.log(`status: ${(zz.s ?? []).map((r) => `${r.dimensions.edgeResponseStatus}=${r.count}`).join(' ')}`);
