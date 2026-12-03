@@ -6,11 +6,12 @@
  *   → worker/src/eth.js encodeClaim membuat calldata → kontrak di chain lokal (ganache) mengeksekusi.
  * Alur: lelang publik USDC (mint ke pemenang), koin dari PayPal (voucher → AxtoSale.claimPaid), lelang eksklusif AXTO
  * (kustodi), resale marketplace 90/10, WD (mintWithVoucher), dan semua penolakan replay.
- * VAULT_DIR = folder repo coinaxto (default ../../../coinaxto).
+ * VAULT_DIR = folder repo coinaxto (default ../../../coinaxto). Bila tidak ada (CI sejak repo coinaxto privat, 3 Des 2026),
+ * dipakai salinan persis test/vault-salinan (dijaga sama byte-per-byte oleh scripts/salin-vault.mjs --cek).
  */
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import ganache from 'ganache';
@@ -18,7 +19,10 @@ import { ethers } from 'ethers';
 import * as A from '../../engine/src/auction.js';
 import { recover, domainSeparator, bidStructHash, typedHash, lotIdHex, encodeClaim } from '../../worker/src/eth.js';
 
-const VAULT_DIR = resolve(process.env.VAULT_DIR || new URL('../../../coinaxto', import.meta.url).pathname);
+const VAULT_DIR = [process.env.VAULT_DIR, new URL('../../../coinaxto', import.meta.url).pathname, new URL('./vault-salinan', import.meta.url).pathname]
+  .filter(Boolean).map((d) => resolve(d)).find((d) => existsSync(`${d}/src/methods.js`));
+if (!VAULT_DIR) throw new Error('kode vault tidak ditemukan (VAULT_DIR, ../coinaxto, test/vault-salinan)');
+console.log(`# vault: ${VAULT_DIR}`);
 const { methods } = await import(pathToFileURL(`${VAULT_DIR}/src/methods.js`).href);
 
 const art = (n) => JSON.parse(readFileSync(new URL(`../out/${n}.json`, import.meta.url), 'utf8'));

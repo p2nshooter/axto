@@ -31,17 +31,31 @@ jobs:
           npm install --no-save --no-audit --no-fund playwright@1.63.0
           npx playwright install --with-deps chromium
           node bin/qa-visual.mjs 60
-      - name: Checkout vault (repo coinaxto)
+      # coinaxto PRIVAT sejak 3 Des 2026: token bawaan hanya membaca repo ini. Tanpa secret VAULT_REPO_TOKEN (opsional, baca
+      # saja), uji e2e memakai salinan persis contracts/test/vault-salinan; dengan secret, salinan dibandingkan byte-per-byte.
+      - name: Checkout vault (repo coinaxto, bila bisa dibaca)
+        id: vault
+        continue-on-error: true
         uses: actions/checkout@v4
         with:
           repository: p2nshooter/coinaxto
           path: vault-src
+          token: ${{ secrets.VAULT_REPO_TOKEN || github.token }}
       - name: Kontrak + transaksi end-to-end (wallet → worker → vault → kontrak)
+        env:
+          VAULT_ADA: ${{ steps.vault.outcome == 'success' }}
         run: |
           (cd worker && npm ci --no-audit --no-fund)
-          (cd vault-src && npm ci --no-audit --no-fund)
           cd contracts && (npm ci --no-audit --no-fund || npm install --no-audit --no-fund --no-save) && node scripts/compile.mjs
-          VAULT_DIR="$GITHUB_WORKSPACE/vault-src" node --test test/*.test.mjs
+          if [ "$VAULT_ADA" = true ]; then
+            (cd "$GITHUB_WORKSPACE/vault-src" && npm ci --no-audit --no-fund)
+            node scripts/salin-vault.mjs --cek "$GITHUB_WORKSPACE/vault-src"
+            export VAULT_DIR="$GITHUB_WORKSPACE/vault-src"
+          else
+            echo "::notice::repo coinaxto tidak bisa dibaca token ini — uji e2e memakai salinan persis contracts/test/vault-salinan"
+            export VAULT_DIR="$PWD/test/vault-salinan"
+          fi
+          node --test test/*.test.mjs
       - name: Mesin listing OpenSea (wallet toko, etalase, penjualan → treasury)
         working-directory: market
         run: |
