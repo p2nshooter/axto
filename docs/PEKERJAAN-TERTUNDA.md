@@ -55,8 +55,9 @@ berlaku di 31 kanvas alquranul karim“.
 6. Media di IPFS ikut berubah (CID media baru) → metadata v2 menunjuk CID baru. Sampul diambil ulang.
 7. **BARU (3 Des): halaman terjemah yang dibacakan** — „Alquran juga bikinin halaman translate nya yg bisa di bacakan, jika
    ingin membaca tafsirnya saja, atau ke duanya kanan kiri“ (`docs/BLUEPRINT.md` no. 60): mode Halaman Arab / Terjemah /
-   Keduanya (mushaf kanan, terjemah kiri) dan Dibacakan Qari / Terjemah / Keduanya. Kode selesai & diuji di peramban
-   (9 tampilan + 7 skenario suara); sisa: uji tumpang-tindih semua ukuran layar, commit ke PR #80.
+   Keduanya (mushaf kanan, terjemah kiri) dan Dibacakan Qari / Terjemah / Keduanya. **Selesai di PR #80**, diuji di
+   peramban: 8 skenario suara (termasuk balik halaman otomatis di ponsel), 360 halaman terjemah (6 bahasa/ukuran layar ×
+   60) tanpa teks terpotong, tanpa tumpang-tindih di 8 ukuran layar × 3 mode. Ikut ke IPFS bersama media v2 (no. 6).
 
 ### A3. Galeri „ratusan juta NFT“ di axto.io (belum di OpenSea, bisa dibeli di axto.io)
 - Pemilik, 2–3 Des: „Yg kosong2 gini jgn di tampilin klo di opensea nya g ada, tampilinya ke menu yg gabung ratusan juta NFT,
