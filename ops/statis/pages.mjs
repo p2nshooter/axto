@@ -276,22 +276,29 @@ async function lalu() {
   const fb = f?.zones?.[0]?.httpRequestsAdaptiveGroups ?? [];
   const per = {};
   const agen = {};
+  const pa = {};
   let fn = 0;
   let blok = 0;
   for (const r of fb) {
     const pth = String(r.dimensions.clientRequestPath);
     if (!DIN.some((x) => x.test(pth))) continue;
     if (r.dimensions.edgeResponseStatus === 429) { blok += r.count; continue; }
+    // probe Early Hints Pages = subpermintaan internal Cloudflare, tidak sampai ke proyek (tidak memakai jatah)
+    if (/early hints/i.test(String(r.dimensions.userAgent))) continue;
     fn += r.count;
     const k = pth.split('/').slice(0, 3).join('/');
     per[k] = (per[k] ?? 0) + r.count;
-    const a = String(r.dimensions.userAgent).replace(/^Mozilla\/5\.0 \([^)]*\) AppleWebKit\/[\d.]+ \(KHTML, like Gecko\) (Chrome|Version)\/[\d.]+.*$/, 'peramban (Chrome/Safari)').slice(0, 70);
+    const a = String(r.dimensions.userAgent).replace(/^Mozilla\/5\.0 \([^)]*\) AppleWebKit\/[\d.]+ \(KHTML, like Gecko\) (Chrome|Version)\/[\d.]+.*$/, 'peramban (Chrome/Safari)').replace(/^Mozilla\/5\.0 .*?compatible; ([\w-]+)\/.*$/, '$1').slice(0, 70);
     agen[a] = (agen[a] ?? 0) + r.count;
+    const ka = `${k} ← ${a.slice(0, 40)}`;
+    pa[ka] = (pa[ka] ?? 0) + r.count;
   }
   console.log(`fungsi Pages 30 menit terakhir (jalur dinamis, tanpa 429): ${fn} (≈${Math.round((fn * 86_400_000) / tiga0)}/hari; jatah 100.000) · diblokir batas laju ${blok}`);
   for (const [k, n] of Object.entries(per).sort((x, y) => y[1] - x[1]).slice(0, 20)) console.log(`  ${String(n).padStart(7)} (≈${String(Math.round((n * 86_400_000) / tiga0)).padStart(6)}/hari)  ${k}`);
   console.log('  agen pada jalur dinamis:');
   for (const [k, n] of Object.entries(agen).sort((x, y) => y[1] - x[1]).slice(0, 12)) console.log(`  ${String(n).padStart(7)}  ${k}`);
+  console.log('  jalur ← agen:');
+  for (const [k, n] of Object.entries(pa).sort((x, y) => y[1] - x[1]).slice(0, 25)) console.log(`  ${String(n).padStart(7)}  ${k}`);
 }
 
 /** Token yang diminta OpenSea untuk satu koleksi (24 jam terakhir, per jam) → berkas JSON [id…] (untuk metadata statis). */
