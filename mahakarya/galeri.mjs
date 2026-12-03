@@ -10,16 +10,20 @@
  *  - 2 Des: „supply nya 10 semua, harganya $100k-$250k, harga mengikuti warna premium, yg 30 Juz Supply 5 harga $500k,
  *    semuanya bisa di tawar“ — DIGANTI;
  *  - 3 Des: „Alquran jadiin listing biasa aja“ (harga tetap, tanpa tawaran) dan „Supply alquran juga di bikin 10000/10000
- *    harga $1000“ (sama seperti kitab: „$1k aja per jilid“) — BERLAKU: 31 kanvas (30 juz + kanvas 30 juz) masing-masing
- *    10.000 eksemplar, seluruhnya dijual, $1.000 per eksemplar.
+ *    harga $1000“ (sama seperti kitab: „$1k aja per jilid“) — suplai BERLAKU: 31 kanvas (30 juz + kanvas 30 juz) masing-masing
+ *    10.000 eksemplar, seluruhnya dijual; harga $1.000 DIGANTI;
+ *  - 3 Des (terbaru): „Harganya di rubah jadi $100, untuk yg 30 juz harganya $250, klo kitab & hadits harganya $100 jg.“ —
+ *    BERLAKU: kanvas Juz 1–30 $100, kanvas 30 juz (token 31) $250 per eksemplar; kitab & hadits $100 per eksemplar.
  *
  * Galeri Al-Qur'an: token 1–30 = kanvas Juz 1–30 (`juz-N.html`), token 31 = kanvas 30 juz (`index.html`).
  */
 export const PEMILIK = '0xc619ed31ee18543431479895ff0c137b1934a94b';
 export const VERSI = 2;
 export const EDISI = 10_000; // „Supply alquran juga di bikin 10000/10000“ — setiap kanvas, seluruhnya dijual
-export const HARGA_USD = 1_000; // „harga $1000“ per eksemplar, harga tetap
-export const KANVAS_LENGKAP = { id: 31, edisi: EDISI, usd: HARGA_USD };
+export const HARGA_USD = 100; // „Harganya di rubah jadi $100“ — per eksemplar kanvas Juz 1–30, harga tetap
+export const HARGA_30_JUZ_USD = 250; // „untuk yg 30 juz harganya $250“ — kanvas 30 juz (token 31)
+export const HARGA_KITAB_USD = 100; // „klo kitab & hadits harganya $100 jg“ — per eksemplar jilid kitab & hadits (galeri A8)
+export const KANVAS_LENGKAP = { id: 31, edisi: EDISI, usd: HARGA_30_JUZ_USD };
 // harus sama dengan app.js kanvas: palet = (juz-1) % 10, varian = floor((juz-1)/10), adegan = (palet + varian*3) % 10,
 // bingkai = (palet + varian) % 3
 const PALET = ['Emerald', 'Lapis Lazuli', 'Rose Dawn', 'Sapphire Night', 'Turquoise', 'Amethyst', 'Ivory Marble', 'Golden Sand', 'Pomegranate', 'Midnight Teal'];

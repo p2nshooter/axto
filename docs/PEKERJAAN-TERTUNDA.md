@@ -11,9 +11,10 @@ semua pekerjaan koin AXTO ditunda sampai NFT live.
 
 ## A. Pekerjaan NFT (dikerjakan pertama sesudah aliran dana live)
 
-### A1. Al-Qur'an Al-Karim v2 — 31 kanvas × 10.000 eksemplar (10000/10000), $1.000 per eksemplar, harga tetap
+### A1. Al-Qur'an Al-Karim v2 — 31 kanvas × 10.000 eksemplar (10000/10000), juz $100 · kanvas 30 juz $250, harga tetap
 - **Pemilik, 3 Des (terbaru): „Harganya di rubah jadi $100, untuk yg 30 juz harganya $250, klo kitab & hadits harganya $100 jg.“**
   — juz 1–30 $100, kanvas 30 juz (id 31) $250, kitab & hadits $100 per eksemplar; suplai tetap 10.000. Menggantikan $1.000 di bawah.
+  Kode sudah diubah (3 Des): `mahakarya/galeri.mjs` `HARGA_USD` 100, `HARGA_30_JUZ_USD` 250, `HARGA_KITAB_USD` 100 + tes.
 - **Pemilik, 3 Des: „Supply alquran juga di bikin 10000/10000 harga $1000“** — berlaku untuk 31 kanvas (30 juz + kanvas
   30 juz; asumsi kanvas 30 juz ikut, dilaporkan ke pemilik): 310.000 eksemplar, seluruhnya dilisting $1.000 per eksemplar.
   Menggantikan syarat 2 Des: ~~„supply nya 10 semua, harganya $100k-$250k, harga mengikuti warna premium, yg 30 Juz Supply
@@ -108,7 +109,8 @@ berlaku di 31 kanvas alquranul karim“.
 - **3 Des** (`docs/BLUEPRINT.md` no. 61): „bikin aja tp jual di axto.io jgn di opensea“; 12 kitab hadits berlisensi, 1 jilid
   = 1 kanvas, semua jilidnya; dibacakan, terjemah Inggris + Indonesia **hanya terjemahan manusia**; tampilan Arab /
   terjemah / keduanya (dua halaman besar kanan-kiri); **„Kitab2 jg supply nya setiap kanvas 10000/10000“** + „$1k aja per
-  jilid“ → 10.000 eksemplar per jilid, seluruhnya dijual, $1.000 per eksemplar, harga tetap. Kontrak AxtoKanvas
+  jilid“ → 10.000 eksemplar per jilid, seluruhnya dijual, harga tetap — **$100 per eksemplar** (3 Des terbaru, menggantikan
+  $1.000; `HARGA_KITAB_USD`). Kontrak AxtoKanvas
   (`MAKS_EDISI` 10.000) dipakai ulang, satu kontrak per galeri.
 
 ### A9. Lain-lain NFT

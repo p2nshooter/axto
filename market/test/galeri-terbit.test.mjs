@@ -93,16 +93,17 @@ test('kanvas yang belum terindeks OpenSea diminta refresh dan dicatat menunggu',
   assert.deepEqual(JSON.parse(R2[KUNCI]).menungguIndeks, [31]);
 });
 
-// ── versi 2 (pemilik, 3 Des 2026: „Supply alquran juga di bikin 10000/10000 harga $1000“ · „listing biasa aja“) ──
-import { tokenQuran, naikVersi, metadataQuran, koleksiQuran, EDISI, HARGA_USD, VERSI } from '../../mahakarya/galeri.mjs';
+// ── versi 2 (pemilik, 3 Des 2026: „Supply alquran juga di bikin 10000/10000“ · „listing biasa aja“ · „Harganya di rubah jadi
+// $100, untuk yg 30 juz harganya $250, klo kitab & hadits harganya $100 jg.“) ──
+import { tokenQuran, naikVersi, metadataQuran, koleksiQuran, EDISI, HARGA_USD, HARGA_30_JUZ_USD, HARGA_KITAB_USD, VERSI } from '../../mahakarya/galeri.mjs';
 import { pesananKontrak } from '../batal-sebagian.mjs';
 
-test('galeri Al-Qur\'an v2: 31 kanvas (30 juz + kanvas 30 juz) × 10.000 eksemplar, $1.000 per eksemplar, tanpa tawaran', () => {
+test('galeri Al-Qur\'an v2: 31 kanvas × 10.000 eksemplar, juz $100, kanvas 30 juz $250, kitab & hadits $100, tanpa tawaran', () => {
   const t = tokenQuran();
   assert.equal(t.length, 31);
-  assert.deepEqual([EDISI, HARGA_USD], [10_000, 1_000]);
+  assert.deepEqual([EDISI, HARGA_USD, HARGA_30_JUZ_USD, HARGA_KITAB_USD], [10_000, 100, 250, 100]);
   assert.equal(t.reduce((n, x) => n + x.edisi, 0), 310_000);
-  for (const x of t) assert.deepEqual([x.edisi, x.usd], [10_000, 1_000], `token ${x.id}`);
+  for (const x of t) assert.deepEqual([x.edisi, x.usd], [10_000, x.id === 31 ? 250 : 100], `token ${x.id}`);
   assert.deepEqual([t[30].id, t[30].juz], [31, 0]);
   const meta = { surah: [{ n: 1, lt: 'Al-Fatihah', ayat: 7 }, { n: 2, lt: 'Al-Baqarah', ayat: 286 }], juz: [{ mulai: '1:1', hal: 1 }, { mulai: '2:142', hal: 22 }] };
   const m1 = metadataQuran(meta, t[0], 'bafymedia');
@@ -189,7 +190,9 @@ test('versi baru: listing lama mati → kontrak lama ditutup, kontrak baru didep
   assert.equal(await c.totalSupply(31), 10_000n);
   const l31 = listings.find((l) => l.asset.tokenId === '31');
   assert.equal(l31.quantity, 10_000);
-  assert.equal(ethers.parseEther(l31.amount), weiSatuan(1_000, 3000n * 10n ** 8n) * 10_000n);
+  assert.equal(ethers.parseEther(l31.amount), weiSatuan(250, 3000n * 10n ** 8n) * 10_000n); // kanvas 30 juz $250
+  const l8 = listings.find((l) => l.asset.tokenId === '8');
+  assert.equal(ethers.parseEther(l8.amount), weiSatuan(100, 3000n * 10n ** 8n) * 10_000n); // kanvas juz $100
   assert.equal(listings.length, 31);
   // putaran berikutnya: kontrak lama sudah tertutup → tidak ada pembatalan lagi
   dibatal = [];

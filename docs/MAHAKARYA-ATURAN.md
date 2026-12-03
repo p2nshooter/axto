@@ -116,5 +116,8 @@ cuma view nampilin link dari opensea“.
   belum dibuat.
 - **Suplai & harga galeri Muslim (pemilik, 3 Des 2026: „Supply alquran juga di bikin 10000/10000 harga $1000“ · „Kitab2 jg
   supply nya setiap kanvas 10000/10000“ · „$1k aja per jilid“)**: setiap kanvas Al-Qur'an dan kitab 10.000 eksemplar,
-  seluruhnya dijual, $1.000 per eksemplar, harga tetap tanpa tawaran („listing biasa“). Al-Qur'an dilisting di OpenSea;
-  kitab hanya dijual di axto.io. Satu kontrak AxtoKanvas per galeri (`MAKS_EDISI` 10.000, cetak sekali per kanvas).
+  seluruhnya dijual, harga tetap tanpa tawaran („listing biasa“). **Harga (pemilik, 3 Des 2026, terbaru: „Harganya di rubah
+  jadi $100, untuk yg 30 juz harganya $250, klo kitab & hadits harganya $100 jg.“): kanvas Juz 1–30 $100, kanvas 30 juz
+  $250, setiap jilid kitab & hadits $100 per eksemplar** (menggantikan $1.000; `mahakarya/galeri.mjs` `HARGA_USD`,
+  `HARGA_30_JUZ_USD`, `HARGA_KITAB_USD`). Al-Qur'an dilisting di OpenSea; kitab hanya dijual di axto.io. Satu kontrak
+  AxtoKanvas per galeri (`MAKS_EDISI` 10.000, cetak sekali per kanvas).
