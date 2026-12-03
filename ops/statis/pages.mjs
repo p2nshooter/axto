@@ -10,6 +10,9 @@
  *                                        tersembunyi-proksi), www → axto.io 301, lalu cek https://axto.io hidup
  *   node ops/statis/pages.mjs lalu     → pemakaian jatah Workers/Pages Functions hari ini + jalur & agen yang paling banyak
  *                                        meminta axto.io (3 jam terakhir) — dasar keputusan jalur crawler
+ *   node ops/statis/pages.mjs batas    → aturan batas laju GRATIS zona axto.io (1 aturan di paket Free: hanya jalur, per IP,
+ *                                        10 dtk) untuk metadata koleksi model yang diserbu OpenSea, supaya jatah fungsi
+ *                                        gratis 100 rb/hari cukup untuk pengunjung & portal. Diblokir di tepi = gratis.
  */
 import { appendFileSync } from 'node:fs';
 
@@ -131,7 +134,7 @@ async function domain() {
   const wd = (await baru(`/accounts/${BARU.acc}/workers/domains`)).result ?? [];
   for (const d of wd.filter((x) => HOST.includes(x.hostname))) {
     const r = await baru(`/accounts/${BARU.acc}/workers/domains/${d.id}`, { method: 'DELETE' });
-    console.log(`lepas custom domain worker ${d.hostname} (${d.service}): ${r.success || r.http === 200 ? 'ok' : `GAGAL ${r.http} ${galat(r)}`}`);
+    console.log(`lepas custom domain worker ${d.hostname} (${d.service}): ${r.success || r.http === 200 || r.http === 204 ? 'ok' : `GAGAL ${r.http} ${galat(r)}`}`);
   }
   const rt = (await baru(`/zones/${z.id}/workers/routes`)).result ?? [];
   for (const r0 of rt.filter((x) => /(^|\.)axto\.io(\/|$)/.test(String(x.pattern).replace(/^\*\.?/, '')))) {
@@ -255,6 +258,15 @@ async function lalu() {
   const baris = ip?.zones?.[0]?.httpRequestsAdaptiveGroups ?? [];
   const tot = baris.reduce((n, r) => n + r.count, 0);
   console.log(`OpenSea 1 jam terakhir: ${tot} permintaan dari ${baris.length} IP · teratas: ${baris.slice(0, 8).map((r) => `${String(r.dimensions.clientIP).split(/[.:]/).slice(0, 2).join('.')}…=${r.count}`).join(' ')}`);
+  for (const [nama, mulai] of [['15 menit', 900_000], ['1 jam', 3600_000]]) {
+    const st = await gql(`query($z:String!,$s:Time!,$t:Time!){viewer{zones(filter:{zoneTag:$z}){
+      httpRequestsAdaptiveGroups(limit:20,filter:{datetime_geq:$s,datetime_leq:$t,clientRequestPath_like:"/api/token/model/%"},orderBy:[count_DESC]){count dimensions{edgeResponseStatus}}}}}`,
+    { z: z.id, s: new Date(kini - mulai).toISOString(), t: kini.toISOString() });
+    const bs = st?.zones?.[0]?.httpRequestsAdaptiveGroups ?? [];
+    const blok = bs.filter((r) => r.dimensions.edgeResponseStatus === 429).reduce((n, r) => n + r.count, 0);
+    const semua = bs.reduce((n, r) => n + r.count, 0);
+    console.log(`metadata model ${nama} terakhir: ${semua} permintaan · 429 ${blok} · lolos ${semua - blok} (≈${Math.round(((semua - blok) * 86_400_000) / mulai)}/hari) · ${bs.map((r) => `${r.dimensions.edgeResponseStatus}=${r.count}`).join(' ')}`);
+  }
 }
 
 /** Token yang diminta OpenSea untuk satu koleksi (24 jam terakhir, per jam) → berkas JSON [id…] (untuk metadata statis). */
@@ -281,10 +293,55 @@ async function idDiminta(kol, berkas) {
   if (berkas) (await import('node:fs')).writeFileSync(berkas, JSON.stringify(daftar));
 }
 
+/**
+ * Batas laju gratis (paket Free: 1 aturan, ekspresi hanya jalur/bot terverifikasi, karakteristik IP + pusat data, periode
+ * 10 dtk, blokir 10 dtk). Sasaran: /api/token/model/* — 85 % permintaan axto.io (OpenSea, 3 IP, ±27 rb/jam). Permintaan
+ * yang diblokir aturan ini berhenti di tepi Cloudflare: tidak memakai jatah fungsi Pages/Workers, tanpa biaya.
+ */
+const BATAS_DESK = 'axto.io statis: metadata model (OpenSea) — jaga jatah fungsi gratis';
+async function batas() {
+  const z = (await baru(`/zones?name=${ZONA}&account.id=${BARU.acc}`)).result?.[0];
+  if (!z) throw new Error(`zona ${ZONA} tidak ada di akun ini`);
+  const per = Math.max(1, Math.min(50, Number(process.env.BATAS_PER_10_DETIK || 2)));
+  const jalur = `/zones/${z.id}/rulesets/phases/http_ratelimit/entrypoint`;
+  const ekspresi = [
+    '(starts_with(http.request.uri.path, "/api/token/model/"))',
+    '(http.request.uri.path wildcard "/api/token/model/*")',
+    '(http.request.uri.path contains "/api/token/model/")',
+  ];
+  const ep = await baru(jalur);
+  const ada = ep.success ? (ep.result?.rules ?? []) : [];
+  console.log(`entrypoint http_ratelimit: ${ep.success ? `ada (${ada.length} aturan: ${ada.map((r) => r.description).join(' | ') || '-'})` : `belum ada (${ep.http})`}`);
+  const lama = ada.find((r) => r.description === BATAS_DESK);
+  for (const ex of ekspresi) {
+    const aturan = {
+      description: BATAS_DESK,
+      expression: ex,
+      action: 'block',
+      ratelimit: { characteristics: ['cf.colo.id', 'ip.src'], period: 10, requests_per_period: per, mitigation_timeout: 10 },
+      enabled: true,
+    };
+    let r;
+    if (lama) r = await baru(`/zones/${z.id}/rulesets/${ep.result.id}/rules/${lama.id}`, { method: 'PATCH', body: JSON.stringify(aturan) });
+    else if (ep.success && ep.result?.id) {
+      if (ada.length) console.log('  paket Free hanya 1 aturan batas laju — aturan lain di atas dibiarkan; bila gagal, putuskan dulu');
+      r = await baru(`/zones/${z.id}/rulesets/${ep.result.id}/rules`, { method: 'POST', body: JSON.stringify(aturan) });
+    } else r = await baru(jalur, { method: 'PUT', body: JSON.stringify({ rules: [aturan] }) });
+    console.log(`aturan ${lama ? 'diperbarui' : 'dipasang'} [${ex}] ${per}/10 dtk per IP: ${r.success ? 'ok' : `GAGAL ${r.http} ${galat(r)}`}`);
+    if (r.success) {
+      const cek = await baru(jalur);
+      const a = (cek.result?.rules ?? []).find((x) => x.description === BATAS_DESK);
+      console.log(`  terpasang: ${a ? `${a.enabled ? 'aktif' : 'MATI'} · ${a.expression} · ${JSON.stringify(a.ratelimit)}` : 'TIDAK DITEMUKAN'}`);
+      return;
+    }
+  }
+  throw new Error('aturan batas laju tidak bisa dipasang (lihat galat di atas)');
+}
+
 const perintah = process.argv[2];
-const tugas = { asal, proyek, sama: () => sama(process.argv[3]), cek, domain, lalu, ids: () => idDiminta(process.argv[3], process.argv[4]) }[perintah];
+const tugas = { asal, proyek, sama: () => sama(process.argv[3]), cek, domain, lalu, batas, ids: () => idDiminta(process.argv[3], process.argv[4]) }[perintah];
 if (!tugas) {
-  console.error('perintah: asal | proyek | sama <hash> | cek | domain');
+  console.error('perintah: asal | proyek | sama <hash> | cek | domain | lalu | batas | ids <koleksi> [berkas]');
   process.exit(2);
 }
 if (!BARU.key || !BARU.email || !BARU.acc) {

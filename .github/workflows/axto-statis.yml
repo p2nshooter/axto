@@ -8,7 +8,7 @@ name: axto.io statis (Cloudflare Pages, akun axto.io)
 on:
   push:
     branches: [claude/audit-repo-pending-tasks-em7a63]
-    paths: ['ops/statis/**', '.github/workflows/axto-statis.yml']
+    paths: ['ops/statis/bangun.mjs', '.github/workflows/axto-statis.yml']
   schedule:
     - cron: '41 */6 * * *'
   workflow_dispatch:

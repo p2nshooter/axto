@@ -1,0 +1,42 @@
+name: axto.io perisai (batas laju gratis)
+
+# Aturan batas laju GRATIS di zona axto.io (paket Free: 1 aturan, jalur saja, per IP, 10 dtk) untuk metadata koleksi model
+# yang diserbu OpenSea (±27 rb permintaan/jam dari 3 IP = 85 % lalu lintas). Yang diblokir berhenti di tepi Cloudflare:
+# tidak memakai jatah fungsi gratis 100 rb/hari, tanpa biaya. Lihat ops/statis/pages.mjs batas & BLUEPRINT no. 65.
+on:
+  push:
+    branches: [claude/audit-repo-pending-tasks-em7a63]
+    paths: ['ops/statis/pages.mjs', '.github/workflows/axto-perisai.yml']
+  workflow_dispatch:
+    inputs:
+      per:
+        description: 'Permintaan metadata model yang lolos per 10 detik per IP (1–50)'
+        default: '2'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: axto-perisai
+  cancel-in-progress: false
+
+jobs:
+  perisai:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+      CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      BATAS_PER_10_DETIK: ${{ inputs.per || '2' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: ops/statis
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Aturan batas laju
+        run: node ops/statis/pages.mjs batas
+      - name: Lalu lintas & jatah
+        run: node ops/statis/pages.mjs lalu
