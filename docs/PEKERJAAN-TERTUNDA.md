@@ -1,0 +1,103 @@
+# Pekerjaan tertunda axto.io — dicatat sebelum aliran dana baru dikerjakan
+
+Pemilik, 3 Des 2026: „Kerjakan ini dulu, jgn ngelakuin apapun dulu sebelum anda memahami secara rinci apa yg akan anda
+lakukan. Catat dulu seluruh pekerjaan tertunda dengan rinci, jika pekerjaan ini sudah 100% live lanjut ke pekerjaan tertunda
+hususnya pekerjaan NFT“.
+
+**Urutan kerja:** aliran dana baru (`docs/ALIRAN-DANA.md`) dulu sampai 100 % live dan teruji. Sesudah itu daftar di bawah,
+NFT lebih dulu (bagian A), lalu yang lain (bagian B). Setiap butir yang selesai dicoret di sini dengan tanggal dan buktinya.
+
+## A. Pekerjaan NFT (dikerjakan pertama sesudah aliran dana live)
+
+### A1. Al-Qur'an Al-Karim v2 — supply 10 per juz, 5 kanvas 30 juz, harga menurut warna premium
+- Pemilik, 2 Des: „supply nya 10 semua, harganya $100k-$250k, harga mengikuti warna premium, yg 30 Juz Supply 5 harga
+  $500k, semuanya bisa di tawar“ · „Ga apa2 pake gas baru klo saldonya cukup“.
+- Kode sudah ada di PR #80 (`mahakarya/galeri.mjs` versi 2, `market/galeri-terbit.mjs` langkah 1b, uji 44/44 lulus).
+  Satu pemeriksaan PR gagal: `foto (6)` (produksi foto mahakarya Seri VI, bukan kode galeri) — dicek sebelum merge.
+- `galeri-kanvas.yml` sengaja DIMATIKAN (disabled_manually) sampai PR #80 masuk, supaya kode lama tidak men-deploy v2
+  tanpa menutup v1 atau melisting harga lama.
+- Rencana jalan: jeda `opensea-list.yml` → hidupkan `galeri-kanvas.yml` → dispatch `galeri=quran, langkah=semua, batal=4`
+  (27 listing v1 harga lama + 4 listing Qur'an generatif tanpa gambar = 31 slot untuk 31 listing v2) → baca log (tx batal,
+  alamat kontrak v2, cetak 305 eksemplar, 31 listing) → hidupkan lagi `opensea-list.yml`.
+- Biaya nyata (struk): deploy ±0,0000122 ETH, cetak ±0,0000089 ETH, batal 30 pesanan ±0,0000073 ETH → total ±0,000029 ETH;
+  saldo 0xc619 0,000109 ETH cukup.
+- **BARU (3 Des): listing v2 harus memakai aliran dana baru** — hasil penjualannya ikut aturan 50 % BuyBack / 50 % Owner.
+- **BARU (3 Des): tampilan 31 kanvas harus beres DULU sebelum listing v2** — lihat A2.
+- Sesudah live: lapor ke pemilik (tabel warna → harga), sarankan menyembunyikan koleksi v1 di OpenSea. Membakar token v1
+  hanya dengan izin tertulis pemilik.
+
+### A2. Tampilan 31 kanvas Al-Qur'an (berlaku untuk `index.html` dan `juz-1…30.html`, satu `app.js`)
+Pemilik, 3 Des (tangkapan OpenSea „The Complete Mushaf (30 Juz)“): „Sebelum listing Sully terbaru, lihat dulu atas bawahnya,
+nutupin frame atas dan text halamannya jg keluar frame sampe kw body ayat, cek dulu makanya semuanya per halamannya biar indah
+dan jgn sampe bertumpuk2 begitu, dan yg bawahnya di frame play harus bisa di hide dengan animasi kaya gulung karpet ke kanan
+slow motion dan bisa di show, dan frame filter saat ketik buka harus langsung ke close, jgn diem aja jadi kaya erro, ini
+berlaku di 31 kanvas alquranul karim“.
+1. Pita judul atas („القرآن الكريم · Al-Qur'an“) tidak boleh menutupi bingkai atas halaman.
+2. Label halaman („Halaman 81 · An-Nisa“) harus di dalam bingkai, di pitanya sendiri — tidak menimpa baris ayat.
+3. Periksa SETIAP halaman (604 halaman, semua ukuran layar ponsel/desktop dan pemutar OpenSea) — tidak ada teks bertumpuk.
+   Dibuktikan dengan potret otomatis per halaman dan pemeriksa tumpang-tindih kotak teks.
+4. Bilah pemutar bawah bisa disembunyikan dengan animasi „gulung karpet ke kanan“ pelan (slow motion) dan dimunculkan
+   lagi dengan tombol kecil.
+5. Panel cari/filter: begitu pengguna mengetik lalu menekan „Buka“, panel langsung tertutup dan halaman/ayat yang dicari
+   terbuka dan ditandai — tidak diam seperti galat.
+6. Media di IPFS ikut berubah (CID media baru) → metadata v2 menunjuk CID baru. Sampul diambil ulang.
+
+### A3. Galeri „ratusan juta NFT“ di axto.io (belum di OpenSea, bisa dibeli di axto.io)
+- Pemilik, 2–3 Des: „Yg kosong2 gini jgn di tampilin klo di opensea nya g ada, tampilinya ke menu yg gabung ratusan juta NFT,
+  dan konsistenkan semua, walaupun g tampil di opensea tp tampil dan bisa d beli d axto.... Sy masih blm lihat NFT ratusan
+  juta“ · „pastikan tidak jadi beban worker dan CF“.
+- Sudah terbukti: gambar yang digambar browser sama persis byte-per-byte dengan gambar NFT asli (kecuali Model: potret
+  wajah lewat izin, dibaca dari `/img/model/<id>.svg`). Mesin engine terbundel untuk browser (esbuild, 147,6 KB gzip).
+- Koleksi dijual: 10 OS (5 publik + 5 G-) × 10 jt, 9 koleksi 1/1 × 16.666.667, Heroes I–XXXIII × 300 rb, Heroes XXXIV
+  100 rb → 260.000.003 token (tanpa `stake` dan `ex-*`).
+- Sisa kerja: `worker/galeri/mesin.js` (ganti berkas uji `uji-bundel.js`), halaman `worker/public/galeri/` (koleksi,
+  halaman, lompat/acak, detail, hubungkan wallet Base, cek pemilik, beli USDC), penanda tangan `market/jual-axto.mjs` +
+  `jual-axto.yml` (pesanan Seaport massal per koleksi, ±30 hari, diperbarui mingguan, simulasi 3 token nyata sebelum terbit,
+  manifes di R2), `deploy.yml` (bundel + manifes), `wrangler.toml` (`run_worker_first` tanpa `/galeri/*`), uji Playwright.
+- **BARU (3 Des): pesanan Seaport galeri memakai aliran dana baru** (penerima = kontrak Kas NFT, zona = Kas NFT supaya
+  pembeli pertama tercatat untuk buyback). Lihat `docs/ALIRAN-DANA.md`.
+- `market/jual-axto-uji-rantai.mjs`: hitung hanya bongkahan token yang diuji (uji token bernomor besar kini > 200 detik).
+
+### A4. Museum axto.io — ruang kosong disembunyikan
+- Ruang yang kosong/galat (OpenSea 429, halaman pertama tanpa gambar) tidak ditampilkan beserta tautan petanya; coba
+  ulang sekali; ruang G- dan hadits memakai potret/halaman berikutnya bila ada item bergambar.
+- Tambah menu „Galeri“ + spanduk ke `/galeri/`, dan ruang kanvas Al-Qur'an Al-Karim (sampul IPFS, harga, tautan OpenSea,
+  „Bisa ditawar“).
+
+### A5. Menu axto.io dipisah jelas (perintah 3 Des, bagian dari aliran dana)
+- „Sudah di OpenSea — bisa dibeli di axto.io“ (listing resmi OpenSea, beli dari halaman axto.io).
+- „Belum di OpenSea — beli langsung di axto.io“ (galeri ratusan juta NFT).
+
+### A6. Konsistensi informasi
+- Teks i18n (mis. halaman OpenSea „Pembelian terjadi langsung di OpenSea; axto.io hanya menampilkan“ → bisa juga dibeli di
+  axto.io), BLUEPRINT, PETA-PENYIMPANAN, MAHAKARYA-ATURAN, KOIN-AXTO, halaman koin/museum/portal — semuanya mengikuti aturan
+  dana baru (buyback 50 %, NFT langsung ke wallet pembeli).
+
+### A7. Heroes
+- Heroes XXXIV (±90 rb) belum tampil di toko/holdings & „Created“ OpenSea — diagnosa & perbaiki (#44).
+- Pertumbuhan listing Heroes (pemilik: „heroes ga ada penambahan sama sekali“); `heroes-sentuh.yml` maju 8 token/koleksi/hari
+  selama saldo 0xc619 di atas cadangan.
+
+### A8. Galeri kitab hadits & kitab Muslim
+- Pemilik: „Mahakarya Kitab Muslim & Mahakarya Kitab Hadits (Pake bhs Inggris ya judul galerynya), bikin minimal 50 canvas di
+  1 Mahakarya Kitab dan 50 Canvas Mahakarya Hadits“. Aturan sama dengan Al-Qur'an: tanpa merek/tanda air, suara lewat CDN,
+  latar hidup, filter, IPFS, kontrak ditandatangani 0xc619.
+
+### A9. Lain-lain NFT
+- Batas 50.000 listing aktif per wallet OpenSea (#55): mesin berhenti rapi, sapu hanya token bergambar.
+- Gambar G-series (GPU) & Model/Qur'an/Hadits kosong di OpenSea (#54).
+- 500 mahakarya (#19), Seri VI (#21), Mahakarya Al-Qur'an & Hadits 100 rb NFT/kanvas (#23) — biaya gratis saja.
+- Semua berkas NFT ke IPFS (#48), peta penyimpanan & cadangan Google Drive saat 100 % (#50).
+
+## B. Pekerjaan lain (sesudah NFT)
+- Koin AXTO: penjualan di Base/OpenSea + promosi & SEO (#31); Telegram promo NFT & koin (#17).
+- aisign.my.id: dijeda pemilik; 2FA sendiri + OAuth X (#5, #15).
+- Pindah ke akun Cloudflare baru per domain (#24); situs jembatan galat 1027 (#36); axto.io statis (#40); Vercel (#38).
+- PWA semua situs (#25, #35); mesin artikel gratis (#26); cadangan kode ke Google Drive (#29).
+- yapida.sch.id: penghitung pengunjung (#34), audit bank soal (#43).
+
+## C. Keadaan saat dicatat (3 Des 2026)
+- PR terbuka: p2nshooter/axto #80 (Al-Qur'an v2 + jual langsung). Berkas uji tak terlacak `worker/galeri/uji-bundel.js`
+  (tidak di-commit).
+- Workflow: `galeri-kanvas.yml` mati (sengaja), `opensea-list.yml` hidup (±50.000 listing aktif, batas OpenSea penuh).
+- Penjualan: belum ada satu pun NFT terjual (log mesin listing 3 Des), saldo 0xc619 0,000109 ETH, 0 USDC.
