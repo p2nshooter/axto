@@ -373,3 +373,19 @@ Aturan kerja yang terbuka untuk kontributor:
       jatah fungsi; data R2/KV/Durable Object + vault pindah ke akun axto.io (SIGNER_KEY lama dipertahankan); portal member &
       admin sepenuhnya di sisi klien; IP pengunjung asli diteruskan ke worker (header bertanda tangan) untuk pembatas laju;
       WAF/Bot Fight dengan hati-hati (jangan memblokir pengambil metadata OpenSea).
+    - Tahap 1b (3 Des, diukur dulu dengan `pages.mjs lalu` / `axto-lalu-lintas.yml`): penyebab galat 1027 = OpenSea mengambil
+      metadata koleksi model (`/api/token/model/<id>`, id 9,58–10 jt) ±27 rb permintaan/jam dari 3 IP — 85 % lalu lintas —
+      dan mengulang tanpa henti selama dijawab 429. Sesudah pindah ke Pages (jawaban 404) turun sendiri ke ±600/jam.
+      Pemakai jatah fungsi berikutnya: GPTBot ±54 rb/hari (halaman NFT per token & pemutar Heroes), peramban ±47 rb/hari
+      (museum, `/api/me`, verifikasi). Dipasang, semuanya GRATIS (`axto-perisai.yml` → `pages.mjs batas`):
+      1. Aturan batas laju (paket Free: 1 aturan, ekspresi hanya jalur, per IP, 10 dtk): `/api/token/model/*` 1 per
+         10 dtk per IP; kelebihannya 429 di tepi Cloudflare (tidak memakai jatah fungsi).
+      2. Aturan WAF kustom (1 dari 5): 18 crawler AI/SEO (`ops/statis/crawler.mjs`: GPTBot, CCBot, Bytespider, Ahrefs,
+         Semrush, …) diblokir HANYA di jalur dinamis; halaman statis tetap dirayapi. robots.txt memuat larangan yang sama;
+         halaman verifikasi per token dilarang untuk semua crawler. OpenSea & Googlebot tidak tersentuh.
+      3. `/museum-data/<ruang>.json` dibangun tiap 6 jam (OpenSea lewat worker asli; gagal → salinan yang tayang); museum.js
+         memakainya untuk halaman pertama, `?next=` tetap lewat API.
+      4. app.js memanggil `/api/me` saat halaman dibuka hanya bila peramban pernah masuk (tanda `axto-masuk` di
+         localStorage; sesi tetap di cookie HttpOnly).
+      Bot Fight Mode TIDAK dinyalakan: di paket Free tidak bisa dikecualikan, sehingga berisiko menantang pengambil metadata
+      OpenSea (gambar NFT hilang di OpenSea). Probe Early Hints Pages (`nginx-ssl early hints`) tidak memakai jatah.

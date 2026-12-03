@@ -207,15 +207,34 @@ function robots(asli) {
 {
   const beranda = readFileSync(join(KELUAR, 'en.html'), 'utf8');
   const ruang = [...new Set([...beranda.matchAll(/data-ruang="([a-z0-9-]{2,20})"/g)].map((m) => m[1]))];
+  const jeda = (ms) => new Promise((r) => setTimeout(r, ms));
   let ok = 0;
   for (const k of ruang) {
-    const r = await ambil(`/api/museum/${k}`);
     let j = null;
-    try { j = JSON.parse(r.teks); } catch { j = null; }
-    if (r.status === 200 && j && Array.isArray(j.items) && j.items.length && !j.error) {
-      tulis(`museum-data/${k}.json`, keKini(JSON.stringify(j)));
+    let st = 0;
+    // API OpenSea membatasi laju (429) → jeda antar-ruang + 3 percobaan
+    for (let coba = 1; coba <= 3; coba += 1) {
+      await jeda(coba === 1 ? 1500 : 6000);
+      const r = await ambil(`/api/museum/${k}`);
+      st = r.status;
+      try { j = JSON.parse(r.teks); } catch { j = null; }
+      if (st === 200 && j && Array.isArray(j.items) && !j.error) break;
+    }
+    if (st === 200 && j && Array.isArray(j.items) && !j.error) {
+      tulis(`museum-data/${k}.json`, keKini(JSON.stringify(j))); // ruang kosong juga statis (tanpa fungsi)
       ok += 1;
-    } else console.log(`  museum ${k}: ${r.status} ${j?.error ?? (j?.items?.length === 0 ? 'kosong' : '')} — tetap lewat API`);
+      continue;
+    }
+    // gagal dari asal → pakai salinan yang sedang tayang di axto.io (bila ada)
+    const lama = await fetch(`${KINI}/museum-data/${k}.json`, { signal: AbortSignal.timeout(20_000) }).catch(() => null);
+    const t = lama?.ok ? await lama.text().catch(() => '') : '';
+    let jl = null;
+    try { jl = JSON.parse(t); } catch { jl = null; }
+    if (jl && Array.isArray(jl.items) && !jl.error) {
+      tulis(`museum-data/${k}.json`, t);
+      ok += 1;
+      console.log(`  museum ${k}: asal ${st} ${j?.error ?? ''} — salinan yang tayang dipakai`);
+    } else console.log(`  museum ${k}: ${st} ${j?.error ?? ''} — tetap lewat API`);
   }
   console.log(`data museum statis: ${ok}/${ruang.length} ruang`);
 }
