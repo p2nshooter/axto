@@ -10,6 +10,11 @@ const L = {
 const $ = (s, r = document) => r.querySelector(s);
 const post = async (u, b) => { const r = await fetch(u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b ?? {}), credentials: 'same-origin' }); return r.json(); };
 const get = async (u) => (await fetch(u, { credentials: 'same-origin' })).json();
+// Tanda „pernah masuk“ di peramban ini (bukan rahasia; sesi tetap di cookie HttpOnly). Hanya peramban bertanda yang
+// memanggil /api/me saat halaman dibuka — pengunjung anonim & crawler tidak memakai jatah fungsi (BLUEPRINT no. 65).
+const TANDA = 'axto-masuk';
+const tanda = (me) => { try { if (me?.wallet) localStorage.setItem(TANDA, '1'); else localStorage.removeItem(TANDA); } catch { /* penyimpanan diblokir */ } return me; };
+const pernahMasuk = () => { try { return localStorage.getItem(TANDA) === '1'; } catch { return true; } };
 let cfg = null;
 const config = async () => (cfg ??= await get('/api/config'));
 const eth = () => window.ethereum;
@@ -24,13 +29,13 @@ async function ensureChain() {
 async function connect() {
   if (!eth()) { alert(L.noWallet); return null; }
   const [address] = await eth().request({ method: 'eth_requestAccounts' });
-  const me = await get('/api/me');
+  const me = tanda(await get('/api/me'));
   if (me.wallet && me.wallet.toLowerCase() === address.toLowerCase()) return me;
   const { message } = await post('/api/auth/nonce', { address, lang });
   const signature = await eth().request({ method: 'personal_sign', params: [message, address] });
   const r = await post('/api/auth/verify', { message, signature });
   if (r.error) throw new Error(r.error);
-  return get('/api/me');
+  return tanda(await get('/api/me'));
 }
 
 const portal = (admin) => `/${lang}/${admin ? 'admin' : 'member'}`;
@@ -73,12 +78,12 @@ $('#connect')?.addEventListener('click', async () => {
   if (b?.dataset.on) { location.href = portal(b.dataset.admin === '1'); return; }
   try { showWallet(await connect()); } catch (e) { alert(`${L.err}: ${e.message ?? e}`); }
 });
-get('/api/me').then(showWallet).catch(() => {});
+if (pernahMasuk()) get('/api/me').then(tanda).then(showWallet).catch(() => {});
 
 // ---- portal member ----
 const mem = $('#member');
 if (mem) {
-  get('/api/me').then((me) => {
+  get('/api/me').then(tanda).then((me) => {
     if (!me.wallet) return;
     mem.replaceChildren();
     const h = (tag, text) => { const e = document.createElement(tag); if (text) e.textContent = text; return e; };
@@ -107,7 +112,7 @@ if (mem) {
     tickCountdowns();
     const lo = h('button', L.logout);
     lo.className = 'btn ghost';
-    lo.addEventListener('click', async () => { await post('/api/auth/logout'); location.reload(); });
+    lo.addEventListener('click', async () => { await post('/api/auth/logout'); tanda(null); location.reload(); });
     mem.append(lo);
   });
 }

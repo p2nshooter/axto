@@ -20,6 +20,7 @@ import { createHash } from 'node:crypto';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LANGS, LEGACY, PATHS } from '../../worker/src/i18n.js';
+import { CRAWLER, JALUR_DINAMIS, JALUR_TIPIS } from './crawler.mjs';
 
 const AKAR = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const KELUAR = resolve(AKAR, process.env.KELUAR || 'dist-statis');
@@ -179,8 +180,44 @@ for (const f of ['/ads.txt', '/robots.txt']) {
     process.exit(1);
   }
   let t = keKini(r.teks);
-  if (f === '/robots.txt' && !t.includes('Disallow: /_d/')) t = t.replace('Disallow: /internal/\n', 'Disallow: /internal/\nDisallow: /_d/\n');
+  if (f === '/robots.txt') t = robots(t);
   tulis(f.slice(1), t);
+}
+
+/**
+ * robots.txt statis: grup * dari worker + /_d/ + halaman verifikasi tipis; grup crawler AI/SEO (crawler.mjs) hanya boleh
+ * halaman statis — jalur dinamis dilarang (aturan WAF gratis menegakkannya seketika). Sitemap tetap di akhir.
+ */
+function robots(asli) {
+  const baris = asli.split('\n').map((x) => x.trim()).filter(Boolean);
+  const peta = baris.filter((x) => /^sitemap:/i.test(x));
+  const larang = baris.filter((x) => /^disallow:/i.test(x)).map((x) => x.replace(/^disallow:\s*/i, ''));
+  const umum = [...new Set([...larang, '/_d/', ...JALUR_TIPIS])];
+  const ketat = [...new Set([...umum, ...JALUR_DINAMIS])];
+  return [
+    'User-agent: *', 'Allow: /', ...umum.map((j) => `Disallow: ${j}`), '',
+    ...CRAWLER.map((a) => `User-agent: ${a}`), 'Allow: /', ...ketat.map((j) => `Disallow: ${j}`), '',
+    ...peta, '',
+  ].join('\n');
+}
+
+// ── 3b. data museum statis: halaman pertama tiap ruang (OpenSea lewat worker asli), dibangun ulang tiap 6 jam ──────────
+// /api/museum/<ruang> dipanggil setiap pengunjung beranda (±6 rb/hari) → kini berkas /museum-data/<ruang>.json (tanpa
+// fungsi). Halaman berikutnya (?next=) tetap lewat API. museum.js jatuh ke API bila berkas tidak ada.
+{
+  const beranda = readFileSync(join(KELUAR, 'en.html'), 'utf8');
+  const ruang = [...new Set([...beranda.matchAll(/data-ruang="([a-z0-9-]{2,20})"/g)].map((m) => m[1]))];
+  let ok = 0;
+  for (const k of ruang) {
+    const r = await ambil(`/api/museum/${k}`);
+    let j = null;
+    try { j = JSON.parse(r.teks); } catch { j = null; }
+    if (r.status === 200 && j && Array.isArray(j.items) && j.items.length && !j.error) {
+      tulis(`museum-data/${k}.json`, keKini(JSON.stringify(j)));
+      ok += 1;
+    } else console.log(`  museum ${k}: ${r.status} ${j?.error ?? (j?.items?.length === 0 ? 'kosong' : '')} — tetap lewat API`);
+  }
+  console.log(`data museum statis: ${ok}/${ruang.length} ruang`);
 }
 
 // ── 4. beranda akar, pengalih bahasa ────────────────────────────────────────────────────────────────────────────────

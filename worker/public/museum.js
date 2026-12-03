@@ -52,7 +52,9 @@ async function isi(sec, next = '') {
   const more = sec.querySelector('.mu-lagi');
   more.hidden = true;
   try {
-    const r = await fetch(`/api/museum/${encodeURIComponent(key)}${next ? `?next=${encodeURIComponent(next)}` : ''}`);
+    // halaman pertama: berkas statis axto.io (dibangun ulang tiap 6 jam, tanpa fungsi); halaman berikutnya & cadangan: API
+    let r = next ? null : await fetch(`/museum-data/${encodeURIComponent(key)}.json`, { cache: 'no-cache' }).catch(() => null);
+    if (!r || !r.ok) r = await fetch(`/api/museum/${encodeURIComponent(key)}${next ? `?next=${encodeURIComponent(next)}` : ''}`);
     const j = await r.json();
     if (!next) wall.replaceChildren();
     wall.setAttribute('aria-busy', 'false');

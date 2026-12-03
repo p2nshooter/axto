@@ -11,10 +11,12 @@
  *   node ops/statis/pages.mjs lalu     → pemakaian jatah Workers/Pages Functions hari ini + jalur & agen yang paling banyak
  *                                        meminta axto.io (3 jam terakhir) — dasar keputusan jalur crawler
  *   node ops/statis/pages.mjs batas    → aturan batas laju GRATIS zona axto.io (1 aturan di paket Free: hanya jalur, per IP,
- *                                        10 dtk) untuk metadata koleksi model yang diserbu OpenSea, supaya jatah fungsi
- *                                        gratis 100 rb/hari cukup untuk pengunjung & portal. Diblokir di tepi = gratis.
+ *                                        10 dtk) untuk metadata koleksi model yang diserbu OpenSea + aturan WAF kustom gratis
+ *                                        yang menahan crawler AI/SEO di jalur dinamis, supaya jatah fungsi gratis 100 rb/hari
+ *                                        cukup untuk pengunjung & portal. Diblokir di tepi = gratis.
  */
 import { appendFileSync } from 'node:fs';
+import { CRAWLER, JALUR_DINAMIS } from './crawler.mjs';
 
 const PROYEK = 'axto-io';
 const ZONA = 'axto.io';
@@ -334,7 +336,7 @@ const BATAS_DESK = 'axto.io statis: metadata model (OpenSea) — jaga jatah fung
 async function batas() {
   const z = (await baru(`/zones?name=${ZONA}&account.id=${BARU.acc}`)).result?.[0];
   if (!z) throw new Error(`zona ${ZONA} tidak ada di akun ini`);
-  const per = Math.max(1, Math.min(50, Number(process.env.BATAS_PER_10_DETIK || 2)));
+  const per = Math.max(1, Math.min(50, Number(process.env.BATAS_PER_10_DETIK || 1)));
   const jalur = `/zones/${z.id}/rulesets/phases/http_ratelimit/entrypoint`;
   const ekspresi = [
     '(starts_with(http.request.uri.path, "/api/token/model/"))',
@@ -364,10 +366,39 @@ async function batas() {
       const cek = await baru(jalur);
       const a = (cek.result?.rules ?? []).find((x) => x.description === BATAS_DESK);
       console.log(`  terpasang: ${a ? `${a.enabled ? 'aktif' : 'MATI'} · ${a.expression} · ${JSON.stringify(a.ratelimit)}` : 'TIDAK DITEMUKAN'}`);
+      await waf(z);
       return;
     }
   }
   throw new Error('aturan batas laju tidak bisa dipasang (lihat galat di atas)');
+}
+
+/**
+ * Aturan WAF kustom GRATIS (paket Free: 5 aturan): crawler AI/SEO (GPTBot ±54 rb/hari, CCBot, Bytespider, Ahrefs, …)
+ * diblokir HANYA di jalur dinamis (halaman NFT per token, pemutar, gambar generatif, verifikasi, API). Halaman statis
+ * tetap boleh dirayapi (SEO tetap). robots.txt memuat larangan yang sama (bangun.mjs) — aturan ini menegakkannya
+ * seketika, di tepi, tanpa memakai jatah fungsi. OpenSea & Googlebot tidak tersentuh.
+ */
+const WAF_DESK = 'axto.io statis: crawler AI/SEO dilarang di jalur dinamis (hemat jatah fungsi gratis)';
+async function waf(z) {
+  const jalur = `/zones/${z.id}/rulesets/phases/http_request_firewall_custom/entrypoint`;
+  const aturan = {
+    description: WAF_DESK,
+    expression: `(${CRAWLER.map((a) => `http.user_agent contains "${a}"`).join(' or ')}) and (${JALUR_DINAMIS.map((j) => `starts_with(http.request.uri.path, "${j}")`).join(' or ')})`,
+    action: 'block',
+    enabled: true,
+  };
+  const ep = await baru(jalur);
+  const ada = ep.success ? (ep.result?.rules ?? []) : [];
+  const lama = ada.find((r) => r.description === WAF_DESK);
+  let r;
+  if (lama) r = await baru(`/zones/${z.id}/rulesets/${ep.result.id}/rules/${lama.id}`, { method: 'PATCH', body: JSON.stringify(aturan) });
+  else if (ep.success && ep.result?.id) r = await baru(`/zones/${z.id}/rulesets/${ep.result.id}/rules`, { method: 'POST', body: JSON.stringify(aturan) });
+  else r = await baru(jalur, { method: 'PUT', body: JSON.stringify({ rules: [aturan] }) });
+  console.log(`aturan WAF crawler (${CRAWLER.length} agen × ${JALUR_DINAMIS.length} jalur) ${lama ? 'diperbarui' : 'dipasang'}: ${r.success ? 'ok' : `GAGAL ${r.http} ${galat(r)}`}`);
+  if (!r.success) throw new Error('aturan WAF crawler gagal dipasang');
+  const cek = (await baru(jalur)).result?.rules ?? [];
+  console.log(`  aturan WAF kustom zona (${cek.length}/5 paket Free): ${cek.map((x) => `${x.enabled ? '●' : '○'} ${x.description}`).join(' | ')}`);
 }
 
 const perintah = process.argv[2];

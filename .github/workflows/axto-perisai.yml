@@ -2,7 +2,8 @@ name: axto.io perisai (batas laju gratis)
 
 # Aturan batas laju GRATIS di zona axto.io (paket Free: 1 aturan, jalur saja, per IP, 10 dtk) untuk metadata koleksi model
 # yang diserbu OpenSea (±27 rb permintaan/jam dari 3 IP = 85 % lalu lintas). Yang diblokir berhenti di tepi Cloudflare:
-# tidak memakai jatah fungsi gratis 100 rb/hari, tanpa biaya. Lihat ops/statis/pages.mjs batas & BLUEPRINT no. 65.
+# tidak memakai jatah fungsi gratis 100 rb/hari, tanpa biaya. Ditambah 1 aturan WAF kustom gratis: crawler AI/SEO (GPTBot
+# dkk.) diblokir hanya di jalur dinamis; halaman statis tetap dirayapi. Lihat ops/statis/pages.mjs batas & BLUEPRINT no. 65.
 on:
   push:
     branches: [claude/audit-repo-pending-tasks-em7a63]
@@ -11,7 +12,7 @@ on:
     inputs:
       per:
         description: 'Permintaan metadata model yang lolos per 10 detik per IP (1–50)'
-        default: '2'
+        default: '1'
 
 permissions:
   contents: read
@@ -28,7 +29,7 @@ jobs:
       CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
       CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      BATAS_PER_10_DETIK: ${{ inputs.per || '2' }}
+      BATAS_PER_10_DETIK: ${{ inputs.per || '1' }}
     steps:
       - uses: actions/checkout@v4
         with:
