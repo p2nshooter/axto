@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: 22
       - name: Lalu lintas & jatah
-        run: node ops/statis/pages.mjs lalu
+        run: node ops/statis/pages.mjs lalu && node ops/statis/pages.mjs ids model
         env:
           CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
           CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}

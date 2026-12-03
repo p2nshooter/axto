@@ -250,8 +250,32 @@ async function lalu() {
   console.log(`status: ${(zz.s ?? []).map((r) => `${r.dimensions.edgeResponseStatus}=${r.count}`).join(' ')}`);
 }
 
+/** Token yang diminta OpenSea untuk satu koleksi (24 jam terakhir, per jam) → berkas JSON [id…] (untuk metadata statis). */
+async function idDiminta(kol, berkas) {
+  const z = (await baru(`/zones?name=${ZONA}&account.id=${BARU.acc}`)).result?.[0];
+  if (!z) throw new Error('zona tidak ada');
+  const ids = new Set();
+  const akhir = Date.now();
+  for (let j = 0; j < 24; j += 1) {
+    const t = new Date(akhir - j * 3600_000).toISOString();
+    const s0 = new Date(akhir - (j + 1) * 3600_000).toISOString();
+    const r = await baru('/graphql', { method: 'POST', body: JSON.stringify({ query: `query($z:String!,$s:Time!,$t:Time!,$p:String!){viewer{zones(filter:{zoneTag:$z}){
+      httpRequestsAdaptiveGroups(limit:10000,filter:{datetime_geq:$s,datetime_lt:$t,clientRequestPath_like:$p}){count dimensions{clientRequestPath}}}}}`,
+    variables: { z: z.id, s: s0, t, p: `/api/token/${kol}/%` } }) });
+    if (r.errors?.length) { console.log(`  jam -${j}: ${galat({ errors: r.errors })}`); continue; }
+    const rows = r.data?.viewer?.zones?.[0]?.httpRequestsAdaptiveGroups ?? [];
+    for (const x of rows) { const m = /\/(\d+)$/.exec(x.dimensions.clientRequestPath); if (m) ids.add(Number(m[1])); }
+    if (rows.length >= 10000) console.log(`  jam -${j}: 10000 baris (terpotong)`);
+  }
+  const daftar = [...ids].sort((a, b) => a - b);
+  const ed = {};
+  for (const i of daftar) { const e = Math.floor((i - 1) / 10_000_000) + 1; ed[e] = (ed[e] ?? 0) + 1; }
+  console.log(`${kol}: ${daftar.length} token berbeda diminta (24 jam) · min ${daftar[0]} · maks ${daftar.at(-1)} · per edisi ${JSON.stringify(ed)}`);
+  if (berkas) (await import('node:fs')).writeFileSync(berkas, JSON.stringify(daftar));
+}
+
 const perintah = process.argv[2];
-const tugas = { asal, proyek, sama: () => sama(process.argv[3]), cek, domain, lalu }[perintah];
+const tugas = { asal, proyek, sama: () => sama(process.argv[3]), cek, domain, lalu, ids: () => idDiminta(process.argv[3], process.argv[4]) }[perintah];
 if (!tugas) {
   console.error('perintah: asal | proyek | sama <hash> | cek | domain');
   process.exit(2);
