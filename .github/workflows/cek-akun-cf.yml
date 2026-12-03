@@ -1,6 +1,6 @@
 name: Cek akun Cloudflare (hanya baca)
 
-# Mencetak nama secret (tanpa nilai) dan isi setiap akun Cloudflare yang kuncinya tertanam di repo ini: zona, worker,
+# Mencetak isi setiap akun Cloudflare yang kuncinya tertanam di repo ini: zona, worker,
 # R2, KV, Pages, pemakaian Workers hari ini. Tidak mengubah apa pun. Lihat ops/cek-akun-cf.mjs.
 on:
   push:
@@ -23,4 +23,9 @@ jobs:
       - name: Periksa akun
         run: node ops/cek-akun-cf.mjs
         env:
-          SEMUA_RAHASIA: ${{ toJSON(secrets) }}
+          CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+          CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_LAMA_API_KEY: ${{ secrets.CF_LAMA_API_KEY }}
+          CF_LAMA_EMAIL: ${{ secrets.CF_LAMA_EMAIL }}
+          CF_LAMA_ACCOUNT_ID: ${{ secrets.CF_LAMA_ACCOUNT_ID }}
