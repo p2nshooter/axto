@@ -8,6 +8,8 @@
  *   node ops/statis/pages.mjs cek      → <proyek>.pages.dev melayani halaman, aset & fungsi
  *   node ops/statis/pages.mjs domain   → axto.io & www.axto.io dilepas dari worker jembatan, dipasang ke Pages (CNAME
  *                                        tersembunyi-proksi), www → axto.io 301, lalu cek https://axto.io hidup
+ *   node ops/statis/pages.mjs lalu     → pemakaian jatah Workers/Pages Functions hari ini + jalur & agen yang paling banyak
+ *                                        meminta axto.io (3 jam terakhir) — dasar keputusan jalur crawler
  */
 import { appendFileSync } from 'node:fs';
 
@@ -198,8 +200,47 @@ async function domain() {
   console.log('axto.io hidup dari Cloudflare Pages');
 }
 
+async function lalu() {
+  const z = (await baru(`/zones?name=${ZONA}&account.id=${BARU.acc}`)).result?.[0];
+  const kini = new Date();
+  const hari = `${kini.toISOString().slice(0, 10)}T00:00:00Z`;
+  const tigaJam = new Date(kini - 3 * 3600_000).toISOString();
+  const gql = async (query, variables) => {
+    const r = await baru('/graphql', { method: 'POST', body: JSON.stringify({ query, variables }) });
+    if (r.errors?.length) console.log(`  (GraphQL: ${galat({ errors: r.errors })})`);
+    return r.data?.viewer;
+  };
+  const a = await gql(`query($a:String!,$s:Time!,$t:Time!){accounts(filter:{accountTag:$a}){
+    w:workersInvocationsAdaptive(limit:50,filter:{datetime_geq:$s,datetime_leq:$t}){sum{requests errors}dimensions{scriptName}}
+    p:pagesFunctionsInvocationsAdaptiveGroups(limit:50,filter:{datetime_geq:$s,datetime_leq:$t}){sum{requests errors}dimensions{scriptName}}}}`,
+  { a: BARU.acc, s: hari, t: kini.toISOString() });
+  const ak = a?.accounts?.[0] ?? {};
+  const jumlah = (xs) => (xs ?? []).reduce((n, x) => n + (x.sum?.requests ?? 0), 0);
+  console.log(`jatah hari ini (UTC, akun axto.io): Workers ${jumlah(ak.w)} · Pages Functions ${jumlah(ak.p)} · batas gratis 100.000`);
+  for (const x of [...(ak.w ?? []), ...(ak.p ?? [])]) console.log(`  ${x.dimensions?.scriptName}: ${x.sum.requests} (galat ${x.sum.errors})`);
+  if (!z) return;
+  const v = await gql(`query($z:String!,$s:Time!,$t:Time!){zones(filter:{zoneTag:$z}){
+    j:httpRequestsAdaptiveGroups(limit:5000,filter:{datetime_geq:$s,datetime_leq:$t},orderBy:[count_DESC]){count dimensions{clientRequestPath}}
+    u:httpRequestsAdaptiveGroups(limit:15,filter:{datetime_geq:$s,datetime_leq:$t},orderBy:[count_DESC]){count dimensions{userAgent}}
+    s:httpRequestsAdaptiveGroups(limit:10,filter:{datetime_geq:$s,datetime_leq:$t},orderBy:[count_DESC]){count dimensions{edgeResponseStatus}}}}`,
+  { z: z.id, s: tigaJam, t: kini.toISOString() });
+  const zz = v?.zones?.[0] ?? {};
+  const awalan = {};
+  let total = 0;
+  for (const r of zz.j ?? []) {
+    const k = String(r.dimensions.clientRequestPath).split('/').slice(0, 3).join('/').replace(/\/\d+(\.\w+)?$/, '/N');
+    awalan[k] = (awalan[k] ?? 0) + r.count;
+    total += r.count;
+  }
+  console.log(`permintaan axto.io 3 jam terakhir (sampel ${total}): jalur teratas`);
+  for (const [k, n] of Object.entries(awalan).sort((x, y) => y[1] - x[1]).slice(0, 30)) console.log(`  ${String(n).padStart(8)}  ${k}`);
+  console.log('agen teratas:');
+  for (const r of zz.u ?? []) console.log(`  ${String(r.count).padStart(8)}  ${String(r.dimensions.userAgent).slice(0, 110)}`);
+  console.log(`status: ${(zz.s ?? []).map((r) => `${r.dimensions.edgeResponseStatus}=${r.count}`).join(' ')}`);
+}
+
 const perintah = process.argv[2];
-const tugas = { asal, proyek, sama: () => sama(process.argv[3]), cek, domain }[perintah];
+const tugas = { asal, proyek, sama: () => sama(process.argv[3]), cek, domain, lalu }[perintah];
 if (!tugas) {
   console.error('perintah: asal | proyek | sama <hash> | cek | domain');
   process.exit(2);
