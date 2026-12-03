@@ -89,11 +89,41 @@ contract MockSeaportKas {
         address penerimaNft,
         bytes32 orderHash
     ) external payable {
-        bytes32[] memory hs = new bytes32[](1);
-        hs[0] = orderHash;
-        ZoneParameters memory z =
-            ZoneParameters(orderHash, msg.sender, offerer, offer, bayar, "", hs, block.timestamp, block.timestamp + 1, 0);
+        ZoneParameters memory z = _z(orderHash, offerer, offer, bayar);
         require(IZoneSeaport(zone).authorizeOrder(z) == IZoneSeaport.authorizeOrder.selector, "authorize");
+        _pindah(offerer, offer, bayar, penerimaNft);
+        require(IZoneSeaport(zone).validateOrder(z) == IZoneSeaport.validateOrder.selector, "validate");
+    }
+
+    /// @notice Dua pesanan (masing-masing 1 NFT + 1 pembayaran) dalam satu transaksi seperti
+    ///         `fulfillAvailableAdvancedOrders`: SEMUA perpindahan dulu, baru `validateOrder` per pesanan.
+    function isiDua(address zone, address offerer, SpentItem[] calldata offer, ReceivedItem[] calldata bayar, bytes32 h)
+        external
+        payable
+    {
+        require(offer.length == 2 && bayar.length == 2, "dua");
+        ZoneParameters memory za = _z(h, offerer, offer[0:1], bayar[0:1]);
+        ZoneParameters memory zb = _z(bytes32(uint256(h) + 1), offerer, offer[1:2], bayar[1:2]);
+        require(IZoneSeaport(zone).authorizeOrder(za) == IZoneSeaport.authorizeOrder.selector, "authorize");
+        require(IZoneSeaport(zone).authorizeOrder(zb) == IZoneSeaport.authorizeOrder.selector, "authorize");
+        _pindah(offerer, offer, bayar, msg.sender);
+        require(IZoneSeaport(zone).validateOrder(za) == IZoneSeaport.validateOrder.selector, "validate");
+        require(IZoneSeaport(zone).validateOrder(zb) == IZoneSeaport.validateOrder.selector, "validate");
+    }
+
+    function _z(bytes32 h, address offerer, SpentItem[] calldata offer, ReceivedItem[] calldata bayar)
+        private
+        view
+        returns (ZoneParameters memory)
+    {
+        bytes32[] memory hs = new bytes32[](1);
+        hs[0] = h;
+        return ZoneParameters(h, msg.sender, offerer, offer, bayar, "", hs, block.timestamp, block.timestamp + 1, 0);
+    }
+
+    function _pindah(address offerer, SpentItem[] calldata offer, ReceivedItem[] calldata bayar, address penerimaNft)
+        private
+    {
         for (uint256 i; i < offer.length; ++i) {
             SpentItem calldata s = offer[i];
             if (s.itemType == ItemType.ERC721) IERC721(s.token).transferFrom(offerer, penerimaNft, s.identifier);
@@ -112,7 +142,6 @@ contract MockSeaportKas {
                 require(IERC20(r.token).transferFrom(msg.sender, r.recipient, r.amount), "erc20");
             }
         }
-        require(IZoneSeaport(zone).validateOrder(z) == IZoneSeaport.validateOrder.selector, "validate");
     }
 }
 

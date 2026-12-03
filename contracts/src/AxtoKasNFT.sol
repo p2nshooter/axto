@@ -75,43 +75,49 @@ interface IWETH {
 
 /**
  * @title AxtoKasNFT — „Kas NFT AXTO“
- * @notice Pemilik, 3 Des 2026 (berkas „Dana di distribusikan“): semua hasil penjualan NFT, di axto.io maupun di toko
- *  OpenSea, berakhir di DUA wallet: BuyBack NFT 50 % („Dari wallet ini di ambil dananya jika ada member yg ingin menjual
- *  kembali … wallet ini tidak akan di sentuh“) dan Owner NFT 50 %. „AXTO.IO menerima buyback NFT … dengan potongan harga
- *  50% … hanya pembeli pertama / pembeli yg tercatat di smart contract yg bisa menjual kembali … walaupun membelinya di
- *  opensea … Tidak termasuk Fee creator 2,5% · Gas di tanggung pembeli“. Contoh yang dikonfirmasi pemilik: bayar
- *  $100.000 → buyback $48.750 (= 50 % × 97,5 % × harga).
+ * @notice Pemilik, 3 Des 2026 (berkas „Dana di distribusikan“ dan jawaban pemilik hari itu): semua hasil penjualan NFT, di
+ *  axto.io maupun di toko OpenSea, berakhir di DUA wallet: BuyBack NFT 50 % („Dari wallet ini di ambil dananya jika ada
+ *  member yg ingin menjual kembali … wallet ini tidak akan di sentuh“) dan Owner NFT 50 %. „AXTO.IO menerima buyback NFT …
+ *  dengan potongan harga 50% … hanya pembeli pertama / pembeli yg tercatat di smart contract yg bisa menjual kembali …
+ *  walaupun membelinya di opensea … Tidak termasuk Fee creator 2,5% · Gas di tanggung pembeli“. Jawaban pemilik: „Fee 2,5 %
+ *  tetap ke owner“ · kekurangan buyback karena fee OpenSea ditanggung pembeli, „jadiin persen biar pembeli tau berapa yg di
+ *  Terima bersih“ · „Buyback tanpa batas waktu“ · „Alquran jadiin listing biasa“ (harga tetap, tanpa tawaran).
  *
  *  Kontrak ini TIDAK BISA DIUBAH: tanpa owner, tanpa admin, tanpa fungsi tarik, tanpa fungsi ganti alamat. Dua wallet akhir,
- *  pembagian 50/50, dan rumus buyback tertanam permanen sejak deploy.
+ *  aturan pembagian, dan rumus jual kembali tertanam permanen sejak deploy.
  *
- *  1. Membagi seketika. ETH yang masuk langsung dibagi di transaksi yang sama: 50 % ke Owner (ETH) dan 50 % ke BuyBack
- *     sebagai WETH (1:1; perlu agar kontrak bisa membayar buyback otomatis dari wallet BuyBack). USDC/WETH dibagi di
- *     transaksi pembelian. Token lain: `bagi(token)` boleh dipanggil siapa saja. Bila dibagi ganjil, sisa 1 satuan ke BuyBack.
+ *  1. Membagi seketika. Dari uang setiap penjualan, fee kreator 2,5 % harga milik Owner (kecuali yang sudah dibayar langsung
+ *     ke Owner atau ke penerima fee kreator lain); sisanya 50 % Owner / 50 % BuyBack (ganjil → BuyBack). Bagian BuyBack
+ *     dalam ETH dikirim sebagai WETH (1:1; perlu agar kontrak bisa membayar buyback otomatis dari wallet BuyBack). ETH yang
+ *     dikirim langsung (bukan lewat Seaport) dibagi 50/50 di transaksi yang sama; token lain: `bagi(token)`.
  *  2. Pembeli pertama tercatat:
  *     - penjualan axto.io: pesanan Seaport wallet toko memakai kontrak ini sebagai zone (FULL/PARTIAL_RESTRICTED) dan
  *       sebagai penerima pembayaran → Seaport memanggil `validateOrder` sesudah NFT & uang berpindah: pembeli (yang
- *       membayar dan harus memegang NFT-nya), NFT, jumlah, koin, harga tercatat atomik, uang langsung dibagi;
- *     - penjualan OpenSea (uang masuk wallet toko): wallet toko memanggil `catatOpenSea` dengan isi pesanan. Kontrak
- *       memeriksa sendiri di Seaport (hash dihitung ulang dari isi pesanan, harus benar-benar terisi, penjual = wallet
- *       toko, unit tidak boleh dicatat dua kali) dan WAJIB menerima di panggilan itu juga uang yang diterima wallet toko
- *       dari penjualan tersebut, lalu membaginya. Yang dipercayakan ke wallet toko hanya siapa pembelinya (dari event).
- *  3. Jual kembali (buyback): pembeli tercatat mengirim NFT itu ke kontrak ini dari wallet-nya sendiri
+ *       membayar dan harus memegang NFT-nya), NFT, jumlah, koin, harga, dan nilai jual kembali tercatat atomik, uang
+ *       pesanan itu langsung dibagi;
+ *     - penjualan OpenSea (listing harga tetap wallet toko; uang masuk wallet toko): wallet toko memanggil `catatOpenSea`
+ *       dengan isi pesanan. Kontrak memeriksa sendiri di Seaport (hash dihitung ulang dari isi pesanan, harus benar-benar
+ *       terisi, penjual = wallet toko, unit tidak boleh dicatat dua kali) dan WAJIB menerima di panggilan itu juga TEPAT
+ *       uang yang diterima wallet toko dari penjualan itu, lalu membaginya. Fee pasar OpenSea tidak pernah masuk →
+ *       ditanggung pembeli. Yang dipercayakan ke wallet toko hanya siapa pembelinya (dari event `OrderFulfilled`).
+ *  3. Jual kembali (buyback), tanpa batas waktu: pembeli tercatat mengirim NFT itu ke kontrak ini dari wallet-nya sendiri
  *     (`safeTransferFrom` dengan data = abi.encode(nomor catatan); ERC-1155 batch: abi.encode(uint256[] nomor)). Di
- *     transaksi yang sama kontrak membayar `dibayar × 97,5 % × 50 %` (pro rata unit) dalam koin yang SAMA dari wallet
+ *     transaksi yang sama kontrak membayar nilai jual kembali catatan itu (pro rata unit) dalam koin yang SAMA dari wallet
  *     BuyBack (lewat izin `approve` USDC/WETH wallet BuyBack ke kontrak ini; ETH dibayar sebagai ETH dari WETH) dan
  *     meneruskan NFT ke wallet toko (museum) untuk dijual lagi. Satu unit tercatat hanya bisa dijual kembali sekali.
- *  4. Batas pengaman: setiap catatan dibiayai uang yang benar-benar masuk kontrak ini untuk penjualan itu, dan buyback-nya
- *     ≤ separuh uang itu (bagian BuyBack). Jadi walaupun kunci wallet toko bocor, dana BuyBack tidak bisa dikuras.
+ *  4. Nilai jual kembali = TEPAT bagian BuyBack dari uang penjualan itu = 50 % × (uang yang masuk − fee kreator).
+ *     Beli di axto.io: 48,75 % harga. Beli di OpenSea: 48,75 % dikurangi separuh fee OpenSea (fee 1 % → 48,25 %).
+ *     Persennya tersimpan per catatan (`persenKembali`). Karena setiap catatan dibiayai uang yang benar-benar masuk dan
+ *     nilai jual kembalinya ≤ bagian BuyBack dari uang itu, dana BuyBack tidak bisa dikuras walaupun kunci wallet toko bocor.
  *  5. Rem darurat: wallet Owner bisa menjeda buyback (bukan pembagian dana).
  */
 contract AxtoKasNFT is ReentrancyGuard, IZoneSeaport, IERC721Receiver, IERC1155Receiver {
     using SafeERC20 for IERC20;
 
     uint256 public constant BPS = 10_000;
-    /// @notice Fee kreator 2,5 % tidak ikut dikembalikan.
+    /// @notice Fee kreator 2,5 % dari harga — seluruhnya milik Owner, tidak ikut dikembalikan.
     uint256 public constant FEE_KREATOR_BPS = 250;
-    /// @notice Buyback = 50 % dari harga tanpa fee kreator.
+    /// @notice Nilai jual kembali = 50 % dari uang bersih yang masuk (= bagian BuyBack).
     uint256 public constant BAGIAN_KEMBALI_BPS = 5_000;
 
     address public immutable BUYBACK;
@@ -121,6 +127,8 @@ contract AxtoKasNFT is ReentrancyGuard, IZoneSeaport, IERC721Receiver, IERC1155R
     address public immutable SEAPORT;
     address public immutable WETH;
     address public immutable USDC;
+    /// @notice Penerima fee pasar OpenSea: pembayaran ke alamat ini ditanggung pembeli (bukan bagian fee kreator).
+    address public immutable PASAR;
 
     struct Catatan {
         address pembeli;
@@ -130,6 +138,30 @@ contract AxtoKasNFT is ReentrancyGuard, IZoneSeaport, IERC721Receiver, IERC1155R
         address koin; // 0 = ETH
         uint96 dibayar; // harga yang dibayar untuk `jumlah` unit (satuan terkecil koin)
         uint256 tokenId;
+        uint96 kembali; // nilai jual kembali seluruh `jumlah` unit (= bagian BuyBack dari uang yang masuk)
+    }
+
+    /// @notice Hasil hitung satu pencatatan penjualan OpenSea (lihat `hitungOpenSea`).
+    struct HitungOS {
+        bytes32 orderHash;
+        address koin; // 0 = ETH
+        uint256 dibayar; // harga yang dibayar pembeli untuk unit itu
+        uint256 setor; // uang yang wajib disetor wallet toko = yang ia terima untuk unit itu
+        uint256 kreator; // bagian fee kreator di dalam setoran (ke Owner)
+        uint256 kembali; // nilai jual kembali catatan ini (bagian BuyBack)
+        uint256 sisaUnit; // unit terjual yang belum dicatat (sebelum pencatatan ini)
+    }
+
+    /// @dev Isi catatan baru (lihat `_catat`).
+    struct Baru {
+        address pembeli;
+        address koleksi;
+        uint256 tokenId;
+        uint256 jumlah;
+        address koin;
+        uint256 dibayar;
+        uint256 kembali;
+        bytes32 orderHash;
     }
 
     mapping(uint256 => Catatan) private _catatan;
@@ -147,6 +179,7 @@ contract AxtoKasNFT is ReentrancyGuard, IZoneSeaport, IERC721Receiver, IERC1155R
         uint256 jumlah,
         address koin,
         uint256 dibayar,
+        uint256 kembali,
         bytes32 orderHash
     );
     event DijualKembali(
@@ -158,7 +191,8 @@ contract AxtoKasNFT is ReentrancyGuard, IZoneSeaport, IERC721Receiver, IERC1155R
         address koin,
         uint256 kembali
     );
-    event Dibagi(address indexed koin, uint256 keOwner, uint256 keBuyback);
+    /// @notice `keOwner` sudah termasuk `kreator` (fee kreator yang diambil dari uang ini untuk Owner).
+    event Dibagi(address indexed koin, uint256 keOwner, uint256 keBuyback, uint256 kreator);
     event Jeda(bool dijeda);
 
     error AlamatTidakSah();
@@ -182,11 +216,20 @@ contract AxtoKasNFT is ReentrancyGuard, IZoneSeaport, IERC721Receiver, IERC1155R
     error NFTTidakDiterima();
     error BuybackDijeda();
 
-    constructor(address buyback_, address owner_, address toko_, address seaport_, address weth_, address usdc_) {
+    constructor(
+        address buyback_,
+        address owner_,
+        address toko_,
+        address seaport_,
+        address weth_,
+        address usdc_,
+        address pasar_
+    ) {
         if (
             buyback_ == address(0) || owner_ == address(0) || toko_ == address(0) || seaport_ == address(0)
-                || weth_ == address(0) || usdc_ == address(0) || buyback_ == owner_ || buyback_ == toko_ || owner_ == toko_
-                || weth_ == usdc_
+                || weth_ == address(0) || usdc_ == address(0) || pasar_ == address(0) || buyback_ == owner_
+                || buyback_ == toko_ || owner_ == toko_ || weth_ == usdc_ || pasar_ == buyback_ || pasar_ == owner_
+                || pasar_ == toko_
         ) revert AlamatTidakSah();
         BUYBACK = buyback_;
         OWNER = owner_;
@@ -194,40 +237,46 @@ contract AxtoKasNFT is ReentrancyGuard, IZoneSeaport, IERC721Receiver, IERC1155R
         SEAPORT = seaport_;
         WETH = weth_;
         USDC = usdc_;
+        PASAR = pasar_;
     }
 
-    // ================================================================== 1. pembagian 50/50
+    // ================================================================== 1. pembagian
 
-    /// @notice ETH yang masuk SELALU langsung dibagi di transaksi yang sama (pengirim membayar gas pembagiannya). Satu-
-    ///         satunya pengecualian: ETH dari kontrak WETH saat buyback ETH dibuka. Kiriman bergas 2.300 (`transfer`/`send`)
+    /// @notice ETH yang dikirim langsung SELALU dibagi 50/50 di transaksi yang sama (pengirim membayar gas pembagiannya).
+    ///         Pengecualian: ETH dari kontrak WETH (buyback ETH dibuka) dan dari Seaport (dibagi `validateOrder` pesanan
+    ///         itu sesudah semua pembayaran selesai, supaya fee kreator ke Owner). Kiriman bergas 2.300 (`transfer`/`send`)
     ///         tidak cukup untuk membagi sehingga ditolak — Seaport/OpenSea selalu meneruskan seluruh gas.
     receive() external payable {
-        if (msg.sender == WETH) return;
-        _bagi(address(0), msg.value);
+        if (msg.sender == WETH || msg.sender == SEAPORT) return;
+        _bagi(address(0), msg.value, 0);
     }
 
     /// @notice Bagi seluruh saldo `koin` (0 = ETH) di kontrak ini 50/50. Siapa saja boleh memanggil; tujuannya tetap.
     function bagi(address koin) external nonReentrant {
-        _bagi(koin, _saldo(koin));
+        _bagi(koin, _saldo(koin), 0);
     }
 
     function _saldo(address koin) private view returns (uint256) {
         return koin == address(0) ? address(this).balance : IERC20(koin).balanceOf(address(this));
     }
 
-    function _bagi(address koin, uint256 x) private {
+    /// @dev Bagi `x` satuan `koin`: `kreator` (≤ x) utuh ke Owner, sisanya 50/50 (ganjil → BuyBack).
+    function _bagi(address koin, uint256 x, uint256 kreator) private {
         if (x == 0) return;
-        uint256 keOwner = x / 2;
-        uint256 keBuyback = x - keOwner;
+        uint256 bersih = x - kreator;
+        uint256 keBuyback = bersih - bersih / 2;
+        uint256 keOwner = x - keBuyback;
         if (koin == address(0)) {
-            IWETH(WETH).deposit{value: keBuyback}();
-            IERC20(WETH).safeTransfer(BUYBACK, keBuyback);
+            if (keBuyback != 0) {
+                IWETH(WETH).deposit{value: keBuyback}();
+                IERC20(WETH).safeTransfer(BUYBACK, keBuyback);
+            }
             _kirimEth(OWNER, keOwner);
         } else {
             if (keOwner != 0) IERC20(koin).safeTransfer(OWNER, keOwner);
-            IERC20(koin).safeTransfer(BUYBACK, keBuyback);
+            if (keBuyback != 0) IERC20(koin).safeTransfer(BUYBACK, keBuyback);
         }
-        emit Dibagi(koin, keOwner, keBuyback);
+        emit Dibagi(koin, keOwner, keBuyback, kreator);
     }
 
     /// @dev Kirim ETH; bila penerima menolak ETH, dikirim sebagai WETH (nilai sama) supaya transaksi tidak gagal.
@@ -240,6 +289,13 @@ contract AxtoKasNFT is ReentrancyGuard, IZoneSeaport, IERC721Receiver, IERC1155R
         }
     }
 
+    /// @dev Fee kreator yang harus diambil dari uang yang masuk (`masuk`) untuk Owner: 2,5 % harga dikurangi yang sudah
+    ///      dibayar langsung ke Owner atau ke penerima lain selain fee pasar (`sudah`), paling banyak `masuk`.
+    function _feeKreator(uint256 harga, uint256 masuk, uint256 sudah) private pure returns (uint256) {
+        uint256 fee = Math.mulDiv(harga, FEE_KREATOR_BPS, BPS);
+        return fee > sudah ? Math.min(fee - sudah, masuk) : 0;
+    }
+
     // ================================================================== 2a. zone Seaport (penjualan axto.io)
 
     function authorizeOrder(ZoneParameters calldata z) external view returns (bytes4) {
@@ -248,8 +304,9 @@ contract AxtoKasNFT is ReentrancyGuard, IZoneSeaport, IERC721Receiver, IERC1155R
         return this.authorizeOrder.selector;
     }
 
-    /// @notice Dipanggil Seaport SESUDAH NFT dan uang berpindah: catat pembeli pertama + bagi uang. Pesanan hanya sah bila
-    ///         penjualnya wallet toko, menjual tepat satu jenis NFT, dan pembayarannya (ETH/USDC/WETH) masuk ke kontrak ini.
+    /// @notice Dipanggil Seaport SESUDAH NFT dan uang berpindah: catat pembeli pertama + bagi uang pesanan ini. Pesanan hanya
+    ///         sah bila penjualnya wallet toko, menjual tepat satu jenis NFT, semua pembayarannya satu koin (ETH/USDC/WETH)
+    ///         hanya ke kontrak ini / Owner / penerima fee pasar, dan ada pembayaran ke kontrak ini. Harga = semua pembayaran.
     function validateOrder(ZoneParameters calldata z) external nonReentrant returns (bytes4) {
         if (msg.sender != SEAPORT) revert BukanSeaport();
         if (z.offerer != TOKO) revert BukanToko();
@@ -257,32 +314,49 @@ contract AxtoKasNFT is ReentrancyGuard, IZoneSeaport, IERC721Receiver, IERC1155R
         SpentItem calldata nft = z.offer[0];
         if (nft.itemType != ItemType.ERC721 && nft.itemType != ItemType.ERC1155) revert FormatPesanan();
 
-        address koin;
-        uint256 dibayar;
-        bool ada;
-        for (uint256 i; i < z.consideration.length; ++i) {
-            ReceivedItem calldata c = z.consideration[i];
-            if (c.recipient != address(this)) continue;
-            address k = _koinSah(c.itemType, c.token);
-            if (!ada) (koin, ada) = (k, true);
-            else if (k != koin) revert KoinCampur();
-            dibayar += c.amount;
-        }
-        if (dibayar == 0) revert TanpaBayaran();
+        Baru memory b = Baru(z.fulfiller, nft.token, nft.identifier, nft.amount, address(0), 0, 0, z.orderHash);
+        (uint256 masuk, uint256 kreator) = _bayaranZone(z.consideration, b);
 
         // NFT harus diterima wallet yang membayar („Setiap pembelian NFT langsung di kirim ke address pembeli nya“)
-        address pembeli = z.fulfiller;
         if (nft.itemType == ItemType.ERC721) {
-            if (nft.amount != 1 || IERC721(nft.token).ownerOf(nft.identifier) != pembeli) revert BukanPemegang();
-        } else if (nft.amount == 0 || IERC1155(nft.token).balanceOf(pembeli, nft.identifier) < nft.amount) {
+            if (nft.amount != 1 || IERC721(nft.token).ownerOf(nft.identifier) != b.pembeli) revert BukanPemegang();
+        } else if (nft.amount == 0 || IERC1155(nft.token).balanceOf(b.pembeli, nft.identifier) < nft.amount) {
             revert BukanPemegang();
         }
 
-        _catat(pembeli, nft.token, nft.identifier, nft.amount, koin, dibayar, z.orderHash);
-        // semua saldo koin itu dibagi sekarang (ETH biasanya sudah dibagi saat diterima; sisanya — mis. kiriman bergas
-        // sedikit — ikut dibagi di sini, jadi tidak ada uang yang mengendap)
-        _bagi(koin, _saldo(koin));
+        _catat(b);
+        // tepat uang pesanan ini yang dibagi (beberapa pesanan dalam satu transaksi Seaport tetap terpisah benar)
+        _bagi(b.koin, masuk, kreator);
         return this.validateOrder.selector;
+    }
+
+    /// @dev Isi koin, harga (semua pembayaran), dan nilai jual kembali catatan `b` dari pembayaran pesanan zone; kembalikan
+    ///      uang yang masuk kontrak ini dan fee kreator yang diambil darinya untuk Owner. Penerima yang sah hanya kontrak ini,
+    ///      Owner (fee kreator yang dibayar langsung — tidak diambil lagi), dan penerima fee pasar (ditanggung pembeli).
+    ///      Pembayaran ke alamat lain DITOLAK: Seaport mengizinkan pembeli menambah „tip“ ke pesanan, dan tip ke dirinya
+    ///      sendiri tidak boleh terbaca sebagai fee kreator yang sudah dibayar (fee 2,5 % tetap milik Owner).
+    function _bayaranZone(ReceivedItem[] calldata cs, Baru memory b)
+        private
+        view
+        returns (uint256 masuk, uint256 kreator)
+    {
+        if (cs.length == 0) revert TanpaBayaran();
+        address koin = _koinSah(cs[0].itemType, cs[0].token);
+        uint256 harga;
+        uint256 sudah;
+        for (uint256 i; i < cs.length; ++i) {
+            ReceivedItem calldata c = cs[i];
+            if (_koinSah(c.itemType, c.token) != koin) revert KoinCampur();
+            harga += c.amount;
+            if (c.recipient == address(this)) masuk += c.amount;
+            else if (c.recipient == OWNER) sudah += c.amount;
+            else if (c.recipient != PASAR) revert FormatPesanan();
+        }
+        kreator = _feeKreator(harga, masuk, sudah);
+        if (masuk <= kreator) revert TanpaBayaran();
+        b.koin = koin;
+        b.dibayar = harga;
+        b.kembali = Math.mulDiv(masuk - kreator, BAGIAN_KEMBALI_BPS, BPS);
     }
 
     function getSeaportMetadata() external pure returns (string memory name, Schema[] memory schemas) {
@@ -292,8 +366,8 @@ contract AxtoKasNFT is ReentrancyGuard, IZoneSeaport, IERC721Receiver, IERC1155R
     // ================================================================== 2b. penjualan OpenSea (uang masuk wallet toko)
 
     /**
-     * @notice Wallet toko mencatat pembeli pertama penjualan OpenSea-nya dan menyetor uang yang ia terima dari penjualan
-     *         itu (ETH lewat `msg.value`; USDC/WETH ditarik dari wallet toko — perlu `approve` wallet toko).
+     * @notice Wallet toko mencatat pembeli pertama penjualan OpenSea-nya dan menyetor TEPAT uang yang ia terima dari
+     *         penjualan itu (ETH lewat `msg.value`; USDC/WETH ditarik dari wallet toko — perlu `approve` wallet toko).
      * @param o isi pesanan Seaport persis seperti yang ditandatangani (hash-nya dihitung ulang di Seaport)
      * @param pembeli penerima NFT menurut event `OrderFulfilled`
      * @param unit unit yang dibeli pembeli ini (ERC-721 = 1)
@@ -305,30 +379,29 @@ contract AxtoKasNFT is ReentrancyGuard, IZoneSeaport, IERC721Receiver, IERC1155R
         returns (uint256 nomor)
     {
         if (msg.sender != TOKO) revert BukanToko();
-        (bytes32 h, uint256 dibayar, uint256 setor, address koin,) = hitungOpenSea(o, unit);
-        unitTercatat[h] += unit;
-        if (koin == address(0)) {
-            if (msg.value != setor) revert NilaiSalah();
+        HitungOS memory x = hitungOpenSea(o, unit);
+        unitTercatat[x.orderHash] += unit;
+        nomor = _catat(
+            Baru(pembeli, o.offer[0].token, o.offer[0].identifierOrCriteria, unit, x.koin, x.dibayar, x.kembali, x.orderHash)
+        );
+        if (x.koin == address(0)) {
+            if (msg.value != x.setor) revert NilaiSalah();
         } else {
             if (msg.value != 0) revert NilaiSalah();
-            if (setor != 0) IERC20(koin).safeTransferFrom(TOKO, address(this), setor);
+            IERC20(x.koin).safeTransferFrom(TOKO, address(this), x.setor);
         }
-        _bagi(koin, _saldo(koin));
-        nomor = _catat(pembeli, o.offer[0].token, o.offer[0].identifierOrCriteria, unit, koin, dibayar, h);
+        _bagi(x.koin, x.setor, x.kreator);
     }
 
     /**
-     * @notice Hitung (tanpa mengubah apa pun) catatan penjualan OpenSea: hash pesanan, harga yang dibayar pembeli untuk
-     *         `unit`, uang yang wajib disetor wallet toko, koin, dan unit yang masih boleh dicatat.
-     * @dev Harga = jumlah semua consideration (harga terendah bila harga berubah terhadap waktu), pro rata unit.
-     *      Batas pengaman: harga dasar buyback ≤ (uang yang masuk kontrak ini) × 10000 / 9750, sehingga buyback ≤ separuh
-     *      uang itu (bagian BuyBack).
+     * @notice Hitung (tanpa mengubah apa pun) catatan penjualan OpenSea untuk `unit` unit: hash pesanan, harga yang dibayar
+     *         pembeli, uang yang wajib disetor wallet toko, bagian fee kreator di dalamnya, nilai jual kembali, koin, dan
+     *         unit yang masih boleh dicatat.
+     * @dev Hanya listing harga tetap wallet toko („listing biasa“: tanpa lelang/harga turun, tanpa tawaran). Pembayaran ke
+     *      wallet toko = uang yang disetor; ke penerima fee pasar = ditanggung pembeli; ke alamat lain = fee kreator yang
+     *      sudah dibayar di tempat lain (mengurangi fee kreator yang diambil dari setoran).
      */
-    function hitungOpenSea(OrderComponents calldata o, uint256 unit)
-        public
-        view
-        returns (bytes32 h, uint256 dibayar, uint256 setor, address koin, uint256 sisaUnit)
-    {
+    function hitungOpenSea(OrderComponents calldata o, uint256 unit) public view returns (HitungOS memory x) {
         if (o.offerer != TOKO) revert BukanToko();
         if (o.orderType == OrderType.CONTRACT || o.offer.length != 1) revert FormatPesanan();
         if (
@@ -342,18 +415,16 @@ contract AxtoKasNFT is ReentrancyGuard, IZoneSeaport, IERC721Receiver, IERC1155R
         ) revert FormatPesanan();
 
         uint256 total = nft.startAmount;
-        (h, sisaUnit) = _unitTerisi(o, total);
-        if (unit == 0 || unit > sisaUnit) revert JumlahSalah();
+        (x.orderHash, x.sisaUnit) = _unitTerisi(o, total);
+        if (unit == 0 || unit > x.sisaUnit) revert JumlahSalah();
 
-        uint256 harga;
-        uint256 keToko;
-        uint256 keKas;
-        (koin, harga, keToko, keKas) = _bayaranPesanan(o.consideration);
-        dibayar = Math.mulDiv(harga, unit, total);
-        setor = Math.mulDiv(keToko, unit, total);
-        uint256 batas = Math.mulDiv(setor + Math.mulDiv(keKas, unit, total), BPS, BPS - FEE_KREATOR_BPS);
-        if (dibayar > batas) dibayar = batas;
-        if (dibayar == 0) revert TanpaBayaran();
+        (address koin, uint256 harga, uint256 masuk, uint256 sudah) = _bayaranOpenSea(o.consideration);
+        x.koin = koin;
+        x.dibayar = Math.mulDiv(harga, unit, total);
+        x.setor = Math.mulDiv(masuk, unit, total);
+        x.kreator = _feeKreator(x.dibayar, x.setor, Math.mulDiv(sudah, unit, total));
+        if (x.setor <= x.kreator) revert TanpaBayaran();
+        x.kembali = Math.mulDiv(x.setor - x.kreator, BAGIAN_KEMBALI_BPS, BPS);
     }
 
     /// @dev Hash pesanan (dihitung Seaport) dan unit yang sudah terjual tetapi belum dicatat.
@@ -366,21 +437,23 @@ contract AxtoKasNFT is ReentrancyGuard, IZoneSeaport, IERC721Receiver, IERC1155R
         sisa = unitTerisi > sudah ? unitTerisi - sudah : 0;
     }
 
-    /// @dev Koin pembayaran (satu jenis saja), harga total, bagian wallet toko, dan bagian yang langsung ke kontrak ini.
-    function _bayaranPesanan(ConsiderationItem[] calldata cs)
+    /// @dev Koin (satu jenis), harga total, uang yang diterima wallet toko, dan yang sudah dibayar ke penerima lain selain
+    ///      fee pasar. Harga harus tetap (startAmount = endAmount) dan tidak ada pembayaran ke kontrak ini (pesanan yang
+    ///      membayar kontrak ini dicatat lewat zone).
+    function _bayaranOpenSea(ConsiderationItem[] calldata cs)
         private
         view
-        returns (address koin, uint256 harga, uint256 keToko, uint256 keKas)
+        returns (address koin, uint256 harga, uint256 masuk, uint256 sudah)
     {
         if (cs.length == 0) revert TanpaBayaran();
         koin = _koinSah(cs[0].itemType, cs[0].token);
         for (uint256 i; i < cs.length; ++i) {
             ConsiderationItem calldata c = cs[i];
             if (_koinSah(c.itemType, c.token) != koin) revert KoinCampur();
-            uint256 a = Math.min(c.startAmount, c.endAmount);
-            harga += a;
-            if (c.recipient == TOKO) keToko += a;
-            else if (c.recipient == address(this)) keKas += a;
+            if (c.startAmount != c.endAmount || c.recipient == address(this)) revert FormatPesanan();
+            harga += c.startAmount;
+            if (c.recipient == TOKO) masuk += c.startAmount;
+            else if (c.recipient != PASAR) sudah += c.startAmount;
         }
     }
 
@@ -392,25 +465,26 @@ contract AxtoKasNFT is ReentrancyGuard, IZoneSeaport, IERC721Receiver, IERC1155R
         revert KoinTidakDiterima();
     }
 
-    function _catat(
-        address pembeli,
-        address koleksi,
-        uint256 tokenId,
-        uint256 jumlah,
-        address koin,
-        uint256 dibayar,
-        bytes32 orderHash
-    ) private returns (uint256 nomor) {
+    function _catat(Baru memory b) private returns (uint256 nomor) {
         if (
-            pembeli == address(0) || pembeli == TOKO || pembeli == BUYBACK || pembeli == OWNER
-                || pembeli == address(this)
+            b.pembeli == address(0) || b.pembeli == TOKO || b.pembeli == BUYBACK || b.pembeli == OWNER
+                || b.pembeli == address(this)
         ) revert PembeliTidakSah();
-        if (jumlah == 0) revert JumlahSalah();
-        if (jumlah > type(uint96).max || dibayar > type(uint96).max) revert TerlaluBesar();
+        if (b.jumlah == 0) revert JumlahSalah();
+        if (b.jumlah > type(uint96).max || b.dibayar > type(uint96).max || b.kembali > b.dibayar) revert TerlaluBesar();
         nomor = ++jumlahCatatan;
-        _catatan[nomor] = Catatan(pembeli, uint96(jumlah), koleksi, uint96(jumlah), koin, uint96(dibayar), tokenId);
-        _milik[pembeli].push(nomor);
-        emit Tercatat(nomor, pembeli, koleksi, tokenId, jumlah, koin, dibayar, orderHash);
+        _catatan[nomor] = Catatan(
+            b.pembeli,
+            uint96(b.jumlah),
+            b.koleksi,
+            uint96(b.jumlah),
+            b.koin,
+            uint96(b.dibayar),
+            b.tokenId,
+            uint96(b.kembali)
+        );
+        _milik[b.pembeli].push(nomor);
+        emit Tercatat(nomor, b.pembeli, b.koleksi, b.tokenId, b.jumlah, b.koin, b.dibayar, b.kembali, b.orderHash);
     }
 
     function catatan(uint256 nomor) external view returns (Catatan memory) {
@@ -430,13 +504,17 @@ contract AxtoKasNFT is ReentrancyGuard, IZoneSeaport, IERC721Receiver, IERC1155R
         for (uint256 i = mulai; i < akhir; ++i) out[i - mulai] = semua[i];
     }
 
-    /// @notice Uang yang dibayarkan bila `unit` unit catatan `nomor` dijual kembali: dibayar × unit/jumlah × 97,5 % × 50 %.
+    /// @notice Uang yang dibayarkan bila `unit` unit catatan `nomor` dijual kembali (pro rata dari nilai jual kembali).
     function hargaKembali(uint256 nomor, uint256 unit) public view returns (uint256) {
         Catatan storage c = _catatan[nomor];
         if (c.jumlah == 0) return 0;
-        return Math.mulDiv(
-            uint256(c.dibayar) * unit, (BPS - FEE_KREATOR_BPS) * BAGIAN_KEMBALI_BPS, uint256(c.jumlah) * BPS * BPS
-        );
+        return Math.mulDiv(c.kembali, unit, c.jumlah);
+    }
+
+    /// @notice Persen bersih yang diterima pembeli bila menjual kembali, dalam basis poin (4875 = 48,75 %).
+    function persenKembali(uint256 nomor) external view returns (uint256) {
+        Catatan storage c = _catatan[nomor];
+        return c.dibayar == 0 ? 0 : Math.mulDiv(c.kembali, BPS, c.dibayar);
     }
 
     /// @notice Dana buyback yang bisa dipakai kontrak ini untuk `koin` (0 = ETH, dibayar dari WETH wallet BuyBack).

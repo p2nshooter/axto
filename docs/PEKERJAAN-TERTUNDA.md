@@ -6,6 +6,8 @@ hususnya pekerjaan NFT“.
 
 **Urutan kerja:** aliran dana baru (`docs/ALIRAN-DANA.md`) dulu sampai 100 % live dan teruji. Sesudah itu daftar di bawah,
 NFT lebih dulu (bagian A), lalu yang lain (bagian B). Setiap butir yang selesai dicoret di sini dengan tanggal dan buktinya.
+Pemilik 3 Des: „Kita focus NFT dulu sampe live di axto.io dengan semua Galery Museum nya. Axto coin di lewatin dulu“ —
+semua pekerjaan koin AXTO ditunda sampai NFT live.
 
 ## A. Pekerjaan NFT (dikerjakan pertama sesudah aliran dana live)
 
@@ -21,7 +23,10 @@ NFT lebih dulu (bagian A), lalu yang lain (bagian B). Setiap butir yang selesai 
   alamat kontrak v2, cetak 305 eksemplar, 31 listing) → hidupkan lagi `opensea-list.yml`.
 - Biaya nyata (struk): deploy ±0,0000122 ETH, cetak ±0,0000089 ETH, batal 30 pesanan ±0,0000073 ETH → total ±0,000029 ETH;
   saldo 0xc619 0,000109 ETH cukup.
-- **BARU (3 Des): listing v2 harus memakai aliran dana baru** — hasil penjualannya ikut aturan 50 % BuyBack / 50 % Owner.
+- **BARU (3 Des): listing v2 harus memakai aliran dana baru** — hasil penjualannya ikut aturan Kas NFT (fee kreator 2,5 %
+  → Owner, sisanya 50 % BuyBack / 50 % Owner, pembeli pertama tercatat).
+- **BARU (3 Des): „Alquran jadiin listing biasa aja“** — listing harga tetap, TANPA tawaran: teks „bisa ditawar / Bisa
+  ditawar / negotiable“ dihapus dari kanvas, metadata v2, museum (A4), dan mesin listing.
 - **BARU (3 Des): tampilan 31 kanvas harus beres DULU sebelum listing v2** — lihat A2.
 - Sesudah live: lapor ke pemilik (tabel warna → harga), sarankan menyembunyikan koleksi v1 di OpenSea. Membakar token v1
   hanya dengan izin tertulis pemilik.
@@ -62,7 +67,7 @@ berlaku di 31 kanvas alquranul karim“.
 - Ruang yang kosong/galat (OpenSea 429, halaman pertama tanpa gambar) tidak ditampilkan beserta tautan petanya; coba
   ulang sekali; ruang G- dan hadits memakai potret/halaman berikutnya bila ada item bergambar.
 - Tambah menu „Galeri“ + spanduk ke `/galeri/`, dan ruang kanvas Al-Qur'an Al-Karim (sampul IPFS, harga, tautan OpenSea,
-  „Bisa ditawar“).
+  harga tetap — „listing biasa“, tanpa tawaran).
 
 ### A5. Menu axto.io dipisah jelas (perintah 3 Des, bagian dari aliran dana)
 - „Sudah di OpenSea — bisa dibeli di axto.io“ (listing resmi OpenSea, beli dari halaman axto.io).
@@ -89,8 +94,31 @@ berlaku di 31 kanvas alquranul karim“.
 - 500 mahakarya (#19), Seri VI (#21), Mahakarya Al-Qur'an & Hadits 100 rb NFT/kanvas (#23) — biaya gratis saja.
 - Semua berkas NFT ke IPFS (#48), peta penyimpanan & cadangan Google Drive saat 100 % (#50).
 
+### A10. axto.io statis & mewah di akun Cloudflare BARU (perintah pemilik 3 Des, sesudah Kas NFT & Al-Qur'an)
+- Pemilik, 3 Des: „Tampilkan seluruh NFT yg pernah di produksi full keseluruhan ratusan juta NFT tanpa di batasi dengan nama
+  menu yg konsisten dan Design ulang axto.io agar konsisten dan tidak error sampai portal member dan portal admin beserta
+  Kasir NFT dan Kasir Coin Axto, dan setiap menu hitung total keseluruhan NFT di setiap menu nya dengan nama2 nya, dan
+  berapa yg berhasil terjual, bikin yg menarik, indah, keren, mewah. Member Bisa Daftar Lewat Email Pastikan jgn pernah
+  membebani Worker dan CF, dan pastikan axto.io walaupun githubnya public tidak tembus di serang hacker dan hanya situs
+  informasi statis, seluruh hal yg paling penting di ambil dari IPFS / CDN yg tidak bisa d tembus“.
+- „Tolong migrasikan database axto.io ke CF baru, sudah sy masukan ke repo axto dan coinaxto … ke dua repo itu sudah sy
+  private“ — secret `CF_LAMA_*` = akun lama, `CLOUDFLARE_*` = akun baru.
+- „Jadikan axto.io seperti web statis di CF, seluruh database nya masukan ke IPFS yg sudah sy berikan termasuk username dan
+  password. Bikinin jg istalan buat ke device, klo sudah di install ke HP langsung hilang. Design ulang axto.io termasuk
+  CSS nya mengikuti aturan baru, dan bikin semewah mungkin website axto.io“ · urutan: „Pastikan smart contract selesai,
+  alquran sudah ke list ke opensea, lanjut design axto.io sampe seluruh NFT nya tampil dengan benar“.
+- Keputusan keamanan: IPFS PUBLIK — siapa pun yang tahu CID bisa membaca isinya selamanya. Maka salinan database ke IPFS
+  SELALU dienkripsi lebih dulu (AES-256-GCM, kunci hanya di secret GitHub / vault R2), dan kata sandi member hanya
+  disimpan sebagai hash bergaram (tidak pernah teks asli), di dalam salinan terenkripsi itu. Tidak ada data pribadi
+  (email, wallet, hash sandi) yang terbuka di IPFS atau di repo.
+- Rencana: halaman pengunjung = berkas statis (aset Workers gratis, tanpa menjalankan kode worker), data NFT (jumlah per
+  menu, nama koleksi, terjual) dari manifes IPFS/CDN yang dibuat Actions; transaksi langsung wallet ↔ kontrak (Kas NFT,
+  Seaport, kontrak koin). Daftar lewat email + portal member/admin: bagian dinamis sekecil mungkin di akun CF baru, tetap
+  di paket gratis. PWA: tombol pasang hanya tampil bila belum terpasang (hilang setelah dipasang di HP).
+
 ## B. Pekerjaan lain (sesudah NFT)
-- Koin AXTO: penjualan di Base/OpenSea + promosi & SEO (#31); Telegram promo NFT & koin (#17).
+- Koin AXTO — DITUNDA (pemilik 3 Des: „Axto coin di lewatin dulu“): penjualan di Base/OpenSea + promosi & SEO (#31);
+  Telegram promo koin (#17); `transferOwnership(Owner)` kontrak koin; sisa penjualan voucher → Owner.
 - aisign.my.id: dijeda pemilik; 2FA sendiri + OAuth X (#5, #15).
 - Pindah ke akun Cloudflare baru per domain (#24); situs jembatan galat 1027 (#36); axto.io statis (#40); Vercel (#38).
 - PWA semua situs (#25, #35); mesin artikel gratis (#26); cadangan kode ke Google Drive (#29).
@@ -101,3 +129,6 @@ berlaku di 31 kanvas alquranul karim“.
   (tidak di-commit).
 - Workflow: `galeri-kanvas.yml` mati (sengaja), `opensea-list.yml` hidup (±50.000 listing aktif, batas OpenSea penuh).
 - Penjualan: belum ada satu pun NFT terjual (log mesin listing 3 Des), saldo 0xc619 0,000109 ETH, 0 USDC.
+- Kas NFT v2 (3 Des, akhir hari): kontrak + uji (19/19 lokal, 62/62 seluruh kontrak, 178/178 simulasi Base nyata),
+  alamat tersegel `private/aliran-dana.json.enc`, workflow terbit `kas-nft.yml` — menunggu PR masuk cabang utama, lalu
+  dispatch `terbit=ya`.
