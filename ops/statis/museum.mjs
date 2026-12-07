@@ -11,7 +11,7 @@ import { createHash } from 'node:crypto';
 import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, posix, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const AKAR = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const KELUAR = resolve(AKAR, process.env.KELUAR || 'dist-museum');
@@ -123,22 +123,27 @@ for (const c of katalog.koleksi) {
 }
 console.log(`downloads this run: ${unduhBaru}`);
 
-// ── generative collections: every token is rendered in the visitor's browser by /penampil.js ─────────────────────────
+// ── thumbnails for grids and the homepage (the full image stays for the work page) ─────────────────────────────────
+const sharp = createRequire(join(AKAR, 'worker', 'package.json'))('sharp');
+for (const c of katalog.koleksi) {
+  await paralel(c.karya, 6, async (w) => {
+    try {
+      const rel = posix.join('thumb', c.slug, `${w.id}.webp`);
+      tulisBerkas(rel, await sharp(join(KELUAR, w.gambar)).resize({ width: 560, height: 560, fit: 'cover' }).webp({ quality: 72 }).toBuffer());
+      w.kecil = '/' + rel;
+    } catch (e) { console.log(`::warning::${c.slug} #${w.id} thumbnail: ${String(e.message).slice(0, 80)}`); }
+  });
+}
+
+// ── generative collections: every work is drawn in the visitor's browser by /penampil.js ─────────────────────────────
 const esbuild = createRequire(join(AKAR, 'worker', 'package.json'))('esbuild');
 await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'penampil.mjs')], bundle: true, format: 'esm', platform: 'browser', minify: true, legalComments: 'none', outfile: join(KELUAR, 'penampil.js'), logLevel: 'warning' });
+await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'klien.mjs')], bundle: true, format: 'esm', platform: 'browser', minify: true, legalComments: 'none', outfile: join(KELUAR, 'axto.js'), logLevel: 'warning' });
 for (const d of ['quran', 'hadith']) cpSync(join(AKAR, 'worker', 'public', d), join(KELUAR, d), { recursive: true });
-const { daftar } = await import(join(KELUAR, 'penampil.js').replace(/^/, 'file://'));
-const TEMA = { quran: 'Qur\'an', hadith: 'Hadith', stamp: 'Stamp' };
-const GEN = daftar().map((c) => ({ ...c, judul: c.name || (c.reserve ? `Reserve 1/1 · ${TEMA[c.kind] || c.kind}` : `${c.exclusive ? 'Exclusive' : c.one ? '1/1 Series' : 'Public'} · ${c.symbol}`),
-  grup: c.heroes ? 'AXTO Heroes' : c.exclusive ? 'Exclusive (AXTO Coin)' : c.reserve ? 'Reserve 1/1 Collections' : c.one ? '1/1 Series' : 'Public Collections' }));
-const TOTAL_GEN = GEN.reduce((a, c) => a + c.max, 0);
-katalog.generatif = { total: TOTAL_GEN, koleksi: GEN.map(({ key, symbol, max, grup, judul }) => ({ key, symbol, max, grup, judul })) };
+const { daftar, meta, harga } = await import(pathToFileURL(join(KELUAR, 'penampil.js')).href);
+const GALERI = JSON.parse(readFileSync(join(AKAR, 'ops', 'statis', 'galeri.json'), 'utf8'));
 
-// ── design ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const usd = (n) => '$' + Number(n).toLocaleString('en-US');
-const angkaEn = (n) => Number(n).toLocaleString('en-US');
-const mutlak = (p) => (p ? SITUS + p : '');
+// ── design and pages (ops/statis/situs.mjs) ────────────────────────────────────────────────────────────────────────
 const GRAIN = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35 0 0 0 0 .26 0 0 0 0 .1 0 0 0 .5 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>\")";
 const CSS = `:root{--latar:#fbf8f1;--kartu:#fffdf8;--kartu2:#f6f1e6;--emas:#b8912f;--emas2:#8a6414;--emas3:#d9c07a;--teks:#1f1c17;--redup:#6f695d;--garis:rgba(168,128,40,.22);
 --foil:linear-gradient(115deg,#7d5a12 0%,#b8902c 16%,#d4ae4c 30%,#a57a1c 44%,#d6b052 58%,#8a6414 74%,#c9a043 88%,#7d5a12 100%);--lembut:cubic-bezier(.2,.8,.2,1)}
@@ -223,119 +228,14 @@ footer .logo{display:inline-block;font-size:1.9rem;margin-bottom:8px}footer nav{
 .muncul{opacity:0;transform:translateY(34px);transition:opacity 1.1s var(--lembut),transform 1.1s var(--lembut)}.muncul.lihat{opacity:1;transform:none}
 @media(max-width:900px){.detail{grid-template-columns:1fr;gap:34px}.plakat{position:static}.angka{grid-template-columns:repeat(2,1fr)}.angka div:nth-child(3){border-left:0}.angka div:nth-child(n+3){border-top:1px solid var(--garis)}nav{gap:2px 16px}nav a{font-size:.62rem;letter-spacing:.2em}.logo{font-size:1.15rem}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}.muncul{opacity:1;transform:none}}`;
-const JS = `const io=new IntersectionObserver((x)=>x.forEach(y=>{if(y.isIntersecting){y.target.classList.add('lihat');io.unobserve(y.target)}}),{rootMargin:'0px 0px -6% 0px'});document.querySelectorAll('.muncul').forEach(e=>io.observe(e));
-if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js');
-const ly=document.getElementById('layar');if(ly){const isi=ly.querySelector('.isi');document.querySelectorAll('[data-layar]').forEach(b=>b.onclick=e=>{e.preventDefault();const u=b.dataset.layar;isi.innerHTML=b.dataset.jenis==='img'?'<img alt="">':'<iframe allow="fullscreen" title="Living work"></iframe>';isi.firstChild.src=u;ly.classList.add('buka');document.body.style.overflow='hidden'});
-const tutup=()=>{ly.classList.remove('buka');isi.innerHTML='';document.body.style.overflow=''};ly.querySelector('button').onclick=tutup;addEventListener('keydown',e=>{if(e.key==='Escape')tutup()})}
-const cb=document.getElementById('cb');if(cb){const log=cb.querySelector('.log'),inp=cb.querySelector('input');cb.querySelector('.b').onclick=()=>{cb.classList.toggle('buka');if(cb.classList.contains('buka'))inp.focus()};
-const tanya=async t=>{const k=await (await fetch('/katalog.json')).json();t=t.toLowerCase();const semua=k.koleksi.flatMap(c=>c.karya.map(w=>({...w,c})));
-if(/price|harga|cost|berapa/.test(t))return k.koleksi.map(c=>c.judul+': '+c.harga.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0})).join('<br>');
-if(/buy|beli|purchase|acquire|how/.test(t))return 'Every work is a numbered 1/1 original. Open a work and press <b>Acquire</b>; payment and transfer happen wallet to wallet.';
-if(/recommend|rekomend|best|terbaik|suggest/.test(t)){const a=semua.filter(w=>w.tersedia).sort((x,y)=>y.c.harga-x.c.harga).slice(0,3);return 'Curator\\'s picks: '+a.map(w=>'<a href="/works/'+w.c.slug+'/'+w.id+'/">'+w.nama+'</a>').join(', ')}
-const f=semua.filter(w=>(w.nama+' '+w.desk).toLowerCase().includes(t)).slice(0,4);if(f.length)return f.map(w=>'<a href="/works/'+w.c.slug+'/'+w.id+'/">'+w.nama+'</a> — '+w.c.judul).join('<br>');
-return 'Ask me about prices, how to acquire, or a theme (ocean, cosmos, vehicles…).'};
-inp.onkeydown=async e=>{if(e.key!=='Enter'||!inp.value.trim())return;const q=inp.value.trim();inp.value='';log.innerHTML+='<p><b>You:</b> '+q.replace(/[<&]/g,'')+'</p>';log.innerHTML+='<p>'+await tanya(q)+'</p>';log.scrollTop=1e9}}`;
-const MENU = '<a href="/collections/">Masterpieces</a><a href="/generative/">Generative</a><a href="/about/">The Museum</a><a href="https://opensea.io/collection/axto-mahakarya" rel="noopener">OpenSea</a>';
-const halaman = ({ judul, desk, kanon, isi, gambar, ld }) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(judul)}</title><meta name="description" content="${esc(String(desk || '').slice(0, 160))}"><link rel="canonical" href="${SITUS}/${kanon}">
-<meta property="og:title" content="${esc(judul)}"><meta property="og:description" content="${esc(String(desk || '').slice(0, 200))}"><meta property="og:type" content="website"><meta property="og:site_name" content="AXTO">${gambar ? `<meta property="og:image" content="${esc(mutlak(gambar))}"><meta name="twitter:card" content="summary_large_image">` : ''}
-<meta name="theme-color" content="#fbf8f1"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/favicon.ico">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500&display=swap">
-<style>${CSS}</style>${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>` : ''}</head><body>
-<header><div class="m"><a class="logo foil" href="/">AXTO</a><nav>${MENU}</nav></div></header>
-${isi}<footer><a class="logo foil" href="/">AXTO</a><p class="ornamen">Museum of Digital Masterpieces</p><nav>${MENU}</nav><p>Every work is an original, numbered and signed. Ownership and provenance are public and verifiable by anyone.</p><p>© ${new Date().getUTCFullYear()} axto.io</p></footer>
-<div id="cb"><div class="p"><b class="serif foil" style="font-size:1.3rem">Concierge</b><div class="log"><p>Welcome to AXTO. Ask about a work, a price, or how to acquire.</p></div><input placeholder="Type and press Enter…" aria-label="Ask the concierge"></div><button class="b" aria-label="Concierge">✦</button></div>
-<script>${JS}</script></body></html>`;
-const kepala = (kicker, judul, sub, h = 'h2') => `<div class="kepala muncul"><p class="ornamen">${kicker}</p><${h} class="foil">${judul}</${h}>${sub ? `<p>${sub}</p>` : ''}</div>`;
-const kartu = (c, w) => `<a class="kartu muncul" href="/works/${c.slug}/${w.id}/"><span class="nomor">Nº ${String(w.id).padStart(3, '0')}</span><div class="bingkai"><img loading="lazy" decoding="async" src="${esc(w.gambar)}" alt="${esc(w.nama)}"></div><div class="i"><h3>${esc(w.nama)}</h3><div class="baris"><span class="harga">${usd(c.harga)}</span><span class="lencana${w.tersedia ? '' : ' habis'}">${w.tersedia ? 'Available' : 'Collected'}</span></div></div></a>`;
-const kartuAula = (c) => `<a class="kartu muncul" href="/collections/${c.slug}/"><div class="bingkai"><img loading="lazy" decoding="async" src="${esc(c.karya[0]?.gambar)}" alt="${esc(c.judul)}"></div><div class="i"><h3>${esc(c.judul)}</h3><div class="baris"><span class="kecil">${c.karya.length} works</span><span class="harga">${usd(c.harga)}</span></div></div></a>`;
-
-// ── pages ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
-const peta = [];
-const tulis = (jalur, isi, prio = 0.6) => { tulisBerkas(join(jalur, 'index.html'), isi); peta.push([`${SITUS}/${jalur ? jalur + '/' : ''}`, prio]); };
-const semua = katalog.koleksi.flatMap((c) => c.karya.map((w) => [c, w]));
-const pilihan = semua.filter(([, w]) => w.tersedia).sort((a, b) => b[0].harga - a[0].harga || a[1].id - b[1].id);
-const unggulan = katalog.koleksi.map((c) => pilihan.find(([x]) => x === c) || semua.find(([x]) => x === c)).filter(Boolean);
-const mosaik = katalog.koleksi.flatMap((c) => c.karya.slice(0, 4)).map((w) => `<img src="${esc(w.gambar)}" alt="" decoding="async">`).join('');
-const halls = katalog.koleksi.length;
-
-tulis('', halaman({ judul: 'AXTO — Museum of Digital Masterpieces', kanon: '', desk: `Original 1/1 digital masterpieces: ${semua.length} works in ${halls} halls and ${angkaEn(TOTAL_GEN)} generative works.`, gambar: unggulan[0]?.[1].gambar,
-  ld: { '@context': 'https://schema.org', '@type': 'Museum', name: 'AXTO', url: SITUS, description: 'Museum of original 1/1 digital masterpieces' },
-  isi: `<section class="hero"><div class="latar" aria-hidden="true">${mosaik}</div><div><p class="ornamen">Museum of Digital Masterpieces</p><h1 class="foil">AXTO</h1>
-<p class="tagline">Works that exist once — each numbered, signed and held by a single collector.</p><p class="lead">${semua.length} masterpieces across ${halls} halls, and ${angkaEn(TOTAL_GEN)} generative works across ${GEN.length} collections.</p>
-<a class="tombol isi" href="/collections/">Enter the galleries</a><a class="tombol" href="/about/">The museum</a></div><span class="gulir" aria-hidden="true"></span></section>
-<section class="angka"><div><b class="foil">${semua.length}</b><small>Masterpieces</small></div><div><b class="foil">${halls}</b><small>Halls</small></div><div><b class="foil">${angkaEn(TOTAL_GEN)}</b><small>Generative works</small></div><div><b class="foil">1 / 1</b><small>Every original</small></div></section>
-<div class="bagian">${kepala('The Collection', 'Featured works', 'One masterpiece from every hall, chosen by the curator')}<div class="grid">${unggulan.map(([c, w]) => kartu(c, w)).join('')}</div>
-${kepala('Six Halls', 'The halls', 'Each hall is its own contract — a closed edition that will never grow')}<div class="grid">${katalog.koleksi.map(kartuAula).join('')}</div></div>
-<section class="kutip muncul"><blockquote>A masterpiece is not a file. It is a promise that there is only one — and that it is yours.</blockquote><span class="permata"></span><p class="ornamen">AXTO</p></section>
-<div class="bagian">${kepala('Beyond the Halls', 'Generative halls', `${angkaEn(TOTAL_GEN)} works in ${GEN.length} collections, every one unique`)}<p style="text-align:center;margin-top:-10px"><a class="tombol isi" href="/generative/">Explore the generative halls</a></p></div>` }), 1);
-
-tulis('collections', halaman({ judul: 'Collections — AXTO', kanon: 'collections/', desk: `${halls} halls of original 1/1 masterpieces.`,
-  isi: `<main>${kepala('Six Halls', 'The Collections', 'Each hall is a closed edition of original works', 'h1')}<div class="grid">${katalog.koleksi.map(kartuAula).join('')}</div></main>` }), 0.9);
-for (const c of katalog.koleksi) {
-  tulis(`collections/${c.slug}`, halaman({ judul: `${c.judul} — AXTO`, kanon: `collections/${c.slug}/`, desk: `${c.nama}: ${c.karya.length} original 1/1 works at ${usd(c.harga)} each.`, gambar: c.karya[0]?.gambar,
-    isi: `<main><p class="jejak"><a href="/collections/">Collections</a></p>${kepala(`${esc(c.nama)} · ${esc(c.simbol)}`, esc(c.judul), `${c.karya.length} works · ${usd(c.harga)} each · <a href="https://basescan.org/address/${c.alamat}" rel="noopener">contract</a>`, 'h1')}<div class="grid">${c.karya.map((w) => kartu(c, w)).join('')}</div></main>` }), 0.8);
-  for (const w of c.karya) {
-    const os = `https://opensea.io/assets/base/${c.alamat}/${w.id}`;
-    tulis(`works/${c.slug}/${w.id}`, halaman({ judul: `${w.nama} — ${c.judul} — AXTO`, kanon: `works/${c.slug}/${w.id}/`, desk: w.desk, gambar: w.gambar,
-      ld: { '@context': 'https://schema.org', '@type': 'VisualArtwork', name: w.nama, description: w.desk, image: mutlak(w.gambar), artform: 'Digital art', url: `${SITUS}/works/${c.slug}/${w.id}/`, offers: { '@type': 'Offer', price: c.harga, priceCurrency: 'USD', availability: w.tersedia ? 'https://schema.org/InStock' : 'https://schema.org/SoldOut', url: os } },
-      isi: `<main><p class="jejak"><a href="/collections/">Collections</a> · <a href="/collections/${c.slug}/">${esc(c.judul)}</a></p><div class="detail"><div class="pigura muncul"><img src="${esc(w.gambar)}" alt="${esc(w.nama)}" data-layar="${esc(w.gambar)}" data-jenis="img"></div>
-<div class="plakat"><span class="lencana${w.tersedia ? '' : ' habis'}">${w.tersedia ? 'Available' : 'Collected'}</span><h1 class="foil">${esc(w.nama)}</h1><div class="harga">${usd(c.harga)}</div><p>${esc(w.desk)}</p>
-<div class="attr">${w.atribut.map((a) => `<div><small>${esc(a.trait_type)}</small>${esc(a.value)}</div>`).join('')}</div>
-${w.hidup ? `<button class="tombol" data-layar="${esc(w.hidup)}">✦ Experience it alive</button>` : ''}${w.tersedia ? `<a class="tombol isi" href="${os}" rel="noopener">Acquire</a>` : `<a class="tombol" href="${os}" rel="noopener">View listing</a>`}<a class="tombol" href="https://basescan.org/token/${c.alamat}?a=${w.id}" rel="noopener">Provenance</a>
-<p class="jejak" style="margin-top:26px">Nº ${String(w.id).padStart(3, '0')} · ${esc(c.simbol)} · ERC-721 · Base</p></div></div></main>
-<div class="layar" id="layar"><button class="tombol" aria-label="Close">Close ✕</button><div class="isi" style="width:100%;height:100%"></div></div>` }), 0.7);
-  }
-}
-
-const VIEW_CSS = `.gen{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:24px}.gen .kartu .ph{aspect-ratio:1;display:grid;place-items:center;color:var(--emas);font-size:.8rem;letter-spacing:.3em;background:linear-gradient(110deg,#f3eee2 30%,#fbf3dc 50%,#f3eee2 70%);background-size:220% 100%;animation:muat 1.8s linear infinite}
-@keyframes muat{to{background-position:-220% 0}}.alat{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;margin:0 0 34px;color:var(--redup);font-size:.8rem;letter-spacing:.2em;text-transform:uppercase}
-.alat input{width:150px;padding:12px;background:#fff;color:var(--teks);border:1px solid var(--garis);font:inherit;letter-spacing:.05em}.alat input:focus{outline:none;border-color:var(--emas)}.alat .tombol{margin:0;padding:12px 20px}`;
-const VIEW_JS = (key, max) => `<script type="module">import{meta,svg,harga}from'/penampil.js';const K=${JSON.stringify(key)},MAX=${max},N=24,g=document.getElementById('g'),pg=document.getElementById('pg'),q=new URLSearchParams(location.search);
-const url=s=>URL.createObjectURL(new Blob([s],{type:'image/svg+xml'}));
-async function hal(p){p=Math.max(1,Math.min(Math.ceil(MAX/N),p|0||1));history.replaceState(null,'','?p='+p);pg.value=p;const a=(p-1)*N+1,b=Math.min(MAX,a+N-1);g.innerHTML='';
-for(let id=a;id<=b;id++){const m=meta(K,id),el=document.createElement('a');el.className='kartu';el.href='token/?id='+id;el.innerHTML='<span class="nomor">Nº '+id.toLocaleString('en-US')+'</span><div class="bingkai"><div class="ph">AXTO</div></div><div class="i"><h3></h3><div class="baris"><span class="harga"></span></div></div>';const hg=harga(m);if(hg)el.querySelector('.harga').textContent='$'+Number(hg).toLocaleString('en-US');el.querySelector('h3').textContent=(m&&m.name)||('#'+id);g.append(el);
-svg(K,id).then(s=>{if(s){const i=new Image();i.alt=el.querySelector('h3').textContent;i.src=url(s);el.querySelector('.ph').replaceWith(i)}}).catch(()=>{})}}
-document.getElementById('maju').onclick=()=>hal(+pg.value+1);document.getElementById('mundur').onclick=()=>hal(+pg.value-1);pg.onchange=()=>hal(+pg.value);
-document.getElementById('lompat').onsubmit=e=>{e.preventDefault();const v=+document.getElementById('id').value;if(v>=1&&v<=MAX)location.href='token/?id='+v};hal(+q.get('p')||1)</script>`;
-const TOKEN_JS = (key, max) => `<script type="module">import{meta,svg,harga}from'/penampil.js';const K=${JSON.stringify(key)},MAX=${max};let id=+new URLSearchParams(location.search).get('id')||1;id=Math.max(1,Math.min(MAX,id));
-const m=meta(K,id);document.title=(m?.name||('#'+id))+' — AXTO';document.getElementById('n').textContent=m?.name||('#'+id);document.getElementById('no').textContent='Nº '+id.toLocaleString('en-US');document.getElementById('d').textContent=m?.description||'';const hg=harga(m);document.getElementById('h').textContent=hg?'$'+Number(hg).toLocaleString('en-US'):'';
-document.getElementById('a').innerHTML=(m?.attributes||[]).map(x=>'<div><small>'+String(x.trait_type).replace(/[<&]/g,'')+'</small>'+String(x.value).replace(/[<&]/g,'')+'</div>').join('');
-document.getElementById('nav').innerHTML=(id>1?'<a class="tombol" href="?id='+(id-1)+'">← Nº '+(id-1)+'</a>':'')+(id<MAX?'<a class="tombol" href="?id='+(id+1)+'">Nº '+(id+1)+' →</a>':'');
-const s=await svg(K,id);if(s)document.getElementById('v').src=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'}))</script>`;
-const grup = [...new Set(GEN.map((c) => c.grup))];
-tulis('generative', halaman({ judul: 'Generative Halls — AXTO', kanon: 'generative/', desk: `${angkaEn(TOTAL_GEN)} generative works across ${GEN.length} collections.`,
-  isi: `<style>${VIEW_CSS}</style><main>${kepala('Beyond the Halls', 'Generative Halls', `${angkaEn(TOTAL_GEN)} works · ${GEN.length} collections · every one unique`, 'h1')}
-${grup.map((gname) => `${kepala(`${GEN.filter((c) => c.grup === gname).length} collections`, esc(gname), '')}<div class="grid">${GEN.filter((c) => c.grup === gname).map((c) => `<a class="kartu muncul" href="/generative/${c.key}/"><div class="i"><h3>${esc(c.judul)}</h3><div class="baris"><span class="kecil">${esc(c.symbol)}</span><span class="lencana">${angkaEn(c.max)} works</span></div></div></a>`).join('')}</div>`).join('')}</main>` }), 0.9);
-for (const c of GEN) {
-  tulis(`generative/${c.key}`, halaman({ judul: `${c.judul} — AXTO`, kanon: `generative/${c.key}/`, desk: `${c.judul}: ${angkaEn(c.max)} generative works (${c.symbol}).`,
-    isi: `<style>${VIEW_CSS}</style><main><p class="jejak"><a href="/generative/">Generative Halls</a> · ${esc(c.grup)}</p>${kepala(esc(c.symbol), esc(c.judul), `${angkaEn(c.max)} works`, 'h1')}
-<div class="alat"><button class="tombol" id="mundur" aria-label="Previous page">←</button> page <input id="pg" type="number" min="1" max="${Math.ceil(c.max / 24)}" aria-label="page"> of ${angkaEn(Math.ceil(c.max / 24))} <button class="tombol" id="maju" aria-label="Next page">→</button>
-<form id="lompat" style="display:flex;gap:10px"><input id="id" type="number" min="1" max="${c.max}" placeholder="Work Nº"><button class="tombol">View</button></form></div><div class="gen" id="g"></div></main>${VIEW_JS(c.key, c.max)}` }), 0.7);
-  tulis(`generative/${c.key}/token`, halaman({ judul: `${c.judul} — AXTO`, kanon: `generative/${c.key}/token/`, desk: `A work from ${c.judul} (${c.symbol}).`,
-    isi: `<style>${VIEW_CSS}</style><main><p class="jejak"><a href="/generative/">Generative Halls</a> · <a href="/generative/${c.key}/">${esc(c.judul)}</a></p><div class="detail"><div class="pigura"><img id="v" alt="" style="aspect-ratio:1;cursor:default"></div>
-<div class="plakat"><span class="lencana" id="no"></span><h1 id="n" class="foil"></h1><div class="harga" id="h"></div><p id="d"></p><div class="attr" id="a"></div><div id="nav"></div><p class="jejak" style="margin-top:22px">${esc(c.symbol)} · ERC-721 · Base</p></div></div></main>${TOKEN_JS(c.key, c.max)}` }), 0.3);
-}
-console.log(`generative: ${GEN.length} collections, ${angkaEn(TOTAL_GEN)} works (rendered in the browser)`);
-
-tulis('about', halaman({ judul: 'The Museum — AXTO', kanon: 'about/', desk: 'AXTO is a museum of original digital masterpieces: every work exists once, with public provenance.',
-  isi: `<main style="max-width:900px">${kepala('About', 'The Museum', '', 'h1')}<p class="tagline serif" style="font-size:1.6rem;font-style:italic;color:var(--emas2);text-align:center;line-height:1.5">AXTO is a museum of original digital masterpieces. Every work exists once — a single numbered original, held by a single collector.</p><span class="permata"></span>
-<p>Each of the ${halls} halls is a closed edition with its own contract. Provenance, ownership and every transfer are public and permanent, and anyone can verify them on BaseScan.</p><p>Works are acquired wallet to wallet; the museum never holds a visitor's funds or keys.</p>
-${kepala('Verification', 'The contracts', 'Every hall, independently verifiable')}<div class="grid">${katalog.koleksi.map((c) => `<div class="kartu"><div class="i"><h3>${esc(c.judul)}</h3><p class="kecil" style="word-break:break-all"><a href="https://basescan.org/address/${c.alamat}" rel="noopener">${c.alamat}</a></p></div></div>`).join('')}</div></main>` }), 0.5);
-
-writeFileSync(join(KELUAR, 'katalog.json'), JSON.stringify(katalog));
-writeFileSync(join(KELUAR, '404.html'), halaman({ judul: 'Not found — AXTO', kanon: '', isi: `<main style="text-align:center;min-height:60vh">${kepala('404', 'This hall is empty', 'The work you are looking for is not on display.', 'h1')}<a class="tombol isi" href="/">Return to the museum</a></main>` }));
-writeFileSync(join(KELUAR, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${SITUS}/sitemap.xml\n`);
-const hari = new Date().toISOString().slice(0, 10);
-writeFileSync(join(KELUAR, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${peta.map(([u, p]) => `<url><loc>${u}</loc><lastmod>${hari}</lastmod><priority>${p}</priority></url>`).join('\n')}\n</urlset>\n`);
-writeFileSync(join(KELUAR, 'manifest.webmanifest'), JSON.stringify({ name: 'AXTO — Museum of Digital Masterpieces', short_name: 'AXTO', start_url: '/', display: 'standalone', background_color: '#fbf8f1', theme_color: '#fbf8f1', icons: [{ src: '/favicon.ico', sizes: '48x48' }] }));
-writeFileSync(join(KELUAR, 'sw.js'), `self.addEventListener('install',e=>self.skipWaiting());self.addEventListener('activate',e=>self.clients.claim());self.addEventListener('fetch',e=>{if(e.request.mode==='navigate')e.respondWith(fetch(e.request).catch(()=>caches.match('/')))});`);
-writeFileSync(join(KELUAR, '_headers'), `/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n/*.html\n  Cache-Control: public, max-age=300\n/katalog.json\n  Cache-Control: public, max-age=300\n/media/*\n  Cache-Control: public, max-age=31536000, immutable\n`);
+const { bangun } = await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'situs.mjs')).href);
+const hasil = await bangun({ katalog, gen: daftar(), GALERI, KELUAR, SITUS, tulisBerkas, meta, harga, CSS });
 try { writeFileSync(join(KELUAR, 'favicon.ico'), readFileSync(join(AKAR, 'worker', 'public', 'favicon.ico'))); } catch {}
+console.log(`galleries: ${hasil.galeri}, ${hasil.totalKarya.toLocaleString('en-US')} works, ${hasil.totalSupply.toLocaleString('en-US')} in supply (drawn in the browser)`);
 
 // nothing public may name where the files come from
 const BOCOR = /ipfs|filebase|dweb\.link|storacha|pinata|4everland|r2\.dev|cloudflare|github/i;
-const periksa = (d) => readdirSync(d).forEach((f) => { const p = join(d, f); if (statSync(p).isDirectory()) return periksa(p); if (!/\.(html|json|js|txt|xml|webmanifest)$/.test(f) || /^(quran|hadith)$/.test(p.slice(KELUAR.length + 1).split(/[\\/]/)[0])) return; const t = readFileSync(p, 'utf8'); const m = t.match(BOCOR); if (m) throw new Error(`public file ${p.slice(KELUAR.length)} mentions "${m[0]}"`); });
+const periksa = (d) => readdirSync(d).forEach((f) => { const p = join(d, f); if (statSync(p).isDirectory()) return periksa(p); if (!/\.(html|json|js|css|txt|xml|webmanifest)$/.test(f) || /^(quran|hadith)$/.test(p.slice(KELUAR.length + 1).split(/[\\/]/)[0])) return; const t = readFileSync(p, 'utf8'); const m = t.match(BOCOR); if (m) throw new Error(`public file ${p.slice(KELUAR.length)} mentions "${m[0]}"`); });
 periksa(KELUAR);
 
 // content hash → GITHUB_OUTPUT (deploy skipped when unchanged)
@@ -344,4 +244,4 @@ const jalan = (d) => readdirSync(d).sort().forEach((f) => { const p = join(d, f)
 jalan(KELUAR);
 const hash = h.digest('hex').slice(0, 16);
 if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `hash=${hash}\nbaru=${unduhBaru}\n`);
-console.log(`museum: ${peta.length} pages, ${semua.length} works (${pilihan.length} available) → ${KELUAR} · hash ${hash}`);
+console.log(`museum: ${hasil.halaman} pages, ${hasil.karya} masterpieces (${hasil.tersedia} available) → ${KELUAR} · hash ${hash}`);
