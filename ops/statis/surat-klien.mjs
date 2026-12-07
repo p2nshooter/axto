@@ -35,7 +35,7 @@ async function pasang(root) {
 <div class="surat-tab" role="tablist"><button type="button" class="aktif" data-st="draf">${t('Draf siap kirim', 'Ready drafts')}</button><button type="button" data-st="masuk">${t('Kotak masuk', 'Inbox')} <b class="surat-baru"></b></button><button type="button" data-st="terkirim">${t('Terkirim', 'Sent')}</button><button type="button" data-st="tulis">${t('Tulis surat', 'Write')}</button><button type="button" data-st="atur">${t('Pengaturan', 'Settings')}</button></div>
 <div data-sp="draf"></div><div data-sp="masuk" hidden></div><div data-sp="terkirim" hidden></div>
 <div data-sp="tulis" hidden><form class="surat-tulis"><label>${t('Dari', 'From')}<select name="dari"><option>salam@axto.dev</option><option>admin@axto.dev</option></select></label><label>${t('Kepada', 'To')}<input name="ke" required placeholder="nama@contoh.com"></label><label>${t('Subjek', 'Subject')}<input name="subjek" required maxlength="200"></label><label>${t('Isi surat', 'Message')}<textarea name="teks" rows="10" required></textarea></label><input type="hidden" name="balasId"><button class="tombol isi" type="submit">${t('Kirim', 'Send')}</button><p class="kecil surat-tulis-status" role="status"></p></form></div>
-<div data-sp="atur" hidden><form class="surat-atur"><p class="kecil">${t('Kunci disimpan terenkripsi di penyimpanan privat situs dan tidak pernah ditampilkan lagi. Kosongkan kolom yang tidak ingin diubah.', 'Keys are stored encrypted in the site’s private storage and are never shown again. Leave a field empty to keep it.')}</p><label>${t('Kunci API layanan email', 'Mail service API key')}<input name="kunci" type="password" autocomplete="off" placeholder="re_…"></label><label>${t('Rahasia penandatanganan webhook', 'Webhook signing secret')}<input name="webhook" type="password" autocomplete="off" placeholder="whsec_…"></label><p class="kecil">Webhook: <code>${esc(location.origin)}/resend/webhook</code></p><button class="tombol" type="submit">${t('Simpan', 'Save')}</button><p class="kecil surat-atur-status" role="status"></p></form></div>`;
+<div data-sp="atur" hidden><form class="surat-atur"><p class="kecil">${t('Kunci disimpan terenkripsi di penyimpanan privat situs dan tidak pernah ditampilkan lagi. Kosongkan kolom yang tidak ingin diubah.', 'Keys are stored encrypted in the site’s private storage and are never shown again. Leave a field empty to keep it.')}</p><label>${t('Kunci API layanan email', 'Mail service API key')}<input name="kunci" type="password" autocomplete="off" placeholder="re_…"></label><label>${t('Rahasia penandatanganan webhook', 'Webhook signing secret')}<input name="webhook" type="password" autocomplete="off" placeholder="whsec_…"></label><p class="kecil">Webhook: <code>${esc(location.origin)}/resend/webhook</code></p><button class="tombol" type="submit">${t('Simpan', 'Save')}</button><p class="kecil surat-atur-status" role="status"></p></form><div class="surat-impor potret-model"><label>${t('Potret model (wajah untuk NFT Potret) — pilih model, lalu berkas p1…p5 (.webp)', 'Model portraits (faces for the Portrait NFTs) — choose the model, then files p1…p5 (.webp)')}<select class="potret-pilih"><option value="luaja-1">luaja-1</option><option value="model-2">model-2</option></select><input type="file" class="potret-berkas" accept=".webp,image/webp" multiple></label><p class="kecil potret-status"></p></div></div>`;
   $$('[data-st]', root).forEach((b) => (b.onclick = () => {
     $$('[data-st]', root).forEach((x) => x.classList.toggle('aktif', x === b));
     $$('[data-sp]', root).forEach((p) => (p.hidden = p.dataset.sp !== b.dataset.st));
@@ -162,6 +162,21 @@ ${grup.map((g) => `<fieldset><legend>${esc(g)}</legend>${d.penerima.filter((x) =
     const j = await api('admin/surat/tulis', { method: 'POST', body: { dari: f.get('dari'), ke: f.get('ke'), subjek: f.get('subjek'), teks: f.get('teks'), balasId: f.get('balasId') } });
     st.textContent = j.ok ? t('Surat terkirim.', 'Message sent.') : pesan(j.alasan);
     if (j.ok) { e.target.reset(); muat(); }
+  };
+  const statusPotret = async () => { const j = await api('admin/potret'); if (j.ok) $('.potret-status', root).textContent = j.potret.length ? `${t('Tersimpan', 'Stored')}: ${j.potret.join(', ')}` : t('Belum ada potret.', 'No portraits yet.'); };
+  statusPotret();
+  $('.potret-berkas', root).onchange = async (e) => {
+    const model = $('.potret-pilih', root).value;
+    for (const f of e.target.files) {
+      const pose = (/(p\d{1,2})/i.exec(f.name) || [])[1]?.toLowerCase();
+      if (!pose) continue;
+      const b = new Uint8Array(await f.arrayBuffer());
+      let bin = ''; for (let i = 0; i < b.length; i += 0x8000) bin += String.fromCharCode(...b.subarray(i, i + 0x8000));
+      const j = await api('admin/potret', { method: 'POST', body: { model, pose, data: btoa(bin) } });
+      $('.potret-status', root).textContent = j.ok ? `${model}/${pose} ✓` : `${f.name}: ${pesan(j.alasan)}`;
+    }
+    e.target.value = '';
+    statusPotret();
   };
   $('.surat-atur', root).onsubmit = async (e) => {
     e.preventDefault();

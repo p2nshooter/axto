@@ -11,6 +11,7 @@ import { validStake, stakeDesign, stakeMetadata, stakeContractMetadata } from '.
 import * as OSX from '../../engine/src/opensea.js';
 import * as HR from '../../engine/src/heroes.js';
 import { indexOfNumber } from '../../engine/src/catalog/hadith.js';
+import { MODELS } from '../../engine/src/catalog/model.js';
 import { siapkanBeli } from './beli-os.mjs';
 import { akun } from './akun.mjs';
 import { suratMasuk } from './surat.mjs';
@@ -19,7 +20,7 @@ const BASE = 'https://axto.io';
 const VERSI = 's2'; // s2 (7 Dec 2026): living players re-rendered with the __name2 shim — the s1 copies at the edge froze
 const ABADI = 'public, max-age=300, s-maxage=86400, stale-while-revalidate=604800';
 const HARI = 'public, max-age=86400';
-export const RUTE = ['/api/*', '/resend/*', '/img/*', '/play/*', '/heroes/*', '/en/heroes/*', '/nft/*', '/en/nft/*', '/verifikasi/*', '/en/verify/*', '/en/verifikasi/*'];
+export const RUTE = ['/api/*', '/resend/*', '/potret/*', '/img/*', '/play/*', '/heroes/*', '/en/heroes/*', '/nft/*', '/en/nft/*', '/verifikasi/*', '/en/verify/*', '/en/verifikasi/*'];
 
 const validToken = (c, id) => Boolean(COLLECTIONS[c]) && Number.isSafeInteger(id) && id >= 1 && id <= COLLECTIONS[c].max;
 const validSt = (c, id) => Boolean(STAKE_SETS[c]) && Number.isSafeInteger(id) && id >= 1 && id <= STAKE_SETS[c].max;
@@ -42,7 +43,17 @@ function penyedia(env, origin) {
       const r = await env.ASSETS.fetch(new Request(`${origin}/hadith/${k}/${Math.floor(i / 100)}.json`));
       return r.ok ? ((await r.json())[i % 100] ?? null) : null;
     },
+    // a model's face is set only from a portrait the admin uploaded (consent recorded) — inlined as a data URI, because
+    // an SVG shown through <img> or on a marketplace may not load outside images
+    async head(model, file) { const b = await potret(env, model, file); return b ? `data:image/webp;base64,${b64(b)}` : null; },
   };
+}
+const b64 = (b) => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); };
+/** A model portrait from the private bucket (uploaded in the admin desk), or null. */
+async function potret(env, model, file) {
+  if (!env.ANGGOTA || !MODELS.some((x) => x.id === model) || !/^p\d{1,2}$/.test(file)) return null;
+  const o = await env.ANGGOTA.get(`potret/${model}/${file}.webp`);
+  return o ? new Uint8Array(await o.arrayBuffer()) : null;
 }
 
 async function gambar(env, origin, c, id) {
@@ -106,6 +117,7 @@ export async function jawab(request, env) {
   if ((m = /^\/api\/contract\/([a-z-]+)$/.exec(p))) return COLLECTIONS[m[1]] ? json(contractMetadata(m[1], BASE), 200, HARI) : tidakAda();
 
   // ── images and living players (image / animation_url) ──
+  if ((m = /^\/potret\/([a-z0-9-]{1,24})\/(p\d{1,2})\.webp$/.exec(p))) { const b = await potret(env, m[1], m[2]); return b ? new Response(b, { headers: { 'content-type': 'image/webp', 'cache-control': 'public, max-age=86400', 'access-control-allow-origin': '*' } }) : tidakAda(); }
   if ((m = /^\/img\/stake\/(\d+)\.svg$/.exec(p)) && validStake(Number(m[1]))) { const s = stakeDesign(Number(m[1])); return gambar(env, o, s.key, s.id); }
   if ((m = /^\/play\/stake\/(\d+)$/.exec(p)) && validStake(Number(m[1]))) { const s = stakeDesign(Number(m[1])); return pemutar(env, o, s.key, s.id); }
   if ((m = /^\/img\/(one-[a-z]+(?:-[2-9])?)\/(\d+)\.svg$/.exec(p)) && validOne(m[1], Number(m[2]))) return gambar(env, o, m[1], Number(m[2]));

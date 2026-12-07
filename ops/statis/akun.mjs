@@ -192,7 +192,7 @@ export async function akun(request, env) {
   }
   let b = {};
   const besar = p.startsWith('/api/akun/admin/surat'); // mail written in the desk is longer than a form
-  if (POST) { try { const t = await request.text(); if (t.length > (p === '/api/akun/admin/surat/draf' ? 1_500_000 : besar ? 120_000 : 4096)) throw 0; b = t ? JSON.parse(t) : {}; } catch { return tolak('masukan'); } }
+  if (POST) { try { const t = await request.text(); if (t.length > (p === '/api/akun/admin/surat/draf' ? 1_500_000 : p === '/api/akun/admin/potret' ? 200_000 : besar ? 120_000 : 4096)) throw 0; b = t ? JSON.parse(t) : {}; } catch { return tolak('masukan'); } }
   const s = await sesi(request, B);
   const jalur = p.slice('/api/akun/'.length);
   try {
@@ -304,6 +304,21 @@ export async function akun(request, env) {
     if (jalur.startsWith('admin/')) {
       if (s?.r !== 'admin') return tolak('perlu-admin', 401);
       if (jalur === 'admin/surat' || jalur.startsWith('admin/surat/')) return await suratAdmin({ jalur, request, b, B, env, admin: s.i });
+    // model portraits (the face of a consenting model), kept private in this bucket and served by /potret/
+    if (jalur === 'admin/potret' && request.method === 'POST') {
+      const model = String(b.model || ''), pose = String(b.pose || '');
+      if (!/^[a-z0-9-]{1,24}$/.test(model) || !/^p\d{1,2}$/.test(pose)) return tolak('masukan');
+      let byte;
+      try { byte = Uint8Array.from(atob(String(b.data || '')), (c) => c.charCodeAt(0)); } catch { return tolak('masukan'); }
+      // a WebP file (RIFF….WEBP), at most 120 KB
+      if (byte.length < 32 || byte.length > 120_000 || String.fromCharCode(...byte.subarray(0, 4)) !== 'RIFF' || String.fromCharCode(...byte.subarray(8, 12)) !== 'WEBP') return tolak('berkas');
+      await B.put(`potret/${model}/${pose}.webp`, byte, { httpMetadata: { contentType: 'image/webp' }, customMetadata: { oleh: s.i, waktu: String(Date.now()) } });
+      return jawabJson({ ok: true, model, pose, ukuran: byte.length });
+    }
+    if (jalur === 'admin/potret' && request.method === 'GET') {
+      const l = await B.list({ prefix: 'potret/', limit: 200 });
+      return jawabJson({ ok: true, potret: l.objects.map((o) => o.key.slice(7, -5)) });
+    }
       if (jalur === 'admin/anggota') {
         const l = await B.list({ prefix: 'anggota/', limit: 100, cursor: url.searchParams.get('lanjut') || undefined, include: ['customMetadata'] });
         return jawabJson({ ok: true, anggota: l.objects.map((o) => ({ id: o.key.slice(8, -5), ...o.customMetadata })), lanjut: l.truncated ? l.cursor : null });

@@ -14,7 +14,22 @@ const penyedia = {
   async ayah(s, a) { const v = (await json(`/quran/s/${s}.json`)).ayat[a - 1]; return { ar: v.ar, tr: v.tr, lt: v.lt }; },
   page: (p) => json(`/quran/h/${p}.json`),
   async hadith(k, n) { const i = indexOfNumber(k, n); if (i < 0) return {}; return (await json(`/hadith/${k}/${Math.floor(i / 100)}.json`))[i % 100]; },
+  // a model's face, from the portrait the admin uploaded (none → the neutral illustrated head)
+  head(model, file) {
+    const k = `potret:${model}/${file}`;
+    if (!tembolok.has(k)) tembolok.set(k, potret(model, file));
+    return tembolok.get(k);
+  },
 };
+async function potret(model, file) {
+  try {
+      const r = await fetch(`${globalThis.AXTO_ASAL || ''}/potret/${encodeURIComponent(model)}/${encodeURIComponent(file)}.webp`);
+      if (!r.ok) return null;
+      const b = new Uint8Array(await r.arrayBuffer());
+      let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
+      return `data:image/webp;base64,${btoa(s)}`;
+  } catch { return null; }
+}
 const pahlawan = new Set(HERO_COLS.map((c) => c.key));
 export const daftar = () => [
   ...Object.values(COLLECTIONS).map((c) => ({ key: c.key, symbol: c.symbol, max: c.max, exclusive: !!c.exclusive })),
