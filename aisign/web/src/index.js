@@ -148,10 +148,11 @@ export default {
     const url = new URL(request.url);
     const p = url.pathname;
     const method = request.method;
-    if (p === '/robots.txt') return new Response('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain' } });
+    // the public journal is static (assets); this Worker answers only /masuk, /portal, /api/* and /oauth/*
+    if (p === '/robots.txt' && !env.ASSETS) return new Response('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain' } });
     let m = /^\/oauth\/(pinterest|threads|linkedin)\/(mulai|callback)$/.exec(p);
     if (m) {
-      if (m[2] === 'mulai') { if (!(await sesi(env, request))) return Response.redirect(`${url.origin}/`, 302); return oauthMulai(env, m[1], url); }
+      if (m[2] === 'mulai') { if (!(await sesi(env, request))) return Response.redirect(`${url.origin}/masuk`, 302); return oauthMulai(env, m[1], url); }
       return oauthCallback(env, m[1], url);
     }
     if (method === 'POST' && request.headers.get('origin') && request.headers.get('origin') !== url.origin) return json({ error: 'origin' }, 403);
@@ -194,8 +195,9 @@ export default {
       }
       return json({ error: 'not_found' }, 404);
     }
-    if (p === '/portal') return s ? html(halamanPortal()) : Response.redirect(`${url.origin}/`, 302);
-    if (p === '/') return s ? Response.redirect(`${url.origin}/portal`, 302) : html(halamanMasuk());
+    if (p === '/portal' || p === '/portal/') return s ? html(halamanPortal()) : Response.redirect(`${url.origin}/masuk`, 302);
+    if (p === '/masuk' || p === '/masuk/' || (p === '/' && !env.ASSETS)) return s ? Response.redirect(`${url.origin}/portal`, 302) : html(halamanMasuk());
+    if (env.ASSETS) return env.ASSETS.fetch(request);
     return new Response('Tidak ditemukan', { status: 404 });
   },
 };
@@ -305,7 +307,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px;margi
 const AKUN=${JSON.stringify(AKUN)};let aktif=AKUN[0],data=null;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const FASE={bio:'Memperbarui BIO','berhenti-ikuti':'Berhenti mengikuti',bersihkan:'Membersihkan posting lama',posting:'Posting aktif'};
-async function muat(){const r=await fetch('/api/status');if(r.status===401){location.href='/';return}data=await r.json();gambarKartu();gambarOauth()}
+async function muat(){const r=await fetch('/api/status');if(r.status===401){location.href='/masuk';return}data=await r.json();gambarKartu();gambarOauth()}
 function gambarKartu(){document.getElementById('kartu').innerHTML=AKUN.map(a=>{const s=data.status[a]||{};const n=Math.round(((s.hariIni||0)/17)*100);const j=data.jeda[a];
 return '<article class="kaca akun"><div class="atas"><div class="cincin" style="--n:'+n+'"><b>'+(s.hariIni||0)+'/17</b></div><div><div style="font-weight:800;font-size:18px">@'+esc(s.username||a)+'</div><span class="fase">'+esc(j?'Dijeda':FASE[s.fase]||'Menunggu putaran pertama')+'</span></div></div>'+
 '<dl><dt>Posting lama dihapus</dt><dd>'+(s.dihapus||0)+'</dd><dt>Berhenti mengikuti</dt><dd>'+(s.berhentiIkuti||0)+'</dd><dt>Total posting mesin</dt><dd>'+(s.totalPosting||0)+'</dd><dt>Posting berikutnya</dt><dd>'+(s.berikutnya?new Date(s.berikutnya).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'-')+'</dd><dt>BIO</dt><dd>'+(s.bio?.ok?'✓ diperbarui':s.bio?'✗':'-')+'</dd></dl>'+
@@ -316,7 +318,7 @@ document.getElementById('jedaSemua').textContent=data.jeda.semua?'Lanjutkan semu
 function gambarOauth(){document.getElementById('oauth').innerHTML='<strong style="margin-right:6px">Sambungan:</strong>'+Object.entries(data.oauth).map(([k,v])=>'<a class="tombol" href="/oauth/'+k+'/mulai">'+k[0].toUpperCase()+k.slice(1)+(v.tersambung?' ✓':' — sambungkan')+'</a>').join('')}
 async function jeda(akun,nilai){await fetch('/api/jeda',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({akun,jeda:nilai})});muat()}
 document.getElementById('jedaSemua').onclick=()=>jeda('semua',!data?.jeda?.semua);
-document.getElementById('keluar').onclick=async()=>{await fetch('/api/keluar',{method:'POST'});location.href='/'};
+document.getElementById('keluar').onclick=async()=>{await fetch('/api/keluar',{method:'POST'});location.href='/masuk'};
 function gambarTab(){document.getElementById('tab').innerHTML=AKUN.map(a=>'<button class="tombol" aria-pressed="'+(a===aktif)+'" data-a="'+a+'">@'+a+'</button>').join('');document.querySelectorAll('#tab button').forEach(b=>b.onclick=()=>{aktif=b.dataset.a;gambarTab();riwayat()})}
 async function riwayat(){const r=await fetch('/api/riwayat?akun='+encodeURIComponent(aktif));const j=await r.json();const p=j.hari.flatMap(h=>h.posting.slice().reverse());
 document.getElementById('daftar').innerHTML=p.length?p.map(x=>'<div class="post"><div><time>'+new Date(x.at).toLocaleString('id-ID')+'</time><pre>'+esc(x.teks)+'</pre></div><div><a href="'+esc(x.url)+'" target="_blank" rel="noopener">Lihat di X</a></div></div>').join(''):'<p class="muted">Belum ada posting dari mesin untuk akun ini.</p>'}

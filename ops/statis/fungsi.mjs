@@ -13,12 +13,13 @@ import * as HR from '../../engine/src/heroes.js';
 import { indexOfNumber } from '../../engine/src/catalog/hadith.js';
 import { siapkanBeli } from './beli-os.mjs';
 import { akun } from './akun.mjs';
+import { suratMasuk } from './surat.mjs';
 
 const BASE = 'https://axto.io';
 const VERSI = 's2'; // s2 (7 Dec 2026): living players re-rendered with the __name2 shim — the s1 copies at the edge froze
 const ABADI = 'public, max-age=300, s-maxage=86400, stale-while-revalidate=604800';
 const HARI = 'public, max-age=86400';
-export const RUTE = ['/api/*', '/img/*', '/play/*', '/heroes/*', '/en/heroes/*', '/nft/*', '/en/nft/*', '/verifikasi/*', '/en/verify/*', '/en/verifikasi/*'];
+export const RUTE = ['/api/*', '/resend/*', '/img/*', '/play/*', '/heroes/*', '/en/heroes/*', '/nft/*', '/en/nft/*', '/verifikasi/*', '/en/verify/*', '/en/verifikasi/*'];
 
 const validToken = (c, id) => Boolean(COLLECTIONS[c]) && Number.isSafeInteger(id) && id >= 1 && id <= COLLECTIONS[c].max;
 const validSt = (c, id) => Boolean(STAKE_SETS[c]) && Number.isSafeInteger(id) && id >= 1 && id <= STAKE_SETS[c].max;
@@ -142,6 +143,8 @@ export default {
     const url = new URL(request.url);
     if (url.hostname === 'www.axto.io') return Response.redirect(`${BASE}${url.pathname}${url.search}`, 301);
     if (request.method === 'POST' && url.pathname === '/api/beli/os') return beliOs(request, env);
+    // incoming mail and delivery events for the admin mail desk (signed by the mail service)
+    if (url.pathname.toLowerCase() === '/resend/webhook') { if (request.method !== 'POST') return new Response('POST only', { status: 405 }); try { return await suratMasuk(request, env); } catch { return new Response('{"ok":false}', { status: 503, headers: { 'content-type': 'application/json' } }); } }
     // member and admin portal: never cached, any method
     if (url.pathname.startsWith('/api/akun/')) { try { return await akun(request, env); } catch { return new Response('{"ok":false,"alasan":"galat"}', { status: 503, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } }); } }
     if (request.method !== 'GET' && request.method !== 'HEAD') return env.ASSETS.fetch(request);

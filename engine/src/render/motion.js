@@ -223,7 +223,11 @@ export function motionGenome(d) {
   const c = collection(d.key);
   const rad = radices(d.kind);
   const N = product(rad);
-  const g = decodeRadix(permute(d.tokenId - 1, N, `${c.salt}:motion`), rad);
+  // Koleksi besar (Reserve 100 jt, 1/1 16,7 jt) melampaui ruang genom (±11 jt): nomor sesudah putaran pertama memakai
+  // permutasi berkunci putaran — nomor < N tetap sama persis seperti sebelumnya, nomor besar tidak lagi gagal digambar.
+  const x = d.tokenId - 1;
+  const putaran = Math.floor(x / N);
+  const g = decodeRadix(permute(x % N, N, putaran ? `${c.salt}:motion:${putaran}` : `${c.salt}:motion`), rad);
   return { kind: d.kind, digits: g, key: g.join('.') };
 }
 
