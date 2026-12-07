@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { jawab, RUTE } from '../fungsi.mjs';
+import { jawab, RUTE, beliOs } from '../fungsi.mjs';
 
 const PUBLIK = fileURLToPath(new URL('../../../worker/public', import.meta.url));
 const env = {
@@ -44,4 +44,13 @@ test('tautan lama menuju halaman karya; yang lain kembali ke berkas statis', asy
   assert.equal((await minta('/api/token/time/0')).status, 404);
   assert.equal(await minta('/api/tidak-ada'), null);
   assert.ok(RUTE.every((r) => r.startsWith('/') && r.endsWith('/*')));
+});
+
+test('beli dari listing: hanya kontrak yang terlisting saat build, masukan dibatasi', async () => {
+  const kirim = (b) => beliOs(new Request('https://axto.io/api/beli/os', { method: 'POST', body: typeof b === 'string' ? b : JSON.stringify(b) }), env);
+  const r = await kirim({ kontrak: `0x${'a'.repeat(40)}`, id: '1', wallet: `0x${'1'.repeat(40)}` });
+  assert.equal(r.status, 400);
+  assert.equal((await r.json()).alasan, 'bukan-koleksi-axto');
+  assert.equal((await (await kirim('x'.repeat(2000))).json()).alasan, 'masukan');
+  assert.equal((await kirim({ kontrak: 'x' })).headers.get('cache-control'), 'private, no-store');
 });

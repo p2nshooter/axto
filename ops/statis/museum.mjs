@@ -78,10 +78,12 @@ rmSync(KELUAR, { recursive: true, force: true });
 mkdirSync(KELUAR, { recursive: true });
 const tulisBerkas = (rel, buf) => { const f = join(KELUAR, rel); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, buf); };
 const katalog = { dibangun: new Date().toISOString(), jaringan: 'Base', koleksi: [] };
+const akunToko = new Set(); // owner() of each collection: used only to find its OpenSea listings, never written
 for (const k of KOLEKSI) {
   // works still held by the collection's owner (the minting wallet) are "Available"
   const [nama, simbol, total, pemilikKoleksi] = await Promise.all([rpc(k.alamat, '0x06fdde03'), rpc(k.alamat, '0x95d89b41'), rpc(k.alamat, '0x18160ddd'), rpc(k.alamat, '0x8da5cb5b')]);
   const TOKO = alamat(pemilikKoleksi);
+  if (TOKO) akunToko.add(TOKO);
   const n = angka(total);
   const akarIsi = new Set();
   const karya = (await paralel(Array.from({ length: n }, (_, i) => i + 1), 6, async (id) => {
@@ -152,6 +154,29 @@ for (const f of ['logo-512.png', 'logo-192.png', 'apple-touch-icon.png']) cpSync
 mkdirSync(join(KELUAR, 'brand'), { recursive: true });
 cpSync(join(AKAR, 'worker', 'public', 'brand', 'axto-banner-1400x350.jpg'), join(KELUAR, 'brand', 'banner.jpg'));
 const { daftar, meta, harga } = await import(pathToFileURL(join(KELUAR, 'penampil.js')).href);
+// ── works listed on OpenSea right now (menu "On OpenSea"); the previous build's list stands in when the marketplace is slow ──
+const OSL = await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'opensea.mjs')).href);
+let pasar = { koleksi: [], item: [], lengkap: false };
+try {
+  pasar = await OSL.bacaListing({ kunci: process.env.OPENSEA_API_KEY, kontrak: KOLEKSI.map((k) => k.alamat), akun: [...akunToko], rpc, sampai: Date.now() + Number(process.env.OS_MENIT || 12) * 60000, log: console.log });
+} catch (e) { console.log(`::warning::OpenSea listings: ${String(e.message).slice(0, 120)}`); }
+if (!pasar.item.length) {
+  try {
+    const r = await fetch(`${SITUS}/opensea/semua.json`, { signal: AbortSignal.timeout(30000) });
+    if (r.ok) { const j = await r.json(); if (j?.item?.length) { pasar = { ...j, lama: true }; console.log(`OpenSea: kept the previous list (${j.item.length} works)`); } }
+  } catch {}
+}
+pasar.dibangun = pasar.lama ? pasar.dibangun : new Date().toISOString();
+try { const r = await fetch('https://api.coinbase.com/v2/prices/ETH-USD/spot', { signal: AbortSignal.timeout(15000) }); pasar.ethUsd = Number((await r.json())?.data?.amount) || pasar.ethUsd || null; } catch {}
+{
+  const mk = new Map(katalog.koleksi.map((c) => [c.alamat.toLowerCase(), c]));
+  for (const it of pasar.item) {
+    const c = mk.get(it.a);
+    const w = c?.karya.find((x) => String(x.id) === it.t);
+    if (w) { it.n = w.nama; it.g = w.kecil || w.gambar; it.w = `works/${c.slug}/${w.id}/`; delete it.k; delete it.i; continue; }
+    if (it.k) { try { it.n = meta(it.k, it.i)?.name || null; } catch { it.n = null; } }
+  }
+}
 const GALERI = JSON.parse(readFileSync(join(AKAR, 'ops', 'statis', 'galeri.json'), 'utf8'));
 
 // ── design and pages (ops/statis/situs.mjs) ────────────────────────────────────────────────────────────────────────
@@ -240,7 +265,7 @@ footer .logo{display:inline-block;font-size:1.9rem;margin-bottom:8px}footer nav{
 @media(max-width:900px){.detail{grid-template-columns:1fr;gap:34px}.plakat{position:static}.angka{grid-template-columns:repeat(2,1fr)}.angka div:nth-child(3){border-left:0}.angka div:nth-child(n+3){border-top:1px solid var(--garis)}nav{gap:2px 16px}nav a{font-size:.62rem;letter-spacing:.2em}.logo{font-size:1.15rem}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}.muncul{opacity:1;transform:none}}`;
 const { bangun } = await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'situs.mjs')).href);
-const hasil = await bangun({ katalog, gen: daftar(), GALERI, KELUAR, SITUS, tulisBerkas, meta, harga, CSS });
+const hasil = await bangun({ katalog, gen: daftar(), GALERI, KELUAR, SITUS, tulisBerkas, meta, harga, CSS, pasar });
 try { writeFileSync(join(KELUAR, 'favicon.ico'), readFileSync(join(AKAR, 'worker', 'public', 'favicon.ico'))); } catch {}
 console.log(`galleries: ${hasil.galeri}, ${hasil.totalKarya.toLocaleString('en-US')} works, ${hasil.totalSupply.toLocaleString('en-US')} in supply (drawn in the browser)`);
 

@@ -5,6 +5,8 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { hargaTeks, nilai } from './opensea.mjs';
+
 const BAHASA = ['id', 'en'];
 const awalan = (b) => (b === 'id' ? '' : 'en/');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -105,6 +107,7 @@ const LANGKAH = [
 
 // ── CSS ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 const CSS_TAMBAH = `
+.kartu.os .bingkai{display:block}.harga-os{margin:18px 0 0;font-size:1.3rem}.harga-os small{font-size:.75rem;color:var(--redup);letter-spacing:.1em}.detail .beli-os{margin:12px 0 4px}.kartu.os h3 a{color:inherit}.kartu.os .baris small{color:var(--redup);font-size:.8rem}.kartu.os .beli-os{margin-top:14px}.kartu.os .beli-os .tombol{margin:0;width:100%;justify-content:center;padding:13px 16px;font-size:.62rem;letter-spacing:.26em}.kartu.os .kecil{margin:10px 0 0;font-size:.78rem}.beli-status:empty{display:none}.lukis.gagal{animation:none}
 header .m{max-width:1380px}.bahasa{font-size:.66rem;letter-spacing:.24em;border:1px solid var(--garis);padding:4px 10px;border-radius:99px;opacity:.85}
 #menu-buka{display:none;background:none;border:1px solid var(--garis);color:var(--emas2);font-size:1.1rem;width:42px;height:42px;cursor:pointer}
 .pentas{position:relative;overflow:hidden;isolation:isolate;margin-top:-74px;padding:120px 26px 70px;min-height:100vh;display:grid;align-items:center}
@@ -189,6 +192,9 @@ header .m{max-width:1380px}.bahasa{font-size:.66rem;letter-spacing:.24em;border:
 
 export async function bangun(ctx) {
   const { katalog, gen, GALERI, KELUAR, SITUS, tulisBerkas, meta, harga, CSS } = ctx;
+  const pasar = ctx.pasar ?? { koleksi: [], item: [] };
+  const OS_HAL = 96; // works per page of the OpenSea lists
+  const osPeta = new Map(pasar.item.map((it) => [`${it.a}:${it.t}`, it]));
   const hari = new Date().toISOString().slice(0, 10);
   const acak = acakHarian(hari);
   const pilih = (a) => a[Math.floor(acak() * a.length)];
@@ -206,7 +212,7 @@ export async function bangun(ctx) {
     const L = (id, en) => (b === 'id' ? id : en);
     const pre = awalan(b);
     const url = (bb) => `${SITUS}/${awalan(bb)}${jalur}`;
-    const MENU = [['collections/', L('Mahakarya', 'Masterpieces')], ['galleries/', L('Galeri', 'Galleries')], ['muslim/', L('NFT Muslim', 'Muslim NFTs')], ['buyback/', 'Buyback'], ['guide/', L('Panduan', 'Guide')], ['about/', L('Museum', 'The Museum')]]
+    const MENU = [['collections/', L('Mahakarya', 'Masterpieces')], ['opensea/', L('Di OpenSea', 'On OpenSea')], ['galleries/', L('Galeri axto.io', 'axto.io Galleries')], ['muslim/', L('NFT Muslim', 'Muslim NFTs')], ['buyback/', 'Buyback'], ['guide/', L('Panduan', 'Guide')], ['about/', L('Museum', 'The Museum')]]
       .map(([p, n]) => `<a href="/${pre}${p}">${n}</a>`).join('');
     const lain = b === 'id' ? 'en' : 'id';
     const tukar = `<a class="bahasa" href="/${awalan(lain)}${jalur}" hreflang="${lain}" lang="${lain}">${lain === 'en' ? 'EN' : 'ID'}</a>`;
@@ -319,6 +325,7 @@ ${kepala(L('Tanya Jawab', 'Questions'), L('Yang Sering Ditanyakan', 'Frequently 
         isi: `<main><p class="jejak"><a href="/${pre}collections/">${L('Mahakarya', 'Masterpieces')}</a></p>${kepala(`${esc(c.nama)} · ${esc(c.simbol)}`, esc(nm), `<a href="https://basescan.org/address/${c.alamat}" rel="noopener">${L('Alamat kontrak', 'Contract address')}</a>`, 'h1')}<div class="pita"><div><b>${A(c.karya.length)}</b><small>${L('Dipamerkan', 'On view')}</small></div><div><b>${A(c.total)}</b><small>${L('Total karya', 'Total works')}</small></div><div><b>${A(c.karya.filter((w) => w.tersedia).length)}</b><small>${L('Tersedia', 'Available')}</small></div><div><b>${U(c.harga)}</b><small>${L('Harga', 'Price')}</small></div><div><b>${P(bersih(c.harga))}</b><small>${L('Buyback bersih', 'Net buyback')}</small></div></div><div class="grid">${c.karya.map((w) => kartuKarya(c, w)).join('')}</div></main>` }), 0.8);
       for (const w of c.karya) {
         const os = `https://opensea.io/assets/base/${c.alamat}/${w.id}`;
+        const osIt = osPeta.get(`${c.alamat.toLowerCase()}:${w.id}`);
         const bb = (c.harga * bersih(c.harga)) / 100;
         tulis(b, `works/${c.slug}/${w.id}/`, halaman({ b, jalur: `works/${c.slug}/${w.id}/`, judul: `${w.nama} — ${nm} — AXTO`, desk: w.desk, gambar: w.gambar,
           ld: { '@context': 'https://schema.org', '@graph': [{ '@type': 'VisualArtwork', name: w.nama, description: w.desk, image: SITUS + w.gambar, artform: 'Digital art', artEdition: 1, creator: { '@id': `${SITUS}/#org` }, url: `${SITUS}/${pre}works/${c.slug}/${w.id}/`, offers: { '@type': 'Offer', price: c.harga, priceCurrency: 'USD', availability: w.tersedia ? 'https://schema.org/InStock' : 'https://schema.org/SoldOut', url: os } }, remah(b, [['AXTO', ''], [L('Mahakarya', 'Masterpieces'), 'collections/'], [nm, `collections/${c.slug}/`], [w.nama, `works/${c.slug}/${w.id}/`]])] },
@@ -326,7 +333,7 @@ ${kepala(L('Tanya Jawab', 'Questions'), L('Yang Sering Ditanyakan', 'Frequently 
 <div class="plakat"><span class="lencana${w.tersedia ? '' : ' habis'}">${w.tersedia ? L('Tersedia', 'Available') : L('Terkoleksi', 'Collected')}</span><h1 class="foil">${esc(w.nama)}</h1><div class="harga">${U(c.harga)}</div>
 <div id="bb" style="display:block"><small>${L('Jaminan buyback', 'Buyback guarantee')}</small><b>${U(bb, 2)}</b> <span class="kecil">${L('diterima bersih', 'net to you')} · ${P(bersih(c.harga))} ${L('dari harga perdana', 'of the first price')}</span></div><p>${esc(w.desk)}</p>
 <div class="attr">${w.atribut.map((a) => `<div><small>${esc(a.trait_type)}</small>${esc(a.value)}</div>`).join('')}</div>
-${w.hidup ? `<button class="tombol" data-layar="${esc(w.hidup)}">✦ ${L('Saksikan karya hidupnya', 'Experience it alive')}</button>` : ''}${w.tersedia ? `<a class="tombol isi" href="${os}" rel="noopener">${L('Miliki', 'Acquire')}</a>` : `<a class="tombol" href="${os}" rel="noopener">${L('Lihat listing', 'View listing')}</a>`}<a class="tombol" href="https://basescan.org/token/${c.alamat}?a=${w.id}" rel="noopener">${L('Asal-usul', 'Provenance')}</a>
+${w.hidup ? `<button class="tombol" data-layar="${esc(w.hidup)}">✦ ${L('Saksikan karya hidupnya', 'Experience it alive')}</button>` : ''}${osIt ? `<p class="harga-os"><b class="foil">${esc(hargaTeks(osIt.v, osIt.d, osIt.c))}</b> <small>${L('terlisting di OpenSea', 'listed on OpenSea')}</small></p><div class="beli-os" data-kontrak="${osIt.a}" data-id="${osIt.t}" data-lang="${b}"></div><a class="tombol" href="${os}" target="_blank" rel="noopener">${L('Lihat di OpenSea', 'View on OpenSea')}</a>` : w.tersedia ? `<p class="segera">${L('Pemesanan langsung di axto.io segera dibuka; karya dikirim langsung ke dompet Anda.', 'Direct ordering at axto.io opens soon; the work is sent straight to your wallet.')}</p>` : `<a class="tombol" href="${os}" target="_blank" rel="noopener">${L('Lihat di OpenSea', 'View on OpenSea')}</a>`}<a class="tombol" href="https://basescan.org/token/${c.alamat}?a=${w.id}" rel="noopener">${L('Asal-usul', 'Provenance')}</a>
 <p class="jejak" style="margin-top:26px">Nº ${String(w.id).padStart(3, '0')} · ${esc(c.simbol)} · ERC-721 · Base · ${L('Edisi 1/1', 'Edition 1/1')}</p></div></div></main>
 <div class="layar" id="layar"><button class="tombol" aria-label="${L('Tutup', 'Close')}">${L('Tutup', 'Close')} ✕</button><div class="isi" style="width:100%;height:100%"></div></div>` }), 0.7);
       }
@@ -351,6 +358,50 @@ ${w.hidup ? `<button class="tombol" data-layar="${esc(w.hidup)}">✦ ${L('Saksik
         isi: `<main><p class="jejak"><a href="/${pre}galleries/">${L('Galeri', 'Galleries')}</a> · <a href="/${pre}${jalur}">${esc(c.nama[i])}</a></p><div class="detail" id="token" data-k="${c.key}" data-max="${c.max}"><div class="pigura"><img id="v" alt="" style="aspect-ratio:1;cursor:default;background:#0c0b09"></div>
 <div class="plakat"><span class="lencana" id="no"></span><h1 id="n" class="foil"></h1><div class="harga" id="h"></div><div id="bb"></div><p id="d"></p><div class="attr" id="a"></div>
 <p class="segera">${L('Pemesanan langsung di axto.io segera dibuka. Karya akan dikirim langsung ke dompet Anda.', 'Direct ordering at axto.io opens soon. The work will be sent straight to your wallet.')} <a href="/${pre}guide/">${L('Panduan membeli', 'Buying guide')}</a></p><div id="nav" style="margin-top:12px"></div><p class="jejak" style="margin-top:22px">${esc(c.symbol)} · Base</p></div></div></main>` }), 0.3);
+    }
+
+    // ── On OpenSea: only works listed there right now (read from the marketplace at every build) ──
+    {
+      const tglOs = pasar.dibangun ? new Date(pasar.dibangun).toLocaleString(b === 'id' ? 'id-ID' : 'en-US', { dateStyle: 'medium', timeZone: 'UTC' }) : '';
+      const usdOs = (it) => (pasar.ethUsd && /^W?ETH$/i.test(it.c) ? `≈ ${U(nilai(it.v, it.d) * pasar.ethUsd)}` : '');
+      const kartuOs = (it, nama) => {
+        const judul = it.n || `${nama} #${it.t}`;
+        const tujuan = it.w ? `/${pre}${it.w}` : it.k ? `/${pre}galleries/${it.k}/token/?id=${it.i}` : `https://opensea.io/item/base/${it.a}/${it.t}`;
+        const seni = it.g ? `<img loading="lazy" decoding="async" src="${esc(it.g)}" alt="${esc(judul)}">` : it.k ? `<div class="lukis" data-k="${esc(it.k)}" data-id="${it.i}" data-alt="${esc(judul)}">AXTO</div>` : `<div class="lukis gagal">AXTO</div>`;
+        return `<article class="kartu muncul os"><a class="bingkai" href="${esc(tujuan)}">${seni}</a><div class="i"><h3><a href="${esc(tujuan)}">${esc(judul)}</a></h3><div class="baris"><b class="foil">${esc(hargaTeks(it.v, it.d, it.c))}</b><small>${usdOs(it)}</small></div><div class="beli-os" data-kontrak="${it.a}" data-id="${it.t}" data-lang="${b}"></div><p class="kecil"><a href="https://opensea.io/item/base/${it.a}/${it.t}" target="_blank" rel="noopener">${L('Lihat di OpenSea ↗', 'View on OpenSea ↗')}</a></p></div></article>`;
+      };
+      const per = new Map(pasar.koleksi.map((c) => [c.slug, pasar.item.filter((it) => it.s === c.slug)]));
+      const jumlahOs = pasar.item.length;
+      const pengantar = L('Hanya karya yang saat ini benar-benar terlisting di OpenSea. Setiap karya di sini bisa dibeli di OpenSea, atau langsung di axto.io dengan dompet Anda — NFT masuk langsung ke address Anda.', 'Only works that are listed on OpenSea right now. Every work here can be bought on OpenSea, or directly at axto.io with your own wallet — the NFT arrives straight at your address.');
+      const kosong = `<p class="segera" style="text-align:center">${L('Daftar listing OpenSea sedang diperbarui. Sementara itu, jelajahi', 'The OpenSea listing list is being refreshed. Meanwhile, explore')} <a href="/${pre}galleries/">${L('Galeri axto.io', 'the axto.io Galleries')}</a>.</p>`;
+      const kartuKoleksiOs = (c) => { const isi = per.get(c.slug); return `<a class="kartu muncul" href="/${pre}opensea/${c.slug}/"><div class="bingkai">${isi[0].g ? `<img loading="lazy" decoding="async" src="${esc(isi[0].g)}" alt="${esc(c.nama)}">` : isi[0].k ? `<div class="lukis" data-k="${esc(isi[0].k)}" data-id="${isi[0].i}" data-alt="${esc(c.nama)}">AXTO</div>` : '<div class="lukis gagal">AXTO</div>'}</div><div class="i"><h3>${esc(c.nama)}</h3><div class="statistik"><div><small>${L('Terlisting', 'Listed')}</small><b>${A(c.jumlah)}</b></div><div><small>${L('Mulai', 'From')}</small><b>${esc(hargaTeks(c.lantai.v, c.lantai.d, c.lantai.c))}</b></div></div></div></a>`; };
+      tulis(b, 'opensea/', halaman({ b, jalur: 'opensea/', noindex: !jumlahOs, judul: L(`Di OpenSea — ${A(jumlahOs)} Karya AXTO Terlisting`, `On OpenSea — ${A(jumlahOs)} Listed AXTO Works`), desk: pengantar,
+        ld: { '@context': 'https://schema.org', '@graph': [{ '@type': 'CollectionPage', name: L('AXTO di OpenSea', 'AXTO on OpenSea'), url: `${SITUS}/${pre}opensea/`, numberOfItems: jumlahOs }, remah(b, [['AXTO', ''], [L('Di OpenSea', 'On OpenSea'), 'opensea/']])] },
+        isi: `<main>${kepala('OpenSea', L('Terlisting di OpenSea', 'Listed on OpenSea'), pengantar, 'h1')}
+${jumlahOs ? `<div class="pita"><div><b>${A(jumlahOs)}</b><small>${L('Karya terlisting', 'Listed works')}</small></div><div><b>${A(pasar.koleksi.length)}</b><small>${L('Koleksi', 'Collections')}</small></div><div><b>${esc(tglOs)}</b><small>${L('Diperbarui', 'Updated')}</small></div></div>
+<p class="segera" style="text-align:center">${L('Karya yang belum terlisting di OpenSea dibeli langsung di', 'Works not listed on OpenSea are bought directly in the')} <a href="/${pre}galleries/">${L('Galeri axto.io', 'axto.io Galleries')}</a>.</p>
+${kepala(L('Koleksi', 'Collections'), L('Koleksi dengan karya terlisting', 'Collections with listed works'), '')}<div class="grid">${pasar.koleksi.map(kartuKoleksiOs).join('')}</div>
+${kepala(L('Harga terbaik', 'Best prices'), L('Karya terlisting termurah', 'Most affordable listed works'), '')}<div class="grid">${pasar.item.slice(0, 24).map((it) => kartuOs(it, pasar.koleksi.find((c) => c.slug === it.s)?.nama || 'AXTO')).join('')}</div>` : kosong}</main>` }), 0.8);
+      for (const c of pasar.koleksi) {
+        const isi = per.get(c.slug);
+        const jalur = `opensea/${c.slug}/`;
+        const hal = Math.ceil(isi.length / OS_HAL);
+        tulis(b, jalur, halaman({ b, jalur, judul: L(`${c.nama} di OpenSea — ${A(c.jumlah)} karya terlisting — AXTO`, `${c.nama} on OpenSea — ${A(c.jumlah)} listed works — AXTO`), desk: `${c.nama}: ${pengantar}`,
+          ld: { '@context': 'https://schema.org', '@graph': [{ '@type': 'CollectionPage', name: `${c.nama} — OpenSea`, url: `${SITUS}/${pre}${jalur}`, numberOfItems: c.jumlah }, remah(b, [['AXTO', ''], [L('Di OpenSea', 'On OpenSea'), 'opensea/'], [c.nama, jalur]])] },
+          isi: `<main><p class="jejak"><a href="/${pre}opensea/">${L('Di OpenSea', 'On OpenSea')}</a></p>${kepala('OpenSea', esc(c.nama), pengantar, 'h1')}
+<div class="pita"><div><b>${A(c.jumlah)}</b><small>${L('Karya terlisting', 'Listed works')}</small></div><div><b>${esc(hargaTeks(c.lantai.v, c.lantai.d, c.lantai.c))}</b><small>${L('Harga mulai', 'Prices from')}</small></div><div><b>${esc(tglOs)}</b><small>${L('Diperbarui', 'Updated')}</small></div></div>
+<div class="grid" id="os-daftar" data-slug="${c.slug}" data-hal="1" data-total="${hal}" data-nama="${esc(c.nama)}" data-usd="${pasar.ethUsd || ''}">${isi.slice(0, OS_HAL).map((it) => kartuOs(it, c.nama)).join('')}</div>
+${hal > 1 ? `<p style="text-align:center"><button class="tombol" id="os-lagi">${L('Tampilkan lebih banyak', 'Show more')}</button></p>` : ''}</main>` }), 0.6);
+      }
+      if (b === 'id') {
+        const ringkas = (it) => { const o = { a: it.a, t: it.t, v: it.v, d: it.d, c: it.c }; for (const k of ['k', 'i', 'n', 'g', 'w']) if (it[k] != null) o[k] = it[k]; return o; };
+        for (const c of pasar.koleksi) {
+          const isi = per.get(c.slug);
+          for (let h = 1; h * OS_HAL < isi.length; h++) tulisBerkas(`opensea/d/${c.slug}/${h + 1}.json`, JSON.stringify(isi.slice(h * OS_HAL, (h + 1) * OS_HAL).map(ringkas)));
+        }
+        tulisBerkas('opensea/kontrak.json', JSON.stringify([...new Set(pasar.koleksi.flatMap((c) => c.kontrak))]));
+        tulisBerkas('opensea/semua.json', JSON.stringify({ dibangun: pasar.dibangun, ethUsd: pasar.ethUsd ?? null, koleksi: pasar.koleksi, item: pasar.item.map((it) => ({ s: it.s, a: it.a, t: it.t, v: it.v, d: it.d, c: it.c, e: it.e, ...(it.k ? { k: it.k, i: it.i } : {}) })) }));
+      }
     }
 
     // ── Muslim NFTs ──
@@ -396,7 +447,7 @@ ${kepala(L('Tanya Jawab', 'Questions'), L('Yang Sering Ditanyakan', 'Frequently 
     // pages of the earlier site that search engines and collectors still link to
     '/c/:c/* /galleries/:c/ 301', '/en/c/:c/* /en/galleries/:c/ 301', '/c/:c /galleries/:c/ 301', '/en/c/:c /en/galleries/:c/ 301',
     '/mahakarya/* /collections/ 301', '/en/masterpieces/* /en/collections/ 301', '/mahakarya /collections/ 301', '/en/masterpieces /en/collections/ 301',
-    '/heroes /galleries/ 301', '/en/heroes /en/galleries/ 301', '/opensea /galleries/ 301', '/en/opensea /en/galleries/ 301',
+    '/heroes /galleries/ 301', '/en/heroes /en/galleries/ 301', 
     '/eksklusif /galleries/ 301', '/en/exclusive /en/galleries/ 301', '/fee /buyback/ 301', '/en/fee /en/buyback/ 301',
     '/og/* /brand/banner.jpg 302',
   ].join('\n') + '\n');

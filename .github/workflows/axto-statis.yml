@@ -48,6 +48,8 @@ jobs:
         env:
           KELUAR: dist-museum
           SIMPAN: .cache/museum
+          # reads which works are listed on OpenSea right now (menu "On OpenSea")
+          OPENSEA_API_KEY: ${{ secrets.OPENSEA_API_KEY }}
       - name: Save media cache
         if: steps.bangun.outputs.baru != '0'
         uses: actions/cache/save@v4
@@ -59,6 +61,15 @@ jobs:
       - name: Already published?
         id: sama
         run: node ops/statis/pages.mjs sama "${{ steps.bangun.outputs.hash }}"
+      - name: Marketplace key for the buy button
+        if: steps.sama.outputs.sama != 'ya'
+        continue-on-error: true
+        env:
+          OPENSEA_API_KEY: ${{ secrets.OPENSEA_API_KEY }}
+        run: |
+          if [ -z "$OPENSEA_API_KEY" ]; then echo "not set"; exit 0; fi
+          printf '%s' "$OPENSEA_API_KEY" | npx --yes wrangler@4.156.1 pages secret put OPENSEA_API_KEY --project-name axto-io > /dev/null
+          echo "set"
       - name: Publish
         if: steps.sama.outputs.sama != 'ya'
         run: |
