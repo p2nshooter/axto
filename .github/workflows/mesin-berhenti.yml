@@ -1,0 +1,38 @@
+name: Stop scheduled jobs
+
+# axto.io runs as a static site; no Worker cron may run for it. Manual only.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'lihat = list only, hentikan = stop'
+        default: hentikan
+        type: choice
+        options: [lihat, hentikan]
+      workers:
+        description: 'Workers to stop in the previous account (comma separated)'
+        default: axto-web
+
+permissions:
+  contents: read
+
+jobs:
+  stop:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Scheduled Workers
+        run: node ops/mesin-berhenti.mjs
+        env:
+          MODE: ${{ inputs.mode }}
+          WORKERS: ${{ inputs.workers }}
+          CF_LAMA_ACCOUNT_ID: ${{ secrets.CF_LAMA_ACCOUNT_ID }}
+          CF_LAMA_API_KEY: ${{ secrets.CF_LAMA_API_KEY }}
+          CF_LAMA_EMAIL: ${{ secrets.CF_LAMA_EMAIL }}
+          CF_AXTO_ACCOUNT_ID: ${{ secrets.CF_AXTO_BARU_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_AXTO_API_KEY: ${{ secrets.CF_AXTO_BARU_API_KEY_GLOBAL || secrets.CLOUDFLARE_API_KEY }}
+          CF_AXTO_EMAIL: ${{ secrets.CF_AXTO_BARU_EMAIL || secrets.CLOUDFLARE_EMAIL }}
