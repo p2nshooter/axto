@@ -1,9 +1,8 @@
 /**
- * API Cloudflare untuk axto.io statis (lihat bangun.mjs). Akun axto.io = secret CLOUDFLARE_*; akun lama (worker asli) =
- * CF_LAMA_*. Kunci hanya dikirim ke api.cloudflare.com dan tidak pernah dicetak; alamat workers.dev disamarkan di log.
+ * API Cloudflare untuk axto.io statis (lihat museum.mjs). Hanya akun axto.io (secret CLOUDFLARE_*) — akun lama tidak
+ * dipakai lagi (pemilik, 7 Des 2026). Kunci hanya dikirim ke api.cloudflare.com dan tidak pernah dicetak.
  *
- *   node ops/statis/pages.mjs asal     → ASAL=https://axto-web.<sub>.workers.dev ke GITHUB_ENV (+ cek hidup)
- *   node ops/statis/pages.mjs proyek   → proyek Pages axto-io ada, env ASAL (rahasia), tanggal kompatibilitas, fail open
+ *   node ops/statis/pages.mjs proyek   → proyek Pages axto-io ada, tanggal kompatibilitas, fail open
  *   node ops/statis/pages.mjs sama H   → sama=ya bila terbitan produksi terakhir ber-hash H (lewati deploy)
  *   node ops/statis/pages.mjs cek      → <proyek>.pages.dev melayani halaman, aset & fungsi
  *   node ops/statis/pages.mjs domain   → axto.io & www.axto.io dilepas dari worker jembatan, dipasang ke Pages (CNAME
@@ -22,7 +21,6 @@ const PROYEK = 'axto-io';
 const ZONA = 'axto.io';
 const HOST = ['axto.io', 'www.axto.io'];
 const BARU = { acc: process.env.CLOUDFLARE_ACCOUNT_ID, key: process.env.CLOUDFLARE_API_KEY, email: process.env.CLOUDFLARE_EMAIL };
-const LAMA = { acc: process.env.CF_LAMA_ACCOUNT_ID, key: process.env.CF_LAMA_API_KEY, email: process.env.CF_LAMA_EMAIL };
 const tunggu = (ms) => new Promise((r) => setTimeout(r, ms));
 const galat = (j) => (j?.errors ?? []).map((e) => `${e.code ?? ''} ${e.message ?? ''}`.trim()).join('; ').replace(/[^\s@'"]+@[^\s@'"]+/g, '…@…');
 const keluar = (k, v) => process.env.GITHUB_OUTPUT && appendFileSync(process.env.GITHUB_OUTPUT, `${k}=${v}\n`);
@@ -53,21 +51,9 @@ async function cekUrl(url, harap = 200, coba = 1) {
   }
 }
 
-async function asal() {
-  const s = await cf(LAMA, `/accounts/${LAMA.acc}/workers/subdomain`);
-  const sub = s.result?.subdomain;
-  if (!sub) throw new Error(`subdomain workers.dev akun lama tidak terbaca (${s.http} ${galat(s)})`);
-  console.log(`::add-mask::${sub}`);
-  const url = `https://axto-web.${sub}.workers.dev`;
-  const c = await cekUrl(`${url}/id`, 200, 3);
-  console.log(`worker asli /id → ${c.status}`);
-  if (c.status !== 200) throw new Error('worker asli (akun lama) tidak melayani /id');
-  if (process.env.GITHUB_ENV) appendFileSync(process.env.GITHUB_ENV, `ASAL=${url}\n`);
-}
-
 function konfig() {
-  const env = process.env.ASAL ? { ASAL: { type: 'secret_text', value: process.env.ASAL } } : undefined;
-  const c = { compatibility_date: '2025-09-01', fail_open: true, ...(env ? { env_vars: env } : {}) };
+  // museum murni statis: tanpa fungsi, tanpa variabel; ASAL lama (akun lama) dihapus dari proyek
+  const c = { compatibility_date: '2025-09-01', fail_open: true, env_vars: { ASAL: null } };
   return { production: c, preview: c };
 }
 
@@ -96,13 +82,14 @@ async function sama(hash) {
 }
 
 async function cekSitus(akar) {
-  const uji = ['/', '/id', '/en', '/app.js', '/sitemap.xml', '/robots.txt', '/api/config']; // tanpa /ads.txt: AdSense dibersihkan (pemilik, 7 Des 2026)
+  // museum statis (ops/statis/museum.mjs): beranda & koleksi wajib HTML; tanpa /ads.txt (AdSense dibersihkan, 7 Des 2026)
+  const wajib = ['/', '/collections/'];
+  const uji = [...wajib, '/about/', '/katalog.json', '/sitemap.xml', '/robots.txt'];
   let gagalWajib = 0;
   for (const p of uji) {
-    const r = await cekUrl(akar + p, 200, p === '/id' || p === '/en' ? 4 : 1);
-    const isi = p === '/' ? (/location\.replace/.test(r.t) ? 'pengalih bahasa' : '?') : r.ct.split(';')[0];
-    console.log(`  ${akar}${p} → ${r.status} ${isi}`);
-    if ((p === '/id' || p === '/en') && (r.status !== 200 || !/<html/i.test(r.t))) gagalWajib += 1;
+    const r = await cekUrl(akar + p, 200, wajib.includes(p) ? 4 : 1);
+    console.log(`  ${akar}${p} → ${r.status} ${r.ct.split(';')[0]}`);
+    if (wajib.includes(p) && (r.status !== 200 || !/<html/i.test(r.t))) gagalWajib += 1;
   }
   return gagalWajib === 0;
 }
@@ -401,9 +388,9 @@ async function waf(z) {
 }
 
 const perintah = process.argv[2];
-const tugas = { asal, proyek, sama: () => sama(process.argv[3]), cek, domain, lalu, batas, ids: () => idDiminta(process.argv[3], process.argv[4]) }[perintah];
+const tugas = { proyek, sama: () => sama(process.argv[3]), cek, domain, lalu, batas, ids: () => idDiminta(process.argv[3], process.argv[4]) }[perintah];
 if (!tugas) {
-  console.error('perintah: asal | proyek | sama <hash> | cek | domain | lalu | batas | ids <koleksi> [berkas]');
+  console.error('perintah: proyek | sama <hash> | cek | domain | lalu | batas | ids <koleksi> [berkas]');
   process.exit(2);
 }
 if (!BARU.key || !BARU.email || !BARU.acc) {

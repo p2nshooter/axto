@@ -1,14 +1,15 @@
-name: axto.io statis (Cloudflare Pages, akun axto.io)
+name: axto.io statis (museum dari Base + IPFS → Cloudflare Pages akun axto)
 
-# Pemilik, 3 Des 2026: „Ini goblok, udah kumplit, migrasiin semua“ + 26 tangkapan layar arsitektur „Pure Static +
-# Client-Side“: halaman & aset di Cloudflare Pages (permintaan statis tanpa batas, gratis), Worker dilepas dari axto.io,
-# _redirects/_headers, dibangun ulang berkala, deploy dilewati bila isinya tidak berubah. Hanya jalur dinamis (API,
-# metadata & gambar NFT, portal) lewat fungsi kecil yang meneruskan ke worker asli. Lihat ops/statis/.
-# Repo privat → jatah menit Actions gratis: bangun ulang tiap 6 jam (±5 menit per jalan), bukan tiap 2 jam.
+# Pemilik, 7 Des 2026: „Axto.io wajib statis“ · „pastikan axto di bangun statis agar tidak down di worker free“ ·
+# „axto.io sudah punya CF baru, jgn make CF lama lagi“ · „Gunakan IPFS untuk axto.io untuk penyimpanan data“.
+# ops/statis/museum.mjs membangun museum murni statis dari kontrak mahakarya di Base (RPC publik) + metadata/gambar di
+# IPFS — tanpa worker, tanpa akun lama, tanpa kunci saat membangun. Pages melayani tanpa batas permintaan. Katalog kecil
+# juga disalin ke R2 akun axto (pemilik: „Klo datanya kecil masukan ke R2 aja … R2 akun milik axto“).
+# Repo privat → jatah menit Actions gratis: bangun ulang tiap 6 jam (±3 menit per jalan).
 on:
   push:
-    branches: [claude/audit-repo-pending-tasks-em7a63]
-    paths: ['ops/statis/bangun.mjs', '.github/workflows/axto-statis.yml']
+    branches: [ccr-9ef9a045-gmv4m2]
+    paths: ['ops/statis/museum.mjs', 'ops/statis/pages.mjs', '.github/workflows/axto-statis.yml']
   schedule:
     - cron: '41 */6 * * *'
   workflow_dispatch:
@@ -27,27 +28,22 @@ concurrency:
 jobs:
   statis:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 30
     env:
       CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
       CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      CF_LAMA_API_KEY: ${{ secrets.CF_LAMA_API_KEY }}
-      CF_LAMA_EMAIL: ${{ secrets.CF_LAMA_EMAIL }}
-      CF_LAMA_ACCOUNT_ID: ${{ secrets.CF_LAMA_ACCOUNT_ID }}
       WRANGLER_SEND_METRICS: 'false'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Alamat worker asli (akun lama)
-        run: node ops/statis/pages.mjs asal
-      - name: Bangun situs statis
+      - name: Bangun museum statis (Base + IPFS)
         id: bangun
-        run: node ops/statis/bangun.mjs
+        run: node ops/statis/museum.mjs
         env:
-          KELUAR: dist-statis
+          KELUAR: dist-museum
       - name: Proyek Pages
         run: node ops/statis/pages.mjs proyek
       - name: Sudah terbit?
@@ -57,11 +53,15 @@ jobs:
         if: steps.sama.outputs.sama != 'ya'
         run: |
           for i in 1 2 3; do
-            npx --yes wrangler@4.156.1 pages deploy dist-statis --project-name axto-io --branch main --commit-dirty=true \
+            npx --yes wrangler@4.156.1 pages deploy dist-museum --project-name axto-io --branch main --commit-dirty=true \
               --commit-message "statis:${{ steps.bangun.outputs.hash }}" && exit 0
             sleep 20
           done
           exit 1
+      - name: Katalog kecil → R2 akun axto
+        if: steps.sama.outputs.sama != 'ya'
+        continue-on-error: true
+        run: npx --yes wrangler@4.156.1 r2 object put axto-assets/museum/katalog.json --file dist-museum/katalog.json --content-type application/json --remote
       - name: Cek pages.dev
         run: node ops/statis/pages.mjs cek
       - name: Pindah domain axto.io ke Pages

@@ -107,7 +107,8 @@ Target pemilik: **hanya 3 akun mandiri**, yaitu yapida (alhuda), axto (axto + co
 1. ⬜ Alat muslim (Radio Qur'an, kiblat, jam digital, hitung mundur Ramadan + imsakiyah, jadwal salat + adzan semua negara,
    pengingat suara semua bahasa): 100 gaya CSS per alat, supply 10, $100, nama galeri profesional.
 2. ⬜ 20 gambar krayon pemilik: supply 2, $50.000, narasi per karya, nama galeri yang indah, resolusi tinggi (vektor/upscale
-   gratis, tidak pecah saat zoom). ⚠️ Satu gambar memuat tokoh Batman (hak cipta DC) — perlu keputusan pemilik.
+   gratis, tidak pecah saat zoom). ✅ Diputuskan pemilik 7 Des 2026 („Karya yg punya hak cipta buang aja“): gambar
+   `c65c1cda` (figur Batman, hak cipta DC) DIBUANG — 19 gambar krayon saja yang boleh dijadikan NFT.
 3. ⬜ Foto Pinterest pemilik (10 tautan pin.it): NFT + narasi, resolusi tinggi; berkas besar di TiDB Cloud, NFT di IPFS.
 4. ⬜ Film kartun muslim (Kaggle, gratis) dan mahakarya premium (Hugging Face, gratis); lelang 1/1 super klasik, orisinal saja
    (tanpa foto publik).
@@ -125,3 +126,17 @@ Target pemilik: **hanya 3 akun mandiri**, yaitu yapida (alhuda), axto (axto + co
 1. ⬜ Kredensial baru (Storacha, Backblaze B2, Vercel, Runway, 4EVERLAND, TiDB, Kaggle, Hugging Face) disimpan terenkripsi di
    vault R2 tiap akun (`ops/kunci-vault.mjs`). Endpoint secret GitHub tidak bisa ditulis dari sesi AI, jadi pemilik
    memasukkannya sebagai secret repo, lalu workflow menyegelnya ke vault. Tidak pernah ditulis ke repo atau log.
+
+## Status 7 Des 2026 malam — axto.io statis dari Base + IPFS
+
+- ✅ `ops/statis/museum.mjs`: museum murni statis dari 6 kontrak mahakarya di Base + metadata/gambar IPFS (Filebase
+  gateway). Diuji: 303 halaman, 294 karya, 5,4 MB, tanpa worker, tanpa R2 akun lama, tanpa kunci saat membangun.
+  Concierge (chatbot tanpa rahasia), PWA, sitemap, JSON-LD, katalog.json (juga disalin ke R2 akun axto `axto-assets`).
+- ✅ `axto-statis.yml` hanya akun axto baru (CF_LAMA dibuang), `bangun.mjs`/`crawler.mjs` lama (bergantung worker akun
+  lama) dihapus.
+- ⚠️ Koleksi VI token #3, #7, #8, #9, #10: berkas metadata tidak ada di direktori IPFS-nya (404 di Filebase & Pinata) →
+  belum tampil sampai metadatanya diunggah ulang.
+- 🔒 Terblokir: GitHub Actions repo privat ini ditolak („recent account payments have failed or your spending limit needs
+  to be increased“) — bukan Cloudflare. Jalan tanpa Actions: Cloudflare Pages ▸ Connect to Git (akun axto), build
+  `node ops/statis/museum.mjs`, output `dist-museum`, lalu domain axto.io.
+
