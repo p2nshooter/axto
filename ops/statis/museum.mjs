@@ -96,7 +96,7 @@ for (const k of KOLEKSI) {
   const tempat = (p) => { const [akar, ...sisa] = p.split('/'); return posix.join('media', satuAkar ? k.slug : `${k.slug}-${createHash('sha256').update(akar).digest('hex').slice(0, 6)}`, ...sisa); };
   const tersalin = new Set();
   const salin = async (asli, simpananSaja) => { const p = jalurIsi(asli); if (!p) throw new Error('unsupported location'); const rel = tempat(p); if (!tersalin.has(rel)) { tulisBerkas(rel, await unduh(asli, simpananSaja)); tersalin.add(rel); } return '/' + rel; };
-  await paralel(karya, 8, async (w) => {
+  await paralel(karya, 4, async (w) => {
     try { w.gambar = await salin(w.asliGambar); } catch (e) { console.log(`::warning::${k.slug} #${w.id} image: ${String(e.message).slice(0, 80)}`); w.gambar = null; }
     w.hidup = null;
   });

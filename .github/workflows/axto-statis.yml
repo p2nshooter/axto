@@ -4,7 +4,7 @@ name: axto.io static site
 on:
   push:
     branches: [ccr-9ef9a045-gmv4m2]
-    paths: ['ops/statis/museum.mjs', 'ops/statis/pages.mjs', '.github/workflows/axto-statis.yml']
+    paths: ['ops/statis/**', 'engine/src/**', '.github/workflows/axto-statis.yml']
   schedule:
     - cron: '41 */6 * * *'
   workflow_dispatch:
