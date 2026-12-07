@@ -398,6 +398,7 @@ ${kepala(L('Tanya Jawab', 'Questions'), L('Yang Sering Ditanyakan', 'Frequently 
     '/mahakarya/* /collections/ 301', '/en/masterpieces/* /en/collections/ 301', '/mahakarya /collections/ 301', '/en/masterpieces /en/collections/ 301',
     '/heroes /galleries/ 301', '/en/heroes /en/galleries/ 301', '/opensea /galleries/ 301', '/en/opensea /en/galleries/ 301',
     '/eksklusif /galleries/ 301', '/en/exclusive /en/galleries/ 301', '/fee /buyback/ 301', '/en/fee /en/buyback/ 301',
+    '/og/* /brand/banner.jpg 302',
   ].join('\n') + '\n');
   writeFileSync(join(KELUAR, 'manifest.webmanifest'), JSON.stringify({ name: 'AXTO — Museum NFT Hidup', short_name: 'AXTO', lang: 'id', start_url: '/', display: 'standalone', background_color: '#fbf8f1', theme_color: '#fbf8f1', icons: [{ src: '/favicon.ico', sizes: '48x48' }] }));
   writeFileSync(join(KELUAR, 'sw.js'), `self.addEventListener('install',e=>self.skipWaiting());self.addEventListener('activate',e=>self.clients.claim());self.addEventListener('fetch',e=>{if(e.request.mode==='navigate')e.respondWith(fetch(e.request).catch(()=>caches.match('/')))});`);

@@ -143,6 +143,12 @@ await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'klien.mjs')], b
 await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'fungsi.mjs')], bundle: true, format: 'esm', platform: 'neutral', mainFields: ['module', 'main'], minify: true, legalComments: 'none', outfile: join(KELUAR, '_worker.js'), logLevel: 'warning' });
 writeFileSync(join(KELUAR, '_routes.json'), JSON.stringify({ version: 1, include: (await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'fungsi.mjs')).href)).RUTE, exclude: [] }));
 for (const d of ['quran', 'hadith']) cpSync(join(AKAR, 'worker', 'public', d), join(KELUAR, d), { recursive: true });
+// collection logos and banner that the on-chain contract metadata points at
+mkdirSync(join(KELUAR, 'koleksi'), { recursive: true });
+for (const f of readdirSync(join(AKAR, 'worker', 'public', 'koleksi')).filter((x) => x.endsWith('.png'))) cpSync(join(AKAR, 'worker', 'public', 'koleksi', f), join(KELUAR, 'koleksi', f));
+for (const f of ['logo-512.png', 'logo-192.png', 'apple-touch-icon.png']) cpSync(join(AKAR, 'worker', 'public', f), join(KELUAR, f));
+mkdirSync(join(KELUAR, 'brand'), { recursive: true });
+cpSync(join(AKAR, 'worker', 'public', 'brand', 'axto-banner-1400x350.jpg'), join(KELUAR, 'brand', 'banner.jpg'));
 const { daftar, meta, harga } = await import(pathToFileURL(join(KELUAR, 'penampil.js')).href);
 const GALERI = JSON.parse(readFileSync(join(AKAR, 'ops', 'statis', 'galeri.json'), 'utf8'));
 
