@@ -5,3 +5,5 @@ contracts/out/
 dist/
 worker/public/contracts/
 dist-statis/
+.cache/
+dist-museum/
