@@ -8,7 +8,8 @@ import { HERO_COLS, heroMetadata, heroSvg } from '../../engine/src/heroes.js';
 import { indexOfNumber } from '../../engine/src/catalog/hadith.js';
 
 const tembolok = new Map();
-const json = (p) => { if (!tembolok.has(p)) tembolok.set(p, fetch(p).then((r) => { if (!r.ok) throw new Error(`${r.status} ${p}`); return r.json(); })); return tembolok.get(p); };
+// another site (aisign.my.id) sets globalThis.AXTO_ASAL so the texts come from axto.io (served with open CORS)
+const json = (p) => { if (!tembolok.has(p)) tembolok.set(p, fetch((globalThis.AXTO_ASAL || '') + p).then((r) => { if (!r.ok) throw new Error(`${r.status} ${p}`); return r.json(); })); return tembolok.get(p); };
 const penyedia = {
   async ayah(s, a) { const v = (await json(`/quran/s/${s}.json`)).ayat[a - 1]; return { ar: v.ar, tr: v.tr, lt: v.lt }; },
   page: (p) => json(`/quran/h/${p}.json`),

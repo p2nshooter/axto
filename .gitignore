@@ -7,3 +7,5 @@ worker/public/contracts/
 dist-statis/
 .cache/
 dist-museum/
+dist-aisign*/
+aisign/web/publik/

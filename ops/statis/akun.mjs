@@ -8,6 +8,7 @@
  * unique values claimed with create-once writes, updates by compare-and-swap. No key is stored in the repository: the
  * session key is created once inside the private bucket.
  */
+import { suratAdmin } from './surat.mjs';
 // signature libraries load on first use (bundled into _worker.js; the build imports this module without them)
 let _kripto;
 const kripto = () => (_kripto ||= Promise.all([import('@noble/curves/secp256k1'), import('@noble/hashes/sha3')]).then(([c, h]) => ({ secp256k1: c.secp256k1, keccak_256: h.keccak_256 })));
@@ -190,7 +191,8 @@ export async function akun(request, env) {
     if (asal && new URL(asal).host !== host) return tolak('asal', 403);
   }
   let b = {};
-  if (POST) { try { const t = await request.text(); if (t.length > 4096) throw 0; b = t ? JSON.parse(t) : {}; } catch { return tolak('masukan'); } }
+  const besar = p.startsWith('/api/akun/admin/surat'); // mail written in the desk is longer than a form
+  if (POST) { try { const t = await request.text(); if (t.length > (p === '/api/akun/admin/surat/draf' ? 1_500_000 : besar ? 120_000 : 4096)) throw 0; b = t ? JSON.parse(t) : {}; } catch { return tolak('masukan'); } }
   const s = await sesi(request, B);
   const jalur = p.slice('/api/akun/'.length);
   try {
@@ -301,6 +303,7 @@ export async function akun(request, env) {
     }
     if (jalur.startsWith('admin/')) {
       if (s?.r !== 'admin') return tolak('perlu-admin', 401);
+      if (jalur === 'admin/surat' || jalur.startsWith('admin/surat/')) return await suratAdmin({ jalur, request, b, B, env, admin: s.i });
       if (jalur === 'admin/anggota') {
         const l = await B.list({ prefix: 'anggota/', limit: 100, cursor: url.searchParams.get('lanjut') || undefined, include: ['customMetadata'] });
         return jawabJson({ ok: true, anggota: l.objects.map((o) => ({ id: o.key.slice(8, -5), ...o.customMetadata })), lanjut: l.truncated ? l.cursor : null });

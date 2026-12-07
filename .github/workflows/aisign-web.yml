@@ -6,11 +6,15 @@ name: aisign.my.id — deploy situs (login admin + 2FA, portal riwayat, OAuth un
 # Domain kustom dipasang otomatis bila zona aisign.my.id ada di akun Cloudflare ini; bila belum, situs tetap hidup di
 # workers.dev dan langkah ini mencetak cara menambahkan domainnya.
 
+# Pemilik 7 Des 2026: aisign.my.id statis (anti down) — jurnal kurasi harian dibangun ulang setiap hari dan dilayani sebagai
+# berkas statis; Worker hanya untuk /masuk, /portal, /api/* dan /oauth/*.
 on:
   workflow_dispatch: {}
+  schedule:
+    - cron: '17 0 * * *'
   push:
     branches: [ccr-9ef9a045-gmv4m2, main, claude/audit-repo-pending-tasks-em7a63]
-    paths: ['aisign/web/**', '.github/workflows/aisign-web.yml']
+    paths: ['aisign/web/**', 'aisign/statis/**', 'ops/statis/penampil.mjs', 'engine/src/**', '.github/workflows/aisign-web.yml']
 
 concurrency:
   group: aisign-web
@@ -35,6 +39,12 @@ jobs:
       - name: Tes situs (tanpa jaringan)
         working-directory: aisign/web
         run: node --test test/*.test.mjs
+      - name: Pasang alat bangun
+        run: npm ci --prefix worker --no-audit --no-fund
+      - name: Bangun jurnal statis
+        env:
+          KELUAR: aisign/web/publik
+        run: node aisign/statis/bangun.mjs
       - name: Pasang domain aisign.my.id bila zonanya ada di akun ini
         working-directory: aisign/web
         run: |
