@@ -1126,7 +1126,7 @@ export default {
     if (url.hostname === 'www.axto.io') return Response.redirect(`https://axto.io${url.pathname}${url.search}`, 301);
     const p = url.pathname;
     try {
-      if (p === '/ads.txt') return new Response(ADS_TXT, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
+      if (p === '/ads.txt') return ADS_TXT ? new Response(ADS_TXT, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' } }) : new Response('not found', { status: 404 }); // AdSense dibersihkan (pemilik, 7 Des 2026)
       if (p === '/robots.txt') return new Response(`User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /internal/\nDisallow: /id/member\nDisallow: /en/member\nDisallow: /id/keranjang\nDisallow: /en/cart\nDisallow: /id/admin\nDisallow: /en/admin\nSitemap: ${env.BASE_URL}/sitemap.xml\n`, { headers: { 'content-type': 'text/plain; charset=utf-8' } });
       if (p.startsWith('/sitemap')) return (await sitemap(env, url)) ?? new Response('not found', { status: 404 });
       // AXTO Heroes (engine/src/heroes.js; pemilik 1 Des 2026, 10 jt NFT per 300 rb): metadata, gambar SVG & pemutar — murni,

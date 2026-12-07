@@ -96,14 +96,13 @@ async function sama(hash) {
 }
 
 async function cekSitus(akar) {
-  const uji = ['/', '/id', '/en', '/app.js', '/ads.txt', '/sitemap.xml', '/robots.txt', '/api/config'];
+  const uji = ['/', '/id', '/en', '/app.js', '/sitemap.xml', '/robots.txt', '/api/config']; // tanpa /ads.txt: AdSense dibersihkan (pemilik, 7 Des 2026)
   let gagalWajib = 0;
   for (const p of uji) {
     const r = await cekUrl(akar + p, 200, p === '/id' || p === '/en' ? 4 : 1);
     const isi = p === '/' ? (/location\.replace/.test(r.t) ? 'pengalih bahasa' : '?') : r.ct.split(';')[0];
     console.log(`  ${akar}${p} → ${r.status} ${isi}`);
     if ((p === '/id' || p === '/en') && (r.status !== 200 || !/<html/i.test(r.t))) gagalWajib += 1;
-    if (p === '/ads.txt' && r.status !== 200) gagalWajib += 1;
   }
   return gagalWajib === 0;
 }
