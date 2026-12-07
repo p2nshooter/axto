@@ -1,0 +1,202 @@
+// Browser script for axto.io (bundled to /axto.js). Generative works are drawn on demand by /penampil.js.
+const ID = document.documentElement.lang === 'id';
+const t = (id, en) => (ID ? id : en);
+const LOC = ID ? 'id-ID' : 'en-US';
+const angka = (n) => Number(n).toLocaleString(LOC);
+const usd = (n, d = 0) => '$' + Number(n).toLocaleString(LOC, { minimumFractionDigits: d, maximumFractionDigits: d });
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const awal = ID ? '' : '/en';
+// sale terms in the engine text are replaced by the museum's own terms (price, buyback) shown beside it
+const rapikan = (d) => String(d || '').replace(/\s*·\s*Fixed price[^·\n]*/gi, '').replace(/\s*·\s*Certificate:\s*\S+/gi, '').replace(/\s*Resale royalty \d+%\.?/gi, '').replace(/\s*Creator fee [\d.]+% on every resale\.?/gi, '').trim();
+
+let _p;
+const PENAMPIL = '/penampil.js';
+const penampil = () => (_p ||= import(PENAMPIL));
+const blob = (s) => URL.createObjectURL(new Blob([s], { type: 'image/svg+xml' }));
+
+// buyback per programme rules: base 50 % of the first price, opening promotion by price, minus 1 % platform and 2.5 % royalty
+export const persenBuyback = (p) => (p >= 500000 ? 65 : p >= 250000 ? 60 : p >= 100000 ? 55 : 50);
+const buyback = (p) => { const g = persenBuyback(p); return { g, kotor: (p * g) / 100, layanan: p * 0.01, royalti: p * 0.025, bersih: (p * (g - 3.5)) / 100, persen: g - 3.5 }; };
+
+// ── reveal on scroll, count-up numbers ───────────────────────────────────────────────────────────────────────────────
+const io = new IntersectionObserver((x) => x.forEach((y) => { if (y.isIntersecting) { y.target.classList.add('lihat'); io.unobserve(y.target); } }), { rootMargin: '0px 0px -6% 0px' });
+$$('.muncul').forEach((e) => io.observe(e));
+const ioAngka = new IntersectionObserver((x) => x.forEach((y) => {
+  if (!y.isIntersecting) return; ioAngka.unobserve(y.target);
+  const el = y.target, akhir = Number(el.dataset.hitung), mulai = performance.now(), lama = 1800;
+  const langkah = (n) => { const k = Math.min(1, (n - mulai) / lama), e = 1 - Math.pow(1 - k, 4); el.textContent = angka(Math.round(akhir * e)); if (k < 1) requestAnimationFrame(langkah); };
+  requestAnimationFrame(langkah);
+}), { threshold: 0.4 });
+$$('[data-hitung]').forEach((e) => ioAngka.observe(e));
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+const menu = $('#menu-buka');
+if (menu) menu.onclick = () => document.body.classList.toggle('menu-terbuka');
+
+// ── generative works drawn when they scroll into view ────────────────────────────────────────────────────────────────
+const ioLukis = new IntersectionObserver((x) => x.forEach((y) => { if (y.isIntersecting) { ioLukis.unobserve(y.target); lukis(y.target); } }), { rootMargin: '300px' });
+async function lukis(el) {
+  try {
+    const { svg } = await penampil();
+    const s = await svg(el.dataset.k, Number(el.dataset.id));
+    if (!s) return;
+    const i = new Image(); i.alt = el.dataset.alt || ''; i.decoding = 'async'; i.src = blob(s);
+    i.onload = () => el.classList.add('siap');
+    el.replaceChildren(i);
+  } catch { el.classList.add('gagal'); }
+}
+const pantauLukis = (r = document) => $$('.lukis[data-k][data-id]:not(.dipantau)', r).forEach((e) => { e.classList.add('dipantau'); ioLukis.observe(e); });
+pantauLukis();
+
+// ── homepage showcase: random works from the whole museum, crossfaded ─────────────────────────────────────────────
+const panggung = $('#panggung');
+if (panggung) {
+  const data = JSON.parse($('#etalase').textContent);
+  const acak = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const mahakarya = acak(data.m.slice());
+  let im = 0, urut = 0, jalan = true, waktu, sekarang = null;
+  const lapis = $$('.lapis', panggung);
+  let depan = 0;
+  async function berikut() {
+    urut++;
+    let k = null;
+    if (urut % 2 === 0 && data.k.length) {
+      try {
+        const P = await penampil();
+        const g = data.k[Math.floor(Math.random() * data.k.length)];
+        const id = 1 + Math.floor(Math.random() * g.m);
+        const m = P.meta(g.k, id), s = await P.svg(g.k, id);
+        if (s) k = { src: blob(s), n: m?.name || `${g.n} Nº ${angka(id)}`, c: g.n, h: P.harga(m) ? usd(P.harga(m)) : '', u: `${awal}/galleries/${g.k}/token/?id=${id}`, gen: true };
+      } catch {}
+    }
+    if (!k) { const w = mahakarya[im++ % mahakarya.length]; k = { src: w.b, n: w.n, c: w.c, h: w.h, u: w.u }; }
+    return k;
+  }
+  async function tampil(k) {
+    const b = lapis[1 - depan];
+    await new Promise((ok) => { b.onload = ok; b.onerror = ok; b.src = k.src; setTimeout(ok, 4000); });
+    b.alt = k.n; b.classList.toggle('gen', !!k.gen);
+    lapis[depan].classList.remove('aktif'); b.classList.add('aktif'); depan = 1 - depan;
+    $('#cap-c').textContent = k.c; $('#cap-n').textContent = k.n; $('#cap-h').textContent = k.h; $('#cap-u').href = k.u; $('#panggung-tautan').href = k.u;
+    const bar = $('#s-bar'); bar.classList.remove('jalan'); void bar.offsetWidth; if (jalan) bar.classList.add('jalan');
+    if (sekarang?.gen) setTimeout(((u) => () => URL.revokeObjectURL(u))(sekarang.src), 2500);
+    sekarang = k;
+  }
+  const maju = async () => { clearTimeout(waktu); await tampil(await berikut()); if (jalan) waktu = setTimeout(maju, 6500); };
+  $('#s-next').onclick = () => maju();
+  $('#s-acak').onclick = () => { acak(mahakarya); maju(); };
+  $('#s-play').onclick = (e) => { jalan = !jalan; e.currentTarget.textContent = jalan ? '❚❚' : '▶'; e.currentTarget.setAttribute('aria-label', jalan ? t('Jeda', 'Pause') : t('Putar', 'Play')); clearTimeout(waktu); if (jalan) maju(); else $('#s-bar').classList.remove('jalan'); };
+  addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) maju(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(waktu); else if (jalan) waktu = setTimeout(maju, 2500); });
+  maju();
+}
+
+// ── buyback calculator ───────────────────────────────────────────────────────────────────────────────────────────
+const kalk = $('#kalk');
+if (kalk) {
+  const hitung = () => {
+    const p = Math.max(0, Number(String($('#k-harga').value).replace(/[^\d.]/g, '')) || 0);
+    const v = Math.min(90, Math.max(0, Number($('#k-voucher')?.value) || 0));
+    const b = buyback(p);
+    $('#k-bayar').textContent = usd(p * (1 - v / 100), 2);
+    $('#k-dasar').textContent = `${b.g}% · ${usd(b.kotor, 2)}`;
+    $('#k-layanan').textContent = '−' + usd(b.layanan, 2);
+    $('#k-royalti').textContent = '−' + usd(b.royalti, 2);
+    $('#k-bersih').textContent = usd(b.bersih, 2);
+    $('#k-persen').textContent = `${String(b.persen).replace('.', ID ? ',' : '.')}%`;
+    $$('.tingkat [data-min]', kalk.closest('section') || document).forEach((r) => r.classList.toggle('aktif', p >= Number(r.dataset.min) && p < Number(r.dataset.max)));
+  };
+  $$('input', kalk).forEach((i) => (i.oninput = hitung));
+  $$('[data-harga]', kalk).forEach((b) => (b.onclick = () => { $('#k-harga').value = b.dataset.harga; hitung(); }));
+  hitung();
+}
+
+// ── one generative gallery: browse every work, page by page ───────────────────────────────────────────────────────
+const g = $('#g');
+if (g) {
+  const K = g.dataset.k, MAX = Number(g.dataset.max), N = 24, pg = $('#pg'), q = new URLSearchParams(location.search);
+  async function hal(p) {
+    const akhir = Math.ceil(MAX / N);
+    p = Math.max(1, Math.min(akhir, p | 0 || 1));
+    history.replaceState(null, '', '?p=' + p); pg.value = p;
+    const a = (p - 1) * N + 1, b = Math.min(MAX, a + N - 1);
+    const P = await penampil();
+    g.replaceChildren(...Array.from({ length: b - a + 1 }, (_, i) => {
+      const id = a + i, m = P.meta(K, id), h = P.harga(m), ed = (m?.attributes || []).find((x) => /edition/i.test(x.trait_type))?.value;
+      const el = document.createElement('a'); el.className = 'kartu'; el.href = 'token/?id=' + id;
+      el.innerHTML = `<span class="nomor">Nº ${angka(id)}</span><div class="bingkai"><div class="lukis ph" data-k="${esc(K)}" data-id="${id}" data-alt="${esc(m?.name)}">AXTO</div></div><div class="i"><h3>${esc(m?.name || '#' + id)}</h3><div class="baris"><span class="harga">${h ? usd(h) : ''}</span><span class="kecil">${ed ? esc(String(ed).includes('/') ? ed : t(`${ed} edisi`, `${ed} editions`)) : ''}</span></div></div>`;
+      return el;
+    }));
+    pantauLukis(g);
+  }
+  $('#maju').onclick = () => hal(+pg.value + 1);
+  $('#mundur').onclick = () => hal(+pg.value - 1);
+  pg.onchange = () => hal(+pg.value);
+  $('#acak').onclick = () => { location.href = 'token/?id=' + (1 + Math.floor(Math.random() * MAX)); };
+  $('#lompat').onsubmit = (e) => { e.preventDefault(); const v = Number(String($('#id').value).replace(/\D/g, '')); if (v >= 1 && v <= MAX) location.href = 'token/?id=' + v; };
+  hal(+q.get('p') || 1);
+}
+
+// ── one generative work ─────────────────────────────────────────────────────────────────────────────────────────────
+const tk = $('#token');
+if (tk) {
+  const K = tk.dataset.k, MAX = Number(tk.dataset.max);
+  let id = Number(new URLSearchParams(location.search).get('id')) || 1;
+  id = Math.max(1, Math.min(MAX, id));
+  (async () => {
+    const P = await penampil();
+    const m = P.meta(K, id), h = Number(P.harga(m) || 0);
+    document.title = `${m?.name || '#' + id} — AXTO`;
+    $('#n').textContent = m?.name || '#' + id;
+    $('#no').textContent = 'Nº ' + angka(id);
+    $('#d').textContent = rapikan(m?.description);
+    $('#h').textContent = h ? usd(h) : '';
+    $('#a').innerHTML = (m?.attributes || []).filter((x) => !/^price/i.test(x.trait_type)).map((x) => `<div><small>${esc(x.trait_type)}</small>${esc(x.value)}</div>`).join('');
+    if (h) { const b = buyback(h); $('#bb').innerHTML = `<small>${t('Jaminan buyback', 'Buyback guarantee')}</small><b>${usd(b.bersih, 2)}</b> <span class="kecil">${t('diterima bersih', 'net to you')} · ${String(b.persen).replace('.', ID ? ',' : '.')}% ${t('dari harga perdana', 'of the first price')}</span>`; }
+    $('#nav').innerHTML = (id > 1 ? `<a class="tombol" href="?id=${id - 1}">← Nº ${angka(id - 1)}</a>` : '') + `<a class="tombol" href="?id=${1 + Math.floor(Math.random() * MAX)}">✦ ${t('Acak', 'Random')}</a>` + (id < MAX ? `<a class="tombol" href="?id=${id + 1}">Nº ${angka(id + 1)} →</a>` : '');
+    const s = await P.svg(K, id);
+    if (s) { const v = $('#v'); v.src = blob(s); v.alt = m?.name || ''; }
+  })().catch(() => { $('#n').textContent = t('Karya tidak dapat ditampilkan', 'This work cannot be shown'); });
+}
+
+// ── lightbox for masterpieces and living works ────────────────────────────────────────────────────────────────────
+const ly = $('#layar');
+if (ly) {
+  const isi = $('.isi', ly);
+  $$('[data-layar]').forEach((b) => (b.onclick = (e) => {
+    e.preventDefault();
+    isi.innerHTML = b.dataset.jenis === 'img' ? '<img alt="">' : `<iframe allow="fullscreen; autoplay" title="${t('Karya hidup', 'Living work')}"></iframe>`;
+    isi.firstChild.src = b.dataset.layar; ly.classList.add('buka'); document.body.style.overflow = 'hidden';
+  }));
+  const tutup = () => { ly.classList.remove('buka'); isi.innerHTML = ''; document.body.style.overflow = ''; };
+  $('button', ly).onclick = tutup;
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') tutup(); });
+}
+
+// ── concierge ───────────────────────────────────────────────────────────────────────────────────────────────────────
+const cb = $('#cb');
+if (cb) {
+  const log = $('.log', cb), inp = $('input', cb);
+  $('.b', cb).onclick = () => { cb.classList.toggle('buka'); if (cb.classList.contains('buka')) inp.focus(); };
+  let katalog;
+  const jawab = async (q) => {
+    katalog ||= await (await fetch('/katalog.json')).json();
+    q = q.toLowerCase();
+    const semua = katalog.koleksi.flatMap((c) => c.karya.map((w) => ({ ...w, c })));
+    if (/buyback|jual kembali|sell back|resell|refund/.test(q)) return t('Jaminan Buyback AXTO: 50% dari harga perdana dikurangi 1% layanan platform dan 2,5% royalti kreator — <b>46,5% bersih</b>, tanpa batas waktu, untuk address ke-1 sampai ke-3 yang terdaftar. Promo pembuka: 55% (harga $100.000+), 60% ($250.000+), 65% ($500.000+). <a href="/buyback/">Ketentuan lengkap</a>', 'AXTO Buyback Guarantee: 50% of the first price less 1% platform service and 2.5% creator royalty — <b>46.5% net</b>, with no time limit, for registered addresses one to three. Opening promotion: 55% (price $100,000+), 60% ($250,000+), 65% ($500,000+). <a href="/en/buyback/">Full terms</a>');
+    if (/harga|price|cost|berapa/.test(q)) return katalog.koleksi.map((c) => `${esc(c.judul)}: ${usd(c.harga)}`).join('<br>') + '<br>' + t('Galeri karya hidup: $1.000 – $100.000 per karya.', 'Living galleries: $1,000 – $100,000 per work.');
+    if (/beli|buy|purchase|acquire|cara|how/.test(q)) return t('Siapkan dompet di jaringan Base berisi USDC, buka karya pilihan, lalu tekan <b>Miliki</b>. NFT langsung masuk ke dompet Anda; biaya jaringan ditanggung pembeli. <a href="/guide/">Panduan lengkap</a>', 'Prepare a wallet on Base holding USDC, open the work you love and press <b>Acquire</b>. The NFT goes straight to your wallet; network gas is paid by the buyer. <a href="/en/guide/">Full guide</a>');
+    if (/rekomend|recommend|best|terbaik|suggest|pilih/.test(q)) { const a = semua.filter((w) => w.tersedia).sort((x, y) => y.c.harga - x.c.harga).slice(0, 3); return t('Pilihan kurator: ', "Curator's picks: ") + a.map((w) => `<a href="${awal}/works/${w.c.slug}/${w.id}/">${esc(w.nama)}</a>`).join(', '); }
+    const f = semua.filter((w) => `${w.nama} ${w.desk}`.toLowerCase().includes(q)).slice(0, 4);
+    if (f.length) return f.map((w) => `<a href="${awal}/works/${w.c.slug}/${w.id}/">${esc(w.nama)}</a> — ${esc(w.c.judul)}`).join('<br>');
+    return t('Tanyakan harga, cara membeli, jaminan buyback, atau tema (laut, kosmos, kendaraan…).', 'Ask about prices, how to acquire, the buyback guarantee, or a theme (ocean, cosmos, vehicles…).');
+  };
+  inp.onkeydown = async (e) => {
+    if (e.key !== 'Enter' || !inp.value.trim()) return;
+    const q = inp.value.trim(); inp.value = '';
+    log.insertAdjacentHTML('beforeend', `<p><b>${t('Anda', 'You')}:</b> ${esc(q)}</p>`);
+    log.insertAdjacentHTML('beforeend', `<p>${await jawab(q)}</p>`);
+    log.scrollTop = 1e9;
+  };
+}

@@ -4,7 +4,10 @@ This repository is PUBLIC. The owner's rules, plans and business notes for axto.
 `p2nshooter/coinaxto`, folder `docs-axto/` — read `docs-axto/README.md` and `docs-axto/ATURAN-REPO-AXTO.md` there before
 any change.
 
-- Never write business details, fund flows, partner names, buyback/refund terms, vault names or paths, secret names or
-  values, or how and where works are stored into this repository, its commits, PRs, workflow logs or the axto.io site.
+- Never write business details, fund flows, wallet addresses or shares, partner names, vault names or paths, secret
+  names or values, or how and where works are stored into this repository, its commits, PRs, workflow logs or the
+  axto.io site.
+- The public buyback programme terms exactly as the owner publishes them (first-price reference, relay to the third
+  address, 50% − 1% − 2.5% = 46.5% net, opening promotion) may appear on the site; nothing beyond them.
 - Keys only in GitHub/Worker secrets or the sealed vault; never printed.
 - Free services only — no paid engine, API or Cloudflare add-on.
