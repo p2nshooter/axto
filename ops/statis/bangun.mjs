@@ -173,8 +173,10 @@ if (ok < daftar.length * 0.9) {
 }
 
 // ── 3. berkas teks dari worker ──────────────────────────────────────────────────────────────────────────────────────
+// ads.txt hanya disalin bila worker menyajikannya (AdSense axto.io dibersihkan, pemilik 7 Des 2026).
 for (const f of ['/ads.txt', '/robots.txt']) {
   const r = await ambil(f);
+  if (f === '/ads.txt' && r.status === 404) continue;
   if (r.status !== 200) {
     console.error(`::error::${f} gagal (${r.status}) — situs tidak diterbitkan`);
     process.exit(1);

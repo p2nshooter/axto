@@ -1,13 +1,13 @@
-// Kelima cuplikan AdSense harus membawa nonce CSP (strict-dynamic memblokir skrip tanpa nonce) — temuan 2 Des 2026:
-// hanya cuplikan pertama yang ber-nonce sehingga empat akun lain diblokir di setiap halaman.
+// AdSense axto.io dibersihkan (pemilik, 7 Des 2026, berkas „Baca ini untuk adsense“): axto.io tidak tercantum, jadi tidak
+// boleh ada cuplikan, tag meta, maupun ads.txt sampai pemilik memberi kode baru.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { page } from '../src/html.js';
-import { ADSENSE_ACCOUNTS } from '../src/adsense.js';
+import { ADSENSE_ACCOUNTS, ADS_TXT } from '../src/adsense.js';
 
-test('semua cuplikan AdSense membawa nonce halaman', () => {
+test('axto.io tanpa AdSense: tanpa cuplikan, tag meta, maupun ads.txt', () => {
   const h = page({ lang: 'id', base: 'https://axto.io', n: 'NONCE123', page: 'home', title: 'x', body: '<p>x</p>' });
-  const skrip = h.match(/<script[^>]*adsbygoogle\.js[^>]*>/g) ?? [];
-  assert.equal(skrip.length, ADSENSE_ACCOUNTS.length);
-  for (const s of skrip) assert.match(s, /nonce="NONCE123"/);
+  assert.equal(ADSENSE_ACCOUNTS.length, 0);
+  assert.equal(ADS_TXT, '');
+  assert.doesNotMatch(h, /adsbygoogle|google-adsense-account|ca-pub-\d{16}/);
 });
