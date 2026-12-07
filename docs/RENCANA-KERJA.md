@@ -1,0 +1,122 @@
+# Rencana kerja — axto.io & semua situs (mulai 7 Des 2026)
+
+Pemilik, 7 Des 2026: „Bikin rencana pengerjaan yg rinci dan detil … tandai pekerjaan yg sudah 100% agar tidak di sentuh lg.“
+Dokumen ini menggantikan urutan kerja di `docs/PEKERJAAN-TERTUNDA.md`; isi lama di sana tetap menjadi catatan riwayat.
+
+Penanda:
+
+- ✅ **100 % — JANGAN DISENTUH LAGI** (sudah live dan diperiksa)
+- 🔄 sedang dikerjakan
+- ⏳ menunggu tindakan pemilik (tidak bisa dikerjakan AI)
+- ⬜ belum dimulai
+
+Aturan yang berlaku di setiap langkah: hanya layanan GRATIS, data di R2 (tidak pernah D1), kunci hanya di secret GitHub/Worker atau
+vault R2 terenkripsi (tidak pernah di repo atau log), karya NFT di IPFS, setiap PR langsung di-merge dan di-live-kan begitu 100 %.
+
+---
+
+## 0. Peta akun Cloudflare (dibaca dari nameserver, 7 Des 2026)
+
+| Pasangan NS | Akun | Domain |
+|---|---|---|
+| conrad + erin | **akun baru ulyah.com** (`CLOUDFLARE_*` di repo ulyah.com) | ulyah.com, 1fr.fr, tilawa.de, dawa.im, xad.es, jenius.es, luaja.com, xaa.es, xscan.es, ascan.es, oldco.in, semua situs artikel `sites/` |
+| kianchau + nora | **akun axto** (tersambung ke Claude) | axto.io, axto.dev |
+| curt + kay | **akun yapida** (repo alhuda) | yapida.sch.id |
+| cris + kim | akun lain (bukan salah satu dari 3) | axto.us, profity.in |
+| cass + harvey | akun lain | aisign.my.id |
+| parklogic (parkir) | bukan Cloudflare | jai.lat, lie.skin |
+
+Akun lama (`CF_LAMA_*`): Workers Free (batas 5 cron), **R2 mati** (CF error 10042), D1 `ulyah-db` 512 MB (di atas batas 500 MB).
+Itulah sebab luaja.com, jenius.es, xscan.es, dan axto.io menjawab 500.
+
+Target pemilik: **hanya 3 akun mandiri**, yaitu yapida (alhuda), axto (axto + coinaxto: axto.io & axto.dev), dan ulyah.com baru
+(semua situs lain).
+
+---
+
+## 1. Selesai 100 % — jangan disentuh
+
+- ✅ **AdSense 9 domain, satu akun per domain** (7 Des, PR ulyah.com #495, alhuda #3, xaa #48, xad #2): jenius.es & dawa.im →
+  6701063918838796 · 1fr.fr & xad.es → 6560360898389273 · luaja.com & tilawa.de → 4906992051458194 · yapida.sch.id, ulyah.com,
+  xaa.es → 5928074389292014. Sumber tunggal: `adsense-stack.json` (ulyah.com). yapida.sch.id sudah tayang benar.
+- ✅ **AdSense dibersihkan total di 35 domain lain** (kode): axto.io (#81), axto.dev, axto.us, jai.lat, lie.skin, oldco.in,
+  profity.in, xscan.es, ascan.es, semua situs artikel. Pemeriksa menolak sisa cuplikan/meta/ads.txt.
+- ✅ **ascan.es → axto.io** (Single Redirect 301 gratis, `ascan-ke-axto.yml`): `https://ascan.es/…` → `https://axto.io/…`.
+- ✅ **65 workflow axto dimatikan** (gagal karena tagihan GitHub Actions repo privat).
+- ✅ **Workflow ulyah.com memakai akun baru saja** kecuali `deploy.yml` (PR #496). Usang dihapus: deploy-yapida,
+  yapida-impor-galeri, adsense-diagnose, check-xad-adsense. Dimatikan sementara: jenius-bse, jenius-ops, mesin-terjemah,
+  terjemah-luaja, translate-content, db-maintenance, yapida-hadits-syarah.
+
+## 2. Sedang berjalan
+
+- 🔄 **AdSense live** ulyah.com, 1fr.fr, tilawa.de, dawa.im, xad.es: menunggu `deploy.yml` (PR #497 memperbaiki batas 5 cron).
+  luaja.com, jenius.es, xscan.es: menunggu Worker di akun baru dipasang langsung (PR #497 melepas `jembatan`). xaa.es:
+  repo xaa tidak punya secret CF lagi → dideploy dari ulyah.com (langkah 3.3).
+- 🔄 Situs down: luaja.com, jenius.es, xscan.es (500), axto.io (500), axto.dev (403), jai.lat & lie.skin (parkir).
+
+## 3. Urutan kerja berikutnya
+
+### 3.1 Akun & anti-down (prioritas 1)
+1. ⏳ Pemilik menyetujui run „Diagnosa akun CF (sementara)“ di tab Actions ulyah.com (status *action required*). Run itu
+   mencetak nama secret (tanpa nilai), zona, Worker, Pages, dan R2 tiap akun.
+2. ⏳ Pemilik membereskan tagihan GitHub Actions (repo privat axto & coinaxto tidak bisa menjalankan workflow), **atau**
+   memilih deploy axto.io lewat repo publik / Cloudflare Pages yang terhubung Git (tanpa Actions).
+3. ⬜ ulyah.com, 1fr.fr, tilawa.de, dawa.im, xad.es pindah dari akun lama: data D1 `ulyah-db` → R2 akun baru (per modul,
+   `docs/R2-DATA-BLUEPRINT.md` §5 di ulyah.com), lalu web statis (OpenNext → aset statis + Worker API ringan). Baru setelah
+   itu `deploy.yml` melepas `CF_LAMA_*` dan akun lama diputus.
+4. ⬜ Semua situs statis di Cloudflare Pages/Workers Static Assets akun masing-masing (lebih ringan dari GitHub Pages karena
+   domain & SSL sudah di Cloudflare); bagian dinamis (login, kasir, admin) sebagai Worker kecil.
+5. ⏳ jai.lat & lie.skin: pemilik mengarahkan nameserver ke Cloudflare akun ulyah.com baru (sekarang di parklogic).
+6. ⬜ axto.us & profity.in: pindahkan zona ke akun ulyah.com baru (aturan 3 akun).
+7. ⬜ Bucket R2 situs lain yang ada di akun axto (jenius-*, luaja-*, ulyah-media, xaa-*, yapida-*, detektor-*) dikosongkan
+   setelah datanya tersalin ke akun pemiliknya, supaya akun axto bersih.
+
+### 3.2 axto.io — museum galeri NFT (prioritas 2)
+1. ⬜ Bangun ulang statis (anti-down) di akun axto: beranda mewah + animasi stok berjalan acak, galeri ±300 jt NFT (halaman
+   dibuat dari metadata IPFS, bukan dari Worker), menu **Listing OpenSea** (hanya yang sudah listing) dan **Belum listing**.
+2. ⬜ Kasir klien (`worker/public/kasir.js`): dompet ↔ kontrak, gas dibayar pembeli, semua pembelian dikonversi ke USDC Base.
+3. ⬜ Kontrak: 1 NFT = 1 kontrak, NFT langsung ke pembeli, dana langsung ke 2 dompet (BuyBack & Owner, `docs/ALIRAN-DANA.md`),
+   tidak ada saldo menginap kecuali gas, buyback berhenti setelah alamat ke-4 lalu dana otomatis ke owner, kontrak dikunci.
+   Kontrak yang belum listing di OpenSea harus 100 % siap produksi (uji Foundry + audit statis gratis) sebelum deploy.
+4. ⬜ Promo & voucher (CRUD admin, **default OFF, buyback default 50 %**): promo $100k–250k 55 %, $250k–500k 60 %,
+   $500k–1jt 65 %; voucher 10 % → buyback tetap 50 % bruto, owner 40 % neto; NFT hadiah tanpa buyback, fee 10 % ke owner.
+5. ⬜ Portal member (super mewah): daftar email/dompet, transaksi + invoice, status buyback, tautan jual-buyback yang bisa
+   disalin ke dompet, beli & filter NFT, menu lelang (nonaktif default untuk member).
+6. ⬜ Portal admin: CRUD promo/voucher, lelang, statistik pengunjung (harian/mingguan/bulanan/tahunan, instal, online),
+   kotak masuk email ala Gmail (Resend: webhook `https://axto.io/resend/WEBHOOK`, kirim dari salam@axto.dev/admin@axto.dev).
+7. ⬜ Chatbot beranda (tanpa rahasia perusahaan, merekomendasikan NFT buyback tertinggi), PWA (ajakan instal hilang bila sudah
+   terpasang), panduan pembelian, SEO kuat + sitemap, promosi axto.io & luaja.com di semua situs.
+8. ⬜ Skrip koin AXTO pindah ke repo coinaxto (axto.io hanya galeri NFT).
+9. ⬜ Hapus engine & workflow axto yang tidak relevan (GPU, Telegram, listing otomatis lama, sinkron pembayaran lama, dll.)
+   setelah pengganti statis jalan.
+
+### 3.3 Situs lain
+1. ⬜ xaa.es, oldco.in, profity.in, axto.dev, jai.lat, lie.skin: deploy dari ulyah.com (`deploy-partner-sites.yml`) ke akun
+   ulyah.com baru, statis.
+2. ⬜ xscan.es: pastikan hidup di akun baru (PR #497), lalu periksa ulang.
+3. ⬜ aisign.my.id tetap statis dan mempromosikan stok axto.
+4. ⬜ Google News untuk semua situs artikel: `/google-news/`, `news-sitemap.xml` (48 jam, maks. 1000), schema
+   NewsArticle/Article/Organization/Person/BreadcrumbList, halaman redaksi, konfigurasi per domain, portal yang profesional.
+
+### 3.4 Karya NFT (setelah 3.2 butir 1–3)
+1. ⬜ Alat muslim (Radio Qur'an, kiblat, jam digital, hitung mundur Ramadan + imsakiyah, jadwal salat + adzan semua negara,
+   pengingat suara semua bahasa): 100 gaya CSS per alat, supply 10, $100, nama galeri profesional.
+2. ⬜ 20 gambar krayon pemilik: supply 2, $50.000, narasi per karya, nama galeri yang indah, resolusi tinggi (vektor/upscale
+   gratis, tidak pecah saat zoom). ⚠️ Satu gambar memuat tokoh Batman (hak cipta DC) — perlu keputusan pemilik.
+3. ⬜ Foto Pinterest pemilik (10 tautan pin.it): NFT + narasi, resolusi tinggi; berkas besar di TiDB Cloud, NFT di IPFS.
+4. ⬜ Film kartun muslim (Kaggle, gratis) dan mahakarya premium (Hugging Face, gratis); lelang 1/1 super klasik, orisinal saja
+   (tanpa foto publik).
+5. ⬜ Daftar Qur'an diperbarui (Galeri Al-Qur'an v2, lihat `docs/PEKERJAAN-TERTUNDA.md` A1).
+
+### 3.5 Kitab & hadits
+1. ⬜ Unduh seluruh kitab & hadits dari API IslamHouse / HadeethEnc / QuranEnc (sebut sumber sesuai permintaan IslamHouse),
+   simpan ke TiDB Cloud (berkas besar) dan IPFS; semua situs menarik dari sana.
+
+### 3.6 Christie's
+1. ⬜ 10 paket email (narasi + pilihan NFT dari 100 rb mahakarya tanpa orang, plus NFT tunggal) untuk 31 alamat Christie's.
+   ⏳ Dikirim hanya setelah pemilik membaca dan menyetujui draf.
+
+### 3.7 Kredensial
+1. ⬜ Kredensial baru (Storacha, Backblaze B2, Vercel, Runway, 4EVERLAND, TiDB, Kaggle, Hugging Face) disimpan terenkripsi di
+   vault R2 tiap akun (`ops/kunci-vault.mjs`). Endpoint secret GitHub tidak bisa ditulis dari sesi AI, jadi pemilik
+   memasukkannya sebagai secret repo, lalu workflow menyegelnya ke vault. Tidak pernah ditulis ke repo atau log.
