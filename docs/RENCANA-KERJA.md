@@ -36,23 +36,28 @@ Target pemilik: **hanya 3 akun mandiri**, yaitu yapida (alhuda), axto (axto + co
 
 ## 1. Selesai 100 % — jangan disentuh
 
-- ✅ **AdSense 9 domain, satu akun per domain** (7 Des, PR ulyah.com #495, alhuda #3, xaa #48, xad #2): jenius.es & dawa.im →
-  6701063918838796 · 1fr.fr & xad.es → 6560360898389273 · luaja.com & tilawa.de → 4906992051458194 · yapida.sch.id, ulyah.com,
-  xaa.es → 5928074389292014. Sumber tunggal: `adsense-stack.json` (ulyah.com). yapida.sch.id sudah tayang benar.
-- ✅ **AdSense dibersihkan total di 35 domain lain** (kode): axto.io (#81), axto.dev, axto.us, jai.lat, lie.skin, oldco.in,
-  profity.in, xscan.es, ascan.es, semua situs artikel. Pemeriksa menolak sisa cuplikan/meta/ads.txt.
-- ✅ **ascan.es → axto.io** (Single Redirect 301 gratis, `ascan-ke-axto.yml`): `https://ascan.es/…` → `https://axto.io/…`.
+- ✅ **AdSense 9 domain, satu akun per domain — LIVE** (7 Des; site-audit OK): jenius.es & dawa.im → 6701063918838796 ·
+  1fr.fr & xad.es → 6560360898389273 · luaja.com & tilawa.de → 4906992051458194 · yapida.sch.id, ulyah.com, xaa.es →
+  5928074389292014. Sumber tunggal: `adsense-stack.json` (ulyah.com).
+- ✅ **AdSense dibersihkan total — LIVE**: semua situs artikel, xscan.es, ascan.es, oldco.in, profity.in, axto.us, axto.dev,
+  jai.lat, lie.skin (site-audit „OK cleared“). Kode axto.io juga bersih, tetapi belum tayang (lihat 2).
+- ✅ **ascan.es → axto.io** (Single Redirect 301 gratis, `ascan-ke-axto.yml`).
+- ✅ **Akun CF baru ulyah.com melayani langsung** luaja.com, jenius.es, xscan.es, xaa.es (data utuh), axto.us, oldco.in,
+  profity.in dan semua situs artikel — `jembatan` dilepas (`scripts/lepas-domain-lain.sh`, `override_existing_origin`).
+  xaa.es & axto.us dideploy dari ulyah.com (`deploy-xaa.yml`, `deploy-axto-us.yml`, harian).
 - ✅ **65 workflow axto dimatikan** (gagal karena tagihan GitHub Actions repo privat).
-- ✅ **Workflow ulyah.com memakai akun baru saja** kecuali `deploy.yml` (PR #496). Usang dihapus: deploy-yapida,
-  yapida-impor-galeri, adsense-diagnose, check-xad-adsense. Dimatikan sementara: jenius-bse, jenius-ops, mesin-terjemah,
+- ✅ **Workflow ulyah.com memakai akun baru saja** kecuali `deploy.yml`. Usang dihapus: deploy-yapida, yapida-impor-galeri,
+  adsense-diagnose, check-xad-adsense, deploy-ascan. Dimatikan sementara: jenius-bse, jenius-ops, mesin-terjemah,
   terjemah-luaja, translate-content, db-maintenance, yapida-hadits-syarah.
 
-## 2. Sedang berjalan
+## 2. Sedang berjalan / tertahan
 
-- 🔄 **AdSense live** ulyah.com, 1fr.fr, tilawa.de, dawa.im, xad.es: menunggu `deploy.yml` (PR #497 memperbaiki batas 5 cron).
-  luaja.com, jenius.es, xscan.es: menunggu Worker di akun baru dipasang langsung (PR #497 melepas `jembatan`). xaa.es:
-  repo xaa tidak punya secret CF lagi → dideploy dari ulyah.com (langkah 3.3).
-- 🔄 Situs down: luaja.com, jenius.es, xscan.es (500), axto.io (500), axto.dev (403), jai.lat & lie.skin (parkir).
+- ⏳ **axto.io** 500 dan AdSense lama masih tayang: Worker `axto-web` di akun lama (R2 mati) lewat `jembatan` akun axto.
+  Repo axto privat tidak bisa menjalankan Actions (tagihan GitHub) — lihat 3.1 butir 2.
+- ⏳ **axto.dev** 403 (Cloudflare 1000 „DNS points to prohibited IP“): record DNS tanpa Worker di akun axto.
+- ⏳ **jai.lat & lie.skin**: nameserver di parklogic (parkir), bukan Cloudflare.
+- 🔄 **ulyah.com, 1fr.fr, tilawa.de, dawa.im, xad.es** sudah benar AdSense-nya tetapi Worker-nya masih di akun lama
+  (`deploy.yml`, D1 `ulyah-db`); pindah setelah data D1 → R2 (3.1 butir 3). **Quantum** (karoseri) juga masih D1 akun lama.
 
 ## 3. Urutan kerja berikutnya
 
