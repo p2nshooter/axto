@@ -1,25 +1,27 @@
 /**
  * axto.io — the one dynamic part of the static site: token metadata, images and players that the on-chain collections
  * point at (tokenURI / contractURI / image / animation_url). Everything is computed from the work's DNA, with no storage
- * and no keys. Bundled to `_worker.js`; `_routes.json` sends only these paths here, every other page stays a static file.
+ * and no keys (the member portal in ./akun.mjs keeps its records in the site's private bucket). Bundled to `_worker.js`; `_routes.json` sends only these paths here, every other page stays a static file.
  */
 import { dna } from '../../engine/src/dna.js';
 import { metadata, contractMetadata, renderCtx, animatedSvg, renderPlayerLive } from '../../engine/src/metadata.js';
 import { edition, designOf } from '../../engine/src/editions.js';
-import { COLLECTIONS, ONE_SETS } from '../../engine/src/core.js';
+import { COLLECTIONS, ONE_SETS, STAKE_SETS } from '../../engine/src/core.js';
 import { validStake, stakeDesign, stakeMetadata, stakeContractMetadata } from '../../engine/src/stake.js';
 import * as OSX from '../../engine/src/opensea.js';
 import * as HR from '../../engine/src/heroes.js';
 import { indexOfNumber } from '../../engine/src/catalog/hadith.js';
 import { siapkanBeli } from './beli-os.mjs';
+import { akun } from './akun.mjs';
 
 const BASE = 'https://axto.io';
-const VERSI = 's1';
+const VERSI = 's2'; // s2 (7 Dec 2026): living players re-rendered with the __name2 shim — the s1 copies at the edge froze
 const ABADI = 'public, max-age=300, s-maxage=86400, stale-while-revalidate=604800';
 const HARI = 'public, max-age=86400';
 export const RUTE = ['/api/*', '/img/*', '/play/*', '/heroes/*', '/en/heroes/*', '/nft/*', '/en/nft/*', '/verifikasi/*', '/en/verify/*', '/en/verifikasi/*'];
 
 const validToken = (c, id) => Boolean(COLLECTIONS[c]) && Number.isSafeInteger(id) && id >= 1 && id <= COLLECTIONS[c].max;
+const validSt = (c, id) => Boolean(STAKE_SETS[c]) && Number.isSafeInteger(id) && id >= 1 && id <= STAKE_SETS[c].max;
 const validOne = (c, id) => Boolean(ONE_SETS[c]) && Number.isSafeInteger(id) && id >= 1 && id <= ONE_SETS[c].max;
 const json = (o, status = 200, cc = ABADI) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': status === 200 ? cc : 'public, max-age=60', 'access-control-allow-origin': '*' } });
 const tidakAda = () => json({ error: 'not_found' }, 404);
@@ -107,6 +109,9 @@ export async function jawab(request, env) {
   if ((m = /^\/play\/stake\/(\d+)$/.exec(p)) && validStake(Number(m[1]))) { const s = stakeDesign(Number(m[1])); return pemutar(env, o, s.key, s.id); }
   if ((m = /^\/img\/(one-[a-z]+(?:-[2-9])?)\/(\d+)\.svg$/.exec(p)) && validOne(m[1], Number(m[2]))) return gambar(env, o, m[1], Number(m[2]));
   if ((m = /^\/play\/(one-[a-z]+(?:-[2-9])?)\/(\d+)$/.exec(p)) && validOne(m[1], Number(m[2]))) return pemutar(env, o, m[1], Number(m[2]));
+  // former reward sets (st-*): still shown and sold, so their works keep their living player
+  if ((m = /^\/img\/(st-[a-z]+)\/(\d+)\.svg$/.exec(p)) && validSt(m[1], Number(m[2]))) return gambar(env, o, m[1], Number(m[2]));
+  if ((m = /^\/play\/(st-[a-z]+)\/(\d+)$/.exec(p)) && validSt(m[1], Number(m[2]))) return pemutar(env, o, m[1], Number(m[2]));
   if ((m = /^\/img\/([a-z-]+)\/(\d+)\.svg$/.exec(p)) && validToken(m[1], Number(m[2]))) return gambar(env, o, m[1], Number(m[2]));
   if ((m = /^\/play\/([a-z-]+)\/(\d+)$/.exec(p)) && validToken(m[1], Number(m[2]))) return pemutar(env, o, m[1], Number(m[2]));
   if ((m = /^\/heroes\/(heroes-\d{1,2})\/(\d{1,7})(\.svg)?$/.exec(p))) {
@@ -137,6 +142,8 @@ export default {
     const url = new URL(request.url);
     if (url.hostname === 'www.axto.io') return Response.redirect(`${BASE}${url.pathname}${url.search}`, 301);
     if (request.method === 'POST' && url.pathname === '/api/beli/os') return beliOs(request, env);
+    // member and admin portal: never cached, any method
+    if (url.pathname.startsWith('/api/akun/')) { try { return await akun(request, env); } catch { return new Response('{"ok":false,"alasan":"galat"}', { status: 503, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } }); } }
     if (request.method !== 'GET' && request.method !== 'HEAD') return env.ASSETS.fetch(request);
     const cache = caches.default;
     const kunci = new Request(`${url.origin}${url.pathname}?v=${VERSI}`, { method: 'GET' });

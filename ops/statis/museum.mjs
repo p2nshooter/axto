@@ -16,12 +16,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const AKAR = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const KELUAR = resolve(AKAR, process.env.KELUAR || 'dist-museum');
 const SIMPAN = resolve(AKAR, process.env.SIMPAN || '.cache/museum');
-const RPC = process.env.RPC || 'https://mainnet.base.org';
+// public Base endpoints, used in turn: one free endpoint alone rate-limits a full read of every token
+const RPC = (process.env.RPC || 'https://mainnet.base.org,https://base-rpc.publicnode.com,https://1rpc.io/base,https://base.drpc.org').split(',').map((x) => x.trim()).filter(Boolean);
 // public content gateways, comma separated (GERBANG); the default is the protocol's public gateways
 const GERBANG = (process.env.GERBANG || 'https://ipfs.io,https://dweb.link').split(',').map((g) => g.trim().replace(/\/+$/, '')).filter(Boolean);
 const SITUS = 'https://axto.io';
 // living works bring many files: fetch them only within this budget; the rest arrive on later runs from the cache
-const BATAS = Date.now() + Number(process.env.BATAS_MENIT || 20) * 60000;
+const BATAS = Date.now() + Number(process.env.BATAS_MENIT || 35) * 60000;
 const KOLEKSI = [
   { slug: 'art-nature', judul: 'I — Art & Nature', harga: 25000, alamat: '0xB0B955b479dc88D24532Ad32B9eA32B481D983cC' },
   { slug: 'vehicles', judul: 'II — Vehicles', harga: 50000, alamat: '0x8a56a1190C22daAbC538186eaD062300B52A277c' },
@@ -36,12 +37,30 @@ const tidur = (ms) => new Promise((ok) => setTimeout(ok, ms));
 async function ulang(fn, coba = 6) {
   for (let i = 0; ; i++) { try { return await fn(); } catch (e) { if (i >= coba - 1) throw e; await tidur(800 * (i + 1) ** 2); } }
 }
+let giliran = 0;
 const rpc = (to, data) => ulang(async () => {
-  const r = await fetch(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to, data }, 'latest'] }) });
+  const url = RPC[giliran++ % RPC.length];
+  const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to, data }, 'latest'] }), signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw new Error(`rpc ${r.status}`);
   const j = await r.json();
-  if (j.error) { if (/revert/i.test(j.error.message)) return null; throw new Error(j.error.message); }
+  if (j.error) { if (/revert/i.test(j.error.message) && !/rate|limit|capacity/i.test(j.error.message)) return null; throw new Error(String(j.error.message).slice(0, 80)); }
   return j.result;
-});
+}, 10);
+// a token's address of metadata rarely changes: the last one read is kept, so a busy endpoint never drops a work
+const ingatUri = (alamatKontrak, id, nilai) => {
+  const f = join(SIMPAN, `uri-${alamatKontrak.toLowerCase()}-${id}`);
+  if (nilai) { writeFileSync(f, nilai); return nilai; }
+  return existsSync(f) ? readFileSync(f, 'utf8') : '';
+};
+async function bacaUri(alamatKontrak, id, pemilih = '0xc87b56dd') {
+  for (let i = 0; i < 6; i++) {
+    try { const u = str(await rpc(alamatKontrak, pemilih + u256(id))); if (u) return ingatUri(alamatKontrak, id, u); } catch {}
+    await tidur(700 * (i + 1));
+  }
+  const lama = ingatUri(alamatKontrak, id);
+  if (lama) return lama;
+  throw new Error('token address unreadable');
+}
 const u256 = (n) => BigInt(n).toString(16).padStart(64, '0');
 const angka = (h) => (h ? Number(BigInt(h)) : 0);
 const str = (h) => { if (!h || h === '0x') return ''; const b = Buffer.from(h.slice(2), 'hex'); const off = Number(BigInt('0x' + b.subarray(0, 32).toString('hex'))); const len = Number(BigInt('0x' + b.subarray(off, off + 32).toString('hex'))); return b.subarray(off + 32, off + 32 + len).toString('utf8'); };
@@ -51,6 +70,7 @@ async function paralel(xs, n, f) { const out = []; let i = 0; await Promise.all(
 // ── content-addressed downloads, kept between runs ────────────────────────────────────────────────────────────────────
 mkdirSync(SIMPAN, { recursive: true });
 let unduhBaru = 0;
+let giliranGerbang = 0;
 const jalurIsi = (u) => { const m = String(u || '').match(/^(?:ipfs:\/\/(?:ipfs\/)?|https?:\/\/[^/]+\/ipfs\/)(.+)$/); return m ? m[1].replace(/[?#].*$/, '') : null; };
 async function unduh(u, simpananSaja = false) {
   const p = jalurIsi(u);
@@ -59,16 +79,19 @@ async function unduh(u, simpananSaja = false) {
   if (existsSync(f)) return readFileSync(f);
   if (simpananSaja) throw new Error('later');
   let galat;
-  for (let i = 0; i < 7; i++) {
+  const hilang = new Set();
+  for (let i = 0; i < 12; i++) {
     try {
-      const r = await fetch(`${GERBANG[i % GERBANG.length]}/ipfs/${p}`, { signal: AbortSignal.timeout(90000) });
+      const g = GERBANG[(i + giliranGerbang++) % GERBANG.length];
+      const r = await fetch(`${g}/ipfs/${p}`, { signal: AbortSignal.timeout(90000) });
+      if (r.status === 404) { hilang.add(g); if (hilang.size >= Math.min(2, GERBANG.length)) throw Object.assign(new Error('404'), { akhir: true }); }
       if (!r.ok) throw new Error(`${r.status}`);
       const b = Buffer.from(await r.arrayBuffer());
       if (!b.length) throw new Error('empty');
       writeFileSync(f, b);
       unduhBaru++;
       return b;
-    } catch (e) { galat = e; await tidur(600 * (i + 1) ** 2); }
+    } catch (e) { galat = e; if (e.akhir) break; await tidur(Math.min(15000, 400 * (i + 1) ** 2)); }
   }
   throw galat;
 }
@@ -86,10 +109,10 @@ for (const k of KOLEKSI) {
   if (TOKO) akunToko.add(TOKO);
   const n = angka(total);
   const akarIsi = new Set();
-  const karya = (await paralel(Array.from({ length: n }, (_, i) => i + 1), 6, async (id) => {
+  const karya = (await paralel(Array.from({ length: n }, (_, i) => i + 1), 3, async (id) => {
     try {
-      const [uri, pemilik] = await Promise.all([rpc(k.alamat, '0xc87b56dd' + u256(id)), rpc(k.alamat, '0x6352211e' + u256(id))]);
-      const m = JSON.parse((await unduh(str(uri))).toString('utf8'));
+      const [uri, pemilik] = await Promise.all([bacaUri(k.alamat, id), rpc(k.alamat, '0x6352211e' + u256(id)).then((h) => ingatUri(`p-${k.alamat}`, id, h || '')).catch(() => ingatUri(`p-${k.alamat}`, id))]);
+      const m = JSON.parse((await unduh(uri)).toString('utf8'));
       const pg = jalurIsi(m.image);
       if (pg) akarIsi.add(pg.split('/')[0]);
       return { id, nama: m.name, desk: m.description, asliGambar: m.image, asliHidup: m.animation_url || null, atribut: m.attributes || [], tersedia: alamat(pemilik) === TOKO };
@@ -127,6 +150,27 @@ for (const c of katalog.koleksi) {
 }
 console.log(`downloads this run: ${unduhBaru}`);
 
+// ── Al-Qur'an Al-Karim: the 31 living canvases (newest design, served from this site) with their covers ─────────────────
+const MS = await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'mushaf.mjs')).href);
+const mushaf = { ...MS.MUSHAF, karya: MS.kanvasMushaf(JSON.parse(readFileSync(join(AKAR, 'worker', 'public', 'quran', 'meta.json'), 'utf8'))) };
+console.log(`al-quran: canvas ${(await MS.rakitKanvas(AKAR, KELUAR) / 1e6).toFixed(1)} MB`);
+await paralel(mushaf.karya, 3, async (w) => {
+  try {
+    const uri = (await bacaUri(MS.MUSHAF.alamat, w.id, '0x0e89341c')).replace('{id}', String(w.id));
+    const m = JSON.parse((await unduh(uri)).toString('utf8'));
+    const rel = `media/al-quran/sampul/${w.id}.jpg`;
+    tulisBerkas(rel, await unduh(m.image));
+    w.gambar = '/' + rel;
+  } catch (e) {
+    // a quiet cover of its own until the collection's cover can be read
+    const rel = `media/al-quran/sampul/${w.id}.svg`;
+    tulisBerkas(rel, Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800"><defs><radialGradient id="g" cx=".5" cy=".42" r=".7"><stop offset="0" stop-color="#0d4a3c"/><stop offset="1" stop-color="#03211a"/></radialGradient><linearGradient id="e" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3dc94"/><stop offset=".5" stop-color="#b8912f"/><stop offset="1" stop-color="#f0d68a"/></linearGradient></defs><rect width="800" height="800" fill="url(#g)"/><rect x="40" y="40" width="720" height="720" fill="none" stroke="url(#e)" stroke-width="6"/><rect x="62" y="62" width="676" height="676" fill="none" stroke="url(#e)" stroke-width="1.5"/><text x="400" y="380" text-anchor="middle" font-family="Amiri,serif" font-size="120" fill="url(#e)">القرآن الكريم</text><text x="400" y="500" text-anchor="middle" font-family="Georgia,serif" font-size="46" letter-spacing="8" fill="#f3dc94">${w.juz ? `JUZ ${w.juz}` : '30 JUZ'}</text></svg>`));
+    w.gambar = '/' + rel;
+    w.kecil = w.gambar;
+    console.log(`::warning::al-quran #${w.id} cover: ${String(e.message).slice(0, 80)}`);
+  }
+});
+
 // ── thumbnails for grids and the homepage (the full image stays for the work page) ─────────────────────────────────
 const sharp = createRequire(join(AKAR, 'worker', 'package.json'))('sharp');
 for (const c of katalog.koleksi) {
@@ -138,13 +182,20 @@ for (const c of katalog.koleksi) {
     } catch (e) { console.log(`::warning::${c.slug} #${w.id} thumbnail: ${String(e.message).slice(0, 80)}`); }
   });
 }
+await paralel(mushaf.karya.filter((w) => w.gambar.endsWith('.jpg')), 6, async (w) => {
+  try {
+    const rel = `thumb/al-quran/${w.id}.webp`;
+    tulisBerkas(rel, await sharp(join(KELUAR, w.gambar)).resize({ width: 560, height: 560, fit: 'cover' }).webp({ quality: 74 }).toBuffer());
+    w.kecil = '/' + rel;
+  } catch { w.kecil = w.gambar; }
+});
 
 // ── generative collections: every work is drawn in the visitor's browser by /penampil.js ─────────────────────────────
 const esbuild = createRequire(join(AKAR, 'worker', 'package.json'))('esbuild');
 await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'penampil.mjs')], bundle: true, format: 'esm', platform: 'browser', minify: true, legalComments: 'none', outfile: join(KELUAR, 'penampil.js'), logLevel: 'warning' });
-await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'klien.mjs')], bundle: true, format: 'esm', platform: 'browser', minify: true, legalComments: 'none', outfile: join(KELUAR, 'axto.js'), logLevel: 'warning' });
+await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'klien.mjs')], bundle: true, format: 'esm', platform: 'browser', minify: true, legalComments: 'none', nodePaths: [join(AKAR, 'worker', 'node_modules')], outfile: join(KELUAR, 'axto.js'), logLevel: 'warning' });
 // token metadata, images and players of the on-chain collections: the only paths that run code (_routes.json)
-await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'fungsi.mjs')], bundle: true, format: 'esm', platform: 'neutral', mainFields: ['module', 'main'], minify: true, legalComments: 'none', outfile: join(KELUAR, '_worker.js'), logLevel: 'warning' });
+await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'fungsi.mjs')], bundle: true, format: 'esm', platform: 'neutral', mainFields: ['module', 'main'], minify: true, legalComments: 'none', nodePaths: [join(AKAR, 'worker', 'node_modules')], outfile: join(KELUAR, '_worker.js'), logLevel: 'warning' });
 writeFileSync(join(KELUAR, '_routes.json'), JSON.stringify({ version: 1, include: (await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'fungsi.mjs')).href)).RUTE, exclude: [] }));
 for (const d of ['quran', 'hadith']) cpSync(join(AKAR, 'worker', 'public', d), join(KELUAR, d), { recursive: true });
 // collection logos and banner that the on-chain contract metadata points at
@@ -174,6 +225,7 @@ try { const r = await fetch('https://api.coinbase.com/v2/prices/ETH-USD/spot', {
     const c = mk.get(it.a);
     const w = c?.karya.find((x) => String(x.id) === it.t);
     if (w) { it.n = w.nama; it.g = w.kecil || w.gambar; it.w = `works/${c.slug}/${w.id}/`; delete it.k; delete it.i; continue; }
+    if (it.a === mushaf.alamat) { const q = mushaf.karya.find((x) => String(x.id) === it.t); if (q) { it.n = q.nama[1]; it.g = q.kecil || q.gambar; it.w = `al-quran/${q.id}/`; continue; } }
     if (it.k) { try { it.n = meta(it.k, it.i)?.name || null; } catch { it.n = null; } }
   }
 }
@@ -265,13 +317,16 @@ footer .logo{display:inline-block;font-size:1.9rem;margin-bottom:8px}footer nav{
 @media(max-width:900px){.detail{grid-template-columns:1fr;gap:34px}.plakat{position:static}.angka{grid-template-columns:repeat(2,1fr)}.angka div:nth-child(3){border-left:0}.angka div:nth-child(n+3){border-top:1px solid var(--garis)}nav{gap:2px 16px}nav a{font-size:.62rem;letter-spacing:.2em}.logo{font-size:1.15rem}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}.muncul{opacity:1;transform:none}}`;
 const { bangun } = await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'situs.mjs')).href);
-const hasil = await bangun({ katalog, gen: daftar(), GALERI, KELUAR, SITUS, tulisBerkas, meta, harga, CSS, pasar });
+// the founder's atelier: pictures enlarged for deep zoom (cached between runs)
+let atelier = { galeri: [] };
+try { atelier = await (await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'atelier.mjs')).href)).siapkanAtelier({ AKAR, KELUAR, SIMPAN, tulisBerkas }); } catch (e) { console.log(`::warning::atelier: ${String(e?.message || e).slice(0, 120)}`); }
+const hasil = await bangun({ katalog, gen: daftar(), GALERI, KELUAR, SITUS, tulisBerkas, meta, harga, CSS, pasar, mushaf, atelier });
 try { writeFileSync(join(KELUAR, 'favicon.ico'), readFileSync(join(AKAR, 'worker', 'public', 'favicon.ico'))); } catch {}
 console.log(`galleries: ${hasil.galeri}, ${hasil.totalKarya.toLocaleString('en-US')} works, ${hasil.totalSupply.toLocaleString('en-US')} in supply (drawn in the browser)`);
 
 // nothing public may name where the files come from
 const BOCOR = /ipfs|filebase|dweb\.link|storacha|pinata|4everland|r2\.dev|cloudflare|github/i;
-const periksa = (d) => readdirSync(d).forEach((f) => { const p = join(d, f); if (statSync(p).isDirectory()) return periksa(p); if (!/\.(html|json|js|css|txt|xml|webmanifest)$/.test(f) || /^(quran|hadith)$/.test(p.slice(KELUAR.length + 1).split(/[\\/]/)[0])) return; const t = readFileSync(p, 'utf8'); const m = t.match(BOCOR); if (m) throw new Error(`public file ${p.slice(KELUAR.length)} mentions "${m[0]}"`); });
+const periksa = (d) => readdirSync(d).forEach((f) => { const p = join(d, f); if (statSync(p).isDirectory()) return periksa(p); if (!/\.(html|json|js|css|txt|xml|webmanifest)$/.test(f) || /-OFL\.txt$|^SUMBER[-A-Z]*\.txt$/.test(f) || /^(quran|hadith)$/.test(p.slice(KELUAR.length + 1).split(/[\\/]/)[0])) return; const t = readFileSync(p, 'utf8'); const m = t.match(BOCOR); if (m) throw new Error(`public file ${p.slice(KELUAR.length)} mentions "${m[0]}"`); });
 periksa(KELUAR);
 
 // content hash → GITHUB_OUTPUT (deploy skipped when unchanged)
@@ -279,5 +334,5 @@ const h = createHash('sha256');
 const jalan = (d) => readdirSync(d).sort().forEach((f) => { const p = join(d, f); statSync(p).isDirectory() ? jalan(p) : h.update(f).update(readFileSync(p)); });
 jalan(KELUAR);
 const hash = h.digest('hex').slice(0, 16);
-if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `hash=${hash}\nbaru=${unduhBaru}\n`);
+if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `hash=${hash}\nbaru=${unduhBaru + (atelier.baru || 0)}\n`);
 console.log(`museum: ${hasil.halaman} pages, ${hasil.karya} masterpieces (${hasil.tersedia} available) → ${KELUAR} · hash ${hash}`);

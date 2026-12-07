@@ -1,0 +1,1403 @@
+{
+ "harga": 50000,
+ "supply": 1,
+ "galeri": [
+  {
+   "slug": "kerajaan-yaser",
+   "nama": [
+    "Kerajaan Yaser — Istana Mahkota yang Hidup",
+    "The Yaser Kingdom — Court of the Living Crown"
+   ],
+   "desk": [
+    "Seluruh tatanan sebuah kerajaan dalam potret-potret beriluminasi: dari Raja Agung hingga para pekerja yang menopangnya. Setiap kelas memiliki kisah, martabat, dan bebannya sendiri.",
+    "An entire kingdom’s order in illuminated portraits: from the Supreme King to the workers who carry it. Every class has its own story, dignity and burden."
+   ],
+   "karya": [
+    {
+     "judul": [
+      "Kelas Terbelenggu — Edisi Premium",
+      "Enslaved Class — Premium Edition"
+     ],
+     "narasi": [
+      "Edisi premium kartu Kelas Terbelenggu Kerajaan Yaser, dengan bingkai emas yang lebih kaya dan tatapan yang lebih dalam.",
+      "The premium edition of the Yaser Kingdom’s Enslaved Class card, with a richer golden frame and a deeper gaze."
+     ],
+     "catatan": null,
+     "berkas": "001"
+    },
+    {
+     "judul": [
+      "Terbuang dari Kerajaan — Edisi Premium",
+      "Kingdom Outcast — Premium Edition"
+     ],
+     "narasi": [
+      "Edisi premium sang Terbuang: kerudung gelap, cahaya lilin, dan kisah tentang mereka yang dihapus dari tatanan namun tidak dari sejarah.",
+      "The premium edition of the Outcast: a dark hood, candlelight and a tale of those erased from the order but not from history."
+     ],
+     "catatan": null,
+     "berkas": "002"
+    },
+    {
+     "judul": [
+      "Orang Seberang — Edisi Premium",
+      "Outlander — Premium Edition"
+     ],
+     "narasi": [
+      "Edisi premium sang Orang Seberang, pengembara yang membawa angin dari negeri jauh ke dalam bingkai emas kerajaan.",
+      "The premium edition of the Outlander, a wanderer who carries the wind of distant lands into the kingdom’s golden frame."
+     ],
+     "catatan": null,
+     "berkas": "003"
+    },
+    {
+     "judul": [
+      "Pekerja Terikat — Kerajaan Yaser",
+      "Bonded Worker — Yaser Kingdom"
+     ],
+     "narasi": null,
+     "catatan": "The Bonded Worker of Yaser Kingdom exists in a space carefully designed to avoid uncomfortable words. Not a slave, officially. Not free, in practice. Bound by debt, contract, or inherited obligation, their labor belongs to the system long before their life does.\nBonded workers sign agreements they cannot escape. Debts grow faster than wages. Terms are written by those who never intend to honor balance. Each day worked only deepens the chain, not loosens it. Freedom is always promised, always postponed.",
+     "berkas": "004"
+    },
+    {
+     "judul": [
+      "Buruh Tani — Kerajaan Yaser",
+      "Peasant Laborer — Yaser Kingdom"
+     ],
+     "narasi": null,
+     "catatan": "Neither owned like a slave nor protected like a citizen, the peasant exists in a gray space of necessity. Their worth is measured solely by output. When the work stops, so does their relevance.",
+     "berkas": "005"
+    },
+    {
+     "judul": [
+      "Hamba Tanah — Kerajaan Yaser",
+      "Landbound Serf — Yaser Kingdom"
+     ],
+     "narasi": null,
+     "catatan": "The Landbound Serf of Yaser Kingdom is bound not by chains, but by birth. Tied to soil that is never owned, only worked. Their labor sustains the kingdom’s wealth, yet the wealth never reaches them. They are not slaves, but freedom is not theirs either. Obligation replaces choice.\nA serf is born into duty. The land determines their future before they speak their first word. Harvests are demanded, rents enforced, and movement restricted. Leaving the land is a crime. Remaining on it is survival. Advancement is structurally impossible, not by failure, but by design.",
+     "berkas": "006"
+    },
+    {
+     "judul": [
+      "Kaum Merdeka — Kerajaan Yaser",
+      "Free Folk — Yaser Kingdom"
+     ],
+     "narasi": null,
+     "catatan": "The Free Folk of Yaser Kingdom exist beyond the borders of order, neither bound by the crown nor protected by it. They hold no citizenship records, no licenses, no guarantees. Their freedom is absolute, and so is their vulnerability. What they gain in autonomy, they pay for in uncertainty.",
+     "berkas": "007"
+    },
+    {
+     "judul": [
+      "Warga Biasa — Kerajaan Yaser",
+      "Common Citizen — Yaser Kingdom"
+     ],
+     "narasi": null,
+     "catatan": "The Common Citizen of Yaser Kingdom represents the silent majority upon which the entire realm stands. Neither privileged nor oppressed, his existence is defined by stability rather than ambition. He holds no titles, no licenses, no insignias of authority. Yet his name is recorded, his taxes are paid, and his presence is counted. That alone grants him legitimacy.",
+     "berkas": "008"
+    },
+    {
+     "judul": [
+      "Perajin Berizin — Kerajaan Yaser",
+      "Licensed Craftsman — Yaser Kingdom"
+     ],
+     "narasi": null,
+     "catatan": "The Licensed Craftsman of Yaser Kingdom represents skill recognized by authority, not inherited privilege. His license is not decorative. It is earned through years of proven mastery, inspection, and trust granted by the crown and the guilds alike.",
+     "berkas": "009"
+    },
+    {
+     "judul": [
+      "Kepala Serikat — Kerajaan Yaser",
+      "Guildmaster — Yaser Kingdom"
+     ],
+     "narasi": null,
+     "catatan": "The Guildmaster of Yaser Kingdom stands at the center of collective power. Not appointed by birthright, nor crowned by royal blood, his authority is forged through unity, trust, and shared interest. Where nobles rule by decree, the Guildmaster rules by consensus and results.",
+     "berkas": "010"
+    },
+    {
+     "judul": [
+      "Saudagar Bertitah — Kerajaan Yaser",
+      "Chartered Merchant — Yaser Kingdom"
+     ],
+     "narasi": null,
+     "catatan": "The Chartered Merchant of Yaser Kingdom operates where wealth becomes authority and paperwork outweighs swords. Granted exclusive licenses by royal decree, he moves goods, contracts, and influence through the arteries of the realm with quiet precision. His power is not loud, but it is sanctioned, documented, and protected by the crown itself.",
+     "berkas": "011"
+    },
+    {
+     "judul": [
+      "Warga Istana Kerajaan Luar — Kerajaan Yaser",
+      "Royal Citizen of the Outer Kingdom — Yaser Kingdom"
+     ],
+     "narasi": null,
+     "catatan": "The Royal Citizen of the Outer Kingdom stands beyond the palace walls, yet firmly within the kingdom’s gravitational pull. Not cloistered in royal halls, not lost among the common masses, he occupies a deliberate middle ground where opportunity exists without intimacy, and privilege is earned through distance rather than favor.",
+     "berkas": "012"
+    },
+    {
+     "judul": [
+      "Warga Istana Kerajaan Dalam — Kerajaan Yaser",
+      "Royal Citizen of the Inner Kingdom — Yaser Kingdom"
+     ],
+     "narasi": null,
+     "catatan": "The Royal Citizen of the Inner Kingdom represents a rare class of privilege defined not by display, but by proximity. Neither ruler nor servant, he exists within the protected heart of the realm, where trust matters more than titles and loyalty is measured in silence rather than ceremony.",
+     "berkas": "013"
+    },
+    {
+     "judul": [
+      "Seniman Istana — Kerajaan Yaser",
+      "Court Artisan — Yaser Kingdom"
+     ],
+     "narasi": null,
+     "catatan": "The Court Artisan is the unseen architect of the kingdom’s identity. While others secure borders and sign treaties, he shapes how Yaser Kingdom is remembered. Through pigment, form, and detail, he transforms power into beauty and legacy into permanence.\nA master of refined craft and disciplined imagination, he works within the royal court to translate authority into elegance. Every mural, emblem, and ceremonial design carries intention. Nothing is ornamental by accident. Each stroke reinforces prestige, unity, and the quiet confidence of a civilization at its peak.",
+     "berkas": "014"
+    },
+    {
+     "judul": [
+      "Pengawal Bangsawan — Kerajaan Yaser",
+      "Noble Guardian — Yaser Kingdom"
+     ],
+     "narasi": null,
+     "catatan": "The Noble Guardian stands as the embodiment of honor forged into steel. He is not a warrior driven by conquest, nor a knight chasing glory. He exists for one purpose only: to protect what must endure. The throne. The people. The values that define the Yaser Kingdom.\nBound by oath and tempered by discipline, he serves as the living shield of the realm. His presence alone steadies courts and calms unrest, for where he stands, betrayal hesitates and violence reconsiders. Every scar carried beneath his armor is a silent testament to vows kept rather than victories claimed.",
+     "berkas": "015"
+    },
+    {
+     "judul": [
+      "Diplomat Agung — Kerajaan Yaser",
+      "High Diplomat — Yaser Kingdom"
+     ],
+     "narasi": null,
+     "catatan": "The High Diplomat is the living bridge between Yaser Kingdom and the outside world. Where armies would fail and gold would provoke resistance, his words succeed. Every alliance, treaty, and fragile peace bears his signature, sealed not only with wax, but with intent.\nHe understands that influence does not always arrive with banners and blades. It arrives through patience, leverage, and the careful reading of human ambition. Kings listen to him. Rivals underestimate him. Empires expand quietly under his guidance.",
+     "berkas": "016"
+    },
+    {
+     "judul": [
+      "Arsiparis Kerajaan — Kerajaan Yaser",
+      "Royal Archivist — Yaser Kingdom"
+     ],
+     "narasi": null,
+     "catatan": "The Royal Archivist is the keeper of everything the kingdom was, is, and fears to forget. Within towering shelves and candlelit halls, he safeguards treaties, forbidden texts, royal bloodlines, and wars erased from public memory.\nNothing of importance escapes his record.\nNothing of consequence is truly lost.",
+     "berkas": "017"
+    },
+    {
+     "judul": [
+      "Ahli Siasat Agung — Kerajaan Yaser",
+      "Grand Strategist — Yaser Kingdom"
+     ],
+     "narasi": null,
+     "catatan": "The Grand Strategist is the kingdom’s greatest weapon. While generals command armies, he commands outcomes. Every fortress placement, supply route, and battlefield maneuver is calculated years in advance.\nHe studies silence, probability, and human weakness.\nHe does not rush. He predicts.",
+     "berkas": "018"
+    },
+    {
+     "judul": [
+      "Bendahara Agung — Kerajaan Yaser",
+      "Master of Treasury — Yaser Kingdom"
+     ],
+     "narasi": null,
+     "catatan": "The Master of Treasury stands at the core of Yaser Kingdom’s dominance. Every coin, treaty, and trade route passes through his command. Clad in emerald-gilded regalia, he represents calculated power, not brute force.\nHe does not rule by sword.\nHe rules by balance sheets, leverage, and silence.",
+     "berkas": "019"
+    },
+    {
+     "judul": [
+      "Panglima Perang Kerajaan — Kerajaan Yaser",
+      "Royal War Commander — Yaser Kingdom"
+     ],
+     "narasi": null,
+     "catatan": "The Royal War Commander of the Yaser Kingdom is the living embodiment of calculated violence and disciplined conquest. Where chaos reigns on the battlefield, his presence imposes order. A supreme tactician forged through campaigns rather than ceremony, he commands armies not by volume, but by inevitability. Every formation, every advance, every decisive strike unfolds according to his design.",
+     "berkas": "020"
+    },
+    {
+     "judul": [
+      "Kanselir Dewan Tinggi — Kerajaan Yaser",
+      "High Council Chancellor — Yaser Kingdom"
+     ],
+     "narasi": null,
+     "catatan": "The High Council Chancellor of the Yaser Kingdom stands as the supreme architect of law, governance, and statecraft. While kings command armies and wear crowns, it is the Chancellor who designs the structure that allows power to function at all. Armed not with steel, but with statutes, decrees, and precedent, this figure governs the realm through calculated order and institutional authority. Every policy enacted, every succession legitimized, and every conflict sanctioned bears the unseen imprint of this office",
+     "berkas": "021"
+    },
+    {
+     "judul": [
+      "Permaisuri Agung — Kerajaan Yaser",
+      "Grand Royal Consort — Yaser Kingdom"
+     ],
+     "narasi": null,
+     "catatan": "The Grand Royal Consort of the Yaser Kingdom stands as the living bridge between sovereignty and counsel, intimacy and authority. Neither merely ceremonial nor overtly commanding, this figure wields power through proximity to the crown itself. As the king’s most trusted confidant, the Consort shapes decisions before they ever reach the throne, guiding policy, diplomacy, and succession with quiet mastery. Draped in opulence and bearing symbols of sanctioned influence, the Consort embodies legitimacy granted not by birthright alone, but by unwavering trust.",
+     "berkas": "022"
+    },
+    {
+     "judul": [
+      "Raja Agung — Kerajaan Yaser",
+      "Supreme King — Yaser Kingdom"
+     ],
+     "narasi": null,
+     "catatan": "The Supreme King of the Yaser Kingdom stands as the final authority from which all power descends. Crowned by conquest, legitimacy, and unbroken rule, his presence defines law rather than obeys it. Courts exist to carry out his will. Armies move because he decides history should change direction.\nClad in regal armor marked by the crimson sigil of sovereignty, he embodies stability forged through dominance. His reign is not debated, not balanced, and not shared. Every treaty, war, and era bends toward his command.",
+     "berkas": "023"
+    }
+   ]
+  },
+  {
+   "slug": "kerajaan-besi",
+   "nama": [
+    "Kerajaan Besi — Balairung Para Penguasa",
+    "The Iron Kingdom — Hall of Sovereigns"
+   ],
+   "desk": [
+    "Dewan agung Kerajaan Besi: Penguasa Dewa Besi, kanselir, panglima, bendahara, dan para penjaga yang menempa kekuasaan dengan disiplin dan api.",
+    "The high council of the Iron Kingdom: the Iron God Sovereign, chancellor, commander, treasurer and the guardians who forge power with discipline and fire."
+   ],
+   "karya": [
+    {
+     "judul": [
+      "Saudagar Bertitah — Kerajaan Besi",
+      "Chartered Merchant — Iron Kingdom"
+     ],
+     "narasi": null,
+     "catatan": "The Chartered Merchant operates under royal sanction, holding exclusive rights granted by the Iron Kingdom itself. His wealth is not inherited but accumulated through trade routes, negotiated influence, and carefully maintained alliances.\nClad in refined yet practical attire, he stands at the intersection of commerce and power. Markets move at his word, goods flow by his permission, and even nobles acknowledge his leverage.",
+     "berkas": "001"
+    },
+    {
+     "judul": [
+      "Warga Istana Kerajaan Luar — Kerajaan Besi",
+      "Royal Citizen of the Outer Kingdom — Iron Kingdom"
+     ],
+     "narasi": null,
+     "catatan": "The Royal Citizen of the Outer Kingdom lives within the protection and prosperity of the Iron Kingdom, yet remains outside its innermost circle. He enjoys stability, quality of life, and limited access to power, earned through loyalty rather than lineage.\nWell-dressed and composed, he represents the respected class that sustains the kingdom’s strength. Close enough to benefit from royal favor, distant enough to remain grounded in the realm beyond the palace walls.",
+     "berkas": "002"
+    },
+    {
+     "judul": [
+      "Warga Istana Kerajaan Dalam — Kerajaan Besi",
+      "Royal Citizen of the Inner Kingdom — Iron Kingdom"
+     ],
+     "narasi": null,
+     "catatan": "The Royal Citizen belongs to the innermost circle of the Iron Kingdom. Neither ruler nor servant, he lives close to power without chasing it. His status is inherited through trust, proximity, and quiet recognition.\nDressed with refined simplicity, his presence reflects privilege without excess. He enjoys protections, knowledge, and access denied to common folk, yet carries himself with restraint and dignity",
+     "berkas": "003"
+    },
+    {
+     "judul": [
+      "Seniman Istana — Kerajaan Besi",
+      "Court Artisan — Iron Kingdom"
+     ],
+     "narasi": null,
+     "catatan": "The Court Artisan is the soul behind the Iron Kingdom’s elegance and identity. A master creator whose hands shape beauty into legacy, every work he crafts reflects power through refinement rather than force.\nFrom sacred artifacts to royal masterpieces, his creations define the culture of the court and immortalize the kingdom’s greatness.\nHe does not command armies, yet his influence endures longer than steel or bloodlines.\nThis NFT represents creativity, refinement, and the quiet authority of art that shapes history itself",
+     "berkas": "004"
+    },
+    {
+     "judul": [
+      "Pengawal Bangsawan — Kerajaan Besi",
+      "Noble Guardian — Iron Kingdom"
+     ],
+     "narasi": null,
+     "catatan": "The Noble Guardian stands as the living shield of the Iron Kingdom’s honor and legacy. Bound by oath and tradition, he defends the throne not for glory, but for duty.\nArmored in symbols of loyalty and resolve, his presence alone is a warning. No betrayal passes. No threat advances. His strength is unwavering, his purpose absolute.\nThis NFT represents loyalty, protection, and power anchored in unwavering principles.\nCreated for collectors who value steadfast honor and the quiet strength that holds kingdoms together",
+     "berkas": "005"
+    },
+    {
+     "judul": [
+      "Diplomat Agung — Kerajaan Besi",
+      "High Diplomat — Iron Kingdom"
+     ],
+     "narasi": null,
+     "catatan": "The High Diplomat is the voice and face of the Iron Kingdom beyond its borders. Through words, treaties, and calculated alliances, he bends rival powers without raising a blade.\nClad in refined regalia and bearing sealed accords, his influence flows through negotiation, persuasion, and strategic restraint. Where armies would fail, his diplomacy prevails.\nThis NFT represents soft power, political mastery, and dominance achieved through intellect and presence.",
+     "berkas": "006"
+    },
+    {
+     "judul": [
+      "Arsiparis Kerajaan — Kerajaan Besi",
+      "Royal Archivist — Iron Kingdom"
+     ],
+     "narasi": null,
+     "catatan": "The Royal Archivist is the eternal guardian of the Iron Kingdom’s knowledge, history, and forgotten truths. Within his care lie the chronicles of kings, wars, and secrets that shape the fate of empires.\nSurrounded by ancient tomes and illuminated by candlelight, he preserves wisdom that outlives rulers and outlasts kingdoms. His authority is quiet, absolute, and timeless.\nThis NFT represents intellectual legacy, historical permanence, and power rooted in knowledge rather than command.",
+     "berkas": "007"
+    },
+    {
+     "judul": [
+      "Ahli Siasat Agung — Kerajaan Besi",
+      "Grand Strategist — Iron Kingdom"
+     ],
+     "narasi": null,
+     "catatan": "The Grand Strategist is the unseen architect behind every victory of the Iron Kingdom. Where others see conflict, he sees patterns. Where others act, he plans outcomes years in advance.\nSeated before maps and pieces of war, his mind commands armies, economies, and futures without lifting a blade. His strength lies in foresight, calculation, and absolute clarity of purpose.",
+     "berkas": "008"
+    },
+    {
+     "judul": [
+      "Bendahara Agung — Kerajaan Besi",
+      "Master of Treasury — Iron Kingdom"
+     ],
+     "narasi": null,
+     "catatan": "The Master of the Treasury is the ultimate guardian of wealth within the Iron Kingdom. Every coin, reserve, and resource passes through his authority. Wars rise or fall by his approval. Kingdoms endure by his calculations.\nAdorned in symbols of prosperity and control, he governs economic stability with precision and restraint. His power is measured, absolute, and impossible to challenge.",
+     "berkas": "009"
+    },
+    {
+     "judul": [
+      "Panglima Perang Kerajaan — Kerajaan Besi",
+      "Royal War Commander — Iron Kingdom"
+     ],
+     "narasi": null,
+     "catatan": "The Royal War Commander is the supreme architect of conquest and defense within the Iron Kingdom. A master strategist and undefeated general, he leads armies not through chaos, but through absolute discipline and calculated dominance.\nClad in battle-worn royal armor and crowned by honor, his presence on the battlefield turns conflict into certainty. Every campaign ends the same way. Victory.\nThis NFT embodies martial supremacy, tactical brilliance, and unbreakable resolve.\nForged for collectors who value strength backed by intellect, and power proven through triumph",
+     "berkas": "010"
+    },
+    {
+     "judul": [
+      "Kanselir Dewan Tinggi — Kerajaan Besi",
+      "High Council Chancellor — Iron Kingdom"
+     ],
+     "narasi": null,
+     "catatan": "The High Council Chancellor is the architect of order within the Iron Kingdom. As the supreme authority of the governing council, he shapes law, policy, and the direction of the realm with calculated precision.",
+     "berkas": "011"
+    },
+    {
+     "judul": [
+      "Permaisuri Agung — Kerajaan Besi",
+      "Grand Royal Consort — Iron Kingdom"
+     ],
+     "narasi": null,
+     "catatan": "The Grand Royal Consort stands at the inner circle of absolute power. Neither ruler nor subject, he is the unseen force behind the throne.\nAs the monarch’s closest advisor and intimate confidant, his influence shapes decisions, alliances, and the fate of the Iron Kingdom itself. Clad in refined regalia and adorned with royal insignia, his authority is subtle, calculated, and undeniable.",
+     "berkas": "012"
+    },
+    {
+     "judul": [
+      "Penguasa Dewa Besi — Kerajaan Besi",
+      "Iron God Sovereign — Iron Kingdom"
+     ],
+     "narasi": null,
+     "catatan": "The Iron God Sovereign is the absolute embodiment of dominion, authority, and divine command. Born from fire and forged by unyielding will, he rules not through force alone, but through destiny itself.\nHis crown signifies divine legitimacy. His armor represents an empire that cannot fall. Every detail reflects power refined into permanence.\nThis NFT is crafted for elite collectors who understand that true value lies in symbolism, scarcity, and narrative strength. Ownership is not decoration. It is declaration.",
+     "berkas": "013"
+    }
+   ]
+  },
+  {
+   "slug": "mahkota-muda",
+   "nama": [
+    "Mahkota Muda",
+    "The Young Crown"
+   ],
+   "desk": [
+    "Kisah seorang penguasa muda dan lingkaran terdekatnya — takdir yang dipikul sebelum waktunya.",
+    "The story of a young sovereign and his inner circle — a destiny carried before its time."
+   ],
+   "karya": [
+    {
+     "judul": [
+      "Kanselir Dewan Tinggi — Mahkota Muda",
+      "High Council Chancellor — The Young Crown"
+     ],
+     "narasi": null,
+     "catatan": "The High Council Chancellor is the unseen axis upon which the Iron Kingdom turns. Neither crowned nor celebrated, this figure governs from shadow and statute, executing the will of the realm with absolute precision. Clad in austere ceremonial robes marked by ancient sigils of authority, the Chancellor represents law stripped of vanity and power without spectacle.",
+     "berkas": "001"
+    },
+    {
+     "judul": [
+      "Penguasa Tertinggi — Mahkota Muda",
+      "Supreme Sovereign — The Young Crown"
+     ],
+     "narasi": null,
+     "catatan": "The Supreme Sovereign stands at the absolute center of the Iron Kingdom, where authority is not inherited by age, but by destiny. Crowned with sigils forged from ancient vows and crystalline power, this ruler embodies command over flame, steel, and unbroken law. The scepter, alive with arcane light, signifies dominion not only over armies and borders, but over time itself. Draped in ceremonial armor that merges regality with warfare, the Sovereign represents a reign that does not decay, hesitate, or retreat",
+     "berkas": "002"
+    },
+    {
+     "judul": [
+      "Permaisuri Agung — Mahkota Muda",
+      "Grand Royal Consort — The Young Crown"
+     ],
+     "narasi": null,
+     "catatan": "Clad in crimson and gold, the Grand Royal Consort stands as the living seal of the Iron Kingdom’s continuity. Though youthful in form, this figure represents an authority that does not waver with age. The crown is not ornamental. It is a binding oath. The scepter is not ceremonial. It is a symbol of guardianship over law, lineage, and loyalty. Every gem confirms alliance, every thread of fur and metal speaks of protection earned through generations of sacrifice.",
+     "berkas": "003"
+    },
+    {
+     "judul": [
+      "Penguasa Muda — Mahkota Muda",
+      "Young Sovereign — The Young Crown"
+     ],
+     "narasi": null,
+     "catatan": "At the center of the Iron Kingdom stands a young sovereign, crowned not by age but by destiny. Surrounded by an army forged through discipline, loyalty, and steel, this ruler embodies a legacy older than the throne itself. Every armor bears the weight of history, every gaze sworn to protect the future. Power here is not inherited lightly",
+     "berkas": "004"
+    },
+    {
+     "judul": [
+      "Aurelion Caelum Yaser — Mahkota Muda",
+      "Aurelion Caelum Yaser — The Young Crown"
+     ],
+     "narasi": null,
+     "catatan": "Aurelion Caelum Yaser is a ruler born into destiny long before he was allowed to be a child. Beneath his calm expression rests the weight of a kingdom, ancient wars, and a future already written in blood and gold. The sapphire set into his crown signifies a sacred bond with the heavens, while his ornate armor marks him as both royalty and a future conqueror. His gaze is steady, unnervingly composed, as if he already understands that power is not a blessing but a burden that demands sacrifice",
+     "berkas": "005"
+    }
+   ]
+  },
+  {
+   "slug": "kronik-kerajaan",
+   "nama": [
+    "Kronik Kerajaan — Edisi Salon",
+    "Kingdom Chronicles — Salon Edition"
+   ],
+   "desk": [
+    "Edisi salon para tokoh kerajaan, kosmos, dan legenda — potret-potret yang pertama kali diperkenalkan sang seniman kepada publiknya.",
+    "The salon edition of kingdom figures, cosmic visions and legends — the portraits the artist first introduced to the public."
+   ],
+   "karya": [
+    {
+     "judul": [
+      "Mosaik Seribu Wajah",
+      "The Mosaic of a Thousand Faces"
+     ],
+     "narasi": [
+      "Ratusan wajah yang sama dalam ratusan peran, berkumpul di bawah langit berbintang sementara satu sosok di tengah memegang kristal bercahaya. Tentang satu jiwa yang hidup dalam banyak kemungkinan.",
+      "Hundreds of the same face in hundreds of roles, gathered beneath a starry sky while one figure at the centre holds a glowing crystal. A work about one soul living many possibilities."
+     ],
+     "catatan": null,
+     "berkas": "001"
+    },
+    {
+     "judul": [
+      "Pembawa Bulan",
+      "The Moon Bearer"
+     ],
+     "narasi": [
+      "Dengan kedua tangan terangkat, seorang lelaki menopang bulan purnama yang menyala di tepiannya oleh api senja. Keyakinan digambarkan sebagai cahaya yang berani diangkat tinggi-tinggi.",
+      "With both hands raised, a man holds up a full moon whose rim burns with sunset fire. Belief pictured as a light one dares to lift high."
+     ],
+     "catatan": null,
+     "berkas": "002"
+    },
+    {
+     "judul": [
+      "Rantai Planet Merah",
+      "Chains of the Red Planet"
+     ],
+     "narasi": [
+      "Seorang lelaki menahan sebuah planet merah dengan rantai besi di bawah langit bergemuruh. Bukan untuk menguasainya, melainkan untuk menjaga agar dunia tidak jatuh.",
+      "A man restrains a red planet with iron chains beneath a thundering sky. Not to rule it, but to keep the world from falling."
+     ],
+     "catatan": null,
+     "berkas": "003"
+    },
+    {
+     "judul": [
+      "Penjaga Bara Kosmis",
+      "Keeper of the Cosmic Ember"
+     ],
+     "narasi": [
+      "Berpeci rajut dan berbalut kain hangat, seorang lelaki tersenyum sambil menggenggam bara kecil yang bercahaya di tengah kosmos. Kearifan yang tenang, cahaya yang dijaga dengan sabar.",
+      "In a knitted cap and warm cloth, a man smiles while cradling a small glowing ember in the middle of the cosmos. Quiet wisdom, a light kept with patience."
+     ],
+     "catatan": null,
+     "berkas": "004"
+    },
+    {
+     "judul": [
+      "Kelas Terbelenggu — Kerajaan Yaser",
+      "Enslaved Class — Yaser Kingdom"
+     ],
+     "narasi": [
+      "Kartu potret berbingkai emas dari lapisan terbawah Kerajaan Yaser: manusia yang hidupnya ditentukan oleh kepemilikan, kerja, dan perintah. Karya tentang martabat yang tetap menyala bahkan tanpa suara.",
+      "A gold-framed portrait card of the lowest stratum of the Yaser Kingdom: people whose lives are defined by ownership, labour and command. A work about dignity that still glows even without a voice."
+     ],
+     "catatan": null,
+     "berkas": "005"
+    },
+    {
+     "judul": [
+      "Terbuang dari Kerajaan",
+      "Kingdom Outcast"
+     ],
+     "narasi": [
+      "Dihapus dari tatanan kerajaan, tanpa status dan tanpa perlindungan — namun tetap bernapas di dalam batas-batasnya. Potret berkerudung gelap yang menatap tenang dari balik bingkai emas.",
+      "Erased from the kingdom’s order, without status or protection — yet still breathing within its borders. A dark-hooded portrait gazing calmly from behind a golden frame."
+     ],
+     "catatan": null,
+     "berkas": "006"
+    },
+    {
+     "judul": [
+      "Orang Seberang",
+      "Outlander"
+     ],
+     "narasi": [
+      "Seorang asing yang tersesat ke Kerajaan Yaser: dipahami oleh sedikit orang, tak terikat pada budayanya, dan menjalani hidup di luar tembok yang tak pernah sepenuhnya menolaknya.",
+      "A foreigner who strayed into the Yaser Kingdom: understood by few, unbound by its culture, living beyond walls that never fully reject him."
+     ],
+     "catatan": null,
+     "berkas": "007"
+    },
+    {
+     "judul": [
+      "Pekerja Terikat — Kerajaan Yaser (Salon)",
+      "Bonded Worker — Yaser Kingdom (Salon)"
+     ],
+     "narasi": null,
+     "catatan": "The Bonded Worker of Yaser Kingdom exists in a space carefully designed to avoid uncomfortable words. Not a slave, officially. Not free, in practice. Bound by debt, contract, or inherited obligation, their labor belongs to the system long before their life does.\nBonded workers sign agreements they cannot escape. Debts grow faster than wages. Terms are written by those who never intend to honor balance. Each day worked only deepens the chain, not loosens it. Freedom is always promised, always...",
+     "berkas": "008"
+    },
+    {
+     "judul": [
+      "Buruh Tani — Kerajaan Yaser (Salon)",
+      "Peasant Laborer — Yaser Kingdom (Salon)"
+     ],
+     "narasi": null,
+     "catatan": "Neither owned like a slave nor protected like a citizen, the peasant exists in a gray space of necessity. Their worth is measured solely by output. When the work stops, so does their relevance.\nPeasant laborers are free in name only. They may move, but rarely far. They may choose, but only between equally exhausting options. Their days are spent in fields, roads, and c...",
+     "berkas": "009"
+    },
+    {
+     "judul": [
+      "Hamba Tanah — Kerajaan Yaser (Salon)",
+      "Landbound Serf — Yaser Kingdom (Salon)"
+     ],
+     "narasi": null,
+     "catatan": "The Landbound Serf of Yaser Kingdom is bound not by chains, but by birth. Tied to soil that is never owned, only worked. Their labor sustains the kingdom’s wealth, yet the wealth never reaches them. They are not slaves, but freedom is not theirs either. Obligation replaces choice.\nA serf is born into duty. The land determines their future before they speak their first word. Harvests are demanded, rents enforced, and movement restricted. Leaving the land is a crime. Remaining on it is surviva...",
+     "berkas": "010"
+    },
+    {
+     "judul": [
+      "Kaum Merdeka — Kerajaan Yaser (Salon)",
+      "Free Folk — Yaser Kingdom (Salon)"
+     ],
+     "narasi": null,
+     "catatan": "The Free Folk of Yaser Kingdom exist beyond the borders of order, neither bound by the crown nor protected by it. They hold no citizenship records, no licenses, no guarantees. Their freedom is absolute, and so is their vulnerability. What they gain in autonomy, they pay for in uncertainty.\nFree Folk live outside the kingdom’s structure by choice or circumstance. Some are wanderers, herders, forest dwellers, or mountain settlers. Others are former ...",
+     "berkas": "011"
+    },
+    {
+     "judul": [
+      "Warga Biasa — Kerajaan Yaser (Salon)",
+      "Common Citizen — Yaser Kingdom (Salon)"
+     ],
+     "narasi": null,
+     "catatan": "The Common Citizen of Yaser Kingdom represents the silent majority upon which the entire realm stands. Neither privileged nor oppressed, his existence is defined by stability rather than ambition. He holds no titles, no licenses, no insignias of authority. Yet his name is recorded, his taxes are paid, and his presence is counted. That alone grants him legitimacy.\nHe lives within the law, benefits from its protection, and is bound by its limits. His daily labor sustains markets, roads, harves...",
+     "berkas": "012"
+    },
+    {
+     "judul": [
+      "Perajin Berizin — Kerajaan Yaser (Salon)",
+      "Licensed Craftsman — Yaser Kingdom (Salon)"
+     ],
+     "narasi": null,
+     "catatan": "The Licensed Craftsman of Yaser Kingdom represents skill recognized by authority, not inherited privilege. His license is not decorative. It is earned through years of proven mastery, inspection, and trust granted by the crown and the guilds alike.\nHe works where raw materials become instruments of survival and progress. Weapons, tools, fittings, and essential structures pass through his hands before reaching soldiers, merchants, and citizens. Every strike of his hammer carries responsibilit...",
+     "berkas": "013"
+    },
+    {
+     "judul": [
+      "Kepala Serikat — Kerajaan Yaser (Salon)",
+      "Guildmaster — Yaser Kingdom (Salon)"
+     ],
+     "narasi": null,
+     "catatan": "The Guildmaster of Yaser Kingdom stands at the center of collective power. Not appointed by birthright, nor crowned by royal blood, his authority is forged through unity, trust, and shared interest. Where nobles rule by decree, the Guildmaster rules by consensus and results.\nHe commands the allegiance of craftsmen, traders, laborers, and specialists across the kingdom. Every major guild answers to his word. Production rises or halts at his signal. Prices stabilize or collapse depending on hi...",
+     "berkas": "014"
+    },
+    {
+     "judul": [
+      "Saudagar Bertitah — Kerajaan Yaser (Salon)",
+      "Chartered Merchant — Yaser Kingdom (Salon)"
+     ],
+     "narasi": null,
+     "catatan": "The Chartered Merchant of Yaser Kingdom operates where wealth becomes authority and paperwork outweighs swords. Granted exclusive licenses by royal decree, he moves goods, contracts, and influence through the arteries of the realm with quiet precision. His power is not loud, but it is sanctioned, documented, and protected by the crown itself.\nUnlike common traders bound by guild limits or border taxes, a Chartered Merchant answers directly to the kingdom’s economic charter. He controls suppl...",
+     "berkas": "015"
+    },
+    {
+     "judul": [
+      "Warga Istana Kerajaan Luar — Kerajaan Yaser (Salon)",
+      "Royal Citizen of the Outer Kingdom — Yaser Kingdom (Salon)"
+     ],
+     "narasi": null,
+     "catatan": "The Royal Citizen of the Outer Kingdom stands beyond the palace walls, yet firmly within the kingdom’s gravitational pull. Not cloistered in royal halls, not lost among the common masses, he occupies a deliberate middle ground where opportunity exists without intimacy, and privilege is earned through distance rather than favor.\nHis life unfolds in the outer districts where commerce thrives, alliances are practical, and loyalty is proven through contribution, not ceremony. He benefits from th...",
+     "berkas": "016"
+    },
+    {
+     "judul": [
+      "Hidup yang Sengaja Sederhana",
+      "A Deliberately Simple Life"
+     ],
+     "narasi": null,
+     "catatan": "His life is deliberately simple. No excessive ornament, no loud symbols of power. Yet his access speaks volumes. He walks corridors others never see, lives beyond the noise of the outer kingdom, and understands the rhythm of royal life from within. This is not common citizenship. This is earned belonging.\nSecluded from public spectacle, he embodies stability, continuity, and quiet confidence. His presence reflects a society refined enough to value restraint. Prestige without arrogance. Influ...",
+     "berkas": "017"
+    },
+    {
+     "judul": [
+      "Seniman Istana — Kerajaan Yaser (Salon)",
+      "Court Artisan — Yaser Kingdom (Salon)"
+     ],
+     "narasi": null,
+     "catatan": "The Court Artisan is the unseen architect of the kingdom’s identity. While others secure borders and sign treaties, he shapes how Yaser Kingdom is remembered. Through pigment, form, and detail, he transforms power into beauty and legacy into permanence.\nA master of refined craft and disciplined imagination, he works within the royal court to translate authority into elegance. Every mural, emblem, and ceremonial design carries intention. Nothing is ornamental by accident. Each stroke reinforc...",
+     "berkas": "018"
+    },
+    {
+     "judul": [
+      "Pengawal Bangsawan — Kerajaan Yaser (Salon)",
+      "Noble Guardian — Yaser Kingdom (Salon)"
+     ],
+     "narasi": null,
+     "catatan": "The Noble Guardian stands as the embodiment of honor forged into steel. He is not a warrior driven by conquest, nor a knight chasing glory. He exists for one purpose only: to protect what must endure. The throne. The people. The values that define the Yaser Kingdom.\nBound by oath and tempered by discipline, he serves as the living shield of the realm. His presence alone steadies courts and calms unrest, for where he stands, betrayal hesitates and violence reconsiders. Every scar carried bene...",
+     "berkas": "019"
+    },
+    {
+     "judul": [
+      "Diplomat Agung — Kerajaan Yaser (Salon)",
+      "High Diplomat — Yaser Kingdom (Salon)"
+     ],
+     "narasi": null,
+     "catatan": "The High Diplomat is the living bridge between Yaser Kingdom and the outside world. Where armies would fail and gold would provoke resistance, his words succeed. Every alliance, treaty, and fragile peace bears his signature, sealed not only with wax, but with intent.\nHe understands that influence does not always arrive with banners and blades. It arrives through patience, leverage, and the careful reading of human ambition. Kings listen to him. Rivals underestimate him. Empires expand quietl...",
+     "berkas": "020"
+    },
+    {
+     "judul": [
+      "Ahli Siasat Agung — Kerajaan Yaser (Salon)",
+      "Grand Strategist — Yaser Kingdom (Salon)"
+     ],
+     "narasi": null,
+     "catatan": "Grand Strategist of Yaser Kingdom.\nWars are decided long before they begin.",
+     "berkas": "021"
+    },
+    {
+     "judul": [
+      "Ahli Siasat Agung II — Kerajaan Yaser (Salon)",
+      "Grand Strategist II — Yaser Kingdom (Salon)"
+     ],
+     "narasi": null,
+     "catatan": "Grand Strategist of Yaser Kingdom\nVictories are drafted before swords are drawn",
+     "berkas": "022"
+    },
+    {
+     "judul": [
+      "Bendahara Agung — Kerajaan Yaser (Salon)",
+      "Master of Treasury — Yaser Kingdom (Salon)"
+     ],
+     "narasi": null,
+     "catatan": "Master of Treasury of Yaser Kingdom\nGold does not rule him.\nHe rules where gold flows.",
+     "berkas": "023"
+    },
+    {
+     "judul": [
+      "Panglima Perang Kerajaan — Kerajaan Yaser (Salon)",
+      "Royal War Commander — Yaser Kingdom (Salon)"
+     ],
+     "narasi": null,
+     "catatan": "Royal War Commander of Yaser Kingdom\nVictories are not hoped for.\nThey are calculated.",
+     "berkas": "024"
+    },
+    {
+     "judul": [
+      "Kanselir Dewan Tinggi — Kerajaan Yaser (Salon)",
+      "High Council Chancellor — Yaser Kingdom (Salon)"
+     ],
+     "narasi": null,
+     "catatan": "High Council Chancellor of Yaser Kingdom\nPower doesn’t swing a sword.\nIt signs decrees and reshapes destiny.",
+     "berkas": "025"
+    },
+    {
+     "judul": [
+      "Permaisuri Agung — Kerajaan Yaser (Salon)",
+      "Grand Royal Consort — Yaser Kingdom (Salon)"
+     ],
+     "narasi": null,
+     "catatan": "Grand Royal Consort of Yaser Kingdom\nPower doesn’t always sit on the throne.\nSometimes it stands right beside it.\nLegacy. Influence. Inner circle.",
+     "berkas": "026"
+    },
+    {
+     "judul": [
+      "Raja Agung — Kerajaan Yaser (Salon)",
+      "Supreme King — Yaser Kingdom (Salon)"
+     ],
+     "narasi": null,
+     "catatan": "Supreme King of Yaser Kingdom.\nBukan sekadar raja.\nDia pusat gravitasi takdir, hukum, dan sejarah.\n👑🔥\nLimited artwork. One presence. One authority.",
+     "berkas": "027"
+    },
+    {
+     "judul": [
+      "Saudagar Bertitah — Kerajaan Besi (Salon)",
+      "Chartered Merchant — Iron Kingdom (Salon)"
+     ],
+     "narasi": null,
+     "catatan": "Chartered Merchant of the Iron Kingdom.\nWealth isn’t just gold.\nIt’s access, routes, and influence earned over time.\nSome rule with crowns.\nOthers move kingdoms through trade.\nThis is the latter.",
+     "berkas": "028"
+    },
+    {
+     "judul": [
+      "Dekat dengan Mahkota",
+      "Close to the Crown"
+     ],
+     "narasi": null,
+     "catatan": "Close to the crown.\nNot close enough to touch it.\nRoyal Citizen of the Outer Kingdom.",
+     "berkas": "029"
+    },
+    {
+     "judul": [
+      "Hak Istimewa Tak Pernah Berteriak",
+      "Privilege Doesn’t Shout"
+     ],
+     "narasi": null,
+     "catatan": "Privilege doesn’t shout.\nIt lives quietly behind gates others never pass.\nRoyal Citizen of the Inner Kingdom.\nClose to power. Far from chaos.",
+     "berkas": "030"
+    },
+    {
+     "judul": [
+      "Keindahan adalah Wibawa",
+      "Beauty Is Authority"
+     ],
+     "narasi": null,
+     "catatan": "Beauty is not decoration.\nIt’s authority shaped with patience.\nI don’t rule with steel.\nI shape what the kingdom remembers.\nCourt Artisan of the Iron Kingdom.",
+     "berkas": "031"
+    },
+    {
+     "judul": [
+      "Kesetiaan Tak Bersuara",
+      "Loyalty Isn’t Loud"
+     ],
+     "narasi": null,
+     "catatan": "Loyalty isn’t loud.\nIt stands firm when everything else falls.\nI don’t seek glory.\nI guard it.\nNoble Guardian of the Iron Kingdom.",
+     "berkas": "032"
+    },
+    {
+     "judul": [
+      "Perang Itu Riuh",
+      "Wars Are Loud"
+     ],
+     "narasi": null,
+     "catatan": "Wars are loud.\nDiplomacy is decisive.\nI don’t raise armies.\nI move nations.\nHigh Diplomat of the Iron Kingdom.",
+     "berkas": "033"
+    },
+    {
+     "judul": [
+      "Kuasa Memudar, Catatan Abadi",
+      "Power Fades, Records Remain"
+     ],
+     "narasi": null,
+     "catatan": "Power fades.\nRecords remain.\nI don’t rule the kingdom.\nI preserve its truth.\nRoyal Archivist of the Iron Kingdom.",
+     "berkas": "034"
+    },
+    {
+     "judul": [
+      "Siasat Menentukan Siapa Bertahan",
+      "Strategy Decides Who Survives"
+     ],
+     "narasi": null,
+     "catatan": "Strategy decides who survives.\nPower decides who remains.\nI don’t rush moves.\nI design outcomes.\nGrand Strategist of the Iron Kingdom.",
+     "berkas": "035"
+    },
+    {
+     "judul": [
+      "Tak Lahir dalam Emas",
+      "Not Born into Gold"
+     ],
+     "narasi": null,
+     "catatan": "Not born into gold.\nI learned how to guard it.\nEvery kingdom needs someone who understands value, patience, and control.\nThis is mine.",
+     "berkas": "036"
+    },
+    {
+     "judul": [
+      "Tak Semua Pemimpin Duduk di Takhta",
+      "Not All Leaders Sit on Thrones"
+     ],
+     "narasi": null,
+     "catatan": "Not all leaders sit on thrones.\nSome earn loyalty on the battlefield.\nThe Royal War Commander.\nStrategy, discipline, and absolute dominance.\nThis is not just a character.\nThis is part of a living world.\nand game-ready fantasy design.\n...",
+     "berkas": "037"
+    },
+    {
+     "judul": [
+      "Kuasa Tak Selalu Lantang",
+      "Power Isn’t Always Loud"
+     ],
+     "narasi": null,
+     "catatan": "Power isn’t always loud.\nSome rule through wisdom, vision, and control.\nThis character is part of a larger world.\nA kingdom built on story, detail, and intent.\nand worlds that feel alive.",
+     "berkas": "038"
+    },
+    {
+     "judul": [
+      "Ditempa, Bukan Dilahirkan",
+      "Forged, Not Born"
+     ],
+     "narasi": null,
+     "catatan": "Not everyone is born royal.\nSome are forged by vision, discipline, and legacy.\nThis is not just art.\nThis is a character, a world, a story in motion.\nThis kingdom is just getting started.\n#...",
+     "berkas": "039"
+    },
+    {
+     "judul": [
+      "Ditempa Api dan Besi",
+      "Forged by Fire and Iron"
+     ],
+     "narasi": null,
+     "catatan": "Not just a character.\nA ruler forged by fire, iron, and discipline.\nNo rush. No noise.\nOnly those who understand power, patience, and legacy belong here.",
+     "berkas": "040"
+    }
+   ]
+  },
+  {
+   "slug": "sang-bijak-blockchain",
+   "nama": [
+    "Sang Bijak Blockchain",
+    "Crypto Sage of the Blockchain"
+   ],
+   "desk": [
+    "Sosok bijak penjaga zaman terdesentralisasi: kebijaksanaan, kesabaran, dan pandangan jauh ke depan, dilukis dalam emas dan cahaya.",
+    "The sage who keeps watch over the decentralised age: wisdom, patience and foresight, painted in gold and light."
+   ],
+   "karya": [
+    {
+     "judul": [
+      "Sang Bijak Kripto — Mahakarya I",
+      "Crypto Sage — Flagship I"
+     ],
+     "narasi": null,
+     "catatan": "A flagship masterpiece portraying the Crypto Sage, a symbol of wisdom, authority, and long-term vision within the blockchain realm.\nThis edition represents mastery earned through patience, experience, and restraint rather than speculation or speed.",
+     "berkas": "001"
+    },
+    {
+     "judul": [
+      "Sang Bijak Kripto — Mahakarya II",
+      "Crypto Sage — Flagship II"
+     ],
+     "narasi": null,
+     "catatan": "A flagship masterpiece portraying the Crypto Sage, a symbol of wisdom, authority, and long-term vision within the blockchain realm.\nThis edition represents mastery earned through patience, experience, and restraint rather than speculation or speed.\nEvery detail is composed with intent, reflecting clarity of thought, strategic depth, and quiet influence.",
+     "berkas": "002"
+    },
+    {
+     "judul": [
+      "Sang Bijak Kripto — Mahakarya III",
+      "Crypto Sage — Flagship III"
+     ],
+     "narasi": null,
+     "catatan": "A flagship masterpiece portraying the Crypto Sage, a symbol of wisdom, authority, and long-term vision within the blockchain realm.\nThis edition represents mastery earned through patience, experience, and restraint rather than speculation or speed.\nEvery detail is composed with intent, reflecting clarity of thought, strategic depth, and quiet influence.",
+     "berkas": "003"
+    },
+    {
+     "judul": [
+      "Sang Bijak Kripto — Mahakarya IV",
+      "Crypto Sage — Flagship IV"
+     ],
+     "narasi": null,
+     "catatan": "A flagship masterpiece portraying the Crypto Sage, a symbol of wisdom, authority, and long-term vision within the blockchain realm.\nThis edition represents mastery earned through patience, experience, and restraint rather than speculation or speed.\nEvery detail is composed with intent, reflecting clarity of thought, strategic depth, and quiet influence.",
+     "berkas": "004"
+    },
+    {
+     "judul": [
+      "Sang Bijak Kripto — Mahakarya V",
+      "Crypto Sage — Flagship V"
+     ],
+     "narasi": null,
+     "catatan": "A flagship masterpiece portraying the Crypto Sage, a symbol of wisdom, authority, and long-term vision within the blockchain realm.\nThis edition represents mastery earned through patience, experience, and restraint rather than speculation or speed.\nEvery detail is composed with intent, reflecting clarity of thought, strategic depth, and quiet influence.",
+     "berkas": "005"
+    },
+    {
+     "judul": [
+      "Sang Bijak Kripto — Mahakarya VI",
+      "Crypto Sage — Flagship VI"
+     ],
+     "narasi": null,
+     "catatan": "A flagship masterpiece portraying the Crypto Sage, a symbol of wisdom, authority, and long-term vision within the blockchain realm.\nThis edition represents mastery earned through patience, experience, and restraint rather than speculation or speed.\nEvery detail is composed with intent, reflecting clarity of thought, strategic depth, and quiet influence.",
+     "berkas": "006"
+    },
+    {
+     "judul": [
+      "Sang Bijak Kripto — Mahakarya VII",
+      "Crypto Sage — Flagship VII"
+     ],
+     "narasi": null,
+     "catatan": "A flagship masterpiece portraying the Crypto Sage, a symbol of wisdom, authority, and long-term vision within the blockchain realm.\nThis edition represents mastery earned through patience, experience, and restraint rather than speculation or speed.\nEvery detail is composed with intent, reflecting clarity of thought, strategic depth, and quiet influence.",
+     "berkas": "007"
+    },
+    {
+     "judul": [
+      "Sang Bijak Kripto — Mahakarya VIII",
+      "Crypto Sage — Flagship VIII"
+     ],
+     "narasi": null,
+     "catatan": "A flagship masterpiece portraying the Crypto Sage, a symbol of wisdom, authority, and long-term vision within the blockchain realm.\nThis edition represents mastery earned through patience, experience, and restraint rather than speculation or speed.\nEvery detail is composed with intent, reflecting clarity of thought, strategic depth, and quiet influence.",
+     "berkas": "008"
+    },
+    {
+     "judul": [
+      "Sang Bijak Kripto — Mahakarya IX",
+      "Crypto Sage — Flagship IX"
+     ],
+     "narasi": null,
+     "catatan": "A flagship masterpiece portraying the Crypto Sage, a symbol of wisdom, authority, and long-term vision within the blockchain realm.\nThis edition represents mastery earned through patience, experience, and restraint rather than speculation or speed.\nEvery detail is composed with intent, reflecting clarity of thought, strategic depth, and quiet influence.",
+     "berkas": "009"
+    },
+    {
+     "judul": [
+      "Sang Bijak Kripto — Potret Wibawa",
+      "Crypto Sage — Portrait of Authority"
+     ],
+     "narasi": null,
+     "catatan": "A powerful portrait of a Crypto Sage, a figure of wisdom and authority within the blockchain realm.\nThe character embodies deep knowledge, strategic vision, and calm mastery over decentralized systems.\nEvery detail reflects experience, patience, and influence, symbolizing a guardian of blockchain principles rather than a follower of trends.",
+     "berkas": "010"
+    }
+   ]
+  },
+  {
+   "slug": "veilum",
+   "nama": [
+    "Veilum — Wajah di Balik Cahaya",
+    "Veilum — The Face Behind the Light"
+   ],
+   "desk": [
+    "Potret-potret sang pendiri dalam cahaya kosmis dan emas — identitas, keyakinan, dan masa depan yang ditenun menjadi satu.",
+    "Portraits of the founder in cosmic light and gold — identity, conviction and the future woven into one."
+   ],
+   "karya": [
+    {
+     "judul": [
+      "Sang Pendiri dalam Kode Emas",
+      "The Founder in Golden Code"
+     ],
+     "narasi": [
+      "Di antara simbol-simbol kripto dan kubus kaca yang bercahaya, sang pendiri menatap lurus ke depan — visi tentang nilai yang dibangun di atas kepercayaan.",
+      "Among crypto symbols and a glowing glass cube, the founder looks straight ahead — a vision of value built on trust."
+     ],
+     "catatan": null,
+     "berkas": "001"
+    },
+    {
+     "judul": [
+      "Kartu Veilum Emas",
+      "The Golden Veilum Card"
+     ],
+     "narasi": [
+      "Potret berbingkai kartu koleksi emas dengan lambang-lambang mata uang digital di sudutnya — sebuah tanda pengenal dari zaman baru.",
+      "A portrait framed as a golden collector’s card with digital-currency emblems in its corners — an identity card for a new age."
+     ],
+     "catatan": null,
+     "berkas": "002"
+    },
+    {
+     "judul": [
+      "Wajah Kosmis",
+      "The Cosmic Face"
+     ],
+     "narasi": [
+      "Bintang-bintang menjadi latar, cahaya keemasan menjadi pakaian: potret tenang seorang lelaki di tengah semesta.",
+      "Stars as a backdrop, golden light as clothing: a calm portrait of a man in the middle of the universe."
+     ],
+     "catatan": null,
+     "berkas": "003"
+    },
+    {
+     "judul": [
+      "Veilum",
+      "Veilum"
+     ],
+     "narasi": [
+      "Karya yang memberi nama pada galeri ini: potret dalam bingkai kartu berukir dengan tulisan VEILUM dan liontin bintang yang menyala.",
+      "The work that names this gallery: a portrait in a carved card frame bearing the word VEILUM and a glowing star pendant."
+     ],
+     "catatan": null,
+     "berkas": "004"
+    },
+    {
+     "judul": [
+      "Lima Puluh Wajah — Mahakarya",
+      "Fifty Faces — Masterpiece"
+     ],
+     "narasi": [
+      "Lima puluh tokoh dalam satu panggung, mengelilingi sosok di tengah yang memegang kristal biru. Rangkuman seluruh semesta tokoh sang seniman.",
+      "Fifty characters on one stage, surrounding a central figure who holds a blue crystal. A summary of the artist’s entire universe of characters."
+     ],
+     "catatan": null,
+     "berkas": "005"
+    },
+    {
+     "judul": [
+      "Potret Malam",
+      "Night Portrait"
+     ],
+     "narasi": [
+      "Latar hitam pekat dan cahaya hangat dari samping: potret yang paling jujur — tanpa mahkota, tanpa simbol, hanya tatapan.",
+      "A deep black background and warm side light: the most honest portrait — no crown, no symbols, only the gaze."
+     ],
+     "catatan": null,
+     "berkas": "006"
+    },
+    {
+     "judul": [
+      "Potret Fajar",
+      "Dawn Portrait"
+     ],
+     "narasi": [
+      "Pasangan dari Potret Malam, kini dalam cahaya terang: wajah yang sama, keyakinan yang sama, di hari yang baru.",
+      "The companion to Night Portrait, now in bright light: the same face, the same conviction, on a new day."
+     ],
+     "catatan": null,
+     "berkas": "007"
+    },
+    {
+     "judul": [
+      "Sang Bijak Kripto — Simbol Abadi",
+      "Crypto Sage — Timeless Symbol"
+     ],
+     "narasi": null,
+     "catatan": "The Crypto Sage stands as a timeless symbol of knowledge in the decentralized age. His iconic face carries the weight of countless cycles, booms, crashes, and rebirths of digital empires. Etched into every line is the memory of silent observation, patience, and strategy learned beyond the noise of speculation.",
+     "berkas": "008"
+    },
+    {
+     "judul": [
+      "Veilum — Lambang I",
+      "Veilum — Emblem I"
+     ],
+     "narasi": null,
+     "catatan": "A premium crypto brand symbolizing wisdom, foresight, and silent power.\nVEILUM represents value that is not shouted, but revealed to those who see deeper.\nBorn from insight and shaped by the future, VEILUM stands for clarity in complexity,\nwhere vision becomes value and trust is built beyond noise",
+     "berkas": "009"
+    },
+    {
+     "judul": [
+      "Veilum — Lambang II",
+      "Veilum — Emblem II"
+     ],
+     "narasi": null,
+     "catatan": "A premium crypto brand symbolizing wisdom, foresight, and silent power.\nVEILUM represents value that is not shouted, but revealed to those who see deeper.\nBorn from insight and shaped by the future, VEILUM stands for clarity in complexity,\nwhere vision becomes value and trust is built beyond nois",
+     "berkas": "010"
+    },
+    {
+     "judul": [
+      "Veilum — Lambang III",
+      "Veilum — Emblem III"
+     ],
+     "narasi": null,
+     "catatan": "A premium crypto brand symbolizing wisdom, foresight, and silent power.\nVEILUM represents value that is not shouted, but revealed to those who see deeper.\nBorn from insight and shaped by the future, VEILUM stands for clarity in complexity,\nwhere vision becomes value and trust is built beyond noise",
+     "berkas": "011"
+    }
+   ]
+  },
+  {
+   "slug": "seri-fantasi",
+   "nama": [
+    "Seri Fantasi — Arcel dan Negeri-negeri Ajaib",
+    "Fantasy Series — Arcel and the Wonder Realms"
+   ],
+   "desk": [
+    "Petualangan Arcel melintasi negeri-negeri ajaib: penyihir, pahlawan, kapten laut, pemanah, dan penjelajah gurun.",
+    "Arcel’s adventures across wonder realms: sorcerer, hero, sea captain, archer and desert wanderer."
+   ],
+   "karya": [
+    {
+     "judul": [
+      "Kafilah Lampu Ajaib",
+      "The Caravan of Magic Lamps"
+     ],
+     "narasi": [
+      "Sebuah kafilah petualang bersorban dan berlampu ajaib berkumpul dalam satu panggung — setiap wajah adalah babak lain dari kisah yang sama.",
+      "A caravan of turbaned adventurers with magic lamps gathered on one stage — every face another chapter of the same tale."
+     ],
+     "catatan": null,
+     "berkas": "001"
+    },
+    {
+     "judul": [
+      "Penjelajah Lampu Ajaib",
+      "The Wanderer of the Magic Lamp"
+     ],
+     "narasi": [
+      "Bersorban putih berhias permata biru dan menggenggam lampu emas yang berasap, sang penjelajah tersenyum seolah tahu rahasia padang pasir.",
+      "In a white turban set with a blue jewel and holding a smoking golden lamp, the wanderer smiles as if he knows the desert’s secrets."
+     ],
+     "catatan": null,
+     "berkas": "002"
+    },
+    {
+     "judul": [
+      "Penjelajah Lampu Ajaib II",
+      "The Wanderer of the Magic Lamp II"
+     ],
+     "narasi": [
+      "Varian kedua sang penjelajah, lebih dekat dan lebih hangat — asap lampu ajaib melingkar seperti doa yang dikabulkan.",
+      "The wanderer’s second variant, closer and warmer — the lamp’s smoke curls like a granted prayer."
+     ],
+     "catatan": null,
+     "berkas": "003"
+    },
+    {
+     "judul": [
+      "Pembawa Lentera",
+      "The Lantern Bearer"
+     ],
+     "narasi": [
+      "Bermantel hijau berhias emas, Arcel mengangkat lentera menembus gelap dan menggenggam tasbih di tangan lainnya. Penjelajah yang membawa cahaya untuk orang lain.",
+      "In a green coat trimmed with gold, Arcel lifts a lantern into the dark, prayer beads in his other hand. An explorer who carries light for others."
+     ],
+     "catatan": null,
+     "berkas": "004"
+    },
+    {
+     "judul": [
+      "Pendekar Mantel Hijau",
+      "The Green-Coated Swordsman"
+     ],
+     "narasi": [
+      "Pedang melengkung terhunus, tali tergulung di tangan, dan langkah yang siap berlari: Arcel dalam wujud pendekar pengembara.",
+      "Curved blade drawn, rope coiled in hand and a stride ready to run: Arcel as a wandering swordsman."
+     ],
+     "catatan": null,
+     "berkas": "005"
+    },
+    {
+     "judul": [
+      "Kapten Biru",
+      "The Blue Captain"
+     ],
+     "narasi": [
+      "Topi kapten, mantel biru bertabur emas, dan pedang di udara — Arcel memimpin pelayaran menuju pulau-pulau yang belum bernama.",
+      "A captain’s hat, a blue coat studded with gold and a sword in the air — Arcel leads a voyage toward islands yet unnamed."
+     ],
+     "catatan": null,
+     "berkas": "006"
+    },
+    {
+     "judul": [
+      "Kapten di Geladak",
+      "Captain on Deck"
+     ],
+     "narasi": [
+      "Di geladak kapal yang dibelai ombak dan cahaya matahari, sang kapten berdiri di antara peti harta dan layar yang mengembang.",
+      "On a deck washed by waves and sunlight, the captain stands among treasure chests and billowing sails."
+     ],
+     "catatan": null,
+     "berkas": "007"
+    },
+    {
+     "judul": [
+      "Ksatria Bara",
+      "The Ember Knight"
+     ],
+     "narasi": [
+      "Bermantel merah dan bersenjata menyala, sang ksatria bara berjalan di antara percikan api — keberanian yang tak padam.",
+      "In a red cloak with a blazing weapon, the ember knight walks through sparks — courage that never goes out."
+     ],
+     "catatan": null,
+     "berkas": "008"
+    },
+    {
+     "judul": [
+      "Pemanah Rimba",
+      "The Forest Ranger"
+     ],
+     "narasi": [
+      "Busur di punggung, belati di tangan, dan jubah hijau rimba: Arcel sebagai penjaga hutan yang sunyi namun waspada.",
+      "A bow across his back, a dagger in hand and a forest-green cloak: Arcel as a silent, watchful ranger."
+     ],
+     "catatan": null,
+     "berkas": "009"
+    },
+    {
+     "judul": [
+      "Arcel Sang Penyihir",
+      "Arcel the Sorcerer"
+     ],
+     "narasi": [
+      "Topi ungu bertabur bintang dan tongkat berpendar biru — Arcel memanggil cahaya dari ujung tongkatnya, ditandai lencana emas sang penyihir.",
+      "A purple star-scattered hat and a blue-glowing staff — Arcel summons light from its tip, crowned by the sorcerer’s golden badge."
+     ],
+     "catatan": null,
+     "berkas": "010"
+    },
+    {
+     "judul": [
+      "Arcel Sang Pahlawan",
+      "Arcel the Hero"
+     ],
+     "narasi": [
+      "Berbaju zirah dan bermantel merah, pedang tegak di tangan: Arcel dalam wujud pahlawan, dengan lencana emas yang mengukuhkan namanya.",
+      "In armour and a red cloak, sword held high: Arcel as the hero, his name sealed by a golden badge."
+     ],
+     "catatan": null,
+     "berkas": "011"
+    },
+    {
+     "judul": [
+      "Lembar Tokoh Arcel",
+      "The Arcel Character Sheet"
+     ],
+     "narasi": [
+      "Dua puluh satu wujud Arcel dalam satu lembar: penyihir, ksatria, pemanah, kapten, dan petualang — peta lengkap semesta Seri Fantasi.",
+      "Twenty-one guises of Arcel on one sheet: sorcerer, knight, archer, captain and adventurer — the complete map of the Fantasy Series universe."
+     ],
+     "catatan": null,
+     "berkas": "012"
+    },
+    {
+     "judul": [
+      "Doa di Tepi Pantai",
+      "A Prayer by the Shore"
+     ],
+     "narasi": [
+      "Diptik dua suasana: tangan menengadah berdoa di depan masjid putih, dan senyum santai berkacamata di tepi pantai. Iman dan kebahagiaan berjalan berdampingan.",
+      "A diptych of two moods: hands raised in prayer before a white mosque, and a relaxed smile in sunglasses by the beach. Faith and joy walking side by side."
+     ],
+     "catatan": null,
+     "berkas": "013"
+    },
+    {
+     "judul": [
+      "Doa dan Kota Malam",
+      "Prayer and the Night City"
+     ],
+     "narasi": [
+      "Dua wajah dari satu jiwa: tangan yang berdoa dalam cahaya siang, dan jaket kulit di bawah gemerlap kota malam. Tentang tetap berpegang pada akar di tengah dunia modern.",
+      "Two faces of one soul: hands in prayer in daylight, and a leather jacket under the city’s night lights. About holding on to one’s roots in the modern world."
+     ],
+     "catatan": null,
+     "berkas": "014"
+    },
+    {
+     "judul": [
+      "Penjaga Kode",
+      "The Code Keeper"
+     ],
+     "narasi": [
+      "Bermata biru dan berkalung liontin bercahaya, sang penjaga kode berdiri di depan kota digital yang berdenyut — keyakinan yang dilindungi seperti perisai.",
+      "Blue-eyed and wearing a glowing pendant, the code keeper stands before a pulsing digital city — belief protected like a shield."
+     ],
+     "catatan": null,
+     "berkas": "015"
+    }
+   ]
+  },
+  {
+   "slug": "futurisme-nusantara",
+   "nama": [
+    "Futurisme Nusantara",
+    "Nusantara Futurism"
+   ],
+   "desk": [
+    "Mitologi Nusantara yang menyala ke masa depan: ratu ksatria, raja bertasbih, dan makhluk-makhluk penjaga dari api dan permata.",
+    "Nusantara mythology blazing into the future: warrior queens, kings with prayer beads, and guardian beasts of fire and jewels."
+   ],
+   "karya": [
+    {
+     "judul": [
+      "Ratu Ksatria Nusantara",
+      "The Warrior Queen of Nusantara"
+     ],
+     "narasi": [
+      "Seorang ratu berbaju zirah emas menunggang makhluk penjaga yang menyala, di bawah langit api dan bintang. Kekuatan perempuan dalam mitologi masa depan Nusantara.",
+      "A queen in golden armour rides a blazing guardian beast beneath a sky of fire and stars. Feminine power in Nusantara’s future mythology."
+     ],
+     "catatan": null,
+     "berkas": "001"
+    },
+    {
+     "judul": [
+      "Penunggang Kura-kura Purba",
+      "Rider of the Ancient Turtle"
+     ],
+     "narasi": [
+      "Di punggung kura-kura raksasa berhias permata, seorang penjaga duduk tenang di depan air terjun dan hutan yang menyala. Kesabaran sebagai kekuatan tertua.",
+      "On the back of a giant jewelled turtle, a guardian sits calmly before a waterfall and a glowing forest. Patience as the oldest strength."
+     ],
+     "catatan": null,
+     "berkas": "002"
+    },
+    {
+     "judul": [
+      "Poster Futurisme Nusantara",
+      "The Nusantara Futurism Poster"
+     ],
+     "narasi": [
+      "Enam panel dalam satu poster: naga, raja, kuil, dan api — ringkasan visual semesta Futurisme Nusantara.",
+      "Six panels in one poster: dragons, kings, temples and fire — the visual summary of the Nusantara Futurism universe."
+     ],
+     "catatan": null,
+     "berkas": "003"
+    },
+    {
+     "judul": [
+      "Raja Bertasbih",
+      "The King of Prayer Beads"
+     ],
+     "narasi": [
+      "Bermahkota dan berbaju zirah ukir, sang raja menggenggam tongkat berpermata dan untaian tasbih besar, sementara api suci menyala di telapak tangannya.",
+      "Crowned and clad in carved armour, the king holds a jewelled staff and a great string of prayer beads while a sacred flame burns in his palm."
+     ],
+     "catatan": null,
+     "berkas": "004"
+    }
+   ]
+  },
+  {
+   "slug": "bukti-keyakinan",
+   "nama": [
+    "Bukti Keyakinan",
+    "Proof of Belief"
+   ],
+   "desk": [
+    "Empat alegori tentang keyakinan yang dipikul, dijaga, dan dipertahankan — bahkan ketika bebannya sebesar planet.",
+    "Four allegories of belief that is carried, guarded and held — even when its weight is the size of a planet."
+   ],
+   "karya": [
+    {
+     "judul": [
+      "Tak Semua Kekayaan Ditambang",
+      "Not All Wealth Is Mined"
+     ],
+     "narasi": null,
+     "catatan": "Not all wealth is mined. Some is carried.",
+     "berkas": "001"
+    },
+    {
+     "judul": [
+      "Penjaga di Antara Roh dan Kode",
+      "Guardian Between Spirits and Code"
+     ],
+     "narasi": null,
+     "catatan": "Between ancient spirits and digital codes, he safeguards a quiet source of wisdom that outlives empires.",
+     "berkas": "002"
+    },
+    {
+     "judul": [
+      "Beban yang Dipikul",
+      "Burdens to Be Endured"
+     ],
+     "narasi": null,
+     "catatan": "Some burdens are not carried to be solved, only to be endured.",
+     "berkas": "003"
+    },
+    {
+     "judul": [
+      "Planet Berantai",
+      "The Chained Planet"
+     ],
+     "narasi": null,
+     "catatan": "A human figure restrains a planetary mass with chains, not as an act of dominance, but endurance. This image reflects humanity’s quiet resistance against systems too vast to be controlled.",
+     "berkas": "004"
+    }
+   ]
+  },
+  {
+   "slug": "aurelion",
+   "nama": [
+    "Aurelion Sang Bijak",
+    "Aurelion Sage"
+   ],
+   "desk": [
+    "Aurelion, saksi hidup blockchain — bukan dewa, bukan raja, melainkan penjaga ingatan.",
+    "Aurelion, the living witness of the blockchain — not a god, not a king, but a keeper of memory."
+   ],
+   "karya": [
+    {
+     "judul": [
+      "Aurelion Sang Bijak — Saksi yang Hidup",
+      "Aurelion Sage — The Living Witness"
+     ],
+     "narasi": null,
+     "catatan": "Aurelion Sage is the living witness of the blockchain.\nNot a god, not a ruler. A custodian.\nThe crescent and star symbolize guidance and continuity across civilizations.\nThe Earth represents collective human value.\nThe glowing eyes signify awareness beyond time.\nHe exists to observe, verify, and protect truth as it moves through decentralized systems.",
+     "berkas": "001"
+    }
+   ]
+  },
+  {
+   "slug": "kemajemukan",
+   "nama": [
+    "Kemajemukan Satu Kesadaran",
+    "Multiplicity of a Singular Consciousness"
+   ],
+   "desk": [
+    "Satu wajah dalam ratusan rupa: mosaik identitas yang menyatu menjadi satu kesadaran.",
+    "One face in hundreds of guises: a mosaic of identities that becomes a single consciousness."
+   ],
+   "karya": [
+    {
+     "judul": [
+      "Kemajemukan",
+      "Multiplicity"
+     ],
+     "narasi": [
+      "Ratusan wajah dalam satu mosaik kosmis — setiap potret adalah satu kemungkinan, dan semuanya bermuara pada satu kesadaran.",
+      "Hundreds of faces in one cosmic mosaic — every portrait a possibility, all flowing into one consciousness."
+     ],
+     "catatan": null,
+     "berkas": "001"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,339 @@
+/**
+ * axto.io member and admin portal (/api/akun/*), part of the site's function (_worker.js).
+ *
+ * Members sign up and sign in with e-mail and password or with their wallet (a signed message, no transaction), link
+ * their wallets, and see their works and buyback status. The admin desk opens from the logo; the admin signs in with the
+ * same admin account as ulyah.com (password + 2FA code, checked by ulyah.com) or with the wallet that owns the museum's
+ * collections on chain. Records live in the site's private R2 bucket (binding ANGGOTA): one JSON object per document,
+ * unique values claimed with create-once writes, updates by compare-and-swap. No key is stored in the repository: the
+ * session key is created once inside the private bucket.
+ */
+// signature libraries load on first use (bundled into _worker.js; the build imports this module without them)
+let _kripto;
+const kripto = () => (_kripto ||= Promise.all([import('@noble/curves/secp256k1'), import('@noble/hashes/sha3')]).then(([c, h]) => ({ secp256k1: c.secp256k1, keccak_256: h.keccak_256 })));
+
+const enc = new TextEncoder();
+const hex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+const unhex = (h) => { const s = String(h).replace(/^0x/, ''); if (!/^([0-9a-f]{2})*$/i.test(s)) throw new Error('hex'); return Uint8Array.from(s.match(/../g) ?? [], (x) => parseInt(x, 16)); };
+const b64u = (b) => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const acak = (n) => crypto.getRandomValues(new Uint8Array(n));
+const sha = async (s) => hex(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(s))));
+const KUKI = 'axto_sesi';
+const SESI_MS = 30 * 86400_000;
+const SESI_ADMIN_MS = 12 * 3600_000;
+const ULYAH = 'https://api.ulyah.com';
+const RPC = ['https://mainnet.base.org', 'https://base-rpc.publicnode.com', 'https://1rpc.io/base'];
+const EMAIL = /^[^\s@<>"']{1,64}@[^\s@<>"']{1,190}\.[a-z]{2,24}$/i;
+const ALAMAT = /^0x[0-9a-fA-F]{40}$/;
+
+const jawabJson = (o, status = 200, headers = {}) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', ...headers } });
+const tolak = (alasan, status = 400) => jawabJson({ ok: false, alasan }, status);
+
+// ── R2 documents ───────────────────────────────────────────────────────────────────────────────────────────────────
+const JSONH = { httpMetadata: { contentType: 'application/json' } };
+async function baca(B, k) { const o = await B.get(k); return o ? { data: await o.json(), etag: o.etag } : null; }
+async function buatSekali(B, k, data, customMetadata) { return (await B.put(k, JSON.stringify(data), { ...JSONH, customMetadata, onlyIf: { etagDoesNotMatch: '*' } })) !== null; }
+/** compare-and-swap: `ubah` receives the current document and returns the next one (or null to leave it) */
+async function perbarui(B, k, ubah, meta) {
+  for (let i = 0; i < 6; i += 1) {
+    const cur = await baca(B, k);
+    if (!cur) return null;
+    const next = ubah(structuredClone(cur.data));
+    if (!next) return cur.data;
+    const r = await B.put(k, JSON.stringify(next), { ...JSONH, customMetadata: meta?.(next), onlyIf: { etagMatches: cur.etag } });
+    if (r) return next;
+    await new Promise((ok) => setTimeout(ok, 150 * (i + 1)));
+  }
+  throw new Error('sibuk');
+}
+
+// ── keys, passwords, sessions ──────────────────────────────────────────────────────────────────────────────────────
+let kunciSesi;
+async function kunci(B) {
+  if (kunciSesi) return kunciSesi;
+  let k = await baca(B, 'sistem/kunci.json');
+  if (!k) { await buatSekali(B, 'sistem/kunci.json', { sesi: hex(acak(32)), dibuat: Date.now() }); k = await baca(B, 'sistem/kunci.json'); }
+  kunciSesi = await crypto.subtle.importKey('raw', unhex(k.data.sesi), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+  return kunciSesi;
+}
+const hmac = async (B, s) => b64u(new Uint8Array(await crypto.subtle.sign('HMAC', await kunci(B), enc.encode(s))));
+async function hashSandi(sandi, garam = acak(16), putaran = 100_000) {
+  const k = await crypto.subtle.importKey('raw', enc.encode(sandi), 'PBKDF2', false, ['deriveBits']);
+  const h = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: garam, iterations: putaran }, k, 256));
+  return `pbkdf2$${putaran}$${hex(garam)}$${hex(h)}`;
+}
+async function cocokSandi(sandi, simpan) {
+  const [, putaran, garam, h] = String(simpan || '').split('$');
+  if (!h) return false;
+  const coba = (await hashSandi(sandi, unhex(garam), Number(putaran))).split('$')[3];
+  let beda = coba.length ^ h.length;
+  for (let i = 0; i < Math.min(coba.length, h.length); i += 1) beda |= coba.charCodeAt(i) ^ h.charCodeAt(i);
+  return beda === 0;
+}
+async function kukiSesi(B, isi, lama) {
+  const p = b64u(enc.encode(JSON.stringify({ ...isi, e: Date.now() + lama })));
+  return `${KUKI}=${p}.${await hmac(B, p)}; Path=/; Max-Age=${Math.floor(lama / 1000)}; HttpOnly; Secure; SameSite=Lax`;
+}
+const kukiHapus = `${KUKI}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
+async function sesi(request, B) {
+  const m = new RegExp(`(?:^|;\\s*)${KUKI}=([A-Za-z0-9_-]+)\\.([A-Za-z0-9_-]+)`).exec(request.headers.get('cookie') || '');
+  if (!m || (await hmac(B, m[1])) !== m[2]) return null;
+  try {
+    const s = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))));
+    return s.e > Date.now() ? s : null;
+  } catch { return null; }
+}
+
+// ── wallet signatures (personal_sign) ──────────────────────────────────────────────────────────────────────────────
+export async function pulihkanAlamat(pesan, tanda) {
+  const { secp256k1, keccak_256 } = await kripto();
+  const m = enc.encode(pesan);
+  const h = keccak_256(new Uint8Array([...enc.encode(`\x19Ethereum Signed Message:\n${m.length}`), ...m]));
+  const s = unhex(tanda);
+  if (s.length !== 65) throw new Error('tanda');
+  const v = s[64] >= 27 ? s[64] - 27 : s[64];
+  const pub = secp256k1.Signature.fromCompact(s.slice(0, 64)).addRecoveryBit(v).recoverPublicKey(h).toRawBytes(false);
+  return `0x${hex(keccak_256(pub.slice(1)).slice(-20))}`;
+}
+export const pesanMasuk = (host, alamat, nonce, waktu) => `${host} — masuk dengan dompet / sign in with your wallet\n\nAlamat / Address: ${alamat}\nNonce: ${nonce}\nWaktu / Issued at: ${waktu}\n\nTanpa transaksi dan tanpa biaya. / No transaction, no fee.`;
+async function periksaTanda(B, host, pesan, tanda) {
+  const baris = Object.fromEntries(String(pesan).split('\n').map((l) => l.split(': ')).filter((x) => x.length === 2));
+  const alamat = baris['Alamat / Address'], nonce = baris.Nonce;
+  if (!String(pesan).startsWith(`${host} — `) || !ALAMAT.test(alamat || '') || !nonce) throw new Error('pesan');
+  const [n, t, sig] = nonce.split('.');
+  if (!sig || (await hmac(B, `${n}.${t}`)) !== sig || Date.now() - Number(t) > 10 * 60_000) throw new Error('kedaluwarsa');
+  if ((await pulihkanAlamat(pesan, tanda)) !== alamat.toLowerCase()) throw new Error('tanda');
+  if (!(await buatSekali(B, `nonce/${n}.json`, { t: Date.now() }))) throw new Error('kedaluwarsa');
+  return alamat.toLowerCase();
+}
+
+// ── admin: the wallet that owns the museum's collections on chain, or the ulyah.com admin account ─────────────────
+let pemilikKoleksi = { t: 0, set: new Set() };
+async function pemilikRantai(env, origin) {
+  if (Date.now() - pemilikKoleksi.t < 10 * 60_000 && pemilikKoleksi.set.size) return pemilikKoleksi.set;
+  const k = await (await env.ASSETS.fetch(new Request(`${origin}/katalog.json`))).json();
+  const set = new Set();
+  for (const c of k.koleksi ?? []) {
+    for (const url of RPC) {
+      try {
+        const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to: c.alamat, data: '0x8da5cb5b' }, 'latest'] }) });
+        const h = (await r.json())?.result;
+        if (h && h.length >= 66) { set.add(`0x${h.slice(-40)}`.toLowerCase()); break; }
+      } catch {}
+    }
+  }
+  pemilikKoleksi = { t: Date.now(), set };
+  return set;
+}
+async function adminUlyah({ email, sandi, kode }) {
+  if (!/^\d{6}$/.test(String(kode ?? ''))) throw new Error('kode-2fa');
+  const kirim = async (jalur, body) => {
+    const r = await fetch(`${ULYAH}${jalur}`, { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://ulyah.com' }, body: JSON.stringify(body) });
+    let j = {};
+    try { j = await r.json(); } catch {}
+    return { status: r.status, j };
+  };
+  const a = await kirim('/admin/auth/login', { email: String(email).trim(), password: String(sandi) });
+  if (a.status === 429) throw new Error('terlalu-sering');
+  if (a.status === 401) throw new Error(a.j?.code === 'unknown_email' ? 'email' : a.j?.code === 'wrong_password' ? 'sandi' : 'kredensial');
+  if (a.status !== 200) throw new Error('layanan');
+  // 2FA is required: an admin account without it does not open the axto.io desk
+  if (!a.j?.needsTotpCode || !a.j?.pendingToken) throw new Error('wajib-2fa');
+  const b = await kirim('/admin/auth/totp', { pendingToken: a.j.pendingToken, code: String(kode) });
+  if (b.status === 429) throw new Error('terlalu-sering');
+  if (!(b.status === 200 && b.j?.ok)) throw new Error('kode-2fa');
+  return String(email).trim().toLowerCase();
+}
+
+// ── rate limits (per isolate, per minute) ──────────────────────────────────────────────────────────────────────────
+const jatah = new Map();
+function boleh(kunciJatah, maks) {
+  const menit = Math.floor(Date.now() / 60_000);
+  const k = `${kunciJatah}:${menit}`;
+  const n = (jatah.get(k) ?? 0) + 1;
+  jatah.set(k, n);
+  if (jatah.size > 5000) for (const x of jatah.keys()) if (!x.endsWith(`:${menit}`)) jatah.delete(x);
+  return n <= maks;
+}
+
+// ── members ────────────────────────────────────────────────────────────────────────────────────────────────────────
+const metaAnggota = (a) => ({ email: a.email ?? '', nama: (a.nama ?? '').slice(0, 60), dompet: (a.dompet ?? []).join(','), sejak: String(a.sejak) });
+const profil = (a) => ({ id: a.id, email: a.email, nama: a.nama, dompet: a.dompet ?? [], sejak: a.sejak, sandi: Boolean(a.sandi) });
+async function anggotaBaru(B, isi) {
+  const a = { id: hex(acak(12)), email: null, nama: '', sandi: null, dompet: [], sejak: Date.now(), ...isi };
+  await buatSekali(B, `anggota/${a.id}.json`, a, metaAnggota(a));
+  return a;
+}
+async function tautkanDompet(B, id, alamat) {
+  const klaim = await buatSekali(B, `indeks/dompet/${alamat}`, { id });
+  if (!klaim) { const lama = await baca(B, `indeks/dompet/${alamat}`); if (lama?.data?.id !== id) throw new Error('dompet-terpakai'); }
+  return perbarui(B, `anggota/${id}.json`, (a) => (a.dompet.includes(alamat) ? null : { ...a, dompet: [...a.dompet, alamat] }), metaAnggota);
+}
+const KARYA_PESAN = /^atelier\/[a-z0-9-]{2,40}\/\d{1,4}$/;
+const STATUS_PESAN = ['menunggu', 'dihubungi', 'lunas', 'batal'];
+const metaPesan = (d) => ({ karya: d.karya, judul: d.judul ?? '', waktu: String(d.waktu), status: d.status });
+const bersihKode = (k) => String(k || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 32);
+
+/** Handles /api/akun/*; returns null for any other path. */
+export async function akun(request, env) {
+  const url = new URL(request.url);
+  const p = url.pathname;
+  if (!p.startsWith('/api/akun/')) return null;
+  const B = env.ANGGOTA;
+  if (!B) return tolak('belum-siap', 503);
+  const host = url.host;
+  const ip = request.headers.get('cf-connecting-ip') || 'x';
+  if (!boleh(`ip:${ip}`, 60)) return tolak('terlalu-sering', 429);
+  const POST = request.method === 'POST' || request.method === 'DELETE';
+  if (POST) {
+    const asal = request.headers.get('origin');
+    if (asal && new URL(asal).host !== host) return tolak('asal', 403);
+  }
+  let b = {};
+  if (POST) { try { const t = await request.text(); if (t.length > 4096) throw 0; b = t ? JSON.parse(t) : {}; } catch { return tolak('masukan'); } }
+  const s = await sesi(request, B);
+  const jalur = p.slice('/api/akun/'.length);
+  try {
+    // ── session ──
+    if (jalur === 'sesi') {
+      if (!s) return jawabJson({ ok: true, masuk: false });
+      if (s.r === 'admin') return jawabJson({ ok: true, masuk: true, peran: 'admin', admin: s.i });
+      const a = await baca(B, `anggota/${s.i}.json`);
+      return a ? jawabJson({ ok: true, masuk: true, peran: 'anggota', profil: profil(a.data) }) : jawabJson({ ok: true, masuk: false }, 200, { 'set-cookie': kukiHapus });
+    }
+    if (jalur === 'keluar' && POST) return jawabJson({ ok: true }, 200, { 'set-cookie': kukiHapus });
+
+    // ── e-mail and password ──
+    if (jalur === 'daftar' && POST) {
+      const email = String(b.email || '').trim().toLowerCase(), sandi = String(b.sandi || ''), nama = String(b.nama || '').trim().slice(0, 80);
+      if (!EMAIL.test(email)) return tolak('email');
+      if (sandi.length < 8 || sandi.length > 200) return tolak('sandi-pendek');
+      if (!boleh(`daftar:${ip}`, 5)) return tolak('terlalu-sering', 429);
+      const kE = `indeks/email/${await sha(email)}`;
+      const id = hex(acak(12));
+      if (!(await buatSekali(B, kE, { id }))) return tolak('email-terdaftar', 409);
+      const a = await anggotaBaru(B, { id, email, nama, sandi: await hashSandi(sandi) });
+      if (s?.r === 'anggota') { /* signed in by wallet: the e-mail account is new and separate */ }
+      return jawabJson({ ok: true, profil: profil(a) }, 200, { 'set-cookie': await kukiSesi(B, { i: a.id, r: 'anggota' }, SESI_MS) });
+    }
+    if (jalur === 'masuk' && POST) {
+      const email = String(b.email || '').trim().toLowerCase(), sandi = String(b.sandi || '');
+      if (!EMAIL.test(email) || !sandi) return tolak('kredensial', 401);
+      if (!boleh(`masuk:${email}`, 6) || !boleh(`masuk-ip:${ip}`, 12)) return tolak('terlalu-sering', 429);
+      const i = await baca(B, `indeks/email/${await sha(email)}`);
+      const a = i && (await baca(B, `anggota/${i.data.id}.json`));
+      if (!a || !(await cocokSandi(sandi, a.data.sandi))) return tolak('kredensial', 401);
+      return jawabJson({ ok: true, profil: profil(a.data) }, 200, { 'set-cookie': await kukiSesi(B, { i: a.data.id, r: 'anggota' }, SESI_MS) });
+    }
+    if (jalur === 'profil' && POST && s?.r === 'anggota') {
+      const nama = String(b.nama || '').trim().slice(0, 80);
+      const sandiBaru = b.sandi ? String(b.sandi) : null;
+      if (sandiBaru && (sandiBaru.length < 8 || sandiBaru.length > 200)) return tolak('sandi-pendek');
+      const h = sandiBaru ? await hashSandi(sandiBaru) : null;
+      const a = await perbarui(B, `anggota/${s.i}.json`, (x) => ({ ...x, nama, ...(h ? { sandi: h } : {}) }), metaAnggota);
+      return jawabJson({ ok: true, profil: profil(a) });
+    }
+
+    // ── wallet ──
+    if (jalur === 'tantangan') {
+      const alamat = String(url.searchParams.get('alamat') || '');
+      if (!ALAMAT.test(alamat)) return tolak('alamat');
+      const n = b64u(acak(12)), t = Date.now();
+      return jawabJson({ ok: true, pesan: pesanMasuk(host, alamat, `${n}.${t}.${await hmac(B, `${n}.${t}`)}`, new Date(t).toISOString()) });
+    }
+    if (jalur === 'dompet' && POST) {
+      if (!boleh(`dompet:${ip}`, 10)) return tolak('terlalu-sering', 429);
+      const alamat = await periksaTanda(B, host, b.pesan, b.tanda);
+      if (s?.r === 'anggota') {
+        const a = await tautkanDompet(B, s.i, alamat);
+        return jawabJson({ ok: true, profil: profil(a) });
+      }
+      const i = await baca(B, `indeks/dompet/${alamat}`);
+      let a = i && (await baca(B, `anggota/${i.data.id}.json`))?.data;
+      if (!a) {
+        const id = hex(acak(12));
+        if (await buatSekali(B, `indeks/dompet/${alamat}`, { id })) a = await anggotaBaru(B, { id, dompet: [alamat] });
+        else a = (await baca(B, `anggota/${(await baca(B, `indeks/dompet/${alamat}`)).data.id}.json`)).data;
+      }
+      return jawabJson({ ok: true, profil: profil(a) }, 200, { 'set-cookie': await kukiSesi(B, { i: a.id, r: 'anggota' }, SESI_MS) });
+    }
+
+    // ── vouchers (public check) ──
+    if (jalur === 'voucher' && request.method === 'GET') {
+      const v = await baca(B, `voucher/${bersihKode(url.searchParams.get('kode'))}.json`);
+      const d = v?.data;
+      if (!d || !d.aktif || (d.sampai && Date.now() > d.sampai)) return jawabJson({ ok: false, alasan: 'voucher' });
+      return jawabJson({ ok: true, kode: d.kode, persen: d.persen ?? 0, potongan: d.potongan ?? 0, catatan: d.catatan ?? '' });
+    }
+
+    // ── reservations: a member asks for a work sold through the portal (one per member per work) ──
+    if (jalur === 'pesan') {
+      if (s?.r !== 'anggota') return tolak('perlu-masuk', 401);
+      if (request.method === 'GET') {
+        const l = await B.list({ prefix: `pesanan/${s.i}/`, limit: 200, include: ['customMetadata'] });
+        return jawabJson({ ok: true, pesanan: l.objects.map((o) => ({ ...o.customMetadata })) });
+      }
+      const karya = String(b.karya || '');
+      if (!KARYA_PESAN.test(karya)) return tolak('karya');
+      const k = `pesanan/${s.i}/${karya.replace(/\//g, '~')}.json`;
+      if (request.method === 'DELETE') {
+        const ada = await baca(B, k);
+        if (ada && ada.data.status !== 'menunggu') return tolak('diproses', 409);
+        await B.delete(k);
+        return jawabJson({ ok: true });
+      }
+      if (!boleh(`pesan:${s.i}`, 20)) return tolak('terlalu-sering', 429);
+      const d = { karya, anggota: s.i, judul: String(b.judul || '').slice(0, 120), waktu: Date.now(), status: 'menunggu' };
+      const baru = await buatSekali(B, k, d, metaPesan(d));
+      return jawabJson({ ok: true, baru, pesanan: baru ? metaPesan(d) : (await baca(B, k))?.data ?? d });
+    }
+
+    // ── admin ──
+    if (jalur === 'admin/masuk' && POST) {
+      if (!boleh(`admin:${ip}`, 5)) return tolak('terlalu-sering', 429);
+      let siapa;
+      if (b.tanda) {
+        const alamat = await periksaTanda(B, host, b.pesan, b.tanda);
+        if (!(await pemilikRantai(env, url.origin)).has(alamat)) return tolak('bukan-admin', 403);
+        siapa = alamat;
+      } else siapa = await adminUlyah({ email: b.email, sandi: b.sandi, kode: b.kode });
+      return jawabJson({ ok: true }, 200, { 'set-cookie': await kukiSesi(B, { i: siapa, r: 'admin' }, SESI_ADMIN_MS) });
+    }
+    if (jalur.startsWith('admin/')) {
+      if (s?.r !== 'admin') return tolak('perlu-admin', 401);
+      if (jalur === 'admin/anggota') {
+        const l = await B.list({ prefix: 'anggota/', limit: 100, cursor: url.searchParams.get('lanjut') || undefined, include: ['customMetadata'] });
+        return jawabJson({ ok: true, anggota: l.objects.map((o) => ({ id: o.key.slice(8, -5), ...o.customMetadata })), lanjut: l.truncated ? l.cursor : null });
+      }
+      if (jalur === 'admin/pesanan' && request.method === 'GET') {
+        const l = await B.list({ prefix: 'pesanan/', limit: 200, cursor: url.searchParams.get('lanjut') || undefined, include: ['customMetadata'] });
+        return jawabJson({ ok: true, pesanan: l.objects.map((o) => ({ anggota: o.key.split('/')[1], ...o.customMetadata })), lanjut: l.truncated ? l.cursor : null });
+      }
+      if (jalur === 'admin/pesanan' && request.method === 'POST') {
+        const karya = String(b.karya || ''), anggota = String(b.anggota || '');
+        if (!KARYA_PESAN.test(karya) || !/^[a-z0-9]{8,40}$/i.test(anggota) || !STATUS_PESAN.includes(b.status)) return tolak('masukan');
+        const d = await perbarui(B, `pesanan/${anggota}/${karya.replace(/\//g, '~')}.json`, (x) => (x.status === b.status ? null : { ...x, status: b.status, diubah: Date.now(), oleh: s.i }), metaPesan);
+        return d ? jawabJson({ ok: true, pesanan: metaPesan(d) }) : tolak('tidak-ada', 404);
+      }
+      if (jalur === 'admin/voucher' && request.method === 'GET') {
+        const l = await B.list({ prefix: 'voucher/', limit: 500, include: ['customMetadata'] });
+        return jawabJson({ ok: true, voucher: l.objects.map((o) => ({ kode: o.key.slice(8, -5), ...o.customMetadata })) });
+      }
+      if (jalur === 'admin/voucher' && request.method === 'POST') {
+        const kode = bersihKode(b.kode);
+        if (kode.length < 3) return tolak('kode');
+        const d = { kode, persen: Math.max(0, Math.min(100, Number(b.persen) || 0)), potongan: Math.max(0, Number(b.potongan) || 0), sampai: b.sampai ? Date.parse(b.sampai) || null : null, aktif: b.aktif !== false, catatan: String(b.catatan || '').slice(0, 140), oleh: s.i, diubah: Date.now() };
+        await B.put(`voucher/${kode}.json`, JSON.stringify(d), { ...JSONH, customMetadata: { persen: String(d.persen), potongan: String(d.potongan), sampai: d.sampai ? new Date(d.sampai).toISOString().slice(0, 10) : '', aktif: d.aktif ? '1' : '0', catatan: d.catatan } });
+        return jawabJson({ ok: true, voucher: d });
+      }
+      if (jalur === 'admin/voucher' && request.method === 'DELETE') {
+        await B.delete(`voucher/${bersihKode(url.searchParams.get('kode'))}.json`);
+        return jawabJson({ ok: true });
+      }
+    }
+    return tolak('tidak-ada', 404);
+  } catch (e) {
+    const alasan = String(e?.message || 'galat');
+    return tolak(/^[a-z0-9-]{2,24}$/.test(alasan) ? alasan : 'galat', alasan === 'sibuk' ? 503 : 400);
+  }
+}

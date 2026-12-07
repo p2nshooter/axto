@@ -17,9 +17,12 @@
 import { appendFileSync } from 'node:fs';
 import { CRAWLER, JALUR_DINAMIS } from './crawler.mjs';
 
-const PROYEK = 'axto-io';
-const ZONA = 'axto.io';
-const HOST = ['axto.io', 'www.axto.io'];
+// another static site reuses this script with PAGES_PROYEK / PAGES_ZONA / PAGES_WAJIB
+const PROYEK = process.env.PAGES_PROYEK || 'axto-io';
+const ZONA = process.env.PAGES_ZONA || 'axto.io';
+const HOST = [ZONA, `www.${ZONA}`];
+const WAJIB = (process.env.PAGES_WAJIB || '/,/collections/').split(',');
+const PERIKSA = (process.env.PAGES_PERIKSA ?? '/about/,/katalog.json,/sitemap.xml,/robots.txt').split(',').filter(Boolean);
 const BARU = { acc: process.env.CLOUDFLARE_ACCOUNT_ID, key: process.env.CLOUDFLARE_API_KEY, email: process.env.CLOUDFLARE_EMAIL };
 const tunggu = (ms) => new Promise((r) => setTimeout(r, ms));
 const galat = (j) => (j?.errors ?? []).map((e) => `${e.code ?? ''} ${e.message ?? ''}`.trim()).join('; ').replace(/[^\s@'"]+@[^\s@'"]+/g, '…@…');
@@ -51,13 +54,25 @@ async function cekUrl(url, harap = 200, coba = 1) {
   }
 }
 
+// portal member & admin axto.io (/api/akun/*): satu bucket R2 privat di akun yang sama (paket gratis), binding ANGGOTA
+const R2_PORTAL = PROYEK === 'axto-io' ? (process.env.PAGES_R2 ?? 'ANGGOTA=axto-portal') : (process.env.PAGES_R2 ?? '');
+const ikatanR2 = () => Object.fromEntries(R2_PORTAL.split(',').filter(Boolean).map((x) => x.split('=')).map(([b, n]) => [b, { name: n }]));
 function konfig() {
-  // museum murni statis: tanpa fungsi, tanpa variabel; ASAL lama (akun lama) dihapus dari proyek
-  const c = { compatibility_date: '2025-09-01', fail_open: true, env_vars: { ASAL: null } };
+  // museum statis: tanpa variabel; ASAL lama (akun lama) dihapus dari proyek; hanya bucket portal yang terikat
+  const c = { compatibility_date: '2025-09-01', fail_open: true, env_vars: { ASAL: null }, r2_buckets: ikatanR2() };
   return { production: c, preview: c };
+}
+async function bucketPortal() {
+  for (const [, nama] of Object.entries(ikatanR2()).map(([b, v]) => [b, v.name])) {
+    const g = await baru(`/accounts/${BARU.acc}/r2/buckets/${nama}`);
+    if (g.success) continue;
+    const c = await baru(`/accounts/${BARU.acc}/r2/buckets`, { method: 'POST', body: JSON.stringify({ name: nama }) });
+    console.log(`bucket portal: ${c.success ? 'dibuat' : `GAGAL ${c.http} ${galat(c)}`}`);
+  }
 }
 
 async function proyek() {
+  await bucketPortal();
   let g = await baru(`/accounts/${BARU.acc}/pages/projects/${PROYEK}`);
   if (!g.success) {
     const c = await baru(`/accounts/${BARU.acc}/pages/projects`, { method: 'POST', body: JSON.stringify({ name: PROYEK, production_branch: 'main', deployment_configs: konfig() }) });
@@ -69,7 +84,7 @@ async function proyek() {
   }
   g = await baru(`/accounts/${BARU.acc}/pages/projects/${PROYEK}`);
   const pc = g.result?.deployment_configs?.production ?? {};
-  console.log(`proyek: ${g.result?.subdomain} · cabang produksi ${g.result?.production_branch} · env ${Object.keys(pc.env_vars ?? {}).join(',') || '-'} · fail_open ${pc.fail_open} · kompatibilitas ${pc.compatibility_date}`);
+  console.log(`proyek: ${g.result?.subdomain} · cabang produksi ${g.result?.production_branch} · env ${Object.keys(pc.env_vars ?? {}).join(',') || '-'} · R2 ${Object.keys(pc.r2_buckets ?? {}).join(',') || '-'} · fail_open ${pc.fail_open} · kompatibilitas ${pc.compatibility_date}`);
   console.log(`domain proyek: ${(g.result?.domains ?? []).join(', ') || '-'}`);
 }
 
@@ -83,8 +98,8 @@ async function sama(hash) {
 
 async function cekSitus(akar) {
   // museum statis (ops/statis/museum.mjs): beranda & koleksi wajib HTML; tanpa /ads.txt (AdSense dibersihkan, 7 Des 2026)
-  const wajib = ['/', '/collections/'];
-  const uji = [...wajib, '/about/', '/katalog.json', '/sitemap.xml', '/robots.txt'];
+  const wajib = WAJIB;
+  const uji = [...wajib, ...PERIKSA];
   let gagalWajib = 0;
   for (const p of uji) {
     const r = await cekUrl(akar + p, 200, wajib.includes(p) ? 4 : 1);
@@ -125,7 +140,8 @@ async function domain() {
     console.log(`lepas custom domain worker ${d.hostname} (${d.service}): ${r.success || r.http === 200 || r.http === 204 ? 'ok' : `GAGAL ${r.http} ${galat(r)}`}`);
   }
   const rt = (await baru(`/zones/${z.id}/workers/routes`)).result ?? [];
-  for (const r0 of rt.filter((x) => /(^|\.)axto\.io(\/|$)/.test(String(x.pattern).replace(/^\*\.?/, '')))) {
+  const ruteZona = (x) => { const h = String(x.pattern).replace(/^\*\.?/, '').replace(/^www\./, ''); return h === ZONA || h.startsWith(`${ZONA}/`); };
+  for (const r0 of rt.filter(ruteZona)) {
     const r = await baru(`/zones/${z.id}/workers/routes/${r0.id}`, { method: 'DELETE' });
     console.log(`hapus rute worker ${r0.pattern} → ${r0.script}: ${r.success ? 'ok' : `GAGAL ${galat(r)}`}`);
   }
@@ -141,7 +157,7 @@ async function domain() {
       console.log(`  hapus ${r.type}: ${d.success ? 'ok' : `GAGAL ${galat(d)}`}`);
     }
     if (!cocok) {
-      const c = await baru(`/zones/${z.id}/dns_records`, { method: 'POST', body: JSON.stringify({ type: 'CNAME', name: host, content: target, proxied: true, ttl: 1, comment: 'axto.io statis — Cloudflare Pages' }) });
+      const c = await baru(`/zones/${z.id}/dns_records`, { method: 'POST', body: JSON.stringify({ type: 'CNAME', name: host, content: target, proxied: true, ttl: 1, comment: `${ZONA} statis — Cloudflare Pages` }) });
       console.log(`  CNAME ${host} → ${target}: ${c.success ? 'ok' : `GAGAL ${galat(c)}`}`);
     } else if (!cocok.proxied) {
       const c = await baru(`/zones/${z.id}/dns_records/${cocok.id}`, { method: 'PATCH', body: JSON.stringify({ proxied: true }) });
@@ -158,10 +174,10 @@ async function domain() {
   // 4) www → axto.io (Single Redirect, gratis, tanpa Worker)
   const jalur = `/zones/${z.id}/rulesets/phases/http_request_dynamic_redirect/entrypoint`;
   const aturan = {
-    description: 'www.axto.io → axto.io (axto.io statis)',
-    expression: '(http.host eq "www.axto.io")',
+    description: `www.${ZONA} → ${ZONA} (${ZONA} statis)`,
+    expression: `(http.host eq "www.${ZONA}")`,
     action: 'redirect',
-    action_parameters: { from_value: { status_code: 301, target_url: { expression: 'concat("https://axto.io", http.request.uri.path)' }, preserve_query_string: true } },
+    action_parameters: { from_value: { status_code: 301, target_url: { expression: `concat("https://${ZONA}", http.request.uri.path)` }, preserve_query_string: true } },
     enabled: true,
   };
   const ep = await baru(jalur);
@@ -184,11 +200,11 @@ async function domain() {
     if (HOST.every((h) => ds.find((d) => d.name === h)?.status === 'active')) break;
     await tunggu(20_000);
   }
-  const hidup = await cekSitus('https://axto.io');
-  const w = await cekUrl('https://www.axto.io/id?uji=1', 301, 3);
-  console.log(`  https://www.axto.io/id?uji=1 → ${w.status} ${w.loc}`);
-  if (!hidup) throw new Error('https://axto.io belum melayani halaman — cek status domain di atas');
-  console.log('axto.io hidup dari Cloudflare Pages');
+  const hidup = await cekSitus(`https://${ZONA}`);
+  const w = await cekUrl(`https://www.${ZONA}/id?uji=1`, 301, 3);
+  console.log(`  https://www.${ZONA}/id?uji=1 → ${w.status} ${w.loc}`);
+  if (!hidup) throw new Error(`https://${ZONA} belum melayani halaman — cek status domain di atas`);
+  console.log(`${ZONA} hidup dari Cloudflare Pages`);
 }
 
 async function lalu() {
