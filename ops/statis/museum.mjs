@@ -201,6 +201,8 @@ writeFileSync(join(KELUAR, '_routes.json'), JSON.stringify({ version: 1, include
 for (const d of ['quran', 'hadith']) cpSync(join(AKAR, 'worker', 'public', d), join(KELUAR, d), { recursive: true });
 // the Sacred Instruments: a self-contained page (prayer clock, adhan, Ramadan, qibla, Qur'an radio) in 100 styles
 cpSync(join(AKAR, 'mahakarya', 'instrumen'), join(KELUAR, 'instrumen', 'main'), { recursive: true });
+// model portraits fetched from the private bucket just before the build (pages.mjs potret) — never kept in the repo
+if (process.env.POTRET && existsSync(process.env.POTRET)) cpSync(process.env.POTRET, join(KELUAR, 'potret'), { recursive: true });
 // collection logos and banner that the on-chain contract metadata points at
 mkdirSync(join(KELUAR, 'koleksi'), { recursive: true });
 for (const f of readdirSync(join(AKAR, 'worker', 'public', 'koleksi')).filter((x) => x.endsWith('.png'))) cpSync(join(AKAR, 'worker', 'public', 'koleksi', f), join(KELUAR, 'koleksi', f));

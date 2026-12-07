@@ -32,3 +32,13 @@ test('gambar NFT Potret memuat wajah bila potretnya ada', async () => {
   }
   assert.ok(ada, 'at least one model work of luaja-1 shows the face');
 });
+
+test('potret: salinan statis dipakai bila bucket kosong (jatah fungsi habis atau belum diunggah ulang)', async () => {
+  const statis = {
+    ASSETS: { async fetch(req) { return new URL(req.url).pathname === '/potret/model-2/p1.webp' ? new Response(webp, { headers: { 'content-type': 'image/webp' } }) : new Response('x', { status: 404, headers: { 'content-type': 'text/html' } }); } },
+    ANGGOTA: { async get() { return null; } },
+  };
+  const r = await jawab(new Request('https://axto.io/potret/model-2/p1.webp'), statis);
+  assert.equal(r.status, 200);
+  assert.equal((await jawab(new Request('https://axto.io/potret/model-2/p2.webp'), statis)).status, 404);
+});
