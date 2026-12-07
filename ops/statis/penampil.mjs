@@ -3,7 +3,7 @@
 // and /hadith on the same site.
 import { COLLECTIONS, ONE_SETS, STAKE_SETS } from '../../engine/src/core.js';
 import { dna } from '../../engine/src/dna.js';
-import { metadata, renderCtx, renderSvg } from '../../engine/src/metadata.js';
+import { animatedSvg, metadata, renderCtx } from '../../engine/src/metadata.js';
 import { HERO_COLS, heroMetadata, heroSvg } from '../../engine/src/heroes.js';
 import { indexOfNumber } from '../../engine/src/catalog/hadith.js';
 
@@ -29,5 +29,6 @@ export function meta(key, id) { return pahlawan.has(key) ? heroMetadata(key, id)
 export async function svg(key, id) {
   if (pahlawan.has(key)) return heroSvg(key, id);
   const d = dna(key, id);
-  return renderSvg(d, await renderCtx(d, penyedia));
+  // the moving version (its own motion genome + light sweep), as on OpenSea — never a still picture
+  return animatedSvg(d, await renderCtx(d, penyedia));
 }

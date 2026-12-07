@@ -1,5 +1,7 @@
 // Browser script for axto.io (bundled to /axto.js). Generative works are drawn on demand by /penampil.js.
 import { pasangSemua } from './beli-klien.mjs';
+import { pasangAkun } from './akun-klien.mjs';
+import { pasangPesan, pasangZoom } from './zoom-klien.mjs';
 const ID = document.documentElement.lang === 'id';
 const t = (id, en) => (ID ? id : en);
 const LOC = ID ? 'id-ID' : 'en-US';
@@ -139,6 +141,49 @@ if (g) {
   hal(+q.get('p') || 1);
 }
 
+// ── member portal, admin desk and the admin door on the logo ──────────────────────────────────────────────────────
+pasangAkun();
+pasangZoom();
+pasangPesan();
+
+// ── gallery filter: search, group chips, order ─────────────────────────────────────────────────────────────────────
+$$('[data-saring]').forEach((bar) => {
+  const main = bar.closest('main') || document;
+  const kartu = $$('.grid > [data-nama]', main);
+  const asli = new Map(kartu.map((k, n) => [k, n]));
+  const cari = $('input', bar), urut = $('select', bar), hitung = $('.hitung', bar);
+  let grup = '';
+  const terapkan = () => {
+    const q = cari.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    let n = 0;
+    for (const k of kartu) {
+      const cocok = (!grup || k.dataset.grup.split(' ').includes(grup)) && q.every((x) => k.dataset.nama.includes(x));
+      k.classList.toggle('tersaring', !cocok);
+      if (cocok) { n += 1; k.classList.add('lihat'); }
+    }
+    const cara = urut.value;
+    for (const g of new Set(kartu.map((k) => k.parentElement))) {
+      const xs = [...g.children];
+      xs.sort((a, b) => cara === 'harga-naik' ? a.dataset.harga - b.dataset.harga : cara === 'harga-turun' ? b.dataset.harga - a.dataset.harga : cara === 'nama' ? a.dataset.nama.localeCompare(b.dataset.nama) : cara === 'jumlah' ? (b.dataset.jumlah - a.dataset.jumlah) * (g.closest('.kelompok') ? 1 : -1) : asli.get(a) - asli.get(b));
+      g.append(...xs);
+    }
+    $$('.kelompok', main).forEach((sec) => { sec.hidden = !$$('.grid > [data-nama]:not(.tersaring)', sec).length; });
+    hitung.textContent = `${angka(n)} / ${angka(kartu.length)}`;
+  };
+  $$('.chip button', bar).forEach((b) => (b.onclick = () => { grup = b.dataset.g; $$('.chip button', bar).forEach((x) => x.classList.toggle('aktif', x === b)); terapkan(); }));
+  cari.oninput = terapkan; urut.onchange = terapkan;
+  const awalQ = new URLSearchParams(location.search).get('cari');
+  if (awalQ) cari.value = awalQ;
+  terapkan();
+});
+
+// ── living works play inside their frame as soon as they are in view ────────────────────────────────────────────────
+const ioHidup = new IntersectionObserver((x) => x.forEach((y) => {
+  if (!y.isIntersecting) return; ioHidup.unobserve(y.target);
+  const f = y.target; f.onload = () => f.closest('.hidup-bingkai')?.classList.add('jalan'); f.src = f.dataset.src;
+}), { rootMargin: '200px' });
+$$('iframe.hidup[data-src]').forEach((f) => ioHidup.observe(f));
+
 // ── one generative work ─────────────────────────────────────────────────────────────────────────────────────────────
 const tk = $('#token');
 if (tk) {
@@ -158,18 +203,27 @@ if (tk) {
     $('#nav').innerHTML = (id > 1 ? `<a class="tombol" href="?id=${id - 1}">← Nº ${angka(id - 1)}</a>` : '') + `<a class="tombol" href="?id=${1 + Math.floor(Math.random() * MAX)}">✦ ${t('Acak', 'Random')}</a>` + (id < MAX ? `<a class="tombol" href="?id=${id + 1}">Nº ${angka(id + 1)} →</a>` : '');
     const s = await P.svg(K, id);
     if (s) { const v = $('#v'); v.src = blob(s); v.alt = m?.name || ''; }
+    // the living player of this work (animated, interactive, with sound) plays inside the frame
+    const vh = $('#vh');
+    let main = `/play/${K}/${id}`;
+    try { if (m?.animation_url) main = new URL(m.animation_url).pathname; } catch { /* keep the default */ }
+    if (vh) { vh.title = m?.name || ''; vh.onload = () => vh.closest('.hidup-bingkai')?.classList.add('jalan'); vh.src = main; }
+    const penuh = $('#vpenuh');
+    if (penuh) penuh.onclick = () => bukaLayar(main);
   })().catch(() => { $('#n').textContent = t('Karya tidak dapat ditampilkan', 'This work cannot be shown'); });
 }
 
 // ── lightbox for masterpieces and living works ────────────────────────────────────────────────────────────────────
 const ly = $('#layar');
+function bukaLayar(src, gambar = false) {
+  if (!ly) return;
+  const isi = $('.isi', ly);
+  isi.innerHTML = gambar ? '<img alt="">' : `<iframe allow="fullscreen; autoplay" title="${t('Karya hidup', 'Living work')}"></iframe>`;
+  isi.firstChild.src = src; ly.classList.add('buka'); document.body.style.overflow = 'hidden';
+}
 if (ly) {
   const isi = $('.isi', ly);
-  $$('[data-layar]').forEach((b) => (b.onclick = (e) => {
-    e.preventDefault();
-    isi.innerHTML = b.dataset.jenis === 'img' ? '<img alt="">' : `<iframe allow="fullscreen; autoplay" title="${t('Karya hidup', 'Living work')}"></iframe>`;
-    isi.firstChild.src = b.dataset.layar; ly.classList.add('buka'); document.body.style.overflow = 'hidden';
-  }));
+  $$('[data-layar]').forEach((b) => (b.onclick = (e) => { e.preventDefault(); bukaLayar(b.dataset.layar, b.dataset.jenis === 'img'); }));
   const tutup = () => { ly.classList.remove('buka'); isi.innerHTML = ''; document.body.style.overflow = ''; };
   $('button', ly).onclick = tutup;
   addEventListener('keydown', (e) => { if (e.key === 'Escape') tutup(); });
