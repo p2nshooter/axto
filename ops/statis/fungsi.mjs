@@ -11,6 +11,7 @@ import { validStake, stakeDesign, stakeMetadata, stakeContractMetadata } from '.
 import * as OSX from '../../engine/src/opensea.js';
 import * as HR from '../../engine/src/heroes.js';
 import { indexOfNumber } from '../../engine/src/catalog/hadith.js';
+import { siapkanBeli } from './beli-os.mjs';
 
 const BASE = 'https://axto.io';
 const VERSI = 's1';
@@ -49,6 +50,27 @@ async function pemutar(env, origin, c, id) {
   const d = dna(c, id);
   const rc = await renderCtx(d, penyedia(env, origin));
   return htmlRes(renderPlayerLive(d, metadata(c, id, BASE), rc, { base: BASE, suara: true, halaman: null }));
+}
+
+// "Buy on axto.io" for works listed on OpenSea: contracts allowed are the ones the last build found listed
+const jatah = new Map();
+function bolehBeli(ip) {
+  const menit = Math.floor(Date.now() / 60000);
+  const k = `${ip}:${menit}`;
+  const n = (jatah.get(k) ?? 0) + 1;
+  jatah.set(k, n);
+  if (jatah.size > 5000) for (const x of jatah.keys()) if (!x.endsWith(`:${menit}`)) jatah.delete(x);
+  return n <= 20;
+}
+export async function beliOs(request, env) {
+  const tanpaSimpan = { 'cache-control': 'private, no-store' };
+  if (!bolehBeli(request.headers.get('cf-connecting-ip') || 'x')) return json({ ok: false, alasan: 'terlalu-sering' }, 429, tanpaSimpan['cache-control']);
+  let b = {};
+  try { const t = await request.text(); if (t.length > 1024) throw new Error('besar'); b = JSON.parse(t); } catch { return json({ ok: false, alasan: 'masukan' }, 400, 'no-store'); }
+  const r = await env.ASSETS.fetch(new Request(new URL('/opensea/kontrak.json', request.url)));
+  const izinkan = new Set(r.ok ? (await r.json()).map((a) => String(a).toLowerCase()) : []);
+  const hasil = await siapkanBeli(env, { kontrak: b?.kontrak, id: b?.id, wallet: b?.wallet }, { izinkan });
+  return new Response(JSON.stringify(hasil), { status: hasil.ok ? 200 : 400, headers: { 'content-type': 'application/json; charset=utf-8', ...tanpaSimpan } });
 }
 
 /** Answers one request, or returns null when the path is not one of ours (then the static file is served). */
@@ -114,6 +136,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.hostname === 'www.axto.io') return Response.redirect(`${BASE}${url.pathname}${url.search}`, 301);
+    if (request.method === 'POST' && url.pathname === '/api/beli/os') return beliOs(request, env);
     if (request.method !== 'GET' && request.method !== 'HEAD') return env.ASSETS.fetch(request);
     const cache = caches.default;
     const kunci = new Request(`${url.origin}${url.pathname}?v=${VERSI}`, { method: 'GET' });

@@ -20,8 +20,10 @@ jobs:
       - name: Engine
         working-directory: engine
         run: npm test
-      - name: Token metadata, images and players of the static site
-        run: node --test ops/statis/test/*.test.mjs
+      - name: Static site function, OpenSea list and buy button
+        run: |
+          npm ci --prefix worker --no-audit --no-fund
+          node --test ops/statis/test/*.test.mjs
       - name: NFT contracts
         working-directory: contracts
         run: |

@@ -1,4 +1,5 @@
 // Browser script for axto.io (bundled to /axto.js). Generative works are drawn on demand by /penampil.js.
+import { pasangSemua } from './beli-klien.mjs';
 const ID = document.documentElement.lang === 'id';
 const t = (id, en) => (ID ? id : en);
 const LOC = ID ? 'id-ID' : 'en-US';
@@ -198,5 +199,35 @@ if (cb) {
     log.insertAdjacentHTML('beforeend', `<p><b>${t('Anda', 'You')}:</b> ${esc(q)}</p>`);
     log.insertAdjacentHTML('beforeend', `<p>${await jawab(q)}</p>`);
     log.scrollTop = 1e9;
+  };
+}
+
+// ── On OpenSea: "buy on axto.io" buttons and more listed works ─────────────────────────────────────────────────────
+pasangSemua();
+const daftarOs = $('#os-daftar');
+const lagiOs = $('#os-lagi');
+if (daftarOs && lagiOs) {
+  const nilaiOs = (v, d) => { const n = BigInt(v), s = 10n ** BigInt(d); return Number(n / s) + Number(n % s) / Number(s); };
+  const hargaOs = (it) => { const x = nilaiOs(it.v, it.d); return `${x >= 100 ? x.toLocaleString('en-US', { maximumFractionDigits: 2 }) : x.toLocaleString('en-US', { maximumSignificantDigits: 4 })} ${it.c}`; };
+  const ethUsd = Number(daftarOs.dataset.usd) || 0;
+  const kartuOs = (it) => {
+    const judul = it.n || `${daftarOs.dataset.nama} #${it.t}`;
+    const os = `https://opensea.io/item/base/${it.a}/${it.t}`;
+    const tujuan = it.w ? `${awal}/${it.w}` : it.k ? `${awal}/galleries/${it.k}/token/?id=${it.i}` : os;
+    const seni = it.g ? `<img loading="lazy" decoding="async" src="${esc(it.g)}" alt="${esc(judul)}">` : it.k ? `<div class="lukis" data-k="${esc(it.k)}" data-id="${Number(it.i)}" data-alt="${esc(judul)}">AXTO</div>` : '<div class="lukis gagal">AXTO</div>';
+    const kira = ethUsd && /^W?ETH$/i.test(it.c) ? `≈ ${usd(nilaiOs(it.v, it.d) * ethUsd)}` : '';
+    return `<article class="kartu os lihat"><a class="bingkai" href="${esc(tujuan)}">${seni}</a><div class="i"><h3><a href="${esc(tujuan)}">${esc(judul)}</a></h3><div class="baris"><b class="foil">${esc(hargaOs(it))}</b><small>${kira}</small></div><div class="beli-os" data-kontrak="${esc(it.a)}" data-id="${esc(it.t)}" data-lang="${ID ? 'id' : 'en'}"></div><p class="kecil"><a href="${esc(os)}" target="_blank" rel="noopener">${t('Lihat di OpenSea ↗', 'View on OpenSea ↗')}</a></p></div></article>`;
+  };
+  lagiOs.onclick = async () => {
+    const h = Number(daftarOs.dataset.hal) + 1;
+    lagiOs.disabled = true;
+    try {
+      const xs = await (await fetch(`/opensea/d/${encodeURIComponent(daftarOs.dataset.slug)}/${h}.json`)).json();
+      daftarOs.insertAdjacentHTML('beforeend', xs.map(kartuOs).join(''));
+      daftarOs.dataset.hal = String(h);
+      pantauLukis(daftarOs);
+      pasangSemua(daftarOs);
+      if (h >= Number(daftarOs.dataset.total)) lagiOs.remove();
+    } catch { /* keep the button for another try */ } finally { lagiOs.disabled = false; }
   };
 }
