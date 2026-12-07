@@ -11,7 +11,8 @@
  *   node ops/statis/museum.mjs            (KELUAR=dist-museum, RPC=https://mainnet.base.org, IPFS=https://ipfs.filebase.io)
  */
 import { createHash } from 'node:crypto';
-import { appendFileSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -110,7 +111,7 @@ const halaman = ({ judul, desk, kanon, isi, gambar, ld }) => `<!doctype html><ht
 <meta name="theme-color" content="#07070a"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter:wght@300;400;500&display=swap">
 <style>${CSS}</style>${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>` : ''}</head><body>
-<header><div class="m"><a class="logo" href="/">AXTO</a><nav><a href="/collections/">Collections</a><a href="/about/">Museum</a><a href="https://opensea.io/collection/axto-mahakarya" rel="noopener">OpenSea</a></nav></div></header>
+<header><div class="m"><a class="logo" href="/">AXTO</a><nav><a href="/collections/">Masterpieces</a><a href="/generative/">Generative</a><a href="/about/">Museum</a><a href="https://opensea.io/collection/axto-mahakarya" rel="noopener">OpenSea</a></nav></div></header>
 ${isi}<footer><div class="serif" style="font-size:1.4rem;color:var(--emas)">AXTO · Museum of Digital Masterpieces</div><p>Every work is an original 1/1 on Base, its file kept on IPFS. Contracts are public; ownership is verifiable by anyone.</p><p>© ${new Date().getUTCFullYear()} axto.io</p></footer>
 <div id="cb"><div class="p"><b class="serif" style="color:var(--emas)">Concierge</b><div class="log"><p>Welcome to AXTO. Ask about a work, a price, or how to acquire.</p></div><input placeholder="Type and press Enter…" aria-label="Ask the concierge"></div><button class="b" aria-label="Concierge">✦</button></div>
 <script>${JS}</script></body></html>`;
@@ -121,9 +122,10 @@ const unggulan = katalog.koleksi.map((c) => pilihan.find(([x]) => x === c)).filt
 
 tulis('', halaman({ judul: 'AXTO — Museum of Digital Masterpieces', kanon: '', desk: 'Original 1/1 digital masterpieces on Base. Six collections, each its own contract, every file on IPFS.', gambar: unggulan[0]?.[1].gambar,
   ld: { '@context': 'https://schema.org', '@type': 'Museum', name: 'AXTO', url: SITUS, description: 'Museum of original 1/1 digital masterpieces on Base' },
-  isi: `<section class="hero"><div><p class="kecil" style="letter-spacing:6px;text-transform:uppercase">Museum of Digital Masterpieces</p><h1>AXTO</h1><p>${semua.length} original works across ${katalog.koleksi.length} collections — each a single 1/1 on Base, its file preserved on IPFS.</p><a class="tombol isi" href="/collections/">Enter the galleries</a><a class="tombol" href="/about/">The museum</a></div></section>
+  isi: `<section class="hero"><div><p class="kecil" style="letter-spacing:6px;text-transform:uppercase">Museum of Digital Masterpieces</p><h1>AXTO</h1><p>${semua.length} masterpieces in ${katalog.koleksi.length} halls and __GEN_TOTAL__ generative works in __GEN_N__ collections — every one an original on Base.</p><a class="tombol isi" href="/collections/">Enter the galleries</a><a class="tombol" href="/about/">The museum</a></div></section>
 <div class="bagian"><h2 class="judul-b">Featured works</h2><p class="sub">One masterpiece from every hall</p><div class="grid">${unggulan.map(([c, w]) => kartu(c, w)).join('')}</div>
-<h2 class="judul-b">The halls</h2><p class="sub">Six collections · six contracts</p><div class="grid">${katalog.koleksi.map((c) => `<a class="kartu muncul" href="/collections/${c.slug}/"><img loading="lazy" src="${esc(gw(c.karya[0]?.gambar))}" alt="${esc(c.judul)}"><div class="i"><h3>${esc(c.judul)}</h3><div class="kecil">${c.karya.length} works · from ${usd(c.harga)}</div></div></a>`).join('')}</div></div>` }), 1);
+<h2 class="judul-b">The halls</h2><p class="sub">Six collections · six contracts</p><div class="grid">${katalog.koleksi.map((c) => `<a class="kartu muncul" href="/collections/${c.slug}/"><img loading="lazy" src="${esc(gw(c.karya[0]?.gambar))}" alt="${esc(c.judul)}"><div class="i"><h3>${esc(c.judul)}</h3><div class="kecil">${c.karya.length} works · from ${usd(c.harga)}</div></div></a>`).join('')}</div>
+<h2 class="judul-b">Generative halls</h2><p class="sub">Hundreds of millions of works, each drawn from its token number</p><p style="text-align:center"><a class="tombol isi" href="/generative/">Explore every generative work</a></p></div>` }), 1);
 tulis('collections', halaman({ judul: 'Collections — AXTO', kanon: 'collections/', desk: 'Six halls of original 1/1 masterpieces on Base.',
   isi: `<main><h1 class="judul-b">The Collections</h1><p class="sub">Each hall is its own smart contract on Base</p><div class="grid">${katalog.koleksi.map((c) => `<a class="kartu muncul" href="/collections/${c.slug}/"><img loading="lazy" src="${esc(gw(c.karya[0]?.gambar))}" alt="${esc(c.judul)}"><div class="i"><h3>${esc(c.judul)}</h3><div class="kecil">${esc(c.nama)} · ${c.karya.length} works · ${usd(c.harga)} each</div></div></a>`).join('')}</div></main>` }), 0.9);
 for (const c of katalog.koleksi) {
@@ -140,6 +142,48 @@ ${w.tersedia ? `<a class="tombol isi" href="${os}" rel="noopener">Acquire on Ope
 <p class="kecil" style="margin-top:22px">Token #${w.id} · ERC-721 on Base · <a href="${esc(gw(w.uri))}" rel="noopener">metadata on IPFS</a></p></div></div></main>` }), 0.7);
   }
 }
+// ── koleksi generatif: SEMUA token, digambar di browser oleh engine/src (docs/PETA-PENYIMPANAN.md §3) ─────────────────
+// Bekas koleksi hadiah staking ikut tampil dan berharga; program hadiah & staking dibatalkan (pemilik, 7 Des 2026).
+const esbuild = createRequire(join(AKAR, 'worker', 'package.json'))('esbuild');
+await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'penampil.mjs')], bundle: true, format: 'esm', platform: 'browser', minify: true, outfile: join(KELUAR, 'penampil.js'), logLevel: 'warning' });
+for (const d of ['quran', 'hadith']) cpSync(join(AKAR, 'worker', 'public', d), join(KELUAR, d), { recursive: true });
+const { daftar } = await import(join(KELUAR, 'penampil.js').replace(/^/, 'file://'));
+const TEMA = { quran: 'Qur\'an', hadith: 'Hadith', stamp: 'Stamp' };
+const GEN = daftar().map((c) => ({ ...c, judul: c.name || (c.reserve ? `Reserve 1/1 · ${TEMA[c.kind] || c.kind}` : `${c.exclusive ? 'Exclusive' : c.one ? '1/1 Series' : 'Public'} · ${c.symbol}`),
+  grup: c.heroes ? 'AXTO Heroes' : c.exclusive ? 'Exclusive (AXTO Coin)' : c.reserve ? 'Reserve 1/1 Collections' : c.one ? '1/1 Series' : 'Public Collections' }));
+const TOTAL_GEN = GEN.reduce((a, c) => a + c.max, 0);
+katalog.generatif = { total: TOTAL_GEN, koleksi: GEN.map(({ key, symbol, max, grup, judul }) => ({ key, symbol, max, grup, judul })) };
+const angkaEn = (n) => Number(n).toLocaleString('en-US');
+const VIEW_CSS = `.gen{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}.gen .kartu .ph{aspect-ratio:1;background:#15151c;display:grid;place-items:center;color:var(--redup)}.gen .kartu img{aspect-ratio:1}
+.alat{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin:0 0 26px}.alat input{width:170px;padding:11px;background:#000;color:var(--teks);border:1px solid var(--garis)}.alat button{padding:11px 18px;background:none;border:1px solid var(--emas);color:var(--emas);cursor:pointer;letter-spacing:1.5px}`;
+const VIEW_JS = (key, max) => `<script type="module">import{meta,svg,harga}from'/penampil.js';const K=${JSON.stringify(key)},MAX=${max},N=24,g=document.getElementById('g'),pg=document.getElementById('pg'),q=new URLSearchParams(location.search);
+const url=s=>URL.createObjectURL(new Blob([s],{type:'image/svg+xml'}));
+async function hal(p){p=Math.max(1,Math.min(Math.ceil(MAX/N),p|0||1));history.replaceState(null,'','?p='+p);pg.value=p;const a=(p-1)*N+1,b=Math.min(MAX,a+N-1);g.innerHTML='';
+for(let id=a;id<=b;id++){const m=meta(K,id),el=document.createElement('a');el.className='kartu';el.href='token/?id='+id;el.innerHTML='<div class="ph">#'+id+'</div><div class="i"><h3></h3><div class="kecil">#'+id.toLocaleString('en-US')+'</div><div class="harga"></div></div>';const hg=harga(m);if(hg)el.querySelector('.harga').textContent='$'+Number(hg).toLocaleString('en-US');el.querySelector('h3').textContent=(m&&m.name)||('#'+id);g.append(el);
+svg(K,id).then(s=>{if(s){const i=new Image();i.alt=el.querySelector('h3').textContent;i.src=url(s);el.querySelector('.ph').replaceWith(i)}}).catch(()=>{})}}
+document.getElementById('maju').onclick=()=>hal(+pg.value+1);document.getElementById('mundur').onclick=()=>hal(+pg.value-1);pg.onchange=()=>hal(+pg.value);
+document.getElementById('lompat').onsubmit=e=>{e.preventDefault();const v=+document.getElementById('id').value;if(v>=1&&v<=MAX)location.href='token/?id='+v};hal(+q.get('p')||1)</script>`;
+const TOKEN_JS = (key, max) => `<script type="module">import{meta,svg,harga}from'/penampil.js';const K=${JSON.stringify(key)},MAX=${max};let id=+new URLSearchParams(location.search).get('id')||1;id=Math.max(1,Math.min(MAX,id));
+const m=meta(K,id);document.title=(m?.name||('#'+id))+' — AXTO';document.getElementById('n').textContent=m?.name||('#'+id);document.getElementById('d').textContent=m?.description||'';const hg=harga(m);document.getElementById('h').textContent=hg?'$'+Number(hg).toLocaleString('en-US'):'';
+document.getElementById('a').innerHTML=(m?.attributes||[]).map(x=>'<div><small>'+String(x.trait_type).replace(/[<&]/g,'')+'</small>'+String(x.value).replace(/[<&]/g,'')+'</div>').join('');
+document.getElementById('nav').innerHTML=(id>1?'<a class="tombol" href="?id='+(id-1)+'">← #'+(id-1)+'</a>':'')+(id<MAX?'<a class="tombol" href="?id='+(id+1)+'">#'+(id+1)+' →</a>':'');
+const s=await svg(K,id);if(s)document.getElementById('v').src=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'}))</script>`;
+const grup = [...new Set(GEN.map((c) => c.grup))];
+tulis('generative', halaman({ judul: 'Generative Halls — AXTO', kanon: 'generative/', desk: `${angkaEn(TOTAL_GEN)} generative works across ${GEN.length} collections, each drawn from its token number on Base.`,
+  isi: `<style>${VIEW_CSS}</style><main><h1 class="judul-b">Generative Halls</h1><p class="sub">${angkaEn(TOTAL_GEN)} works · ${GEN.length} collections · every work drawn live from its token number — the same code that wrote it on-chain</p>
+${grup.map((gname) => `<h2 class="judul-b" style="font-size:1.8rem">${esc(gname)}</h2><div class="grid">${GEN.filter((c) => c.grup === gname).map((c) => `<a class="kartu muncul" href="/generative/${c.key}/"><div class="i"><h3>${esc(c.judul)}</h3><div class="kecil">${esc(c.symbol)} · ${angkaEn(c.max)} works</div></div></a>`).join('')}</div>`).join('')}</main>` }), 0.9);
+for (const c of GEN) {
+  tulis(`generative/${c.key}`, halaman({ judul: `${c.judul} — AXTO`, kanon: `generative/${c.key}/`, desk: `${c.judul}: ${angkaEn(c.max)} generative works on Base (${c.symbol}).`,
+    isi: `<style>${VIEW_CSS}</style><main><p class="kecil"><a href="/generative/">Generative Halls</a> · ${esc(c.grup)}</p><h1 class="judul-b">${esc(c.judul)}</h1><p class="sub">${esc(c.symbol)} · ${angkaEn(c.max)} works</p>
+<div class="alat"><button id="mundur">←</button> page <input id="pg" type="number" min="1" max="${Math.ceil(c.max / 24)}" aria-label="page"> of ${angkaEn(Math.ceil(c.max / 24))} <button id="maju">→</button>
+<form id="lompat" style="display:flex;gap:8px"><input id="id" type="number" min="1" max="${c.max}" placeholder="Token #"><button>View</button></form></div><div class="gen grid" id="g"></div></main>${VIEW_JS(c.key, c.max)}` }), 0.7);
+  tulis(`generative/${c.key}/token`, halaman({ judul: `${c.judul} — token — AXTO`, kanon: `generative/${c.key}/token/`, desk: `A work from ${c.judul} (${c.symbol}).`,
+    isi: `<style>${VIEW_CSS}</style><main><p class="kecil"><a href="/generative/">Generative Halls</a> · <a href="/generative/${c.key}/">${esc(c.judul)}</a></p><div class="detail"><div><img id="v" alt="" style="aspect-ratio:1"></div>
+<div><h1 id="n" style="font-size:2.2rem;color:var(--emas2)"></h1><div class="harga" id="h" style="font-size:1.4rem"></div><p id="d"></p><div class="attr" id="a"></div><div id="nav"></div><p class="kecil" style="margin-top:20px">${esc(c.symbol)} · ERC-721 on Base · drawn from its token number</p></div></div></main>${TOKEN_JS(c.key, c.max)}` }), 0.3);
+}
+{ const f = join(KELUAR, 'index.html'); writeFileSync(f, readFileSync(f, 'utf8').replaceAll('__GEN_TOTAL__', angkaEn(TOTAL_GEN)).replaceAll('__GEN_N__', String(GEN.length))); }
+console.log(`generatif: ${GEN.length} koleksi, ${angkaEn(TOTAL_GEN)} token (penampil di browser)`);
+
 tulis('about', halaman({ judul: 'The Museum — AXTO', kanon: 'about/', desk: 'How AXTO keeps its masterpieces: one contract per collection on Base, every file on IPFS.',
   isi: `<main style="max-width:820px"><h1 class="judul-b">The Museum</h1><p>AXTO is a museum of original digital masterpieces. Every work exists once: a single ERC-721 token on Base whose image and story are preserved on IPFS, so the work outlives any server.</p>
 <p>Each of the six halls is its own smart contract. Provenance, ownership and every transfer are public on-chain, and anyone can verify them on BaseScan.</p><p>Works are acquired wallet to wallet on OpenSea; the museum never holds a visitor's funds or keys.</p>

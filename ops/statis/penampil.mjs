@@ -1,0 +1,34 @@
+// Penampil karya generatif di BROWSER (dibundel esbuild → /penampil.js oleh ops/statis/museum.mjs).
+// Aturan (docs/PETA-PENYIMPANAN.md §3): koleksi generatif tidak punya berkas — karyanya digambar dari nomor token oleh
+// engine/src, sama di worker, browser, dan mesin listing. Jadi museum statis bisa menampilkan SEMUA token (ratusan juta)
+// tanpa server: data penunjang (teks Al-Qur'an & hadits) dibaca dari berkas statis /quran dan /hadith situs ini.
+import { COLLECTIONS, ONE_SETS, STAKE_SETS } from '../../engine/src/core.js';
+import { dna } from '../../engine/src/dna.js';
+import { metadata, renderCtx, renderSvg } from '../../engine/src/metadata.js';
+import { HERO_COLS, heroMetadata, heroSvg } from '../../engine/src/heroes.js';
+import { indexOfNumber } from '../../engine/src/catalog/hadith.js';
+
+const tembolok = new Map();
+const json = (p) => { if (!tembolok.has(p)) tembolok.set(p, fetch(p).then((r) => { if (!r.ok) throw new Error(`${r.status} ${p}`); return r.json(); })); return tembolok.get(p); };
+const penyedia = {
+  async ayah(s, a) { const v = (await json(`/quran/s/${s}.json`)).ayat[a - 1]; return { ar: v.ar, tr: v.tr, lt: v.lt }; },
+  page: (p) => json(`/quran/h/${p}.json`),
+  async hadith(k, n) { const i = indexOfNumber(k, n); if (i < 0) return {}; return (await json(`/hadith/${k}/${Math.floor(i / 100)}.json`))[i % 100]; },
+};
+const pahlawan = new Set(HERO_COLS.map((c) => c.key));
+export const daftar = () => [
+  ...Object.values(COLLECTIONS).map((c) => ({ key: c.key, symbol: c.symbol, max: c.max, exclusive: !!c.exclusive })),
+  ...Object.values(ONE_SETS).map((c) => ({ key: c.key, symbol: c.symbol, max: c.max, one: true })),
+  // Bekas koleksi hadiah staking: program hadiah & staking DIBATALKAN, karyanya tetap tampil dan dijual dengan harga 1/1
+  // per kelangkaan (pemilik, 7 Des 2026: „Koleksi hadiah dan staking tetep tampilkan dan kasih harga, yg di batalkan hadiah
+  // dan staking nya“). Harga dari engine/src/editions.js (c.stake → 1/1, BANDS).
+  ...Object.values(STAKE_SETS).map((c) => ({ key: c.key, symbol: c.symbol, max: c.max, reserve: true, kind: c.kind })),
+  ...HERO_COLS.map((c) => ({ key: c.key, symbol: c.symbol, max: c.works, name: c.name, heroes: true })),
+];
+export const harga = (m) => (m?.attributes || []).find((a) => /^price/i.test(a.trait_type))?.value ?? null;
+export function meta(key, id) { return pahlawan.has(key) ? heroMetadata(key, id) : metadata(key, id); }
+export async function svg(key, id) {
+  if (pahlawan.has(key)) return heroSvg(key, id);
+  const d = dna(key, id);
+  return renderSvg(d, await renderCtx(d, penyedia));
+}
