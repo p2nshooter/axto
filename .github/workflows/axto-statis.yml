@@ -39,7 +39,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Bangun museum statis (Base + IPFS)
+      - name: Paket engine (esbuild untuk penampil di browser)
+        run: npm ci --prefix worker --no-audit --no-fund
+      - name: Bangun museum statis (Base + IPFS + koleksi generatif)
         id: bangun
         run: node ops/statis/museum.mjs
         env:

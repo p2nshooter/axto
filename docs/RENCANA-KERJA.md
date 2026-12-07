@@ -140,3 +140,16 @@ Target pemilik: **hanya 3 akun mandiri**, yaitu yapida (alhuda), axto (axto + co
   to be increased“) — bukan Cloudflare. Jalan tanpa Actions: Cloudflare Pages ▸ Connect to Git (akun axto), build
   `node ops/statis/museum.mjs`, output `dist-museum`, lalu domain axto.io.
 
+
+### Tambahan 7 Des 2026 malam — semua NFT tampil di axto.io statis
+
+- ✅ Aula generatif (`/generative/`, `ops/statis/penampil.mjs` dibundel esbuild → `/penampil.js`): **56 koleksi,
+  510.050.000 NFT** — publik 5 × 10 jt, eksklusif 5 × 10 rb, seri 1/1 150 jt, AXTO Heroes 10 jt (34 koleksi), dan 3 × 100
+  jt bekas koleksi hadiah staking. Tiap karya digambar di browser dari nomor tokennya oleh `engine/src` (aturan
+  PETA-PENYIMPANAN §3: koleksi generatif tidak punya berkas); teks Al-Qur'an & hadits dibaca dari `/quran` & `/hadith`
+  statis. Harga tiap karya dari `engine/src/editions.js` (BANDS $1.000–$100.000, eksklusif $1).
+- ✅ Pemilik, 7 Des 2026: „Koleksi hadiah dan staking tetep tampilkan dan kasih harga, yg di batalkan hadiah dan staking
+  nya“ → `st-quran`, `st-hadith`, `st-stamp` tampil sebagai „Reserve 1/1 Collections“ dengan harga 1/1 per kelangkaan;
+  program hadiah staking DIBATALKAN.
+- ⏳ Seri G- (lukisan FLUX di IPFS) belum tampil: daftar CID-nya ada di `cfg/ipfs-berkas.json` di R2 akun lama yang R2-nya
+  mati. Perlu salinan daftar itu (atau kunci Filebase akun axto) untuk ditampilkan.
