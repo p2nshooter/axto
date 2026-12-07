@@ -1,0 +1,132 @@
+/**
+ * axto.io — the one dynamic part of the static site: token metadata, images and players that the on-chain collections
+ * point at (tokenURI / contractURI / image / animation_url). Everything is computed from the work's DNA, with no storage
+ * and no keys. Bundled to `_worker.js`; `_routes.json` sends only these paths here, every other page stays a static file.
+ */
+import { dna } from '../../engine/src/dna.js';
+import { metadata, contractMetadata, renderCtx, animatedSvg, renderPlayerLive } from '../../engine/src/metadata.js';
+import { edition, designOf } from '../../engine/src/editions.js';
+import { COLLECTIONS, ONE_SETS } from '../../engine/src/core.js';
+import { validStake, stakeDesign, stakeMetadata, stakeContractMetadata } from '../../engine/src/stake.js';
+import * as OSX from '../../engine/src/opensea.js';
+import * as HR from '../../engine/src/heroes.js';
+import { indexOfNumber } from '../../engine/src/catalog/hadith.js';
+
+const BASE = 'https://axto.io';
+const VERSI = 's1';
+const ABADI = 'public, max-age=300, s-maxage=86400, stale-while-revalidate=604800';
+const HARI = 'public, max-age=86400';
+export const RUTE = ['/api/*', '/img/*', '/play/*', '/heroes/*', '/en/heroes/*', '/nft/*', '/en/nft/*', '/verifikasi/*', '/en/verify/*', '/en/verifikasi/*'];
+
+const validToken = (c, id) => Boolean(COLLECTIONS[c]) && Number.isSafeInteger(id) && id >= 1 && id <= COLLECTIONS[c].max;
+const validOne = (c, id) => Boolean(ONE_SETS[c]) && Number.isSafeInteger(id) && id >= 1 && id <= ONE_SETS[c].max;
+const json = (o, status = 200, cc = ABADI) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': status === 200 ? cc : 'public, max-age=60', 'access-control-allow-origin': '*' } });
+const tidakAda = () => json({ error: 'not_found' }, 404);
+const SVG_CSP = "default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data: https:";
+const svgRes = (body) => new Response(body, { headers: { 'content-type': 'image/svg+xml; charset=utf-8', 'cache-control': ABADI, 'access-control-allow-origin': '*', 'content-security-policy': SVG_CSP, 'x-content-type-options': 'nosniff' } });
+const htmlRes = (body) => new Response(body, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': ABADI, 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' } });
+
+/** Qur'an pages and hadith texts come from the site's own static files. */
+function penyedia(env, origin) {
+  const ambil = async (p) => (await env.ASSETS.fetch(new Request(`${origin}${p}`))).json();
+  return {
+    async ayah(s, a) { const v = (await ambil(`/quran/s/${s}.json`)).ayat[a - 1]; return { ar: v.ar, tr: v.tr, lt: v.lt }; },
+    async page(p) { return ambil(`/quran/h/${p}.json`); },
+    async hadith(k, n) {
+      const i = indexOfNumber(k, n);
+      if (i < 0) return null;
+      const r = await env.ASSETS.fetch(new Request(`${origin}/hadith/${k}/${Math.floor(i / 100)}.json`));
+      return r.ok ? ((await r.json())[i % 100] ?? null) : null;
+    },
+  };
+}
+
+async function gambar(env, origin, c, id) {
+  const d = dna(c, id);
+  return svgRes(animatedSvg(d, await renderCtx(d, penyedia(env, origin))));
+}
+async function pemutar(env, origin, c, id) {
+  const d = dna(c, id);
+  const rc = await renderCtx(d, penyedia(env, origin));
+  return htmlRes(renderPlayerLive(d, metadata(c, id, BASE), rc, { base: BASE, suara: true, halaman: null }));
+}
+
+/** Answers one request, or returns null when the path is not one of ours (then the static file is served). */
+export async function jawab(request, env) {
+  const url = new URL(request.url);
+  const p = url.pathname;
+  const o = url.origin;
+  let m;
+
+  // ── metadata (tokenURI / uri / contractURI) ──
+  if ((m = /^\/api\/meta\/([a-z-]+)\/(\d+)$/.exec(p))) return validToken(m[1], Number(m[2])) ? json(metadata(m[1], Number(m[2]), BASE)) : tidakAda();
+  if ((m = /^\/api\/edition\/([a-z-]+)\/(\d+)$/.exec(p))) {
+    const [c, n] = [m[1], Number(m[2])];
+    if (!COLLECTIONS[c] || !Number.isSafeInteger(n) || n < 1 || n > COLLECTIONS[c].max) return tidakAda();
+    const design = COLLECTIONS[c].exclusive ? n : designOf(c, n);
+    const e = edition(c, design);
+    return json({ ...metadata(c, design, BASE), external_url: `${BASE}/en/galleries/${c}/token/?id=${design}`, properties: { design, edition_size: e.supply, price_usd: e.priceUsd, tier: e.tier } });
+  }
+  if ((m = /^\/api\/token\/stake\/(\d+)$/.exec(p))) return validStake(Number(m[1])) ? json(stakeMetadata(Number(m[1]), BASE)) : tidakAda();
+  if ((m = /^\/api\/token\/(heroes-\d{1,2})\/(\d{1,7})$/.exec(p))) { const mt = HR.heroMetadata(m[1], Number(m[2]), BASE); return mt ? json(mt) : tidakAda(); }
+  if ((m = /^\/api\/token\/([a-z0-9-]+)\/(\d+)$/.exec(p)) && OSX.osCol(m[1])) {
+    const info = OSX.tokenInfo(m[1], Number(m[2]));
+    if (!info) return tidakAda();
+    return json(OSX.tokenMetadata(info, metadata(info.base, info.work, BASE), BASE, null));
+  }
+  if (p === '/api/contract/stake') return json(stakeContractMetadata(BASE), 200, HARI);
+  if ((m = /^\/api\/contract\/(heroes-\d{1,2})$/.exec(p))) return HR.heroCol(m[1]) ? json(HR.heroContractMetadata(m[1], BASE), 200, HARI) : tidakAda();
+  if ((m = /^\/api\/contract\/(one-[a-z]+(?:-[2-9])?)$/.exec(p))) return OSX.osCol(m[1]) ? json(OSX.oneContractMetadata(m[1], BASE), 200, HARI) : tidakAda();
+  if ((m = /^\/api\/contract\/(g-[a-z]+)$/.exec(p))) { const col = OSX.osCol(m[1]); return col ? json(OSX.gContractMetadata(contractMetadata(col.base, BASE), m[1], BASE), 200, HARI) : tidakAda(); }
+  if ((m = /^\/api\/contract\/([a-z-]+)$/.exec(p))) return COLLECTIONS[m[1]] ? json(contractMetadata(m[1], BASE), 200, HARI) : tidakAda();
+
+  // ── images and living players (image / animation_url) ──
+  if ((m = /^\/img\/stake\/(\d+)\.svg$/.exec(p)) && validStake(Number(m[1]))) { const s = stakeDesign(Number(m[1])); return gambar(env, o, s.key, s.id); }
+  if ((m = /^\/play\/stake\/(\d+)$/.exec(p)) && validStake(Number(m[1]))) { const s = stakeDesign(Number(m[1])); return pemutar(env, o, s.key, s.id); }
+  if ((m = /^\/img\/(one-[a-z]+(?:-[2-9])?)\/(\d+)\.svg$/.exec(p)) && validOne(m[1], Number(m[2]))) return gambar(env, o, m[1], Number(m[2]));
+  if ((m = /^\/play\/(one-[a-z]+(?:-[2-9])?)\/(\d+)$/.exec(p)) && validOne(m[1], Number(m[2]))) return pemutar(env, o, m[1], Number(m[2]));
+  if ((m = /^\/img\/([a-z-]+)\/(\d+)\.svg$/.exec(p)) && validToken(m[1], Number(m[2]))) return gambar(env, o, m[1], Number(m[2]));
+  if ((m = /^\/play\/([a-z-]+)\/(\d+)$/.exec(p)) && validToken(m[1], Number(m[2]))) return pemutar(env, o, m[1], Number(m[2]));
+  if ((m = /^\/heroes\/(heroes-\d{1,2})\/(\d{1,7})(\.svg)?$/.exec(p))) {
+    const col = HR.heroCol(m[1]);
+    const k = Number(m[2]);
+    if (!col || k < 1 || k > col.works) return new Response('not found', { status: 404 });
+    // a person opening the player in a tab gets the work's page; OpenSea frames and crawlers get the player itself
+    if (!m[3] && request.headers.get('sec-fetch-dest') === 'document' && !url.searchParams.has('penuh')) return Response.redirect(`${o}/en/galleries/${m[1]}/token/?id=${k}`, 302);
+    const body = m[3] ? HR.heroSvg(m[1], k) : HR.heroPlayerHtml(m[1], k, BASE);
+    if (!body) return new Response('not found', { status: 404 });
+    return m[3] ? svgRes(body) : htmlRes(body);
+  }
+
+  // ── old work links (external_url and certificate links of tokens already on chain) → the work's page ──
+  if ((m = /^\/(en\/)?heroes\/(\d{1,2})(?:\/(\d{1,7}))?\/?$/.exec(p)) && HR.heroCol(`heroes-${m[2]}`)) {
+    return new Response(null, { status: 301, headers: { location: `${o}/${m[1] ? 'en/' : ''}galleries/heroes-${m[2]}/${m[3] ? `token/?id=${m[3]}` : ''}`, 'cache-control': HARI } });
+  }
+  if ((m = /^\/(en\/)?(?:nft|verifikasi|verify)\/([a-z0-9-]+)\/(\d+)\/?$/.exec(p))) {
+    const c = m[2];
+    if (!COLLECTIONS[c] && !ONE_SETS[c] && !HR.heroCol(c)) return null;
+    return new Response(null, { status: 301, headers: { location: `${o}/${m[1] ? 'en/' : ''}galleries/${c}/token/?id=${m[3]}`, 'cache-control': HARI } });
+  }
+  return null;
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    if (url.hostname === 'www.axto.io') return Response.redirect(`${BASE}${url.pathname}${url.search}`, 301);
+    if (request.method !== 'GET' && request.method !== 'HEAD') return env.ASSETS.fetch(request);
+    const cache = caches.default;
+    const kunci = new Request(`${url.origin}${url.pathname}?v=${VERSI}`, { method: 'GET' });
+    const ada = await cache.match(kunci);
+    if (ada) return ada;
+    let res;
+    try {
+      res = await jawab(request, env);
+    } catch {
+      return new Response('temporarily unavailable', { status: 503, headers: { 'retry-after': '60', 'cache-control': 'no-store' } });
+    }
+    if (!res) return env.ASSETS.fetch(request);
+    if (res.status === 200) ctx.waitUntil(cache.put(kunci, res.clone()));
+    return res;
+  },
+};

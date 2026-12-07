@@ -139,6 +139,9 @@ for (const c of katalog.koleksi) {
 const esbuild = createRequire(join(AKAR, 'worker', 'package.json'))('esbuild');
 await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'penampil.mjs')], bundle: true, format: 'esm', platform: 'browser', minify: true, legalComments: 'none', outfile: join(KELUAR, 'penampil.js'), logLevel: 'warning' });
 await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'klien.mjs')], bundle: true, format: 'esm', platform: 'browser', minify: true, legalComments: 'none', outfile: join(KELUAR, 'axto.js'), logLevel: 'warning' });
+// token metadata, images and players of the on-chain collections: the only paths that run code (_routes.json)
+await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'fungsi.mjs')], bundle: true, format: 'esm', platform: 'neutral', mainFields: ['module', 'main'], minify: true, legalComments: 'none', outfile: join(KELUAR, '_worker.js'), logLevel: 'warning' });
+writeFileSync(join(KELUAR, '_routes.json'), JSON.stringify({ version: 1, include: (await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'fungsi.mjs')).href)).RUTE, exclude: [] }));
 for (const d of ['quran', 'hadith']) cpSync(join(AKAR, 'worker', 'public', d), join(KELUAR, d), { recursive: true });
 const { daftar, meta, harga } = await import(pathToFileURL(join(KELUAR, 'penampil.js')).href);
 const GALERI = JSON.parse(readFileSync(join(AKAR, 'ops', 'statis', 'galeri.json'), 'utf8'));

@@ -168,7 +168,7 @@ export function timePlayer(d, meta, opts = {}) {
   const n = opts.nonce ? ` nonce="${opts.nonce}"` : '';
   const anim = TIME_ANIM_CSS + mo.css;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(meta.name)}</title><style${n}>html,body{margin:0;height:100%;background:#000;overflow:hidden}#s{width:100vmin;height:100vmin;margin:auto;display:block;touch-action:none}#s svg{width:100%;height:100%}#w{position:fixed;inset:0;display:none}#tz{position:fixed;right:8px;bottom:8px;font:12px system-ui;color:#fff;background:#0008;border:1px solid #fff3;border-radius:8px;padding:4px}${anim}</style></head><body><div id="s">${svg}</div><svg id="w" viewBox="0 0 1600 1000"></svg><select id="tz" aria-label="Time zone"></select><script${n}>
-var __name=function(f){return f};// bundler Cloudflare menyisipkan __name(...) ke fungsi yang diserialisasi
+var __name=function(f){return f};// some bundlers wrap serialized functions in __name(...)
 const DIG=${digitsSvg.toString()};
 const ST=${JSON.stringify(digit[0])},ON=${JSON.stringify(on)},OFF=${JSON.stringify(off)},SEED=${d.seed},WORLD=${world ? JSON.stringify(WORLD) : 'null'};
 const g=document.querySelector('#digits');

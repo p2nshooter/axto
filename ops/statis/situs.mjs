@@ -387,9 +387,18 @@ ${kepala(L('Tanya Jawab', 'Questions'), L('Yang Sering Ditanyakan', 'Frequently 
   writeFileSync(join(KELUAR, 'katalog.json'), JSON.stringify(katalog));
   writeFileSync(join(KELUAR, 'axto.css'), CSS + CSS_TAMBAH);
   writeFileSync(join(KELUAR, '404.html'), halaman({ b: 'id', jalur: '', noindex: true, judul: 'AXTO — 404', isi: `<main style="text-align:center;min-height:60vh">${kepala('404', 'Aula ini kosong · This hall is empty', 'Karya yang Anda cari tidak sedang dipamerkan. · The work you are looking for is not on display.', 'h1')}<a class="tombol isi" href="/">Kembali ke museum</a><a class="tombol" href="/en/">Return to the museum</a></main>` }));
-  writeFileSync(join(KELUAR, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /galleries/*/token/\nDisallow: /en/galleries/*/token/\nSitemap: ${SITUS}/sitemap.xml\n`);
+  // AI/SEO crawlers keep to the static pages; the token endpoints (metadata, images, players) are for marketplaces and wallets
+  const { CRAWLER, JALUR_DINAMIS } = await import('./crawler.mjs');
+  writeFileSync(join(KELUAR, 'robots.txt'), `${CRAWLER.map((a) => `User-agent: ${a}\n${JALUR_DINAMIS.map((j) => `Disallow: ${j}`).join('\n')}\n`).join('\n')}\nUser-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /galleries/*/token/\nDisallow: /en/galleries/*/token/\nSitemap: ${SITUS}/sitemap.xml\n`);
   writeFileSync(join(KELUAR, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${peta.filter(([j]) => !j.endsWith('token/')).flatMap(([j, p]) => BAHASA.map((b) => `<url><loc>${SITUS}/${awalan(b)}${j}</loc><lastmod>${hari}</lastmod><priority>${p}</priority>${BAHASA.map((x) => `<xhtml:link rel="alternate" hreflang="${x}" href="${SITUS}/${awalan(x)}${j}"/>`).join('')}<xhtml:link rel="alternate" hreflang="x-default" href="${SITUS}/${j}"/></url>`)).join('\n')}\n</urlset>\n`);
-  writeFileSync(join(KELUAR, '_redirects'), '/generative/* /galleries/:splat 301\n/en/generative/* /en/galleries/:splat 301\n/id/* /:splat 301\n');
+  writeFileSync(join(KELUAR, '_redirects'), [
+    '/generative/* /galleries/:splat 301', '/en/generative/* /en/galleries/:splat 301', '/id/* /:splat 301',
+    // pages of the earlier site that search engines and collectors still link to
+    '/c/:c/* /galleries/:c/ 301', '/en/c/:c/* /en/galleries/:c/ 301', '/c/:c /galleries/:c/ 301', '/en/c/:c /en/galleries/:c/ 301',
+    '/mahakarya/* /collections/ 301', '/en/masterpieces/* /en/collections/ 301', '/mahakarya /collections/ 301', '/en/masterpieces /en/collections/ 301',
+    '/heroes /galleries/ 301', '/en/heroes /en/galleries/ 301', '/opensea /galleries/ 301', '/en/opensea /en/galleries/ 301',
+    '/eksklusif /galleries/ 301', '/en/exclusive /en/galleries/ 301', '/fee /buyback/ 301', '/en/fee /en/buyback/ 301',
+  ].join('\n') + '\n');
   writeFileSync(join(KELUAR, 'manifest.webmanifest'), JSON.stringify({ name: 'AXTO — Museum NFT Hidup', short_name: 'AXTO', lang: 'id', start_url: '/', display: 'standalone', background_color: '#fbf8f1', theme_color: '#fbf8f1', icons: [{ src: '/favicon.ico', sizes: '48x48' }] }));
   writeFileSync(join(KELUAR, 'sw.js'), `self.addEventListener('install',e=>self.skipWaiting());self.addEventListener('activate',e=>self.clients.claim());self.addEventListener('fetch',e=>{if(e.request.mode==='navigate')e.respondWith(fetch(e.request).catch(()=>caches.match('/')))});`);
   writeFileSync(join(KELUAR, '_headers'), `/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  X-Frame-Options: SAMEORIGIN\n/*.html\n  Cache-Control: public, max-age=300\n/katalog.json\n  Cache-Control: public, max-age=300\n/axto.css\n  Cache-Control: public, max-age=3600\n/axto.js\n  Cache-Control: public, max-age=3600\n/penampil.js\n  Cache-Control: public, max-age=3600\n/media/*\n  Cache-Control: public, max-age=31536000, immutable\n/thumb/*\n  Cache-Control: public, max-age=31536000, immutable\n`);
