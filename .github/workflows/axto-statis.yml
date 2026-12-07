@@ -42,11 +42,15 @@ jobs:
           path: .cache/museum
           key: museum-media-${{ github.run_id }}
           restore-keys: museum-media-
+      - name: Model portraits (private bucket → static files, never committed)
+        continue-on-error: true
+        run: node ops/statis/pages.mjs potret .potret
       - name: Build site
         id: bangun
         run: node ops/statis/museum.mjs
         env:
           KELUAR: dist-museum
+          POTRET: .potret
           SIMPAN: .cache/museum
           # reads which works are listed on OpenSea right now (menu "On OpenSea")
           OPENSEA_API_KEY: ${{ secrets.OPENSEA_API_KEY }}

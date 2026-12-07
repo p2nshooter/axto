@@ -49,11 +49,13 @@ function penyedia(env, origin) {
   };
 }
 const b64 = (b) => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); };
-/** A model portrait from the private bucket (uploaded in the admin desk), or null. */
+/** A model portrait: the private bucket (uploaded in the admin desk) first, then the copy published with the site. */
 async function potret(env, model, file) {
-  if (!env.ANGGOTA || !MODELS.some((x) => x.id === model) || !/^p\d{1,2}$/.test(file)) return null;
-  const o = await env.ANGGOTA.get(`potret/${model}/${file}.webp`);
-  return o ? new Uint8Array(await o.arrayBuffer()) : null;
+  if (!MODELS.some((x) => x.id === model) || !/^p\d{1,2}$/.test(file)) return null;
+  const o = env.ANGGOTA ? await env.ANGGOTA.get(`potret/${model}/${file}.webp`) : null;
+  if (o) return new Uint8Array(await o.arrayBuffer());
+  const r = env.ASSETS ? await env.ASSETS.fetch(new Request(`https://axto.io/potret/${model}/${file}.webp`)).catch(() => null) : null;
+  return r?.ok && (r.headers.get('content-type') || '').includes('webp') ? new Uint8Array(await r.arrayBuffer()) : null;
 }
 
 async function gambar(env, origin, c, id) {

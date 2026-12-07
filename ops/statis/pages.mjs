@@ -9,12 +9,16 @@
  *                                        tersembunyi-proksi), www → axto.io 301, lalu cek https://axto.io hidup
  *   node ops/statis/pages.mjs lalu     → pemakaian jatah Workers/Pages Functions hari ini + jalur & agen yang paling banyak
  *                                        meminta axto.io (3 jam terakhir) — dasar keputusan jalur crawler
+ *   node ops/statis/pages.mjs potret D → model portraits uploaded in the admin desk (private bucket, potret/*.webp) are
+ *                                        copied to D/<model>/<pose>.webp, so the museum serves them as static files (free,
+ *                                        never limited by the daily function quota). They are never committed to the repo.
  *   node ops/statis/pages.mjs batas    → aturan batas laju GRATIS zona axto.io (1 aturan di paket Free: hanya jalur, per IP,
  *                                        10 dtk) untuk metadata koleksi model yang diserbu OpenSea + aturan WAF kustom gratis
  *                                        yang menahan crawler AI/SEO di jalur dinamis, supaya jatah fungsi gratis 100 rb/hari
  *                                        cukup untuk pengunjung & portal. Diblokir di tepi = gratis.
  */
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { CRAWLER, JALUR_DINAMIS } from './crawler.mjs';
 
 // another static site reuses this script with PAGES_PROYEK / PAGES_ZONA / PAGES_WAJIB
@@ -403,10 +407,31 @@ async function waf(z) {
   console.log(`  aturan WAF kustom zona (${cek.length}/5 paket Free): ${cek.map((x) => `${x.enabled ? '●' : '○'} ${x.description}`).join(' | ')}`);
 }
 
+async function potretSalin(dir) {
+  if (!dir) throw new Error('potret: folder tujuan?');
+  const bucket = (R2_PORTAL.split('=')[1] || '').trim();
+  if (!bucket || !BARU.acc) { console.log('potret: tidak ada bucket portal'); return; }
+  const l = await baru(`/accounts/${BARU.acc}/r2/buckets/${bucket}/objects?prefix=potret/&per_page=100`);
+  if (!l.success) { console.log(`potret: daftar gagal (${l.http} ${galat(l)})`); return; }
+  const kunci = (l.result ?? []).map((o) => o.key).filter((k) => /^potret\/[a-z0-9-]{1,24}\/p\d{1,2}\.webp$/.test(k));
+  let n = 0;
+  for (const k of kunci) {
+    const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${BARU.acc}/r2/buckets/${bucket}/objects/${k}`, { headers: { 'X-Auth-Email': BARU.email, 'X-Auth-Key': BARU.key } });
+    const b = new Uint8Array(await r.arrayBuffer());
+    // only real WebP images under 200 KB
+    if (!r.ok || b.length > 200_000 || String.fromCharCode(...b.subarray(0, 4)) !== 'RIFF' || String.fromCharCode(...b.subarray(8, 12)) !== 'WEBP') continue;
+    const tujuan = join(dir, k.slice('potret/'.length));
+    mkdirSync(dirname(tujuan), { recursive: true });
+    writeFileSync(tujuan, b);
+    n += 1;
+  }
+  console.log(`potret: ${n} dari ${kunci.length} berkas siap ditampilkan`);
+}
+
 const perintah = process.argv[2];
-const tugas = { proyek, sama: () => sama(process.argv[3]), cek, domain, lalu, batas, ids: () => idDiminta(process.argv[3], process.argv[4]) }[perintah];
+const tugas = { proyek, sama: () => sama(process.argv[3]), potret: () => potretSalin(process.argv[3]), cek, domain, lalu, batas, ids: () => idDiminta(process.argv[3], process.argv[4]) }[perintah];
 if (!tugas) {
-  console.error('perintah: proyek | sama <hash> | cek | domain | lalu | batas | ids <koleksi> [berkas]');
+  console.error('perintah: proyek | sama <hash> | potret <folder> | cek | domain | lalu | batas | ids <koleksi> [berkas]');
   process.exit(2);
 }
 if (!BARU.key || !BARU.email || !BARU.acc) {
