@@ -17,11 +17,11 @@ const AKAR = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const KELUAR = resolve(AKAR, process.env.KELUAR || 'dist-museum');
 const SIMPAN = resolve(AKAR, process.env.SIMPAN || '.cache/museum');
 const RPC = process.env.RPC || 'https://mainnet.base.org';
-const GERBANG = [process.env.GERBANG, 'https://ipfs.filebase.io', 'https://ipfs.io', 'https://dweb.link'].filter(Boolean).map((g) => g.replace(/\/+$/, ''));
+// public content gateways, comma separated (GERBANG); the default is the protocol's public gateways
+const GERBANG = (process.env.GERBANG || 'https://ipfs.io,https://dweb.link').split(',').map((g) => g.trim().replace(/\/+$/, '')).filter(Boolean);
 const SITUS = 'https://axto.io';
 // living works bring many files: fetch them only within this budget; the rest arrive on later runs from the cache
 const BATAS = Date.now() + Number(process.env.BATAS_MENIT || 20) * 60000;
-const TOKO = '0xc619ed31ee18543431479895ff0c137b1934a94b'; // works still held by the minting wallet are "Available"
 const KOLEKSI = [
   { slug: 'art-nature', judul: 'I — Art & Nature', harga: 25000, alamat: '0xB0B955b479dc88D24532Ad32B9eA32B481D983cC' },
   { slug: 'vehicles', judul: 'II — Vehicles', harga: 50000, alamat: '0x8a56a1190C22daAbC538186eaD062300B52A277c' },
@@ -79,7 +79,9 @@ mkdirSync(KELUAR, { recursive: true });
 const tulisBerkas = (rel, buf) => { const f = join(KELUAR, rel); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, buf); };
 const katalog = { dibangun: new Date().toISOString(), jaringan: 'Base', koleksi: [] };
 for (const k of KOLEKSI) {
-  const [nama, simbol, total] = await Promise.all([rpc(k.alamat, '0x06fdde03'), rpc(k.alamat, '0x95d89b41'), rpc(k.alamat, '0x18160ddd')]);
+  // works still held by the collection's owner (the minting wallet) are "Available"
+  const [nama, simbol, total, pemilikKoleksi] = await Promise.all([rpc(k.alamat, '0x06fdde03'), rpc(k.alamat, '0x95d89b41'), rpc(k.alamat, '0x18160ddd'), rpc(k.alamat, '0x8da5cb5b')]);
+  const TOKO = alamat(pemilikKoleksi);
   const n = angka(total);
   const akarIsi = new Set();
   const karya = (await paralel(Array.from({ length: n }, (_, i) => i + 1), 6, async (id) => {

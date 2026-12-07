@@ -134,11 +134,11 @@ async function domain() {
   // 2) DNS: CNAME (proksi) ke <proyek>.pages.dev; MX/TXT tidak disentuh
   for (const host of HOST) {
     const rec = (await baru(`/zones/${z.id}/dns_records?name=${host}&per_page=100`)).result ?? [];
-    console.log(`DNS ${host} sebelum: ${rec.map((r) => `${r.type} ${r.content}${r.proxied ? ' (proksi)' : ''}`).join(' | ') || '-'}`);
+    console.log(`DNS ${host} sebelum: ${Object.entries(rec.reduce((a, r) => ({ ...a, [r.type]: (a[r.type] ?? 0) + 1 }), {})).map(([t, n]) => `${t}×${n}`).join(' ') || '-'}`); // jenis & jumlah saja
     const cocok = rec.find((r) => r.type === 'CNAME' && r.content === target);
     for (const r of rec.filter((x) => ['A', 'AAAA', 'CNAME'].includes(x.type) && x !== cocok)) {
       const d = await baru(`/zones/${z.id}/dns_records/${r.id}`, { method: 'DELETE' });
-      console.log(`  hapus ${r.type} ${r.content}: ${d.success ? 'ok' : `GAGAL ${galat(d)}`}`);
+      console.log(`  hapus ${r.type}: ${d.success ? 'ok' : `GAGAL ${galat(d)}`}`);
     }
     if (!cocok) {
       const c = await baru(`/zones/${z.id}/dns_records`, { method: 'POST', body: JSON.stringify({ type: 'CNAME', name: host, content: target, proxied: true, ttl: 1, comment: 'axto.io statis — Cloudflare Pages' }) });

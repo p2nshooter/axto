@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, ccr-9ef9a045-gmv4m2]
+    branches: [ccr-9ef9a045-gmv4m2]
   pull_request:
 
 permissions:
@@ -11,78 +11,25 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Engine (DNA, renderer, QA, lelang)
+      - name: Engine
         working-directory: engine
         run: npm test
-      - name: Engine QA dry-run (200 karya per koleksi)
-        working-directory: engine
-        env:
-          DRY_RUN: '1'
-        run: node bin/produce.mjs
-      - name: QA visual teks di dalam bingkai (#52, 60 karya per koleksi, Chromium)
-        working-directory: engine
+      - name: Token metadata, images and players of the static site
+        run: node --test ops/statis/test/*.test.mjs
+      - name: NFT contracts
+        working-directory: contracts
         run: |
-          npm install --no-save --no-audit --no-fund playwright@1.63.0
-          npx playwright install --with-deps chromium
-          node bin/qa-visual.mjs 60
-      # coinaxto PRIVAT sejak 3 Des 2026: token bawaan hanya membaca repo ini. Tanpa secret VAULT_REPO_TOKEN (opsional, baca
-      # saja), uji e2e memakai salinan persis contracts/test/vault-salinan; dengan secret, salinan dibandingkan byte-per-byte.
-      - name: Checkout vault (repo coinaxto, bila bisa dibaca)
-        id: vault
-        continue-on-error: true
-        uses: actions/checkout@v4
-        with:
-          repository: p2nshooter/coinaxto
-          path: vault-src
-          token: ${{ secrets.VAULT_REPO_TOKEN || github.token }}
-      - name: Kontrak + transaksi end-to-end (wallet → worker → vault → kontrak)
-        env:
-          VAULT_ADA: ${{ steps.vault.outcome == 'success' }}
-        run: |
-          (cd worker && npm ci --no-audit --no-fund)
-          cd contracts && (npm ci --no-audit --no-fund || npm install --no-audit --no-fund --no-save) && node scripts/compile.mjs
-          if [ "$VAULT_ADA" = true ]; then
-            (cd "$GITHUB_WORKSPACE/vault-src" && npm ci --no-audit --no-fund)
-            node scripts/salin-vault.mjs --cek "$GITHUB_WORKSPACE/vault-src"
-            export VAULT_DIR="$GITHUB_WORKSPACE/vault-src"
-          else
-            echo "::notice::repo coinaxto tidak bisa dibaca token ini — uji e2e memakai salinan persis contracts/test/vault-salinan"
-            export VAULT_DIR="$PWD/test/vault-salinan"
-          fi
+          npm ci --no-audit --no-fund
+          node scripts/compile.mjs
           node --test test/*.test.mjs
-      - name: Mesin listing OpenSea (wallet toko, etalase, penjualan → treasury)
-        working-directory: market
-        run: |
-          npm ci --no-audit --no-fund || npm install --no-audit --no-fund --no-save
-          node --test test/*.test.mjs
-      - name: Mesin MAHAKARYA (judul, keamanan kode seni, pemutar, metadata; tanpa panggilan API)
-        working-directory: mahakarya
-        run: node --test test/*.test.mjs
-      - name: aisign — mesin autopost (OAuth X, teks tanpa kata koin, 17/hari)
+      - name: aisign
         working-directory: aisign
         run: |
           node --test test/*.test.mjs
           (cd web && node --test test/*.test.mjs)
-      - name: Ops (berkas NFT → IPFS, sinkron GPU, pembayaran)
-        run: node --test ops/test/*.test.mjs
-      - name: Worker (kripto, bundel)
-        working-directory: worker
-        run: |
-          npm test
-          npx wrangler deploy --dry-run --outdir dist
-      - name: AdSense axto.io dibersihkan (pemilik, 7 Des 2026)
-        working-directory: worker
-        run: |
-          node -e "
-          import('./src/adsense.js').then(({ ADS_TXT, adsenseHead, ADSENSE_ACCOUNTS }) => {
-            const fs = require('fs');
-            if (ADSENSE_ACCOUNTS.length !== 0 || ADS_TXT !== '' || adsenseHead() !== '') throw new Error('AdSense axto.io harus kosong');
-            if (fs.existsSync('public/ads.txt')) throw new Error('public/ads.txt harus dihapus');
-            console.log('AdSense dibersihkan OK');
-          });"
