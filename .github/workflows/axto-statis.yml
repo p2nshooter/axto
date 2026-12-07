@@ -1,11 +1,6 @@
-name: axto.io statis (museum dari Base + IPFS → Cloudflare Pages akun axto)
+name: axto.io static site
 
-# Pemilik, 7 Des 2026: „Axto.io wajib statis“ · „pastikan axto di bangun statis agar tidak down di worker free“ ·
-# „axto.io sudah punya CF baru, jgn make CF lama lagi“ · „Gunakan IPFS untuk axto.io untuk penyimpanan data“.
-# ops/statis/museum.mjs membangun museum murni statis dari kontrak mahakarya di Base (RPC publik) + metadata/gambar di
-# IPFS — tanpa worker, tanpa akun lama, tanpa kunci saat membangun. Pages melayani tanpa batas permintaan. Katalog kecil
-# juga disalin ke R2 akun axto (pemilik: „Klo datanya kecil masukan ke R2 aja … R2 akun milik axto“).
-# Repo privat → jatah menit Actions gratis: bangun ulang tiap 6 jam (±3 menit per jalan).
+# Builds the static museum (ops/statis/museum.mjs) and publishes it to Cloudflare Pages. Rebuilt every 6 hours.
 on:
   push:
     branches: [ccr-9ef9a045-gmv4m2]
@@ -15,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       domain:
-        description: 'Pasang axto.io & www.axto.io ke Pages (ya/tidak)'
+        description: 'Attach axto.io and www.axto.io (ya/tidak)'
         default: 'ya'
 
 permissions:
@@ -28,7 +23,7 @@ concurrency:
 jobs:
   statis:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 90
     env:
       CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
       CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
@@ -39,19 +34,32 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Paket engine (esbuild untuk penampil di browser)
+      - name: Build tools
         run: npm ci --prefix worker --no-audit --no-fund
-      - name: Bangun museum statis (Base + IPFS + koleksi generatif)
+      - name: Media cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/museum
+          key: museum-media-${{ github.run_id }}
+          restore-keys: museum-media-
+      - name: Build site
         id: bangun
         run: node ops/statis/museum.mjs
         env:
           KELUAR: dist-museum
-      - name: Proyek Pages
+          SIMPAN: .cache/museum
+      - name: Save media cache
+        if: steps.bangun.outputs.baru != '0'
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/museum
+          key: museum-media-${{ github.run_id }}
+      - name: Pages project
         run: node ops/statis/pages.mjs proyek
-      - name: Sudah terbit?
+      - name: Already published?
         id: sama
         run: node ops/statis/pages.mjs sama "${{ steps.bangun.outputs.hash }}"
-      - name: Terbitkan ke Pages
+      - name: Publish
         if: steps.sama.outputs.sama != 'ya'
         run: |
           for i in 1 2 3; do
@@ -60,12 +68,12 @@ jobs:
             sleep 20
           done
           exit 1
-      - name: Katalog kecil → R2 akun axto
+      - name: Catalogue copy
         if: steps.sama.outputs.sama != 'ya'
         continue-on-error: true
         run: npx --yes wrangler@4.156.1 r2 object put axto-assets/museum/katalog.json --file dist-museum/katalog.json --content-type application/json --remote
-      - name: Cek pages.dev
+      - name: Check
         run: node ops/statis/pages.mjs cek
-      - name: Pindah domain axto.io ke Pages
+      - name: Domains
         if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.domain == 'ya')
         run: node ops/statis/pages.mjs domain

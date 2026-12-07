@@ -1,7 +1,6 @@
-// Penampil karya generatif di BROWSER (dibundel esbuild → /penampil.js oleh ops/statis/museum.mjs).
-// Aturan (docs/PETA-PENYIMPANAN.md §3): koleksi generatif tidak punya berkas — karyanya digambar dari nomor token oleh
-// engine/src, sama di worker, browser, dan mesin listing. Jadi museum statis bisa menampilkan SEMUA token (ratusan juta)
-// tanpa server: data penunjang (teks Al-Qur'an & hadits) dibaca dari berkas statis /quran dan /hadith situs ini.
+// Renders generative works in the browser (bundled to /penampil.js by ops/statis/museum.mjs). Each work is drawn from
+// its token number, so the static site can show every token without a server; supporting texts are read from /quran
+// and /hadith on the same site.
 import { COLLECTIONS, ONE_SETS, STAKE_SETS } from '../../engine/src/core.js';
 import { dna } from '../../engine/src/dna.js';
 import { metadata, renderCtx, renderSvg } from '../../engine/src/metadata.js';
