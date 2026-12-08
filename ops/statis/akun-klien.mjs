@@ -3,6 +3,8 @@
  * Talks only to /api/akun/* on the same site; wallets sign a plain message (no transaction, no fee). Works owned by a
  * member are read straight from the chain in the member's own browser.
  */
+import { pasangKasir } from './kasir-klien.mjs';
+
 const ID = document.documentElement.lang === 'id';
 const t = (id, en) => (ID ? id : en);
 const $ = (s, r = document) => r.querySelector(s);
@@ -163,6 +165,9 @@ async function dasbor(root) {
   $('.d-dompet', d).innerHTML = p.dompet.length ? p.dompet.map((a) => `<li><code>${esc(a.slice(0, 8))}…${esc(a.slice(-6))}</code> <span class="lencana">${t('Terdaftar untuk buyback', 'Registered for buyback')}</span></li>`).join('') : `<li class="kosong">${t('Belum ada dompet. Tautkan dompet Anda agar hak buyback tercatat.', 'No wallet yet. Link your wallet so your buyback right is on record.')}</li>`;
   $('#b-tautkan', d).onclick = async () => { const st = $('.portal-status', root); st.textContent = t('Membuka dompet…', 'Opening the wallet…'); try { await tandaTangan('dompet'); st.textContent = ''; dasbor(root); } catch (e) { st.textContent = pesan(e.alasan); } };
   $('#b-keluar', d).onclick = async () => { await api('keluar', { method: 'POST' }); location.reload(); };
+  // the Buyback Cashier reads the chain on its own; the rest of the dashboard does not wait for it
+  const kasir = $('.kasir-wadah', d);
+  if (kasir && kasir.dataset.dompet !== p.dompet.join()) { kasir.dataset.dompet = p.dompet.join(); pasangKasir(kasir, { dompet: p.dompet, penyedia }).catch(() => {}); }
   $('#f-profil', d).onsubmit = async (e) => {
     e.preventDefault();
     const f = new FormData(e.target);
