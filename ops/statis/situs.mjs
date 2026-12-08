@@ -499,6 +499,36 @@ footer{background:linear-gradient(180deg,transparent,rgba(47,107,255,.08) 55%,rg
 @keyframes garis-sinar{to{left:112%}}
 @keyframes karya-apung{0%,100%{translate:0 0}50%{translate:0 -8px}}
 @media (prefers-reduced-motion:reduce){.istana *,.istana-sinar,.istana-bintang,.bm-teks,.bm-hias svg,.bm-hias i:after,.bismillah p:after,header:before,.dunia-karya,.batu-permata,.batu-permata svg,.batu-permata .kilap{animation:none!important}.bm-teks{clip-path:none}}
+/* NFT details: Traits · About · Blockchain Data (OpenSea's three panels, in the palace's sapphire and gold) */
+.rincian{margin:56px 0 0;display:grid;gap:22px}
+.rincian-dua{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:22px;align-items:start}
+.panel{background:linear-gradient(180deg,rgba(14,26,60,.92),rgba(8,15,36,.95)) padding-box,linear-gradient(160deg,rgba(212,174,76,.7),rgba(212,174,76,.12) 45%,rgba(212,174,76,.5)) border-box;border:1px solid transparent;box-shadow:0 24px 50px -32px rgba(0,4,20,.6)}
+.panel summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:14px;padding:20px 26px;font-family:"Cormorant Garamond",Georgia,serif;font-size:1.32rem;color:var(--emas2);letter-spacing:.02em}
+.panel summary::-webkit-details-marker{display:none}
+.panel summary:after{content:"";margin-left:auto;width:9px;height:9px;border-right:1.5px solid var(--emas);border-bottom:1.5px solid var(--emas);transform:rotate(45deg) translateY(-3px);transition:transform .3s}
+.panel[open] summary:after{transform:rotate(225deg) translateY(-2px)}
+.panel summary small{font-family:Inter,system-ui,sans-serif;font-size:.68rem;letter-spacing:.18em;color:var(--redup);border:1px solid var(--garis);border-radius:999px;padding:3px 10px}
+.panel summary small:empty{display:none}
+.panel[open] summary{border-bottom:1px solid var(--garis)}
+.panel-isi{padding:20px 26px 24px}
+.panel-isi p{margin:0 0 14px;line-height:1.75;color:#d6deee}
+.panel-tautan{display:flex;flex-wrap:wrap;gap:10px 22px;margin:4px 0 0!important}
+.panel-tautan a{color:var(--emas2);font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;text-decoration:none;border-bottom:1px solid var(--garis);padding-bottom:3px}
+.panel-tautan a:hover{border-color:var(--emas)}
+.sifat{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:12px;padding:20px 26px 24px}
+.sifat>div{position:relative;padding:14px 16px 13px;text-align:center;background:radial-gradient(120% 140% at 50% 0,rgba(212,174,76,.13),rgba(212,174,76,.03) 60%) ,rgba(6,12,30,.6);border:1px solid var(--garis);transition:border-color .25s,transform .25s}
+.sifat>div:hover{border-color:rgba(236,208,138,.7);transform:translateY(-2px)}
+.sifat small{display:block;color:var(--emas);text-transform:uppercase;font-size:.58rem;font-weight:500;letter-spacing:.24em;margin-bottom:6px}
+.sifat b{display:block;color:#f3f6fc;font-weight:500;font-size:.98rem;line-height:1.35;word-break:break-word}
+.sifat span{display:block;margin-top:7px;font-size:.68rem;color:var(--redup);letter-spacing:.04em}
+.rantai{margin:0;padding:10px 26px 18px}
+.rantai div{display:flex;justify-content:space-between;align-items:baseline;gap:18px;padding:11px 0;border-bottom:1px solid rgba(212,174,76,.12)}
+.rantai div:last-child{border-bottom:0}
+.rantai dt{color:var(--redup);font-size:.86rem}
+.rantai dd{margin:0;text-align:right;color:#f3f6fc;font-size:.9rem;font-variant-numeric:tabular-nums;word-break:break-all}
+.rantai dd a{color:var(--emas2);text-decoration:none;border-bottom:1px dotted var(--garis)}
+.rantai dd .redup{color:var(--redup);font-style:italic;word-break:normal}
+@media (max-width:900px){.rincian{margin-top:36px}.rincian-dua{grid-template-columns:1fr}.sifat{grid-template-columns:repeat(2,minmax(0,1fr));padding:16px 16px 18px;gap:10px}.panel summary{padding:17px 18px}.panel-isi{padding:16px 18px 20px}.rantai{padding:6px 18px 14px}}
 `;
 
 export async function bangun(ctx) {
@@ -592,6 +622,32 @@ ${isi}<footer><a class="logo logo-kaki" href="/${pre}" aria-label="AXTO Museum N
     const edisi = (g) => (g.supply > 1 ? L(`Edisi ${g.supply}`, `Edition of ${g.supply}`) : L('Edisi 1/1', 'Edition 1/1'));
     // two ways to pay, shown wherever a price is (owner, 8 Dec 2026: ETH as well as USDC must be visible)
     const duaBayar = `<p class="dua-bayar"><span class="koin">USDC</span><span class="koin eth">ETH</span><span>${L('Bayar dengan USDC atau ETH di jaringan Base — buyback kembali dalam mata uang yang sama.', 'Pay with USDC or ETH on Base — your buyback returns in the same currency.')}</span></p>`;
+    // ── the three panels OpenSea shows under every item, on every NFT page here too (owner, 8 Dec 2026: „Setiap NFT harusnya
+    // ada seperti ini … Tolong munculkan juga di axto.io detailnya“): Traits with how common each one is, About the
+    // collection, and Blockchain Data. A work not minted yet says so instead of showing an address. ──
+    const hariIni = new Date().toLocaleDateString(b === 'id' ? 'id-ID' : 'en-US', { dateStyle: 'long', timeZone: 'UTC' });
+    const pendek = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
+    const pSifat = (x) => (x == null ? '' : x < 1 ? '<1%' : P(x >= 10 ? Math.round(x) : Math.round(x * 10) / 10));
+    // how common each trait value is among a set of works: [[type, value], …] per work → (type, value) → percent
+    const umumnya = (daftar) => {
+      const m = new Map();
+      for (const xs of daftar) for (const [t, v] of xs) m.set(`${t}\u0000${v}`, (m.get(`${t}\u0000${v}`) || 0) + 1);
+      return (t, v) => (daftar.length > 1 ? (100 * (m.get(`${t}\u0000${v}`) || 0)) / daftar.length : null);
+    };
+    const panelSifat = (sifat, id = '') => `<details class="panel panel-sifat" open><summary><span>${L('Sifat', 'Traits')}</span><small${id ? ` id="${id}n"` : ''}>${sifat.length ? A(sifat.length) : ''}</small></summary><div class="sifat"${id ? ` id="${id}"` : ''}>${sifat.map(([t, v, x]) => `<div><small>${esc(t)}</small><b>${esc(v)}</b>${x != null ? `<span>${pSifat(x)} ${L('memiliki sifat ini', 'have this trait')}</span>` : ''}</div>`).join('')}</div></details>`;
+    const rincian = ({ sifat = [], idSifat = '', tentang, rantai }) => {
+      const baris = [
+        [L('Alamat kontrak', 'Contract address'), rantai.alamat ? `<a href="https://basescan.org/address/${rantai.alamat}" rel="noopener" title="${rantai.alamat}">${pendek(rantai.alamat)}</a>` : `<span class="redup">${L('Diumumkan saat pemesanan dibuka', 'Announced when ordering opens')}</span>`],
+        rantai.id != null && [L('ID token', 'Token ID'), rantai.alamat ? `<a href="https://basescan.org/token/${rantai.alamat}?a=${rantai.id}" rel="noopener">${esc(String(rantai.id))}</a>` : esc(String(rantai.id))],
+        rantai.standar && [L('Standar token', 'Token standard'), esc(rantai.standar)],
+        [L('Jaringan', 'Chain'), 'Base'],
+        rantai.simbol && [L('Simbol', 'Symbol'), esc(rantai.simbol)],
+        rantai.edisi && [L('Edisi', 'Supply'), esc(rantai.edisi)],
+        rantai.os && [L('Pasar', 'Marketplace'), `<a href="${esc(rantai.os)}" target="_blank" rel="noopener">OpenSea ↗</a>`],
+        [L('Diperbarui', 'Last updated'), esc(hariIni)],
+      ].filter(Boolean);
+      return `<section class="rincian" aria-label="${L('Rincian NFT', 'NFT details')}">${sifat.length || idSifat ? panelSifat(sifat, idSifat) : ''}<div class="rincian-dua"><details class="panel" open><summary><span>${esc(tentang.judul)}</span></summary><div class="panel-isi"><p>${esc(tentang.teks)}</p>${(tentang.tautan || []).length ? `<p class="panel-tautan">${tentang.tautan.map(([h, t]) => `<a href="${esc(h)}"${/^https?:/.test(h) ? ' target="_blank" rel="noopener"' : ''}>${esc(t)}</a>`).join('')}</p>` : ''}</div></details><details class="panel" open><summary><span>${L('Data Blockchain', 'Blockchain Data')}</span></summary><dl class="rantai"${rantai.idDl ? ` id="${rantai.idDl}"` : ''}>${baris.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></details></div></section>`;
+    };
     const kartuAtelier = (g) => `<a class="kartu muncul" href="${atelierU(g)}" data-nama="${esc(`${g.nama[i]} ${g.desk[i]} ${g.karya.map((k) => k.judul[i]).join(' ')}`.toLowerCase())}" data-grup="${g.jenis}" data-harga="${g.harga}" data-jumlah="${g.karya.length}"><span class="nomor">${A(g.karya.length)} ${L('karya', 'works')} · ${A(g.karya.length * (g.supply || 1))} NFT</span><div class="bingkai"><img loading="lazy" decoding="async" src="${esc(g.karya[0].kecil)}" alt="${esc(g.nama[i])}"></div><div class="i"><h3>${esc(g.nama[i])}</h3><div class="baris"><span class="harga">${U(g.harga)}</span><span class="lencana">${esc(edisi(g))}</span></div></div></a>`;
     const kartuKaryaAtelier = (g, k) => `<a class="kartu muncul" href="${atelierU(g)}${k.n}/" data-nama="${esc(`${k.judul[0]} ${k.judul[1]}`.toLowerCase())}" data-grup="${g.jenis}" data-harga="${g.harga}" data-jumlah="${k.n}"><span class="nomor">Nº ${String(k.n).padStart(3, '0')}</span><div class="bingkai"><img loading="lazy" decoding="async" src="${esc(k.kecil)}" alt="${esc(k.judul[i])}"></div><div class="i"><h3>${esc(k.judul[i])}</h3><div class="baris"><span class="harga">${U(g.harga)}</span><span class="lencana">${esc(edisi(g))}</span></div></div></a>`;
     const kartuGaleri = (c) => `<a class="kartu muncul" href="/${pre}galleries/${c.key}/" data-nama="${esc(`${c.nama[i]} ${c.symbol} ${c.desk[i]}`.toLowerCase())}" data-grup="${c.grup}" data-harga="${c.harga[0]}" data-jumlah="${c.karya}"><span class="nomor">${esc(c.symbol)}</span><div class="bingkai"><div class="lukis" data-k="${c.key}" data-id="${unggulanId[c.key]}" data-alt="${esc(c.nama[i])}">AXTO</div></div><div class="i"><h3>${esc(c.nama[i])}</h3><p class="desk">${esc(c.desk[i])}</p><div class="statistik"><div><small>${L('Karya', 'Works')}</small>${A(c.karya)}</div><div><small>${L('Eksemplar', 'Supply')}</small>${A(c.supply)}</div><div><small>${L('Edisi / karya', 'Editions / work')}</small>${rentang(b, c.edisi, (x) => (x === 1 && c.edisi[1] === 1 ? '1/1' : A(x)))}</div><div><small>${L('Harga', 'Price')}</small>${rentang(b, c.harga, (x) => U(x))}</div></div></div></a>`;
@@ -739,18 +795,23 @@ ${kepala(L('Tanya Jawab', 'Questions'), L('Yang Sering Ditanyakan', 'Frequently 
       tulis(b, `collections/${c.slug}/`, halaman({ b, jalur: `collections/${c.slug}/`, judul: `${nm} — AXTO`, desk: L(`${c.nama}: ${A(c.karya.length)} mahakarya 1/1, ${U(c.harga)} per karya, jaminan buyback ${P(bersih(c.harga))} bersih.`, `${c.nama}: ${A(c.karya.length)} one-of-one masterpieces at ${U(c.harga)} each, ${P(bersih(c.harga))} net buyback guarantee.`), gambar: c.karya[0]?.gambar,
         ld: { '@context': 'https://schema.org', '@graph': [{ '@type': 'CollectionPage', name: nm, url: `${SITUS}/${pre}collections/${c.slug}/`, numberOfItems: c.karya.length }, remah(b, [['AXTO', ''], [L('Mahakarya', 'Masterpieces'), 'collections/'], [nm, `collections/${c.slug}/`]])] },
         isi: `<main><p class="jejak"><a href="/${pre}collections/">${L('Mahakarya', 'Masterpieces')}</a></p>${kepala(`${esc(c.nama)} · ${esc(c.simbol)}`, esc(nm), `<a href="https://basescan.org/address/${c.alamat}" rel="noopener">${L('Alamat kontrak', 'Contract address')}</a>`, 'h1')}<div class="pita"><div><b>${A(c.karya.length)}</b><small>${L('Dipamerkan', 'On view')}</small></div><div><b>${A(c.total)}</b><small>${L('Total karya', 'Total works')}</small></div><div><b>${A(c.karya.filter((w) => w.tersedia).length)}</b><small>${L('Tersedia', 'Available')}</small></div><div><b>${U(c.harga)}</b><small>${L('Harga', 'Price')}</small></div><div><b>${P(bersih(c.harga))}</b><small>${L('Buyback bersih', 'Net buyback')}</small></div></div>${saring([['tersedia', L('Tersedia', 'Available')], ['terkoleksi', L('Terkoleksi', 'Collected')], ['hidup', L('Karya hidup', 'Living works')]], L('Nomor karya', 'Work number'))}<div class="grid">${c.karya.map((w) => kartuKarya(c, w)).join('')}</div></main>` }), 0.8);
+      const umumAula = umumnya(c.karya.map((w) => (w.atribut || []).map((a) => [a.trait_type, a.value])));
       for (const w of c.karya) {
         const os = `https://opensea.io/assets/base/${c.alamat}/${w.id}`;
         const osIt = osPeta.get(`${c.alamat.toLowerCase()}:${w.id}`);
         const bb = (c.harga * bersih(c.harga)) / 100;
+        const rinciW = rincian({
+          sifat: (w.atribut || []).map((a) => [a.trait_type, a.value, umumAula(a.trait_type, a.value)]),
+          tentang: { judul: L(`Tentang ${nm}`, `About ${nm}`), teks: L(`${nm} adalah aula mahakarya AXTO di jaringan Base: ${A(c.total)} karya fotorealistik satu-satunya (1/1), masing-masing ${U(c.harga)}, dilindungi Jaminan Buyback AXTO ${P(bersih(c.harga))} bersih dari harga perdana. Setiap karya tercatat atas nama pemiliknya di kontrak ERC-721 aula ini dan dapat diperiksa siapa saja.`, `${nm} is an AXTO masterpiece hall on Base: ${A(c.total)} photorealistic one-of-one works at ${U(c.harga)} each, protected by the AXTO Buyback Guarantee of ${P(bersih(c.harga))} net of the first price. Every work is recorded in its owner’s name in this hall’s ERC-721 contract, open for anyone to check.`),
+            tautan: [[`/${pre}collections/${c.slug}/`, L('Masuki aula', 'Enter the hall')], [`/${pre}buyback/`, L('Jaminan buyback', 'Buyback guarantee')]] },
+          rantai: { alamat: c.alamat, id: w.id, standar: 'ERC-721', simbol: c.simbol, edisi: '1/1', os },
+        });
         tulis(b, `works/${c.slug}/${w.id}/`, halaman({ b, jalur: `works/${c.slug}/${w.id}/`, judul: `${w.nama} — ${nm} — AXTO`, desk: w.desk, gambar: w.gambar,
           ld: { '@context': 'https://schema.org', '@graph': [{ '@type': 'VisualArtwork', name: w.nama, description: w.desk, image: SITUS + w.gambar, artform: 'Digital art', artEdition: 1, creator: { '@id': `${SITUS}/#org` }, url: `${SITUS}/${pre}works/${c.slug}/${w.id}/`, offers: { '@type': 'Offer', price: c.harga, priceCurrency: 'USD', availability: w.tersedia ? 'https://schema.org/InStock' : 'https://schema.org/SoldOut', url: os } }, remah(b, [['AXTO', ''], [L('Mahakarya', 'Masterpieces'), 'collections/'], [nm, `collections/${c.slug}/`], [w.nama, `works/${c.slug}/${w.id}/`]])] },
           isi: `<main><p class="jejak"><a href="/${pre}collections/">${L('Mahakarya', 'Masterpieces')}</a> · <a href="/${pre}collections/${c.slug}/">${esc(nm)}</a></p><div class="detail"><div class="pigura muncul">${w.hidup ? `<div class="hidup-bingkai"><img src="${esc(w.gambar)}" alt="${esc(w.nama)}"><iframe class="hidup" data-src="${esc(hidupUrl(w.hidup, VERSI))}" title="${esc(w.nama)}" allow="fullscreen; autoplay" loading="lazy"></iframe><span class="lencana hidup-tanda">✦ ${L('Karya hidup · interaktif', 'Living · interactive')}</span></div><div class="pigura-alat"><button class="tombol" data-layar="${esc(hidupUrl(w.hidup, VERSI))}">⛶ ${L('Layar penuh', 'Full screen')}</button><button class="tombol" data-layar="${esc(w.gambar)}" data-jenis="img">⌕ ${L('Perbesar gambar', 'Zoom the image')}</button></div>` : `<img src="${esc(w.gambar)}" alt="${esc(w.nama)}" data-layar="${esc(w.gambar)}" data-jenis="img">`}</div>
 <div class="plakat"><span class="lencana${w.tersedia ? '' : ' habis'}">${w.tersedia ? L('Tersedia', 'Available') : L('Terkoleksi', 'Collected')}</span><h1 class="foil">${esc(w.nama)}</h1><div class="harga">${U(c.harga)}</div>${duaBayar}
 <div id="bb" style="display:block"><small>${L('Jaminan buyback', 'Buyback guarantee')}</small><b>${U(bb, 2)}</b> <span class="kecil">${L('diterima bersih', 'net to you')} · ${P(bersih(c.harga))} ${L('dari harga perdana', 'of the first price')}</span></div><p>${esc(w.desk)}</p>
-<div class="attr">${w.atribut.map((a) => `<div><small>${esc(a.trait_type)}</small>${esc(a.value)}</div>`).join('')}</div>
-${osIt ? `<p class="harga-os"><b class="foil">${esc(hargaTeks(osIt.v, osIt.d, osIt.c))}</b> <small>${L('terlisting di OpenSea', 'listed on OpenSea')}</small></p><div class="beli-os" data-kontrak="${osIt.a}" data-id="${osIt.t}" data-lang="${b}"></div><a class="tombol" href="${os}" target="_blank" rel="noopener">${L('Lihat di OpenSea', 'View on OpenSea')}</a>` : w.tersedia ? `<p class="segera">${L('Pemesanan langsung di axto.io segera dibuka; karya dikirim langsung ke dompet Anda.', 'Direct ordering at axto.io opens soon; the work is sent straight to your wallet.')}</p>` : `<a class="tombol" href="${os}" target="_blank" rel="noopener">${L('Lihat di OpenSea', 'View on OpenSea')}</a>`}<a class="tombol" href="https://basescan.org/token/${c.alamat}?a=${w.id}" rel="noopener">${L('Asal-usul', 'Provenance')}</a>
-<p class="jejak" style="margin-top:26px">Nº ${String(w.id).padStart(3, '0')} · ${esc(c.simbol)} · ERC-721 · Base · ${L('Edisi 1/1', 'Edition 1/1')}</p></div></div></main>
+${osIt ? `<p class="harga-os"><b class="foil">${esc(hargaTeks(osIt.v, osIt.d, osIt.c))}</b> <small>${L('terlisting di OpenSea', 'listed on OpenSea')}</small></p><div class="beli-os" data-kontrak="${osIt.a}" data-id="${osIt.t}" data-lang="${b}"></div><a class="tombol" href="${os}" target="_blank" rel="noopener">${L('Lihat di OpenSea', 'View on OpenSea')}</a>` : w.tersedia ? `<p class="segera">${L('Pemesanan langsung di axto.io segera dibuka; karya dikirim langsung ke dompet Anda.', 'Direct ordering at axto.io opens soon; the work is sent straight to your wallet.')}</p>` : `<a class="tombol" href="${os}" target="_blank" rel="noopener">${L('Lihat di OpenSea', 'View on OpenSea')}</a>`}<a class="tombol" href="https://basescan.org/token/${c.alamat}?a=${w.id}" rel="noopener">${L('Asal-usul', 'Provenance')}</a></div></div>${rinciW}</main>
 <div class="layar" id="layar"><button class="tombol" aria-label="${L('Tutup', 'Close')}">${L('Tutup', 'Close')} ✕</button><div class="isi" style="width:100%;height:100%"></div></div>` }), 0.7);
       }
     }
@@ -783,10 +844,13 @@ ${saring([], L('Nomor karya', 'Work number'))}<div class="grid tegak">${g.karya.
 <div class="plakat"><span class="lencana">${esc(edisi(g))}</span><h1 class="foil">${esc(k.judul[i])}</h1><div class="harga">${U(g.harga)}</div>${duaBayar}
 <div id="bb" style="display:block"><small>${L('Jaminan buyback', 'Buyback guarantee')}</small><b>${U(bb, 2)}</b> <span class="kecil">${L('diterima bersih', 'net to you')} · ${P(bersih(g.harga))} ${L('dari harga perdana', 'of the first price')}</span></div>
 ${narasi ? `<p>${esc(narasi)}</p>` : ''}${k.catatan ? `<figure class="catatan-seniman"><figcaption>${L('Catatan sang seniman', 'The artist’s note')}</figcaption><blockquote lang="en">${esc(k.catatan).replace(/\n/g, '<br>')}</blockquote></figure>` : ''}
-<div class="attr"><div><small>${L('Galeri', 'Gallery')}</small>${esc(g.nama[i])}</div><div><small>${L('Nomor', 'Number')}</small>Nº ${String(k.n).padStart(3, '0')} / ${A(g.karya.length)}</div><div><small>${L('Edisi', 'Edition')}</small>${esc(edisi(g))}</div><div><small>${L('Medium', 'Medium')}</small>${esc(medium(g))}</div><div><small>${L('Resolusi', 'Resolution')}</small>${A(k.lebar)} × ${A(k.tinggi)} px</div><div><small>${L('Jaringan', 'Network')}</small>Base · ERC-721</div></div>
 <div class="pesan-karya" data-pesan="atelier/${g.slug}/${k.n}" data-judul="${esc(k.judul[1])}" data-lang="${b}"><button class="tombol isi" type="button">${L('Reservasi karya ini', 'Reserve this work')}</button><p class="kecil" hidden></p></div>
 <p class="segera">${L('Reservasi tercatat di Portal Member Anda. Kurator AXTO menghubungi Anda untuk penyelesaian, lalu karya dikirim langsung ke dompet Anda.', 'Your reservation is recorded in your Member Portal. An AXTO curator contacts you to complete it, then the work is sent straight to your wallet.')}</p>
-<p class="jejak atelier-nav">${sblm ? `<a href="${atelierU(g)}${sblm.n}/">← ${esc(sblm.judul[i])}</a>` : '<span></span>'}${ssdh ? `<a href="${atelierU(g)}${ssdh.n}/">${esc(ssdh.judul[i])} →</a>` : ''}</p></div></div>
+<p class="jejak atelier-nav">${sblm ? `<a href="${atelierU(g)}${sblm.n}/">← ${esc(sblm.judul[i])}</a>` : '<span></span>'}${ssdh ? `<a href="${atelierU(g)}${ssdh.n}/">${esc(ssdh.judul[i])} →</a>` : ''}</p></div></div>${rincian({
+  sifat: [[L('Galeri', 'Gallery'), g.nama[i]], [L('Nomor', 'Number'), `Nº ${String(k.n).padStart(3, '0')} / ${A(g.karya.length)}`], [L('Edisi', 'Edition'), edisi(g)], [L('Medium', 'Medium'), medium(g)], [L('Resolusi', 'Resolution'), `${A(k.lebar)} × ${A(k.tinggi)} px`], [L('Seniman', 'Artist'), L('Sang Pendiri AXTO', 'The founder of AXTO')]],
+  tentang: { judul: L(`Tentang ${g.nama[i]}`, `About ${g.nama[i]}`), teks: g.desk[i], tautan: [[atelierU(g), L('Semua karya galeri ini', 'Every work in this gallery')], [`/${pre}atelier/`, 'Atelier']] },
+  rantai: { standar: 'ERC-721', edisi: edisi(g) },
+})}
 ${lain.length ? `${kepala('', L('Karya lain di galeri ini', 'More from this gallery'), '')}<div class="grid tegak">${lain.map((x) => kartuKaryaAtelier(g, x)).join('')}</div>` : ''}</main>` }), 0.6);
         });
       }
@@ -809,8 +873,8 @@ ${saring(GRUP.filter((gr) => GAL.some((c) => c.grup === gr.id)).map((gr) => [gr.
 <form id="lompat" style="display:flex;gap:10px"><input id="id" inputmode="numeric" placeholder="${L('Nomor karya', 'Work Nº')}" aria-label="${L('Nomor karya', 'Work number')}"><button class="tombol">${L('Buka', 'Open')}</button></form><button class="tombol" id="acak">✦ ${L('Acak', 'Random')}</button></div><div class="gen" id="g" data-k="${c.key}" data-max="${c.max}"></div></main>` }), 0.7);
       tulis(b, `${jalur}token/`, halaman({ b, jalur: `${jalur}token/`, noindex: true, judul: `${c.nama[i]} — AXTO`, desk: c.desk[i],
         isi: `<main><p class="jejak"><a href="/${pre}galleries/">${L('Galeri', 'Galleries')}</a> · <a href="/${pre}${jalur}">${esc(c.nama[i])}</a></p><div class="detail" id="token" data-k="${c.key}" data-max="${c.max}"><div class="pigura"><div class="hidup-bingkai persegi"><img id="v" alt="" style="aspect-ratio:1;cursor:default;background:#070d20"><iframe class="hidup" id="vh" title="" allow="fullscreen; autoplay"></iframe><span class="lencana hidup-tanda">✦ ${L('Karya hidup · interaktif', 'Living · interactive')}</span></div><div class="pigura-alat"><button class="tombol" id="vpenuh">⛶ ${L('Layar penuh', 'Full screen')}</button></div></div>
-<div class="plakat"><span class="lencana" id="no"></span><h1 id="n" class="foil"></h1><div class="harga" id="h"></div>${duaBayar}<div id="bb"></div><p id="d"></p><div class="attr" id="a"></div>
-<p class="segera">${L('Pemesanan langsung di axto.io segera dibuka. Karya akan dikirim langsung ke dompet Anda.', 'Direct ordering at axto.io opens soon. The work will be sent straight to your wallet.')} <a href="/${pre}guide/">${L('Panduan membeli', 'Buying guide')}</a></p><div id="nav" style="margin-top:12px"></div><p class="jejak" style="margin-top:22px">${esc(c.symbol)} · Base</p></div></div></main>
+<div class="plakat"><span class="lencana" id="no"></span><h1 id="n" class="foil"></h1><div class="harga" id="h"></div>${duaBayar}<div id="bb"></div><p id="d"></p>
+<p class="segera">${L('Pemesanan langsung di axto.io segera dibuka. Karya akan dikirim langsung ke dompet Anda.', 'Direct ordering at axto.io opens soon. The work will be sent straight to your wallet.')} <a href="/${pre}guide/">${L('Panduan membeli', 'Buying guide')}</a></p><div id="nav" style="margin-top:12px"></div></div></div>${rincian({ idSifat: 'a', tentang: { judul: L(`Tentang ${c.nama[i]}`, `About ${c.nama[i]}`), teks: `${c.desk[i]} ${L(`${A(c.karya)} karya, ${A(c.supply)} eksemplar, harga ${rentang(b, c.harga, (x) => U(x))}.`, `${A(c.karya)} works, ${A(c.supply)} in supply, priced ${rentang(b, c.harga, (x) => U(x))}.`)}`, tautan: [[`/${pre}${jalur}`, L('Masuki galeri', 'Enter the gallery')], [`/${pre}buyback/`, L('Jaminan buyback', 'Buyback guarantee')]] }, rantai: { simbol: c.symbol, idDl: 'rantai' } })}</main>
 <div class="layar" id="layar"><button class="tombol" aria-label="${L('Tutup', 'Close')}">${L('Tutup', 'Close')} ✕</button><div class="isi" style="width:100%;height:100%"></div></div>` }), 0.3);
     }
 
@@ -870,15 +934,22 @@ ${hal > 1 ? `<p style="text-align:center"><button class="tombol" id="os-lagi">${
 <div class="pita"><div><b>31</b><small>${L('Kanvas', 'Canvases')}</small></div><div><b>604</b><small>${L('Halaman', 'Pages')}</small></div><div><b>149</b><small>${L('Qari', 'Reciters')}</small></div><div><b>17</b><small>${L('Terjemah & tafsir', 'Translations & tafsir')}</small></div></div>
 <p style="text-align:center"><a class="tombol isi" href="/al-quran/kanvas/index.html" target="_blank" rel="noopener">✦ ${L('Buka mushaf lengkap', 'Open the complete mushaf')}</a></p>
 <div class="grid">${[mushaf.karya[30], ...mushaf.karya.slice(0, 30)].map(kartuQ).join('')}</div><p class="penafian">${esc(MUSHAF[i])}</p></main>` }), 0.9);
+      const sifatQ = (q) => [[L('Juz', 'Juz'), q.juz ? String(q.juz) : '1–30'], [L('Rentang', 'Range'), q.rentang], [L('Ayat', 'Verses'), A(q.ayat)], [L('Halaman', 'Pages'), `${q.halAwal}–${q.halAkhir}`], ...(q.suasana ? [[L('Suasana', 'Mood'), q.suasana.mood[i]], [L('Latar hidup', 'Living scene'), q.suasana.scene[i]], [L('Bingkai', 'Border'), q.suasana.border[i]]] : []), [L('Qari', 'Reciters'), '149'], [L('Terjemah & tafsir', 'Translations & tafsir'), '17']];
+      const umumQ = umumnya(mushaf.karya.map(sifatQ));
       for (const q of mushaf.karya) {
         const it = osPeta.get(`${mushaf.alamat}:${q.id}`);
+        const rinciQ = rincian({
+          sifat: sifatQ(q).map(([t, v]) => [t, v, umumQ(t, v)]),
+          tentang: { judul: L("Tentang Al-Qur'an Al-Karim", "About Al-Qur'an Al-Karim"), teks: L("31 kanvas hidup Al-Qur'an: satu kanvas per juz dan satu kanvas 30 juz. Setiap halaman mushaf Madinah 15 baris tampil dalam bingkai emas beriluminasi; warna, bingkai, pola girih dan latar hidupnya berganti di setiap juz. Dengarkan 149 qari dunia ayat demi ayat, baca 17 terjemah dan tafsir dalam 14 bahasa, atau tampilkan mushaf dan terjemah berdampingan.", "31 living canvases of the Qur'an: one per juz and one holding all 30 juz. Every page of the 15-line Madinah mushaf appears in a gilded, illuminated frame; colours, borders, girih patterns and living backgrounds change with every juz. Listen to 149 reciters verse by verse, read 17 translations and tafsir in 14 languages, or show the mushaf and its translation side by side."),
+            tautan: [[`/${pre}al-quran/`, L('Semua kanvas', 'Every canvas')], [`/al-quran/kanvas/${q.halaman}`, L('Buka kanvas', 'Open the canvas')]] },
+          rantai: { alamat: mushaf.alamat, id: q.id, standar: 'ERC-1155', simbol: 'QURAN', os: os(q) },
+        });
         tulis(b, `al-quran/${q.id}/`, halaman({ b, jalur: `al-quran/${q.id}/`, judul: `${q.nama[i]} — AXTO`, desk: q.desk[i], gambar: q.gambar,
           ld: { '@context': 'https://schema.org', '@graph': [{ '@type': 'VisualArtwork', name: q.nama[i], description: q.desk[i], image: SITUS + q.gambar, artform: 'Digital art', creator: { '@id': `${SITUS}/#org` }, url: `${SITUS}/${pre}al-quran/${q.id}/`, ...(it ? { offers: { '@type': 'Offer', price: nilai(it.v, it.d), priceCurrency: it.c === 'WETH' ? 'ETH' : it.c, url: os(q) } } : {}) }, remah(b, [['AXTO', ''], ["Al-Qur'an Al-Karim", 'al-quran/'], [q.nama[i], `al-quran/${q.id}/`]])] },
           isi: `<main><p class="jejak"><a href="/${pre}muslim/">${L('NFT Muslim', 'Muslim NFTs')}</a> · <a href="/${pre}al-quran/">Al-Qur'an Al-Karim</a></p><div class="detail"><div class="pigura muncul"><iframe class="kanvas-hidup" src="/al-quran/kanvas/${q.halaman}" title="${esc(q.nama[i])}" loading="lazy" allow="autoplay; fullscreen" allowfullscreen></iframe></div>
 <div class="plakat"><span class="lencana">${q.juz ? `Juz ${q.juz}` : '30 Juz'}</span><h1 class="foil">${esc(q.nama[i])}</h1>${it ? `<p class="harga-os"><b class="foil">${esc(hargaTeks(it.v, it.d, it.c))}</b> <small>${L('terlisting di OpenSea', 'listed on OpenSea')}</small></p><div class="beli-os" data-kontrak="${it.a}" data-id="${it.t}" data-lang="${b}"></div>` : `<p class="segera">${L('Pemesanan langsung di axto.io segera dibuka; karya dikirim langsung ke dompet Anda.', 'Direct ordering at axto.io opens soon; the work is sent straight to your wallet.')}</p>`}
-<p>${esc(q.desk[i])}</p><div class="attr"><div><small>${L('Rentang', 'Range')}</small>${esc(q.rentang)}</div><div><small>${L('Ayat', 'Verses')}</small>${A(q.ayat)}</div><div><small>${L('Halaman', 'Pages')}</small>${q.halAwal}–${q.halAkhir}</div>${q.suasana ? `<div><small>${L('Suasana', 'Mood')}</small>${esc(q.suasana.mood[i])}</div><div><small>${L('Latar hidup', 'Living scene')}</small>${esc(q.suasana.scene[i])}</div><div><small>${L('Bingkai', 'Border')}</small>${esc(q.suasana.border[i])}</div>` : ''}<div><small>${L('Qari', 'Reciters')}</small>149</div><div><small>${L('Terjemah & tafsir', 'Translations & tafsir')}</small>17</div></div>
-<a class="tombol isi" href="/al-quran/kanvas/${q.halaman}" target="_blank" rel="noopener">✦ ${L('Buka kanvas layar penuh', 'Open the canvas full screen')}</a><a class="tombol" href="${os(q)}" target="_blank" rel="noopener">${L('Lihat di OpenSea', 'View on OpenSea')}</a>
-<p class="jejak" style="margin-top:26px">${q.juz ? `Juz ${q.juz}` : '30 Juz'} · QURAN · ERC-1155 · Base</p></div></div></main>` }), 0.7);
+<p>${esc(q.desk[i])}</p>
+<a class="tombol isi" href="/al-quran/kanvas/${q.halaman}" target="_blank" rel="noopener">✦ ${L('Buka kanvas layar penuh', 'Open the canvas full screen')}</a><a class="tombol" href="${os(q)}" target="_blank" rel="noopener">${L('Lihat di OpenSea', 'View on OpenSea')}</a></div></div>${rinciQ}</main>` }), 0.7);
       }
     }
 
@@ -895,19 +966,26 @@ ${hal > 1 ? `<p style="text-align:center"><button class="tombol" id="os-lagi">${
         isi: `<main><p class="jejak"><a href="/${pre}muslim/">${L('NFT Muslim', 'Muslim NFTs')}</a></p>${kepala('كتب الحديث', judulH, L('Setiap jilid kitab hadits induk menjadi satu kitab beriluminasi yang hidup: teks Arab di halaman kanan dan terjemahnya di halaman kiri, dua halaman besar berdampingan. Pilih membaca teks Arab saja, terjemahnya saja, atau keduanya — dan dengarkan dibacakan, kata demi kata ditandai. Warna permata, pola girih dan latar hidupnya berganti di setiap jilid.', 'Every volume of the great hadith collections becomes a living illuminated book: the Arabic on the right-hand page and its translation on the left, two large pages side by side. Read the Arabic alone, the translation alone, or both — and listen as it is read aloud, word by word. The jewel colours, girih patterns and living scenes change with every volume.'), 'h1')}
 ${pitaH}${kelompok.map((k) => `<div class="kitab-kepala muncul"><h2 class="foil">${esc(k[0].kitab[i])}</h2><span class="ar" lang="ar" dir="rtl">${esc(k[0].ar)}</span><small>${esc(k[0].penyusun)} · ${A(k.reduce((a, j) => a + j.jumlah, 0))} ${L('hadits', 'hadith')} · ${A(k.length)} ${k.length > 1 ? L('jilid', 'volumes') : L('jilid', 'volume')}</small></div><div class="grid">${k.map(kartuH).join('')}</div>`).join('')}
 <p class="penafian">${esc(HADITS_SUMBER[i])}</p></main>` }), 0.85);
+      const trH = (j) => [j.bahasa.id && L('Indonesia', 'Indonesian'), j.bahasa.en && L('Inggris', 'English')].filter(Boolean).join(' · ');
+      const sifatH = (j) => [[L('Kitab', 'Collection'), j.kitab[i]], [L('Jilid', 'Volume'), j.dari > 1 ? `${j.romawi} / ${j.dari}` : L('Satu jilid', 'Single volume')], [L('Penyusun', 'Compiler'), j.penyusun], [L('Hadits', 'Hadith'), A(j.jumlah)], [L('Nomor', 'Numbers'), `${j.n0}–${j.n1}`], ...(j.bab.length > 1 ? [[L('Kitab di dalamnya', 'Books inside'), A(j.bab.length)]] : []), [L('Terjemah', 'Translation'), trH(j)], [L('Suasana', 'Mood'), j.suasana.mood[i]], [L('Latar hidup', 'Living scene'), j.suasana.scene[i]]];
+      const umumH = umumnya(hadits.karya.map(sifatH));
       hadits.karya.forEach((j, x) => {
         const jalurJ = `kitab-hadits/${j.slug}/`;
         const sebelum = hadits.karya[x - 1], sesudah = hadits.karya[x + 1];
-        const tr = [j.bahasa.id && L('Indonesia', 'Indonesian'), j.bahasa.en && L('Inggris', 'English')].filter(Boolean).join(' · ');
+        const rinciJ = rincian({
+          sifat: sifatH(j).map(([t, v]) => [t, v, umumH(t, v)]),
+          tentang: { judul: L(`Tentang ${judulH}`, `About ${judulH}`), teks: L(`${A(HADITS_KANVAS)} kanvas hidup, satu untuk setiap jilid dari ${A(HADITS_KITAB)} kitab hadits induk — ${A(HADITS_JUMLAH)} hadits. Setiap jilid menjadi kitab beriluminasi: teks Arab di halaman kanan, terjemah manusia (Indonesia dan Inggris) di halaman kiri, dibacakan dengan penunjuk yang mengikuti kata demi kata. ${A(hadits.edisi)} eksemplar per jilid, ${U(hadits.harga)} per eksemplar, hanya di axto.io.`, `${A(HADITS_KANVAS)} living canvases, one for every volume of the ${A(HADITS_KITAB)} great hadith collections — ${A(HADITS_JUMLAH)} hadith. Every volume becomes an illuminated book: the Arabic on the right-hand page, the human translation (Indonesian and English) on the left, read aloud with a pointer that follows word by word. ${A(hadits.edisi)} editions per volume at ${U(hadits.harga)} each, only at axto.io.`),
+            tautan: [[`/${pre}kitab-hadits/`, L('Semua jilid', 'Every volume')], [`/kitab-hadits/kanvas/?j=${j.id}&ui=${b}`, L('Buka kanvas', 'Open the canvas')]] },
+          rantai: { simbol: 'HADITH', edisi: A(hadits.edisi) },
+        });
         tulis(b, jalurJ, halaman({ b, jalur: jalurJ, judul: `${j.nama[i]} — ${judulH} — AXTO`, desk: j.desk[i], gambar: `/al-quran/kanvas/latar/${j.suasana.k + 1}.webp`,
           ld: { '@context': 'https://schema.org', '@graph': [{ '@type': 'VisualArtwork', name: j.nama[i], alternateName: `${j.ar}${j.jilidAr ? ` — ${j.jilidAr}` : ''}`, description: j.desk[i], artform: 'Digital art', creator: { '@id': `${SITUS}/#org` }, url: `${SITUS}/${pre}${jalurJ}`, inLanguage: ['ar', ...(j.bahasa.id ? ['id'] : []), ...(j.bahasa.en ? ['en'] : [])] }, remah(b, [['AXTO', ''], [L('NFT Muslim', 'Muslim NFTs'), 'muslim/'], [judulH, 'kitab-hadits/'], [j.nama[i], jalurJ]])] },
           isi: `<main><p class="jejak"><a href="/${pre}muslim/">${L('NFT Muslim', 'Muslim NFTs')}</a> · <a href="/${pre}kitab-hadits/">${esc(judulH)}</a></p><div class="detail"><div class="pigura muncul"><iframe class="kanvas-hidup" src="/kitab-hadits/kanvas/?j=${j.id}&amp;ui=${b}" title="${esc(j.nama[i])}" loading="lazy" allow="autoplay; fullscreen" allowfullscreen></iframe></div>
 <div class="plakat"><span class="lencana">${j.dari > 1 ? `${L('Jilid', 'Volume')} ${j.romawi} / ${j.dari}` : L('1 jilid', '1 volume')}</span><h1 class="foil">${esc(j.nama[i])}</h1><p class="judul-ar" lang="ar" dir="rtl">${esc(j.ar)}${j.jilidAr ? ` · ${esc(j.jilidAr)}` : ''}</p>
 <p class="harga-os"><b class="foil">${U(hadits.harga)}</b> <small>${L(`per eksemplar · ${A(hadits.edisi)} eksemplar · hanya di axto.io`, `per edition · ${A(hadits.edisi)} editions · only at axto.io`)}</small></p><p class="segera">${L('Pemesanan langsung di axto.io segera dibuka; karya dikirim langsung ke dompet Anda.', 'Direct ordering at axto.io opens soon; the work is sent straight to your wallet.')}</p>
-<p>${esc(j.desk[i])}</p><div class="attr"><div><small>${L('Kitab', 'Collection')}</small>${esc(j.kitab[i])}</div><div><small>${L('Penyusun', 'Compiler')}</small>${esc(j.penyusun)}</div><div><small>${L('Hadits', 'Hadith')}</small>${A(j.jumlah)}</div><div><small>${L('Nomor', 'Numbers')}</small>${j.n0}–${j.n1}</div>${j.bab.length > 1 ? `<div><small>${L('Kitab di dalamnya', 'Books inside')}</small>${A(j.bab.length)}</div>` : ''}<div><small>${L('Terjemah', 'Translation')}</small>${esc(tr)}</div><div><small>${L('Suasana', 'Mood')}</small>${esc(j.suasana.mood[i])}</div><div><small>${L('Latar hidup', 'Living scene')}</small>${esc(j.suasana.scene[i])}</div><div><small>${L('Eksemplar', 'Editions')}</small>${A(hadits.edisi)}</div></div>
+<p>${esc(j.desk[i])}</p>
 <a class="tombol isi" href="/kitab-hadits/kanvas/?j=${j.id}&amp;ui=${b}" target="_blank" rel="noopener">✦ ${L('Buka kanvas layar penuh', 'Open the canvas full screen')}</a>
-<div class="jilid-nav">${sebelum ? `<a class="tombol" href="/${pre}kitab-hadits/${sebelum.slug}/">← ${esc(sebelum.nama[i])}</a>` : ''}${sesudah ? `<a class="tombol" href="/${pre}kitab-hadits/${sesudah.slug}/">${esc(sesudah.nama[i])} →</a>` : ''}</div>
-<p class="jejak" style="margin-top:26px">${esc(j.kitab[1])}${j.dari > 1 ? ` · ${j.romawi}` : ''} · HADITH · ${A(hadits.edisi)} ${L('eksemplar', 'editions')}</p></div></div><p class="penafian">${esc(HADITS_SUMBER[i])}</p></main>` }), 0.7);
+<div class="jilid-nav">${sebelum ? `<a class="tombol" href="/${pre}kitab-hadits/${sebelum.slug}/">← ${esc(sebelum.nama[i])}</a>` : ''}${sesudah ? `<a class="tombol" href="/${pre}kitab-hadits/${sesudah.slug}/">${esc(sesudah.nama[i])} →</a>` : ''}</div></div></div>${rinciJ}<p class="penafian">${esc(HADITS_SUMBER[i])}</p></main>` }), 0.7);
       });
     }
 
@@ -949,18 +1027,26 @@ ${pitaAlat(INSTRUMEN_KARYA, INSTRUMEN_NFT, ALAT_SUCI.length)}
 ${pitaAlat(INSTRUMEN.gaya, INSTRUMEN.gaya * INSTRUMEN.supply)}<p class="alat-lompat">${Array.from({ length: 10 }, (_, s) => `<a href="#suasana-${s + 1}">${esc(gayaAlat(a.k, s * 10 + 1).suasana[i])}</a>`).join('')}</p>${perSuasana}
 <p class="alat-lain">${ALAT_SUCI.filter((x) => x !== a).map((x) => `<a class="tombol" href="${isuU(x)}">${esc(x.koleksi[i])}</a>`).join('')}</p></main>` }), 0.7);
 
+        const sifatI = (st) => [[L('Instrumen', 'Instrument'), a.fungsi[i]], [L('Tata letak', 'Layout'), st.tata[i]], [L('Suasana', 'Atmosphere'), st.suasana[i]], [L('Warna', 'Colour'), st.warna[i]], [L('Huruf', 'Typeface'), st.huruf[i]], [L('Bahasa', 'Languages'), A(INSTRUMEN.bahasa)]];
+        const umumI = umumnya(Array.from({ length: INSTRUMEN.gaya }, (_, x) => sifatI(gayaAlat(a.k, x + 1))));
         for (let g = 1; g <= INSTRUMEN.gaya; g++) {
           const st = gayaAlat(a.k, g), jalurW = `${jalurA}${g}/`, nama = `${a.koleksi[i]} Nº ${no3(g)}`;
+          const rinciI = rincian({
+            sifat: [...sifatI(st).map(([t, v]) => [t, v, umumI(t, v)]), [L('Gaya', 'Style'), `${g} / ${INSTRUMEN.gaya}`]],
+            tentang: { judul: L(`Tentang ${a.koleksi[i]}`, `About ${a.koleksi[i]}`), teks: `${a.desk[i]} ${L(`${A(INSTRUMEN.gaya)} gaya — tata letak, suasana, warna dan huruf yang berbeda — masing-masing ${A(INSTRUMEN.supply)} eksemplar.`, `${A(INSTRUMEN.gaya)} styles — each with its own layout, atmosphere, colours and typeface — ${A(INSTRUMEN.supply)} editions each.`)}`,
+              tautan: [[isuU(a), L('Semua gaya', 'All styles')], [`/${pre}instrumen-suci/`, L('Instrumen Suci', 'Sacred Instruments')]] },
+            rantai: { edisi: A(INSTRUMEN.supply) },
+          });
           const kalimat = L(`Gaya ${g} dari 100: tata letak ${st.tata[0]}, suasana ${st.suasana[0]}, warna ${st.warna[0]}, huruf ${st.huruf[0]}.`, `Style ${g} of 100: the ${st.tata[1]} layout, the ${st.suasana[1]} atmosphere, ${st.warna[1]} colours and the ${st.huruf[1]} typeface.`);
           const desk = `${a.desk[i]} ${kalimat}`;
           tulis(b, jalurW, halaman({ b, jalur: jalurW, judul: `${nama} — ${a.fungsi[i]} — AXTO`, desk,
             ld: { '@context': 'https://schema.org', '@graph': [{ '@type': 'VisualArtwork', name: nama, alternateName: `${a.ar} ${g}`, description: desk, artform: L('Seni digital hidup', 'Living digital art'), artEdition: INSTRUMEN.supply, creator: { '@id': `${SITUS}/#org` }, url: `${SITUS}${isuU(a, g)}`, isPartOf: { '@type': 'CollectionPage', name: a.koleksi[i], url: `${SITUS}${isuU(a)}` }, inLanguage: b }, remah(b, [['AXTO', ''], [L('Instrumen Suci', 'Sacred Instruments'), 'instrumen-suci/'], [a.koleksi[i], jalurA], [`Nº ${no3(g)}`, jalurW]])] },
             isi: `<main><p class="jejak"><a href="/${pre}instrumen-suci/">${L('Instrumen Suci', 'Sacred Instruments')}</a> · <a href="${isuU(a)}">${esc(a.koleksi[i])}</a></p><div class="detail"><div class="pigura muncul"><iframe class="kanvas-hidup kanvas-alat" src="${ISU(a.k, g)}" title="${esc(nama)}" loading="lazy" allow="geolocation; autoplay; fullscreen" allowfullscreen></iframe></div>
 <div class="plakat"><span class="lencana">Nº ${no3(g)} / 100</span><h1 class="foil">${esc(nama)}</h1><p class="harga-os"><b class="foil">${U(INSTRUMEN.harga)}</b> <small>${L('per NFT', 'per NFT')} · ${esc(edisiAlat)}</small></p>
-<p>${esc(desk)}</p><div class="attr"><div><small>${L('Instrumen', 'Instrument')}</small>${esc(a.fungsi[i])}</div><div><small>${L('Tata letak', 'Layout')}</small>${esc(st.tata[i])}</div><div><small>${L('Suasana', 'Atmosphere')}</small>${esc(st.suasana[i])}</div><div><small>${L('Warna', 'Colour')}</small>${esc(st.warna[i])}</div><div><small>${L('Huruf', 'Typeface')}</small>${esc(st.huruf[i])}</div><div><small>${L('Bahasa', 'Languages')}</small>${A(INSTRUMEN.bahasa)}</div><div><small>${L('Edisi', 'Edition')}</small>${A(INSTRUMEN.supply)}</div><div><small>${L('Jaringan', 'Network')}</small>Base</div></div>
+<p>${esc(desk)}</p>
 <p class="segera">${L('Pemesanan langsung di axto.io segera dibuka. Karya akan dikirim langsung ke dompet Anda.', 'Direct ordering at axto.io opens soon. The work will be sent straight to your wallet.')} <a href="/${pre}guide/">${L('Panduan membeli', 'Buying guide')}</a></p>
 <a class="tombol isi" href="${ISU(a.k, g)}" target="_blank" rel="noopener">✦ ${L('Buka layar penuh', 'Open full screen')}</a><p class="alat-nav">${g > 1 ? `<a href="${isuU(a, g - 1)}">← Nº ${no3(g - 1)}</a>` : '<span></span>'}<a href="${isuU(a)}">${L('Semua gaya', 'All styles')}</a>${g < INSTRUMEN.gaya ? `<a href="${isuU(a, g + 1)}">Nº ${no3(g + 1)} →</a>` : '<span></span>'}</p>
-<p class="kecil">${L('Gaya yang sama pada instrumen lain:', 'The same style on the other instruments:')} ${ALAT_SUCI.filter((x) => x !== a).map((x) => `<a href="${isuU(x, g)}">${esc(x.koleksi[i])}</a>`).join(' · ')}</p></div></div></main>` }), 0.4);
+<p class="kecil">${L('Gaya yang sama pada instrumen lain:', 'The same style on the other instruments:')} ${ALAT_SUCI.filter((x) => x !== a).map((x) => `<a href="${isuU(x, g)}">${esc(x.koleksi[i])}</a>`).join(' · ')}</p></div></div>${rinciI}</main>` }), 0.4);
         }
       }
     }
