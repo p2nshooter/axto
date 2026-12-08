@@ -1,12 +1,13 @@
-/* Instrumen Suci AXTO — one engine for the five instruments: Jam Cahaya (clock), Seruan Lima Waktu (prayer times and
- * adhan), Menanti Hilal (Ramadan countdown and imsakiyah), Kompas Baitullah (qibla) and Gelombang Tilawah (Qur'an radio).
- * /instrumen/main/?alat=jam|adzan|ramadan|kiblat|radio&gaya=1..100[&bahasa=xx][&mini=1]
+/* Instrumen Suci AXTO — one engine for the six instruments: Jam Cahaya (clock), Seruan Lima Waktu (prayer times and
+ * adhan), Menanti Hilal (Ramadan countdown and imsakiyah), Kompas Baitullah (qibla), Gelombang Tilawah (Qur'an radio) and
+ * Tasbih Cahaya (a dhikr counter: every tap a bead, every round a bell).
+ * /instrumen/main/?alat=jam|adzan|ramadan|kiblat|radio|tasbih&gaya=1..100[&bahasa=xx][&mini=1]
  * Style n: layout (n-1)%10 × atmosphere floor((n-1)/10), plus a palette and a typeface drawn from both. */
 (() => {
   'use strict';
   const $ = (s, el = document) => el.querySelector(s);
   const Q = new URLSearchParams(location.search);
-  const ALAT_SEMUA = ['jam', 'adzan', 'ramadan', 'kiblat', 'radio'];
+  const ALAT_SEMUA = ['jam', 'adzan', 'ramadan', 'kiblat', 'radio', 'tasbih'];
   const ALAT = ALAT_SEMUA.includes(Q.get('alat')) ? Q.get('alat') : 'jam';
   const AI = ALAT_SEMUA.indexOf(ALAT);
   const GAYA = Math.min(100, Math.max(1, parseInt(Q.get('gaya'), 10) || 1));
@@ -23,6 +24,7 @@
     ramadan: per16(['ترقّب الهلال', 'Menanti Hilal', 'Awaiting the Crescent', 'Menanti Hilal', 'Hilali Beklerken', 'ہلال کا انتظار', 'در انتظار هلال', 'হিলালের অপেক্ষা', 'हिलाल की प्रतीक्षा', 'L’Attente du Croissant', 'Warten auf die Mondsichel', 'Esperando la Luna Creciente', 'À Espera do Crescente', 'В ожидании полумесяца', '守望新月', 'Kungoja Mwezi Mwandamo']),
     kiblat: per16(['بوصلة البيت الحرام', 'Kompas Baitullah', 'Compass of the Sacred House', 'Kompas Baitullah', 'Beytullah Pusulası', 'بیت اللہ کا قطب نما', 'قطب‌نمای بیت‌الله', 'বায়তুল্লাহর কম্পাস', 'बैतुल्लाह का कम्पास', 'La Boussole de la Maison Sacrée', 'Kompass des Heiligen Hauses', 'Brújula de la Casa Sagrada', 'Bússola da Casa Sagrada', 'Компас Священного Дома', '天房罗盘', 'Dira ya Nyumba Tukufu']),
     radio: per16(['أمواج التلاوة', 'Gelombang Tilawah', 'Waves of Recitation', 'Gelombang Tilawah', 'Tilavet Dalgaları', 'تلاوت کی لہریں', 'امواج تلاوت', 'তিলাওয়াতের তরঙ্গ', 'तिलावत की तरंगें', 'Les Ondes de la Récitation', 'Wellen der Rezitation', 'Ondas de Recitación', 'Ondas de Recitação', 'Волны чтения', '诵读之波', 'Mawimbi ya Tilawa']),
+    tasbih: per16(['سبحة النور', 'Tasbih Cahaya', 'Beads of Light', 'Tasbih Cahaya', 'Nur Tesbihi', 'نور کی تسبیح', 'تسبیح نور', 'আলোর তসবিহ', 'नूर की तस्बीह', 'Chapelet de Lumière', 'Perlen des Lichts', 'Cuentas de Luz', 'Contas de Luz', 'Чётки света', '光之念珠', 'Tasbihi ya Nuru']),
   };
   const KOTA = {
     'Asia/Riyadh': per16(['مكة المكرمة', 'Makkah', 'Makkah', 'Makkah', 'Mekke', 'مکہ', 'مکه', 'মক্কা', 'मक्का', 'La Mecque', 'Mekka', 'La Meca', 'Meca', 'Мекка', '麦加', 'Makka']),
@@ -203,6 +205,18 @@
       o.type = 'triangle'; o.frequency.value = 1900; g.gain.setValueAtTime(0.05, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.05);
       o.connect(g).connect(c.destination); o.start(t0); o.stop(t0 + 0.06);
     },
+    /** One bead meeting the next: two short wooden strikes, a little deeper on the last bead of a round. */
+    butir(akhir = false) {
+      if (!this.aktif || !this.ctx) return;
+      const c = this.ctx, t0 = c.currentTime + 0.005, dasar = akhir ? 520 : 980 + ((WARNA * 53) % 240);
+      [[0, 1], [0.022, 0.5]].forEach(([d, v]) => {
+        const o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
+        o.type = 'triangle'; o.frequency.setValueAtTime(dasar, t0 + d); o.frequency.exponentialRampToValueAtTime(dasar * 0.55, t0 + d + 0.06);
+        f.type = 'bandpass'; f.frequency.value = dasar * 1.6; f.Q.value = 2.5;
+        g.gain.setValueAtTime(0.0001, t0 + d); g.gain.exponentialRampToValueAtTime(0.22 * v, t0 + d + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.11);
+        o.connect(f).connect(g).connect(c.destination); o.start(t0 + d); o.stop(t0 + d + 0.12);
+      });
+    },
     ucap(teks, lalu) {
       if (!this.aktif || !('speechSynthesis' in window)) { lalu?.(); return; }
       const u = new SpeechSynthesisUtterance(teks);
@@ -239,6 +253,7 @@
   // ticks of the dial: 60 for a clock face, 72 for the compass rose
   (() => {
     const g = $('#tanda'); if (!g) return;
+    if (ALAT === 'tasbih') { let b = ''; for (let i = 0; i < 33; i += 1) b += `<circle cx="100" cy="7.5" r="${i ? 3.3 : 4.4}" class="butir${i ? '' : ' imam'}" transform="rotate(${(360 / 33) * i} 100 100)"/>`; g.innerHTML = b; return; }
     const n = ALAT === 'kiblat' ? 72 : 60; let s = '';
     for (let i = 0; i < n; i += 1) { const besar = i % (n / 12) === 0; s += `<line x1="100" y1="${besar ? 4 : 7}" x2="100" y2="${besar ? 15 : 11}" transform="rotate(${(360 / n) * i} 100 100)" class="${besar ? 'b' : ''}"/>`; }
     g.innerHTML = s;
@@ -417,6 +432,7 @@
     }
     else if (ALAT === 'kiblat') bacaKiblat();
     else if (ALAT === 'radio') Radio.putar();
+    else if (ALAT === 'tasbih') Suara.lonceng(1);
   }
   function berikutnya() {
     const kini = Date.now();
@@ -601,6 +617,110 @@
     const tombol = $('#b-radio'); if (tombol) tombol.onclick = () => (Radio.main ? Radio.jeda() : Radio.putar());
   }
 
+  // Tasbih Cahaya: a dhikr counter — every tap a bead, every round a bell; today's count and the count of all days are kept
+  // on this device only. Order of the 16 languages: ar id en ms tr ur fa bn hi fr de es pt ru zh sw.
+  const DZIKIR = {
+    tasbih: { ar: 'سُبْحَانَ اللّٰهِ', lt: 'Subḥānallāh', arti: per16(['تنزيهُ الله عن كل نقص', 'Maha Suci Allah', 'Glory be to Allah', 'Maha Suci Allah', 'Allah’ı tüm eksikliklerden tenzih ederim', 'اللہ پاک ہے', 'پاک و منزه است خداوند', 'আল্লাহ পবিত্র', 'अल्लाह पाक है', 'Gloire à Allah', 'Gepriesen sei Allah', 'Glorificado sea Allah', 'Glorificado seja Allah', 'Пречист Аллах', '赞颂真主超绝', 'Utukufu ni wa Allah']) },
+    tahmid: { ar: 'اَلْحَمْدُ لِلّٰهِ', lt: 'Al-ḥamdu lillāh', arti: per16(['الثناءُ كلُّه لله', 'Segala puji bagi Allah', 'All praise is for Allah', 'Segala puji bagi Allah', 'Hamd Allah’a mahsustur', 'تمام تعریفیں اللہ کے لیے ہیں', 'ستایش از آنِ خداست', 'সকল প্রশংসা আল্লাহর', 'सारी प्रशंसा अल्लाह के लिए है', 'Louange à Allah', 'Alles Lob gebührt Allah', 'Toda alabanza es para Allah', 'Todo louvor pertence a Allah', 'Хвала Аллаху', '一切赞颂全归真主', 'Sifa zote njema ni za Allah']) },
+    takbir: { ar: 'اَللّٰهُ أَكْبَرُ', lt: 'Allāhu akbar', arti: per16(['الله أعظمُ من كل شيء', 'Allah Maha Besar', 'Allah is the Greatest', 'Allah Maha Besar', 'Allah en büyüktür', 'اللہ سب سے بڑا ہے', 'خدا بزرگ‌تر است', 'আল্লাহ সর্বশ্রেষ্ঠ', 'अल्लाह सबसे महान है', 'Allah est le plus Grand', 'Allah ist der Größte', 'Allah es el más Grande', 'Allah é o Maior', 'Аллах велик', '真主至大', 'Allah ni Mkubwa kuliko yote']) },
+    tahlil: { ar: 'لَا إِلٰهَ إِلَّا اللّٰهُ', lt: 'Lā ilāha illallāh', arti: per16(['لا معبودَ بحقٍّ إلا الله', 'Tiada tuhan selain Allah', 'There is no god but Allah', 'Tiada tuhan selain Allah', 'Allah’tan başka ilah yoktur', 'اللہ کے سوا کوئی معبود نہیں', 'معبودی جز خدا نیست', 'আল্লাহ ছাড়া কোনো ইলাহ নেই', 'अल्लाह के सिवा कोई माबूद नहीं', 'Nul dieu sauf Allah', 'Es gibt keinen Gott außer Allah', 'No hay más dios que Allah', 'Não há deus além de Allah', 'Нет божества, кроме Аллаха', '万物非主，唯有真主', 'Hapana mungu ila Allah']) },
+    penutup: { ar: 'لَا إِلٰهَ إِلَّا اللّٰهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلٰى كُلِّ شَيْءٍ قَدِيرٌ', lt: 'Lā ilāha illallāhu waḥdahu lā sharīka lah, lahul-mulku wa lahul-ḥamd, wa huwa ‘alā kulli shay’in qadīr', pendek: 'Lā ilāha illallāhu waḥdah', arti: per16(['تمامُ المئة', 'Tiada tuhan selain Allah, Yang Esa, tiada sekutu bagi-Nya; milik-Nya kerajaan dan pujian, dan Dia Mahakuasa atas segala sesuatu', 'There is no god but Allah alone, without partner; His is the dominion and the praise, and He has power over all things', 'Tiada tuhan melainkan Allah yang Esa, tiada sekutu bagi-Nya; bagi-Nya kerajaan dan pujian, dan Dia Maha Berkuasa atas segala sesuatu', 'Allah’tan başka ilah yoktur, O tektir, ortağı yoktur; mülk O’nundur, hamd O’nadır ve O her şeye kadirdir', 'اللہ کے سوا کوئی معبود نہیں، وہ اکیلا ہے، اس کا کوئی شریک نہیں؛ بادشاہی اسی کی ہے اور تعریف اسی کے لیے ہے، اور وہ ہر چیز پر قادر ہے', 'معبودی جز خدای یگانه نیست، شریکی ندارد؛ فرمانروایی و ستایش از آنِ اوست و او بر هر چیزی تواناست', 'আল্লাহ ছাড়া কোনো ইলাহ নেই, তিনি একক, তাঁর কোনো শরিক নেই; রাজত্ব ও প্রশংসা তাঁরই, এবং তিনি সব কিছুর ওপর ক্ষমতাবান', 'अल्लाह के सिवा कोई माबूद नहीं, वह अकेला है, उसका कोई साझी नहीं; बादशाही और प्रशंसा उसी की है, और वह हर चीज़ पर क़ादिर है', 'Nul dieu sauf Allah, Seul, sans associé ; à Lui la royauté et la louange, et Il est capable de toute chose', 'Es gibt keinen Gott außer Allah allein, ohne Teilhaber; Ihm gehören die Herrschaft und das Lob, und Er hat Macht über alle Dinge', 'No hay más dios que Allah, Único, sin asociado; Suyo es el reino y Suya la alabanza, y Él tiene poder sobre todas las cosas', 'Não há deus além de Allah, Único, sem parceiro; Dele é o reino e Dele é o louvor, e Ele tem poder sobre todas as coisas', 'Нет божества, кроме одного Аллаха, у Него нет сотоварища; Ему принадлежат власть и хвала, и Он над всем властен', '万物非主，唯有真主，独一无偶；国权归祂，赞颂归祂，祂对万事是全能的', 'Hapana mungu ila Allah peke yake, hana mshirika; Ufalme ni wake na sifa ni zake, naye ni Muweza wa kila kitu']) },
+    istighfar: { ar: 'أَسْتَغْفِرُ اللّٰهَ', lt: 'Astaghfirullāh', arti: per16(['أطلبُ المغفرةَ من الله', 'Aku memohon ampun kepada Allah', 'I seek Allah’s forgiveness', 'Aku memohon ampun kepada Allah', 'Allah’tan bağışlanma dilerim', 'میں اللہ سے مغفرت مانگتا ہوں', 'از خدا آمرزش می‌خواهم', 'আমি আল্লাহর কাছে ক্ষমা চাই', 'मैं अल्लाह से माफ़ी माँगता हूँ', 'Je demande pardon à Allah', 'Ich bitte Allah um Vergebung', 'Pido perdón a Allah', 'Peço perdão a Allah', 'Прошу прощения у Аллаха', '我向真主求饶恕', 'Namwomba Allah msamaha']) },
+    shalawat: { ar: 'اَللّٰهُمَّ صَلِّ عَلٰى مُحَمَّدٍ', lt: 'Allāhumma ṣalli ‘alā Muḥammad', arti: per16(['الدعاءُ للنبي ﷺ بالرحمة والبركة', 'Ya Allah, limpahkanlah shalawat kepada Nabi Muhammad', 'O Allah, send Your blessings upon Muhammad', 'Ya Allah, limpahkanlah selawat ke atas Nabi Muhammad', 'Allah’ım, Muhammed’e salât eyle', 'اے اللہ! محمد ﷺ پر رحمت نازل فرما', 'خدایا بر محمد درود فرست', 'হে আল্লাহ, মুহাম্মদের ওপর রহমত বর্ষণ করুন', 'ऐ अल्लाह, मुहम्मद पर रहमत नाज़िल फ़रमा', 'Ô Allah, prie sur Muhammad', 'O Allah, segne Muhammad', 'Oh Allah, bendice a Muhammad', 'Ó Allah, abençoa Muhammad', 'О Аллах, благослови Мухаммада', '主啊，求你赐福穆罕默德', 'Ewe Allah, mswalie Muhammad']) },
+  };
+  // the dhikr after the prayer is 33 + 33 + 33 and the closing tahlil: one hundred in all
+  const WIRID = [
+    { nama: per16(['أذكار ما بعد الصلاة', 'Dzikir setelah salat', 'Dhikr after prayer', 'Zikir selepas solat', 'Namaz sonrası zikir', 'نماز کے بعد کے اذکار', 'اذکار پس از نماز', 'নামাজের পরের জিকির', 'नमाज़ के बाद का ज़िक्र', 'Dhikr après la prière', 'Dhikr nach dem Gebet', 'Dhikr tras la oración', 'Dhikr após a oração', 'Зикр после намаза', '礼拜后的赞念', 'Dhikri baada ya swala']), urut: [['tasbih', 33], ['tahmid', 33], ['takbir', 33], ['penutup', 1]] },
+    { nama: per16(['الاستغفار', 'Istighfar', 'Istighfar', 'Istighfar', 'İstiğfar', 'استغفار', 'استغفار', 'ইস্তিগফার', 'इस्तिग़फ़ार', 'Istighfar', 'Istighfar', 'Istighfar', 'Istighfar', 'Истигфар', '求恕', 'Istighfari']), urut: [['istighfar', 100]] },
+    { nama: per16(['الصلاة على النبي ﷺ', 'Shalawat', 'Salawat', 'Selawat', 'Salavat', 'درود شریف', 'صلوات', 'দরুদ', 'दरूद', 'Salawat', 'Salawat', 'Salawat', 'Salawat', 'Салават', '赞圣', 'Swalawat']), urut: [['shalawat', 100]] },
+    { nama: per16(['التهليل', 'Tahlil', 'Tahlil', 'Tahlil', 'Tevhid', 'تہلیل', 'تهلیل', 'তাহলিল', 'तहलील', 'Tahlil', 'Tahlil', 'Tahlil', 'Tahlil', 'Тахлиль', '清真言', 'Tahlili']), urut: [['tahlil', 100]] },
+  ];
+  const KATA_TASBIH = {
+    ketuk: per16(['المس للتسبيح', 'Ketuk untuk berdzikir', 'Tap to count', 'Ketik untuk berzikir', 'Saymak için dokunun', 'گننے کے لیے چھوئیں', 'برای شمارش لمس کنید', 'গুনতে স্পর্শ করুন', 'गिनने के लिए छुएँ', 'Touchez pour compter', 'Zum Zählen tippen', 'Toque para contar', 'Toque para contar', 'Коснитесь, чтобы считать', '轻触计数', 'Gusa kuhesabu']),
+    ulang: per16(['ابدأ من جديد', 'Mulai lagi', 'Start again', 'Mula semula', 'Baştan başla', 'دوبارہ شروع کریں', 'از نو', 'আবার শুরু', 'फिर से शुरू', 'Recommencer', 'Neu beginnen', 'Empezar de nuevo', 'Recomeçar', 'Начать заново', '重新开始', 'Anza upya']),
+    hari: per16(['اليوم', 'Hari ini', 'Today', 'Hari ini', 'Bugün', 'آج', 'امروز', 'আজ', 'आज', 'Aujourd’hui', 'Heute', 'Hoy', 'Hoje', 'Сегодня', '今天', 'Leo']),
+    semua: per16(['منذ البداية', 'Sepanjang waktu', 'All time', 'Sepanjang masa', 'Toplam', 'اب تک', 'تا کنون', 'সর্বমোট', 'अब तक', 'Depuis le début', 'Insgesamt', 'En total', 'No total', 'Всего', '累计', 'Jumla yote']),
+    putaran: per16(['الدورة', 'Putaran', 'Round', 'Pusingan', 'Tur', 'دور', 'دور', 'চক্র', 'चक्र', 'Tour', 'Runde', 'Vuelta', 'Volta', 'Круг', '轮', 'Mzunguko']),
+  };
+  const Tasbih = (() => {
+    const st = set.tasbih && typeof set.tasbih === 'object' ? set.tasbih : {};
+    const hariKini = () => (LOK ? (() => { const b = bagian(new Date(), LOK.tz); return `${b.y}-${b.m}-${b.d}`; })() : new Date().toDateString());
+    const r = {
+      get w() { return WIRID[Math.min(WIRID.length - 1, Math.max(0, st.w | 0))]; },
+      get langkah() { return Math.min(r.w.urut.length - 1, st.i | 0); },
+      get n() { return st.n | 0; },
+      get putaran() { return (st.p | 0) + 1; },
+      get hari() { if (st.h !== hariKini()) { st.h = hariKini(); st.jh = 0; } return st.jh | 0; },
+      get semua() { return st.js | 0; },
+      /** one bead: returns 'butir', 'langkah' (a dhikr completed) or 'selesai' (the whole wirid completed) */
+      ketuk() {
+        const [, target] = r.w.urut[r.langkah];
+        r.hari; st.jh = (st.jh | 0) + 1; st.js = (st.js | 0) + 1; st.n = r.n + 1;
+        let hasil = 'butir';
+        if (st.n >= target) {
+          if (r.langkah + 1 < r.w.urut.length) { st.i = r.langkah + 1; st.n = 0; hasil = 'langkah'; }
+          else { st.i = 0; st.n = 0; st.p = (st.p | 0) + 1; hasil = 'selesai'; }
+        }
+        set.tasbih = st; simpan();
+        return hasil;
+      },
+      ulang() { st.i = 0; st.n = 0; set.tasbih = st; simpan(); },
+      pilih(w) { st.w = w; st.i = 0; st.n = 0; st.p = 0; set.tasbih = st; simpan(); },
+    };
+    return r;
+  })();
+  function ketukTasbih() {
+    if (!Suara.aktif && !set.bisu) Suara.nyalakan();
+    const h = Tasbih.ketuk();
+    if (h === 'butir') { Suara.butir(); try { navigator.vibrate?.(8); } catch { /* */ } }
+    else { Suara.butir(true); Suara.lonceng(h === 'selesai' ? 3 : 1); try { navigator.vibrate?.(h === 'selesai' ? [30, 60, 30, 60, 60] : 40); } catch { /* */ } }
+    document.body.classList.remove('ketuk', 'genap'); void document.body.offsetWidth; document.body.classList.add('ketuk'); if (h !== 'butir') document.body.classList.add('genap');
+    clearTimeout(ketukTasbih.t); ketukTasbih.t = setTimeout(() => document.body.classList.remove('ketuk', 'genap'), 1200);
+    gambarTasbih(Date.now());
+  }
+  function pasangTasbih() {
+    const pusat = $('.pusat');
+    pusat.setAttribute('role', 'button'); pusat.tabIndex = 0;
+    pusat.addEventListener('pointerdown', (e) => { if (e.button === 0 || e.pointerType !== 'mouse') { e.preventDefault(); ketukTasbih(); } });
+    addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.target.closest('select,button,.atur')) { e.preventDefault(); ketukTasbih(); } });
+    el.info.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.id === 'b-butir') ketukTasbih();
+      else if (b.id === 'b-ulang') { Tasbih.ulang(); gambarTasbih(Date.now()); }
+      else if (b.dataset.wirid) { Tasbih.pilih(Number(b.dataset.wirid)); gambarTasbih(Date.now()); }
+    });
+    // muting by hand is remembered, so a tap does not turn the sound back on
+    $('#b-suara').addEventListener('click', () => { set.bisu = !Suara.aktif; simpan(); });
+  }
+  function gambarTasbih(kini) {
+    const w = Tasbih.w;
+    // a card on the museum wall counts by itself, slowly, so the beads are seen moving
+    const demo = MINI ? Math.floor(kini / 1100) % 34 : null;
+    const ke = MINI ? 0 : Tasbih.langkah, n = MINI ? demo : Tasbih.n;
+    const [k, target] = w.urut[ke], d = DZIKIR[k];
+    el.atas.innerHTML = `<span class="dzikir-ar" lang="ar" dir="rtl">${d.ar}</span>`;
+    el.besar.textContent = angka(n);
+    el.bawah.textContent = `${d.pendek || d.lt} · ${angka(n)} / ${angka(target)}`;
+    kemajuan(n / target);
+    const sebelum = w.urut.slice(0, ke).reduce((a, [, t]) => a + t, 0), total = w.urut.reduce((a, [, t]) => a + t, 0);
+    busur((sebelum + n) / total);
+    // the beads slide: the bead just counted always comes to rest at the top
+    const g = $('#tanda');
+    if (g) {
+      const isi = n % 33 || (n ? 33 : 0);
+      g.style.transform = `rotate(${(-360 / 33) * n}deg)`;
+      [...g.children].forEach((c, i) => { c.classList.toggle('isi', i < isi); c.classList.toggle('kini', n > 0 && i === (n - 1) % 33); });
+    }
+    if (MINI) return;
+    pasangInfo(`${d.pendek ? `<p class="dzikir-arti">${d.lt}</p>` : ''}<p class="dzikir-arti">${d.arti[LG]}</p><p><button type="button" class="tombol-radio" id="b-butir">◉ ${KATA_TASBIH.ketuk[LG]}</button> <button type="button" class="halus" id="b-ulang">↺ ${KATA_TASBIH.ulang[LG]}</button></p><p class="wirid">${WIRID.map((x, i) => `<button type="button" data-wirid="${i}" class="${x === w ? 'aktif' : ''}">${x.nama[LG]}</button>`).join('')}</p>`);
+    pasangDaftar([
+      ...w.urut.map(([kk, t], i) => li(DZIKIR[kk].pendek || DZIKIR[kk].lt, i < ke ? `${angka(t)} ✓` : i === ke ? `${angka(n)} / ${angka(t)}` : angka(t), i === ke ? 'aktif' : i < ke ? 'lalu' : '', (360 / (w.urut.length + 3)) * i)),
+      li(KATA_TASBIH.putaran[LG], angka(Tasbih.putaran), '', (360 / (w.urut.length + 3)) * w.urut.length),
+      li(KATA_TASBIH.hari[LG], angka(Tasbih.hari), '', (360 / (w.urut.length + 3)) * (w.urut.length + 1)),
+      li(KATA_TASBIH.semua[LG], angka(Tasbih.semua), '', (360 / (w.urut.length + 3)) * (w.urut.length + 2)),
+    ].join(''));
+  }
+
   // footer: one counsel at a time
   let nasehatKe = -1;
   function gambarNasehat(kini) {
@@ -610,7 +730,7 @@
     el.nasehat.classList.remove('masuk'); void el.nasehat.offsetWidth; el.nasehat.textContent = B.nasehat[k]; el.nasehat.classList.add('masuk');
   }
 
-  const GAMBAR = { jam: gambarJam, adzan: gambarAdzan, ramadan: gambarRamadan, kiblat: gambarKiblat, radio: gambarRadio };
+  const GAMBAR = { jam: gambarJam, adzan: gambarAdzan, ramadan: gambarRamadan, kiblat: gambarKiblat, radio: gambarRadio, tasbih: gambarTasbih };
   let hariLalu = '';
   function detak() {
     const kini = Date.now();
@@ -767,6 +887,7 @@
     ZONA = z; SURAH = s; STASIUN = st;
     LOK = set.lok || lokasiBawaan();
     pasangPanel();
+    if (ALAT === 'tasbih' && !MINI) pasangTasbih();
     terapkanBahasa();
     Latar.mulai();
     detak();
