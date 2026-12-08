@@ -264,7 +264,7 @@ body.tepat .cincin .bingkai-luar{stroke:var(--aksen);stroke-width:1.6}
 .tata-8 .tombol-bawah{position:absolute;left:0;right:0;bottom:max(clamp(64px,10.5vmin,104px),var(--aman-bawah,0px))}
 
 /* 9 · Monolith: monumental numerals, the details set small at the edge */
-.tata-9 .alat{justify-items:start;align-content:end;padding-inline:6vmin;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"pusat pusat" "info daftar";column-gap:5vmin}
+.tata-9 .alat{justify-items:start;align-content:end;padding-inline:6vmin;grid-template-columns:minmax(min(100%,300px),1fr) auto;grid-template-areas:"pusat pusat" "info daftar";column-gap:5vmin}
 .tata-9 .pusat{grid-area:pusat;justify-self:stretch;justify-items:start}
 .tata-9 .cincin{display:none}
 .tata-9 .inti{align-items:flex-start;text-align:start;padding:0}
@@ -274,7 +274,7 @@ body.tepat .cincin .bingkai-luar{stroke:var(--aksen);stroke-width:1.6}
 .tata-9 .daftar{grid-area:daftar;display:grid;grid-template-columns:repeat(2,auto);gap:.1em 2.4em;justify-self:end;padding-top:1.4em}
 .tata-9 .daftar li{flex-direction:row;gap:1.2em;justify-content:space-between;border:0;background:none;border-radius:0;padding:.14em 0;min-width:0;backdrop-filter:none;-webkit-backdrop-filter:none}
 .tata-9 .daftar li.aktif{box-shadow:none}
-@media (max-aspect-ratio:3/4){.tata-9 .alat{grid-template-columns:1fr;grid-template-areas:"pusat" "info" "daftar"}.tata-9 .daftar{justify-self:start}}
+@media (max-aspect-ratio:5/4){.tata-9 .alat{grid-template-columns:1fr;grid-template-areas:"pusat" "info" "daftar"}.tata-9 .daftar{justify-self:start}}
 
 /* settings & imsakiyah */
 .atur,.imsakiyah{position:absolute;inset:0;z-index:9;display:grid;place-items:center;background:rgba(3,6,18,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:16px}
@@ -364,7 +364,7 @@ body.tepat .cincin .bingkai-luar{stroke:var(--aksen);stroke-width:1.6}
   .tata-8 .info,.tata-8 .tombol-bawah{position:static}
 }
 /* Monolit di layar tegak: rincian satu kolom selebar layar */
-@media (max-aspect-ratio:3/4){.tata-9 .daftar{grid-template-columns:minmax(0,1fr);justify-self:stretch;width:100%}}
+@media (max-aspect-ratio:5/4){.tata-9 .daftar{grid-template-columns:minmax(0,1fr);justify-self:stretch;width:100%}}
 /* Wirid tasbih: tombol tetap di dalam bingkai, turun baris dengan rapi */
 .wirid{max-width:100%}
 .wirid button{max-width:100%;white-space:normal}
