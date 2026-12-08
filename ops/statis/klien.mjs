@@ -184,6 +184,14 @@ const ioHidup = new IntersectionObserver((x) => x.forEach((y) => {
 }), { rootMargin: '200px' });
 $$('iframe.hidup[data-src]').forEach((f) => ioHidup.observe(f));
 
+// ── the Sacred Instruments play only while they are on screen, so a page of a hundred stays light ─────────────────
+const ioAlat = new IntersectionObserver((x) => x.forEach((y) => {
+  const l = y.target, f = l.querySelector('iframe[data-src]');
+  if (y.isIntersecting && l.dataset.on !== '1') { l.dataset.on = '1'; f.onload = () => { if (l.dataset.on === '1') l.classList.add('jalan'); }; f.src = f.dataset.src; }
+  else if (!y.isIntersecting && l.dataset.on === '1') { l.dataset.on = '0'; l.classList.remove('jalan'); f.onload = null; f.src = 'about:blank'; }
+}), { rootMargin: '160px' });
+$$('.alat-layar').forEach((l) => { if (l.querySelector('iframe[data-src]')) ioAlat.observe(l); });
+
 // ── one generative work ─────────────────────────────────────────────────────────────────────────────────────────────
 const tk = $('#token');
 if (tk) {

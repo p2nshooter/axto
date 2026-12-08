@@ -33,6 +33,6 @@ jobs:
           CF_LAMA_ACCOUNT_ID: ${{ secrets.CF_LAMA_ACCOUNT_ID }}
           CF_LAMA_API_KEY: ${{ secrets.CF_LAMA_API_KEY }}
           CF_LAMA_EMAIL: ${{ secrets.CF_LAMA_EMAIL }}
-          CF_AXTO_ACCOUNT_ID: ${{ secrets.CF_AXTO_BARU_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CF_AXTO_API_KEY: ${{ secrets.CF_AXTO_BARU_API_KEY_GLOBAL || secrets.CLOUDFLARE_API_KEY }}
-          CF_AXTO_EMAIL: ${{ secrets.CF_AXTO_BARU_EMAIL || secrets.CLOUDFLARE_EMAIL }}
+          CF_AXTO_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_AXTO_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+          CF_AXTO_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}

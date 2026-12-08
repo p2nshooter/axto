@@ -8,6 +8,7 @@ import { join } from 'node:path';
 
 import { hargaTeks, nilai } from './opensea.mjs';
 import { lambang } from './lambang.mjs';
+import { ALAT_SUCI, INSTRUMEN, INSTRUMEN_KARYA, INSTRUMEN_NFT, gayaAlat, no3 } from './instrumen-suci.mjs';
 
 const BAHASA = ['id', 'en'];
 const awalan = (b) => (b === 'id' ? '' : 'en/');
@@ -318,6 +319,14 @@ tr.belum td{font-weight:600}
 .alat-suci{margin:56px auto;max-width:1380px}.judul-alat{text-align:center;max-width:820px;margin:0 auto 30px}.alat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}.alat-kartu{position:relative;display:flex;flex-direction:column;text-decoration:none;color:#efe6cf;background:#0d0b08;border-radius:3px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(217,192,122,.3),0 24px 44px -30px rgba(0,0,0,.8)}.alat-layar{position:relative;display:block;aspect-ratio:3/4;overflow:hidden}.alat-layar iframe{position:absolute;left:0;top:0;width:200%;height:200%;border:0;pointer-events:none;transform:scale(.5);transform-origin:0 0}.alat-isi{display:flex;flex-direction:column;gap:4px;padding:14px 16px 18px;border-top:1px solid rgba(217,192,122,.25)}.alat-isi small{font-size:.58rem;letter-spacing:.3em;text-transform:uppercase;color:#e2c77c}.alat-isi b{font-family:"Cormorant Garamond",serif;font-size:1.3rem;font-weight:600}.alat-isi span{font-size:.82rem;color:#cfc3a6}
 .surat-impor{margin-top:18px;padding:16px 18px;border:1px dashed var(--garis);background:#fffefb}.surat-impor label{font-size:.7rem;letter-spacing:.18em;text-transform:uppercase;color:var(--emas2)}.surat-impor input{display:block;margin-top:8px;font:inherit;text-transform:none;letter-spacing:0}
 @media(max-width:700px){.surat-paket header{grid-template-columns:1fr}.surat-angka{text-align:left}}
+.alat-layar{background:radial-gradient(120% 90% at 50% 35%,var(--l3,#2b2310),var(--l2,#16120a) 55%,var(--l1,#0d0b08))}.alat-ar{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;text-align:center;font:500 clamp(1.25rem,2.2vw,1.8rem)/1.6 "Amiri","Noto Naskh Arabic","Geeza Pro",serif;color:var(--ap,#d4af37);text-shadow:0 2px 18px rgba(0,0,0,.35)}
+.alat-layar iframe{opacity:0;transition:opacity .9s var(--lembut)}.alat-layar.jalan iframe{opacity:1}.alat-isi .alat-harga{margin-top:4px;color:#e2c77c;letter-spacing:.04em}
+.ra-seni .alat-layar{position:absolute;inset:0;aspect-ratio:auto}
+.aula-alat{display:grid;gap:56px;margin:56px auto 0;max-width:1180px}.aula-alat-baris{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:44px;align-items:center}.aula-alat-baris:nth-child(even) .aula-alat-layar{order:2}
+.aula-alat-layar{display:block;border-radius:3px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(217,192,122,.35),0 30px 60px -34px rgba(0,0,0,.75)}.aula-alat-baris h2{font-size:clamp(1.8rem,3.2vw,2.6rem);margin:6px 0}.aula-alat-baris h2 a{color:inherit}.aula-alat-baris .fungsi{font-size:.7rem;letter-spacing:.3em;text-transform:uppercase;color:var(--emas2)}.aula-alat-baris .statistik{margin:18px 0}
+.alat-lompat,.alat-lain{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;margin:26px auto}.alat-lompat a{font-size:.68rem;letter-spacing:.22em;text-transform:uppercase}.alat-lain .tombol{margin:0}
+.kanvas-alat{height:min(86vh,940px);background:#0d0b08}.alat-nav{display:flex;justify-content:space-between;gap:12px;margin:22px 0 10px;font-size:.8rem;letter-spacing:.12em}
+@media(max-width:820px){.aula-alat-baris{grid-template-columns:1fr;gap:20px}.aula-alat-baris:nth-child(even) .aula-alat-layar{order:0}}
 @keyframes lembar{from{opacity:0;transform:translateY(-12px)}}@keyframes naik{from{opacity:0;transform:translateY(14px)}}
 `;
 
@@ -344,9 +353,10 @@ export async function bangun(ctx) {
   const AULA_TOTAL = katalog.koleksi.reduce((a, c) => a + c.total, 0);
   const ATELIER_NFT = atelier.reduce((a, g) => a + g.karya.length * (g.supply || 1), 0);
   const MUSHAF_NFT = mushaf ? mushaf.karya.length : 0;
-  const SEMUA_NFT = TOTAL_SUPPLY + ATELIER_NFT + MUSHAF_NFT;
-  const SEMUA_KARYA = AULA_TOTAL + TOTAL_KARYA + ATELIER_KARYA + MUSHAF_NFT;
-  const SEMUA_RUANG = katalog.koleksi.length + GAL.length + atelier.length + (mushaf ? 1 : 0);
+  // the Sacred Instruments: five galleries, 100 styles each, every style an edition of 10
+  const SEMUA_NFT = TOTAL_SUPPLY + ATELIER_NFT + MUSHAF_NFT + INSTRUMEN_NFT;
+  const SEMUA_KARYA = AULA_TOTAL + TOTAL_KARYA + ATELIER_KARYA + MUSHAF_NFT + INSTRUMEN_KARYA;
+  const SEMUA_RUANG = katalog.koleksi.length + GAL.length + atelier.length + (mushaf ? 1 : 0) + ALAT_SUCI.length;
   const unggulanId = Object.fromEntries(GAL.map((c) => [c.key, 1 + Math.floor(acak() * c.max)]));
   const peta = [];
   const lukisan = GAL.filter((c) => c.kind !== 'model'); // drawn live on the homepage
@@ -355,7 +365,7 @@ export async function bangun(ctx) {
     const L = (id, en) => (b === 'id' ? id : en);
     const pre = awalan(b);
     const url = (bb) => `${SITUS}/${awalan(bb)}${jalur}`;
-    const MENU = [['collections/', L('Mahakarya', 'Masterpieces')], ...(atelier.length ? [['atelier/', 'Atelier']] : []), ['opensea/', L('Di OpenSea', 'On OpenSea')], ['galleries/', L('Galeri axto.io', 'axto.io Galleries')], ['muslim/', L('NFT Muslim', 'Muslim NFTs')], ['buyback/', 'Buyback'], ['guide/', L('Panduan', 'Guide')], ['about/', L('Museum', 'The Museum')]]
+    const MENU = [['collections/', L('Mahakarya', 'Masterpieces')], ...(atelier.length ? [['atelier/', 'Atelier']] : []), ['opensea/', L('Di OpenSea', 'On OpenSea')], ['galleries/', L('Galeri axto.io', 'axto.io Galleries')], ['muslim/', L('NFT Muslim', 'Muslim NFTs')], ['instrumen-suci/', L('Instrumen Suci', 'Sacred Instruments')], ['buyback/', 'Buyback'], ['guide/', L('Panduan', 'Guide')], ['about/', L('Museum', 'The Museum')]]
       .map(([p, n]) => `<a href="/${pre}${p}">${n}</a>`).join('');
     const lain = b === 'id' ? 'en' : 'id';
     const tukar = `<a class="masuk-link" href="/${pre}akun/">${L('Masuk · Daftar', 'Sign in · Sign up')}</a><a class="bahasa" href="/${awalan(lain)}${jalur}" hreflang="${lain}" lang="${lain}">${lain === 'en' ? 'EN' : 'ID'}</a>`;
@@ -424,6 +434,18 @@ ${isi}<footer><a class="logo logo-kaki" href="/${pre}" aria-label="AXTO Museum N
     const faqLd = { '@type': 'FAQPage', mainEntity: FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) };
     const org = { '@type': 'Organization', '@id': `${SITUS}/#org`, name: 'AXTO', url: `${SITUS}/`, logo: `${SITUS}/ikon-512.png`, sameAs: ['https://opensea.io/collection/axto-mahakarya'] };
 
+    // ── the Sacred Instruments (mahakarya/instrumen, played at /instrumen/main/): 5 instruments × 100 styles ──
+    const hariAlat = Math.floor(Date.now() / 864e5);
+    const gayaHariIni = (j) => 1 + ((hariAlat * 7 + j * 23) % 100);
+    const ISU = (k, g, mini) => `/instrumen/main/?alat=${k}&amp;gaya=${g}&amp;bahasa=${b}${mini ? '&amp;mini=1' : ''}`;
+    const isuU = (a, g) => `/${pre}instrumen-suci/${a.k}/${g ? `${g}/` : ''}`;
+    // a poster in the style's own colours, replaced by the live instrument while it is on screen
+    const layarAlat = (a, g) => { const s = gayaAlat(a.k, g); return `<span class="alat-layar" style="--l1:${s.latar[0]};--l2:${s.latar[1]};--l3:${s.latar[2]};--ap:${s.p}"><b class="alat-ar" lang="ar" dir="rtl">${esc(a.ar)}</b><iframe data-src="${ISU(a.k, g, 1)}" title="${esc(a.koleksi[i])}" tabindex="-1" aria-hidden="true"></iframe></span>`; };
+    const edisiAlat = L(`Edisi ${A(INSTRUMEN.supply)}`, `Edition of ${A(INSTRUMEN.supply)}`);
+    const kartuAlat = (a, g, judul) => { const s = gayaAlat(a.k, g); return `<a class="alat-kartu muncul" href="${isuU(a, g)}">${layarAlat(a, g)}<span class="alat-isi"><small>${esc(a.fungsi[i])} · Nº ${no3(g)}</small><b>${esc(judul || a.koleksi[i])}</b><span>${esc(`${s.tata[i]} · ${s.suasana[i]}`)}</span><span class="alat-harga">${U(INSTRUMEN.harga)} · ${esc(edisiAlat)}</span></span></a>`; };
+    const alatSuci = () => `<section class="alat-suci"><div class="judul-alat muncul"><p class="ornamen">${L('Instrumen Suci', 'The Sacred Instruments')}</p><h2 class="foil">${L('Lima Instrumen yang Hidup, Seratus Gaya', 'Five Living Instruments, a Hundred Styles')}</h2><p>${L(`Jam salat, adzan, Ramadan, kiblat dan radio Al-Qur’an — masing-masing hadir dalam 100 gaya, mengikuti kota serta bahasa Anda. ${A(INSTRUMEN_KARYA)} karya, ${A(INSTRUMEN_NFT)} NFT.`, `Prayer clock, adhan, Ramadan, qibla and Qur’an radio — each in 100 styles, following your city and language. ${A(INSTRUMEN_KARYA)} works, ${A(INSTRUMEN_NFT)} NFTs.`)}</p></div>
+<div class="alat-grid">${ALAT_SUCI.map((a, j) => kartuAlat(a, gayaHariIni(j))).join('')}</div><p style="text-align:center;margin-top:26px"><a class="tombol isi" href="/${pre}instrumen-suci/">✦ ${L('Masuki aula Instrumen Suci', 'Enter the hall of the Sacred Instruments')}</a></p></section>`;
+
     // ── home ──
     const urutAcak = (a) => { const x = a.slice(); for (let k = x.length - 1; k > 0; k--) { const j = Math.floor(acak() * (k + 1)); [x[k], x[j]] = [x[j], x[k]]; } return x; };
     const mosaik = urutAcak(semua).slice(0, 28).map(([, w]) => `<img src="${esc(kecil(w))}" alt="" decoding="async" loading="lazy">`).join('');
@@ -448,6 +470,7 @@ ${isi}<footer><a class="logo logo-kaki" href="/${pre}" aria-label="AXTO Museum N
     if (semua.length) { const [, w] = pilih(semua); sayap.push({ u: `/${pre}collections/`, seni: gbr(kecil(w)), label: L('Aula Mahakarya', 'Masterpiece Halls'), n: AULA_TOTAL, utama: true, rinci: L(`${A(semua.length)} dipamerkan · ${A(halls)} aula · edisi 1/1`, `${A(semua.length)} on view · ${A(halls)} halls · editions of one`) }); }
     if (atelier.length) { const g = pilih(atelier), k = pilih(g.karya); sayap.push({ u: `/${pre}atelier/`, seni: gbr(k.kecil), label: L('Atelier Sang Pendiri', 'The Founder’s Atelier'), n: ATELIER_NFT, rinci: L(`${A(ATELIER_KARYA)} karya · ${A(atelier.length)} galeri`, `${A(ATELIER_KARYA)} works · ${A(atelier.length)} galleries`) }); }
     if (mushaf) sayap.push({ u: `/${pre}al-quran/`, seni: gbr(mushaf.karya[30]?.kecil || mushaf.karya[30]?.gambar || ''), label: "Al-Qur'an Al-Karim", n: MUSHAF_NFT, rinci: L('Kanvas hidup per juz dan 30 juz · 604 halaman', 'Living canvases by juz and all 30 juz · 604 pages') });
+    { const j = Math.floor(acak() * ALAT_SUCI.length); sayap.push({ u: `/${pre}instrumen-suci/`, seni: layarAlat(ALAT_SUCI[j], gayaHariIni(j)), label: L('Instrumen Suci', 'The Sacred Instruments'), n: INSTRUMEN_NFT, rinci: L(`${A(INSTRUMEN_KARYA)} karya · ${A(ALAT_SUCI.length)} galeri · edisi ${A(INSTRUMEN.supply)}`, `${A(INSTRUMEN_KARYA)} works · ${A(ALAT_SUCI.length)} galleries · editions of ${A(INSTRUMEN.supply)}`) }); }
     for (const gr of GRUP) {
       const isi = GAL.filter((c) => c.grup === gr.id);
       if (!isi.length) continue;
@@ -476,6 +499,7 @@ ${isi}<footer><a class="logo logo-kaki" href="/${pre}" aria-label="AXTO Museum N
 <script type="application/json" id="etalase">${json(etalase)}</script></section>
 <div class="ticker" aria-label="${L('Stok berjalan', 'Running stock')}"><span class="label"><i></i>${L('Stok', 'Stock')}</span><div class="jalur">${ticker.join('')}${ticker.join('')}</div></div>
 ${ruangAngka}
+${alatSuci()}
 <div class="bagian">${kepala(L('Stok Berjalan', 'Running Stock'), L('Sedang di dinding museum', 'Now on the museum walls'), L('Pilihan acak dari seluruh koleksi — arahkan kursor untuk berhenti, sentuh untuk melihat.', 'A random selection from the whole museum — hover to pause, tap to view.'))}</div>
 <div class="lari"><div class="baris">${ubinM}${ubinM}</div><div class="baris balik">${ubinG}${ubinG}</div></div>
 <div class="bagian">${kepala('AXTO.IO', L('Keistimewaan Memiliki NFT AXTO', 'The Privileges of an AXTO NFT'), L('Tujuh alasan para kolektor memilih AXTO.', 'Seven reasons collectors choose AXTO.'))}<div class="istimewa">${istimewa}</div>
@@ -641,23 +665,58 @@ ${hal > 1 ? `<p style="text-align:center"><button class="tombol" id="os-lagi">${
     }
 
     // ── Muslim NFTs ──
-    // the Sacred Instruments (mahakarya/instrumen, served at /instrumen/main/): five living instruments in 100 styles each
-    const ALAT = [
-      ['jam', L('Jam Salat', 'Prayer Clock'), L('Waktu salat kota Anda, menit demi menit.', 'Your city’s prayer times, minute by minute.')],
-      ['adzan', L('Jadwal Salat & Adzan', 'Prayer Times & Adhan'), L('Adzan berkumandang tepat pada waktunya.', 'The call to prayer, right on time.')],
-      ['ramadan', L('Ramadan & Imsakiyah', 'Ramadan & Imsakiyah'), L('Imsakiyah dan hitungan mundur ke hari besar terdekat.', 'Imsakiyah and a countdown to the nearest holy day.')],
-      ['kiblat', L('Kiblat', 'Qibla'), L('Arah Ka’bah dari tempat Anda berdiri.', 'The direction of the Ka’bah from where you stand.')],
-      ['radio', L("Radio Al-Qur'an", "Qur'an Radio"), L('Tilawah tanpa henti dari para qari pilihan.', 'Unbroken recitation by chosen reciters.')],
-    ];
-    const alatSuci = () => {
-      const hari = Math.floor(Date.now() / 864e5);
-      return `<section class="alat-suci"><div class="judul-alat muncul"><p class="ornamen">${L('Instrumen Suci', 'The Sacred Instruments')}</p><h2 class="foil">${L('Lima Instrumen yang Hidup, Seratus Gaya', 'Five Living Instruments, a Hundred Styles')}</h2><p>${L('Jam salat, adzan, Ramadan, kiblat dan radio Al-Qur’an — masing-masing hadir dalam 100 gaya dan mengikuti kota serta bahasa Anda.', 'Prayer clock, adhan, Ramadan, qibla and Qur’an radio — each in 100 styles, following your city and language.')}</p></div>
-<div class="alat-grid">${ALAT.map(([k, n, d], j) => { const g = 1 + ((hari * 7 + j * 23) % 100); return `<a class="alat-kartu muncul" href="/instrumen/main/?alat=${k}&amp;gaya=${g}&amp;bahasa=${b}" target="_blank" rel="noopener"><span class="alat-layar"><iframe src="/instrumen/main/?alat=${k}&amp;gaya=${g}&amp;bahasa=${b}&amp;mini=1" loading="lazy" title="${esc(n)}" tabindex="-1" aria-hidden="true"></iframe></span><span class="alat-isi"><small>${L('Gaya', 'Style')} ${g} / 100</small><b>${esc(n)}</b><span>${esc(d)}</span></span></a>`; }).join('')}</div></section>`;
-    };
-    tulis(b, 'muslim/', halaman({ b, jalur: 'muslim/', judul: L("NFT Muslim — Kaligrafi Al-Qur'an & Hadits — AXTO", "Muslim NFTs — Qur'an & Hadith Calligraphy — AXTO"), desk: L(`Galeri NFT Muslim AXTO: ${A(muslim.reduce((a, c) => a + c.karya, 0))} karya kaligrafi Al-Qur'an dan Hadits di ${A(muslim.length)} galeri.`, `AXTO Muslim NFT galleries: ${A(muslim.reduce((a, c) => a + c.karya, 0))} works of Qur'an and hadith calligraphy across ${A(muslim.length)} galleries.`),
-      ld: { '@context': 'https://schema.org', '@graph': [{ '@type': 'CollectionPage', name: L('NFT Muslim', 'Muslim NFTs'), url: `${SITUS}/${pre}muslim/`, numberOfItems: muslim.length }, remah(b, [['AXTO', ''], [L('NFT Muslim', 'Muslim NFTs'), 'muslim/']])] },
+    // every Muslim work counted: the calligraphy galleries, the Qur'an canvases and the Sacred Instruments
+    const mG = muslim.length + (mushaf ? 1 : 0) + ALAT_SUCI.length, mK = muslim.reduce((a, c) => a + c.karya, 0) + MUSHAF_NFT + INSTRUMEN_KARYA, mS = muslim.reduce((a, c) => a + c.supply, 0) + MUSHAF_NFT + INSTRUMEN_NFT;
+    tulis(b, 'muslim/', halaman({ b, jalur: 'muslim/', judul: L("NFT Muslim — Al-Qur'an, Hadits & Instrumen Suci — AXTO", "Muslim NFTs — Qur'an, Hadith & Sacred Instruments — AXTO"), desk: L(`Galeri NFT Muslim AXTO: ${A(mK)} karya — kaligrafi Al-Qur'an dan Hadits, mushaf hidup, serta jam salat, adzan, kiblat, Ramadan dan radio Al-Qur'an — di ${A(mG)} galeri.`, `AXTO Muslim NFT galleries: ${A(mK)} works — Qur'an and hadith calligraphy, the living mushaf, and the prayer clock, adhan, qibla, Ramadan and Qur'an radio — across ${A(mG)} galleries.`),
+      ld: { '@context': 'https://schema.org', '@graph': [{ '@type': 'CollectionPage', name: L('NFT Muslim', 'Muslim NFTs'), url: `${SITUS}/${pre}muslim/`, numberOfItems: mG }, remah(b, [['AXTO', ''], [L('NFT Muslim', 'Muslim NFTs'), 'muslim/']])] },
       isi: `<main>${kepala(L('Khazanah Literasi Islami', 'A Treasury of Islamic Literature'), L('NFT Muslim', 'Muslim NFTs'), L("Kaligrafi Al-Qur'an dan Hadits — indah dipandang, bermakna untuk dipelajari, dan penuh berkah untuk dihadiahkan.", "Qur'an and hadith calligraphy — beautiful to behold, meaningful to study, and a blessed gift to give."), 'h1')}
-<div class="pita"><div><b>${A(muslim.length)}</b><small>${L('Galeri', 'Galleries')}</small></div><div><b>${A(muslim.reduce((a, c) => a + c.karya, 0))}</b><small>${L('Karya', 'Works')}</small></div><div><b>${A(muslim.reduce((a, c) => a + c.supply, 0))}</b><small>${L('Eksemplar', 'Supply')}</small></div></div>${mushaf ? `<a class="sorot-quran muncul" href="/${pre}al-quran/"><img src="${esc(mushaf.karya[30]?.kecil || mushaf.karya[30]?.gambar)}" alt="" loading="lazy"><div><p class="ornamen">القرآن الكريم</p><h2 class="foil">${L("Al-Qur'an Al-Karim — Mushaf Beriluminasi yang Hidup", "Al-Qur'an Al-Karim — The Living Illuminated Mushaf")}</h2><p>${L('31 kanvas hidup: satu per juz dan satu mushaf lengkap 30 juz, dengan 149 qari dan 17 terjemah.', '31 living canvases: one per juz and one complete 30-juz mushaf, with 149 reciters and 17 translations.')}</p><span class="tombol isi">${L('Masuki aula', 'Enter the hall')}</span></div></a>` : ''}${alatSuci()}${grupHtml(muslim)}<p class="penafian">${esc(MUSHAF[i])}</p></main>` }), 0.8);
+<div class="pita"><div><b>${A(mG)}</b><small>${L('Galeri', 'Galleries')}</small></div><div><b>${A(mK)}</b><small>${L('Karya', 'Works')}</small></div><div><b>${A(mS)}</b><small>${L('Eksemplar', 'Supply')}</small></div></div>${mushaf ? `<a class="sorot-quran muncul" href="/${pre}al-quran/"><img src="${esc(mushaf.karya[30]?.kecil || mushaf.karya[30]?.gambar)}" alt="" loading="lazy"><div><p class="ornamen">القرآن الكريم</p><h2 class="foil">${L("Al-Qur'an Al-Karim — Mushaf Beriluminasi yang Hidup", "Al-Qur'an Al-Karim — The Living Illuminated Mushaf")}</h2><p>${L('31 kanvas hidup: satu per juz dan satu mushaf lengkap 30 juz, dengan 149 qari dan 17 terjemah.', '31 living canvases: one per juz and one complete 30-juz mushaf, with 149 reciters and 17 translations.')}</p><span class="tombol isi">${L('Masuki aula', 'Enter the hall')}</span></div></a>` : ''}${alatSuci()}${grupHtml(muslim)}<p class="penafian">${esc(MUSHAF[i])}</p></main>` }), 0.8);
+
+    // ── the Sacred Instruments: the hall, one gallery per instrument (100 styles), one page per work ──
+    {
+      const judulH = L('Instrumen Suci — Jam Salat, Adzan, Kiblat, Ramadan & Radio Al-Qur’an', 'The Sacred Instruments — Prayer Clock, Adhan, Qibla, Ramadan & Qur’an Radio');
+      const pitaAlat = (karya, nft, galeri) => `<div class="pita">${galeri ? `<div><b>${A(galeri)}</b><small>${L('Galeri', 'Galleries')}</small></div>` : ''}<div><b>${A(karya)}</b><small>${L('Karya', 'Works')}</small></div><div><b>${A(nft)}</b><small>${L('Eksemplar NFT', 'NFTs in supply')}</small></div><div><b>${U(INSTRUMEN.harga)}</b><small>${L('Harga per NFT', 'Price per NFT')}</small></div><div><b>${A(INSTRUMEN.bahasa)}</b><small>${L('Bahasa', 'Languages')}</small></div></div>`;
+      const ciri = [
+        [L('Hidup di waktu Anda', 'Alive in your time'), L('Setiap karya membaca zona waktu dan kota Anda: waktu salat, imsakiyah dan arah kiblat selalu yang berlaku saat ini.', 'Every work reads your time zone and city: prayer times, imsakiyah and the qibla are always the ones that hold right now.')],
+        [L('Enam belas bahasa, bersuara', 'Sixteen languages, with a voice'), L('Seluruh teksnya hadir dalam 16 bahasa, dan pengingatnya diucapkan dengan suara bahasa yang Anda pilih.', 'All of its text exists in 16 languages, and its reminders are spoken in the voice of the language you choose.')],
+        [L('Seratus gaya', 'A hundred styles'), L('Sepuluh tata letak — dari medalion dan mihrab hingga lentera dan monolit — dipadukan dengan sepuluh suasana hidup.', 'Ten layouts — from medallion and mihrab to lantern and monolith — joined with ten living atmospheres.')],
+        [L(`Edisi ${A(INSTRUMEN.supply)}`, `Editions of ${A(INSTRUMEN.supply)}`), L(`Setiap gaya adalah satu karya dengan ${A(INSTRUMEN.supply)} eksemplar NFT di jaringan Base, ${U(INSTRUMEN.harga)} per NFT.`, `Every style is one work with ${A(INSTRUMEN.supply)} NFTs on Base, ${U(INSTRUMEN.harga)} each.`)],
+      ];
+      tulis(b, 'instrumen-suci/', halaman({ b, jalur: 'instrumen-suci/', judul: `${judulH} — AXTO`,
+        desk: L(`${A(INSTRUMEN_KARYA)} karya NFT hidup dalam ${A(ALAT_SUCI.length)} galeri: jam salat, jadwal salat & adzan, Ramadan & imsakiyah, arah kiblat dan radio Al-Qur’an — 100 gaya per instrumen, 16 bahasa, edisi ${A(INSTRUMEN.supply)}.`, `${A(INSTRUMEN_KARYA)} living NFT works in ${A(ALAT_SUCI.length)} galleries: prayer clock, prayer times & adhan, Ramadan & imsakiyah, qibla and Qur’an radio — 100 styles per instrument, 16 languages, editions of ${A(INSTRUMEN.supply)}.`),
+        ld: { '@context': 'https://schema.org', '@graph': [{ '@type': 'CollectionPage', name: judulH, url: `${SITUS}/${pre}instrumen-suci/`, numberOfItems: INSTRUMEN_KARYA, hasPart: ALAT_SUCI.map((a) => ({ '@type': 'CollectionPage', name: a.koleksi[i], url: `${SITUS}${isuU(a)}` })) }, remah(b, [['AXTO', ''], [L('NFT Muslim', 'Muslim NFTs'), 'muslim/'], [L('Instrumen Suci', 'Sacred Instruments'), 'instrumen-suci/']])] },
+        isi: `<main><p class="jejak"><a href="/${pre}muslim/">${L('NFT Muslim', 'Muslim NFTs')}</a></p>${kepala(L('Instrumen Suci', 'The Sacred Instruments'), L('Lima Instrumen yang Hidup, Seratus Gaya', 'Five Living Instruments, a Hundred Styles'), L('Jam salat, adzan, Ramadan, kiblat dan radio Al-Qur’an — karya yang tidak hanya dipandang, tetapi menemani setiap waktu salat Anda.', 'Prayer clock, adhan, Ramadan, qibla and Qur’an radio — works not only to behold, but to keep you company at every prayer.'), 'h1')}
+${pitaAlat(INSTRUMEN_KARYA, INSTRUMEN_NFT, ALAT_SUCI.length)}
+<div class="aula-alat">${ALAT_SUCI.map((a, j) => { const g = gayaHariIni(j); return `<article class="aula-alat-baris muncul"><a class="aula-alat-layar" href="${isuU(a, g)}" aria-label="${esc(`${a.koleksi[i]} Nº ${no3(g)}`)}">${layarAlat(a, g)}</a><div><p class="ornamen" lang="ar" dir="rtl">${esc(a.ar)}</p><h2 class="foil"><a href="${isuU(a)}">${esc(a.koleksi[i])}</a></h2><p class="fungsi">${esc(a.fungsi[i])}</p><p>${esc(a.desk[i])}</p><div class="statistik"><div><small>${L('Karya', 'Works')}</small>${A(INSTRUMEN.gaya)}</div><div><small>NFT</small>${A(INSTRUMEN.gaya * INSTRUMEN.supply)}</div><div><small>${L('Harga', 'Price')}</small>${U(INSTRUMEN.harga)}</div><div><small>${L('Edisi', 'Edition')}</small>${A(INSTRUMEN.supply)}</div></div><a class="tombol isi" href="${isuU(a)}">${L(`Lihat 100 gaya`, `See all 100 styles`)}</a></div></article>`; }).join('')}</div>
+<div class="istimewa" style="margin-top:70px">${ciri.map(([j, d], n) => `<article class="muncul"><span class="no">${n + 1}</span><h3>${esc(j)}</h3><p>${esc(d)}</p></article>`).join('')}</div>
+<p class="segera" style="text-align:center">${L('Pemesanan langsung di axto.io segera dibuka. Karya akan dikirim langsung ke dompet Anda.', 'Direct ordering at axto.io opens soon. The work will be sent straight to your wallet.')} <a href="/${pre}guide/">${L('Panduan membeli', 'Buying guide')}</a></p></main>` }), 0.85);
+
+      for (const a of ALAT_SUCI) {
+        const jalurA = `instrumen-suci/${a.k}/`;
+        const judulA = `${a.koleksi[i]} — ${a.fungsi[i]}`;
+        const perSuasana = Array.from({ length: 10 }, (_, s) => { const g0 = s * 10 + 1, st = gayaAlat(a.k, g0); return `<section class="kelompok"><div class="grup-kepala muncul" id="suasana-${s + 1}"><div><h2 class="foil">${esc(st.suasana[i])}</h2><p>${L(`Gaya ${g0}–${g0 + 9}: sepuluh tata letak dalam suasana ${st.suasana[0].toLowerCase()}.`, `Styles ${g0}–${g0 + 9}: ten layouts in the ${st.suasana[1].toLowerCase()} atmosphere.`)}</p></div></div><div class="alat-grid">${Array.from({ length: 10 }, (_, t) => kartuAlat(a, g0 + t, `${a.koleksi[i]} Nº ${no3(g0 + t)}`)).join('')}</div></section>`; }).join('');
+        tulis(b, jalurA, halaman({ b, jalur: jalurA, judul: L(`${judulA} — 100 Karya NFT — AXTO`, `${judulA} — 100 NFT Works — AXTO`),
+          desk: `${a.desk[i]} ${L(`100 gaya, ${A(INSTRUMEN.gaya * INSTRUMEN.supply)} NFT, ${U(INSTRUMEN.harga)} per NFT.`, `100 styles, ${A(INSTRUMEN.gaya * INSTRUMEN.supply)} NFTs, ${U(INSTRUMEN.harga)} each.`)}`,
+          ld: { '@context': 'https://schema.org', '@graph': [{ '@type': 'CollectionPage', name: judulA, description: a.desk[i], url: `${SITUS}${isuU(a)}`, numberOfItems: INSTRUMEN.gaya }, remah(b, [['AXTO', ''], [L('NFT Muslim', 'Muslim NFTs'), 'muslim/'], [L('Instrumen Suci', 'Sacred Instruments'), 'instrumen-suci/'], [a.koleksi[i], jalurA]])] },
+          isi: `<main><p class="jejak"><a href="/${pre}muslim/">${L('NFT Muslim', 'Muslim NFTs')}</a> · <a href="/${pre}instrumen-suci/">${L('Instrumen Suci', 'Sacred Instruments')}</a></p>${kepala(`<span lang="ar" dir="rtl">${esc(a.ar)}</span>`, esc(a.koleksi[i]), `${esc(a.fungsi[i])} — ${esc(a.desk[i])}`, 'h1')}
+${pitaAlat(INSTRUMEN.gaya, INSTRUMEN.gaya * INSTRUMEN.supply)}<p class="alat-lompat">${Array.from({ length: 10 }, (_, s) => `<a href="#suasana-${s + 1}">${esc(gayaAlat(a.k, s * 10 + 1).suasana[i])}</a>`).join('')}</p>${perSuasana}
+<p class="alat-lain">${ALAT_SUCI.filter((x) => x !== a).map((x) => `<a class="tombol" href="${isuU(x)}">${esc(x.koleksi[i])}</a>`).join('')}</p></main>` }), 0.7);
+
+        for (let g = 1; g <= INSTRUMEN.gaya; g++) {
+          const st = gayaAlat(a.k, g), jalurW = `${jalurA}${g}/`, nama = `${a.koleksi[i]} Nº ${no3(g)}`;
+          const kalimat = L(`Gaya ${g} dari 100: tata letak ${st.tata[0]}, suasana ${st.suasana[0]}, warna ${st.warna[0]}, huruf ${st.huruf[0]}.`, `Style ${g} of 100: the ${st.tata[1]} layout, the ${st.suasana[1]} atmosphere, ${st.warna[1]} colours and the ${st.huruf[1]} typeface.`);
+          const desk = `${a.desk[i]} ${kalimat}`;
+          tulis(b, jalurW, halaman({ b, jalur: jalurW, judul: `${nama} — ${a.fungsi[i]} — AXTO`, desk,
+            ld: { '@context': 'https://schema.org', '@graph': [{ '@type': 'VisualArtwork', name: nama, alternateName: `${a.ar} ${g}`, description: desk, artform: L('Seni digital hidup', 'Living digital art'), artEdition: INSTRUMEN.supply, creator: { '@id': `${SITUS}/#org` }, url: `${SITUS}${isuU(a, g)}`, isPartOf: { '@type': 'CollectionPage', name: a.koleksi[i], url: `${SITUS}${isuU(a)}` }, inLanguage: b }, remah(b, [['AXTO', ''], [L('Instrumen Suci', 'Sacred Instruments'), 'instrumen-suci/'], [a.koleksi[i], jalurA], [`Nº ${no3(g)}`, jalurW]])] },
+            isi: `<main><p class="jejak"><a href="/${pre}instrumen-suci/">${L('Instrumen Suci', 'Sacred Instruments')}</a> · <a href="${isuU(a)}">${esc(a.koleksi[i])}</a></p><div class="detail"><div class="pigura muncul"><iframe class="kanvas-hidup kanvas-alat" src="${ISU(a.k, g)}" title="${esc(nama)}" loading="lazy" allow="geolocation; autoplay; fullscreen" allowfullscreen></iframe></div>
+<div class="plakat"><span class="lencana">Nº ${no3(g)} / 100</span><h1 class="foil">${esc(nama)}</h1><p class="harga-os"><b class="foil">${U(INSTRUMEN.harga)}</b> <small>${L('per NFT', 'per NFT')} · ${esc(edisiAlat)}</small></p>
+<p>${esc(desk)}</p><div class="attr"><div><small>${L('Instrumen', 'Instrument')}</small>${esc(a.fungsi[i])}</div><div><small>${L('Tata letak', 'Layout')}</small>${esc(st.tata[i])}</div><div><small>${L('Suasana', 'Atmosphere')}</small>${esc(st.suasana[i])}</div><div><small>${L('Warna', 'Colour')}</small>${esc(st.warna[i])}</div><div><small>${L('Huruf', 'Typeface')}</small>${esc(st.huruf[i])}</div><div><small>${L('Bahasa', 'Languages')}</small>${A(INSTRUMEN.bahasa)}</div><div><small>${L('Edisi', 'Edition')}</small>${A(INSTRUMEN.supply)}</div><div><small>${L('Jaringan', 'Network')}</small>Base</div></div>
+<p class="segera">${L('Pemesanan langsung di axto.io segera dibuka. Karya akan dikirim langsung ke dompet Anda.', 'Direct ordering at axto.io opens soon. The work will be sent straight to your wallet.')} <a href="/${pre}guide/">${L('Panduan membeli', 'Buying guide')}</a></p>
+<a class="tombol isi" href="${ISU(a.k, g)}" target="_blank" rel="noopener">✦ ${L('Buka layar penuh', 'Open full screen')}</a><p class="alat-nav">${g > 1 ? `<a href="${isuU(a, g - 1)}">← Nº ${no3(g - 1)}</a>` : '<span></span>'}<a href="${isuU(a)}">${L('Semua gaya', 'All styles')}</a>${g < INSTRUMEN.gaya ? `<a href="${isuU(a, g + 1)}">Nº ${no3(g + 1)} →</a>` : '<span></span>'}</p>
+<p class="kecil">${L('Gaya yang sama pada instrumen lain:', 'The same style on the other instruments:')} ${ALAT_SUCI.filter((x) => x !== a).map((x) => `<a href="${isuU(x, g)}">${esc(x.koleksi[i])}</a>`).join(' · ')}</p></div></div></main>` }), 0.4);
+        }
+      }
+    }
 
     // ── buyback ──
     tulis(b, 'buyback/', halaman({ b, jalur: 'buyback/', judul: L('Jaminan Buyback AXTO — 46,5% Bersih dari Harga Perdana', 'AXTO Buyback Guarantee — 46.5% Net of the First Price'), desk: L('Ketentuan dan tata kelola program buyback AXTO: 50% dari harga perdana dikurangi 1% layanan dan 2,5% royalti, berlaku sampai address ke-3, tanpa batas waktu.', 'Terms and governance of the AXTO buyback programme: 50% of the first price less 1% service and 2.5% royalty, valid up to the third address, with no time limit.'),
@@ -731,6 +790,6 @@ ${kepala(L('Koleksi Anda', 'Your Collection'), L('Mahakarya di Dompet Anda', 'Ma
   ].join('\n') + '\n');
   writeFileSync(join(KELUAR, 'manifest.webmanifest'), JSON.stringify({ name: 'AXTO Museum NFT', short_name: 'AXTO Museum', lang: 'id', start_url: '/', display: 'standalone', background_color: '#fbf8f1', theme_color: '#fbf8f1', icons: [{ src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml' }, { src: '/ikon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/ikon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }] }));
   writeFileSync(join(KELUAR, 'sw.js'), `self.addEventListener('install',e=>self.skipWaiting());self.addEventListener('activate',e=>self.clients.claim());self.addEventListener('fetch',e=>{if(e.request.mode==='navigate')e.respondWith(fetch(e.request).catch(()=>caches.match('/')))});`);
-  writeFileSync(join(KELUAR, '_headers'), `/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  X-Frame-Options: SAMEORIGIN\n/*.html\n  Cache-Control: public, max-age=300\n/katalog.json\n  Cache-Control: public, max-age=300\n/axto.css\n  Cache-Control: public, max-age=3600\n/axto.js\n  Cache-Control: public, max-age=3600\n/penampil.js\n  Cache-Control: public, max-age=3600\n/suara-karya.js\n  Cache-Control: public, max-age=3600\n/surat.js\n  Cache-Control: public, max-age=3600\n/media/*\n  Cache-Control: public, max-age=31536000, immutable\n/thumb/*\n  Cache-Control: public, max-age=31536000, immutable\n`);
+  writeFileSync(join(KELUAR, '_headers'), `/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  X-Frame-Options: SAMEORIGIN\n/*.html\n  Cache-Control: public, max-age=300\n/katalog.json\n  Cache-Control: public, max-age=300\n/axto.css\n  Cache-Control: public, max-age=3600\n/axto.js\n  Cache-Control: public, max-age=3600\n/penampil.js\n  Cache-Control: public, max-age=3600\n/suara-karya.js\n  Cache-Control: public, max-age=3600\n/surat.js\n  Cache-Control: public, max-age=3600\n/instrumen/*\n  ! Permissions-Policy\n/instrumen-suci/*\n  ! Permissions-Policy\n/en/instrumen-suci/*\n  ! Permissions-Policy\n/media/*\n  Cache-Control: public, max-age=31536000, immutable\n/thumb/*\n  Cache-Control: public, max-age=31536000, immutable\n`);
   return { halaman: peta.length * 2, karya: semua.length, tersedia: tersedia.length, galeri: GAL.length, totalKarya: TOTAL_KARYA, totalSupply: TOTAL_SUPPLY };
 }
