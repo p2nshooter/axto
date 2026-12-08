@@ -7,9 +7,6 @@ button,select{font:inherit;color:inherit}
 button{cursor:pointer}
 
 /* palettes */
-.warna-0{--p:#d4af37;--p2:#f3e3a1}.warna-1{--p:#4a5fc8;--p2:#c6cdf5}.warna-2{--p:#4a86e0;--p2:#b5d0f7}.warna-3{--p:#c8435b;--p2:#f4b0bd}
-.warna-4{--p:#cbbf9f;--p2:#fffaf0}.warna-5{--p:#2d5fa8;--p2:#b9cdee}.warna-6{--p:#9466d1;--p2:#d8c1f5}.warna-7{--p:#7c6cc4;--p2:#d9d2f5}
-.warna-8{--p:#a3a9c2;--p2:#e9ecf5}.warna-9{--p:#d79a8a;--p2:#f7d6cc}.warna-10{--p:#aebac6;--p2:#f1f5f8}.warna-11{--p:#cfae72;--p2:#f4e6c4}
 
 /* typefaces */
 .huruf-0{--f-angka:'Cormorant Garamond',serif;--f-judul:'Cinzel',serif;--f-teks:'Inter',system-ui,sans-serif;--b-angka:300}
@@ -24,19 +21,36 @@ body{--aksen:var(--p);--aksen-teks:var(--p2);--panel:rgba(255,255,255,.06);--gar
 .suasana-1{--latar1:#040716;--latar2:#18204a;--latar3:#2b3570;--teks:#f3f1ff}
 .suasana-2{--latar1:#0a0f26;--latar2:#121c42;--latar3:#1d2c60;--teks:#f4ead0}
 .suasana-3{--latar1:#03102e;--latar2:#0d2f78;--latar3:#2a64c8;--teks:#eef4ff}
-.suasana-5{--latar1:#020713;--latar2:#081a29;--latar3:#0f2c3d;--teks:#eef4ff}
+.suasana-5{--latar1:#020617;--latar2:#07123a;--latar3:#0e1f5e;--teks:#eef4ff}
 .suasana-7{--latar1:#050918;--latar2:#0c1430;--latar3:#18214a;--teks:#fff4dd}
 .suasana-9{--latar1:#0b1030;--latar2:#2a3a70;--latar3:#d9a070;--teks:#fff}
 /* deep grounds: no bright paper anywhere */
 .suasana-4{--latar1:#130a1c;--latar2:#28122c;--latar3:#3a1c36;--teks:#fbeaf0}
 .suasana-6{--latar1:#0a0d1c;--latar2:#141a32;--latar3:#212846;--teks:#f4ead0}
 .suasana-8{--latar1:#07080f;--latar2:#0d1020;--latar3:#171b30;--teks:#efe6d0}
+/* Dua belas palet permata: latar, logam aksen dan warna teks. Palet menentukan warna, suasana menentukan
+   animasinya; gaya yang bersebelahan tidak pernah berbagi palet. */
+.warna-0{--latar1:#060504;--latar2:#17120a;--latar3:#3a2c12;--p:#e2b955;--p2:#fbe6a6;--teks:#fdf6e3}
+.warna-1{--latar1:#0b0522;--latar2:#241158;--latar3:#4b2aa8;--p:#f1c75b;--p2:#fff0bd;--teks:#fbf7ff}
+.warna-2{--latar1:#01081f;--latar2:#08215f;--latar3:#1849b0;--p:#e9c25e;--p2:#fff2c6;--teks:#f6f9ff}
+.warna-3{--latar1:#190208;--latar2:#4d0a1d;--latar3:#95193a;--p:#f3d29a;--p2:#fff2dc;--teks:#fff6f0}
+.warna-4{--latar1:#120c07;--latar2:#2a1d12;--latar3:#5a4029;--p:#f1e2c0;--p2:#fffaf0;--teks:#fff9ee}
+.warna-5{--latar1:#020a28;--latar2:#0a2878;--latar3:#1d55c8;--p:#4fe3d2;--p2:#c8fff7;--teks:#effcff}
+.warna-6{--latar1:#12041f;--latar2:#36105e;--latar3:#7030b8;--p:#e4e0f2;--p2:#ffffff;--teks:#fbf8ff}
+.warna-7{--latar1:#150409;--latar2:#3e0e1e;--latar3:#7e2343;--p:#f2b39f;--p2:#ffe3d9;--teks:#fff4ef}
+.warna-8{--latar1:#030508;--latar2:#101722;--latar3:#2a3647;--p:#f0e9e1;--p2:#ffffff;--teks:#f7f9fc}
+.warna-9{--latar1:#18031a;--latar2:#4a0b4a;--latar3:#8f1d82;--p:#f7c6e6;--p2:#fff0fa;--teks:#fff6fc}
+.warna-10{--latar1:#040a1c;--latar2:#0f2148;--latar3:#23407e;--p:#e58c52;--p2:#ffd9bf;--teks:#fff6ee}
+.warna-11{--latar1:#01130c;--latar2:#054230;--latar3:#0d7c58;--p:#ecc764;--p2:#fff2c2;--teks:#f3fff9}
+/* Gading terang (mutiara & emas tua) untuk arabes, taman kelopak dan marmer: kontras gelap-di-atas-terang */
+.warna-4:is(.suasana-2,.suasana-4,.suasana-6){--latar1:#fbf6ea;--latar2:#efe2c4;--latar3:#d8bd84;--p:#9a7320;--p2:#6b4c10;--teks:#221a0b;--panel:rgba(120,90,30,.07);--garis:rgba(110,80,20,.26);--bayang:rgba(90,60,10,.18)}
+.warna-4:is(.suasana-2,.suasana-4,.suasana-6) .sentuh{background:rgba(255,250,238,.82)}
 
 .panggung{position:fixed;inset:0;overflow:hidden;background:linear-gradient(180deg,var(--latar1),var(--latar2));opacity:0;transition:opacity 1.2s}
 .panggung.siap{opacity:1}
 .suasana-2 .panggung{background:radial-gradient(120% 90% at 50% 40%,var(--latar3),var(--latar1))}
-.suasana-6 .panggung{background:radial-gradient(120% 80% at 18% 8%,#1d2547,transparent 60%),radial-gradient(90% 70% at 86% 92%,#251d3c,transparent 62%),linear-gradient(135deg,#0b0f22,#151a33)}
-.suasana-8 .panggung{background:#080a16}
+.suasana-6 .panggung{background:radial-gradient(120% 80% at 18% 8%,var(--latar3),transparent 60%),radial-gradient(90% 70% at 86% 92%,color-mix(in srgb,var(--latar3) 70%,var(--p) 30%),transparent 62%),linear-gradient(135deg,var(--latar1),var(--latar2))}
+.suasana-8 .panggung{background:var(--latar1)}
 .suasana-9 .atas,.suasana-9 .alat,.suasana-9 .kaki{text-shadow:0 1px 14px rgba(0,0,0,.4)}
 #latar{position:absolute;inset:0;width:100%;height:100%;z-index:0}
 .pola,.kilau{position:absolute;pointer-events:none;z-index:1}
@@ -56,7 +70,7 @@ body{--aksen:var(--p);--aksen-teks:var(--p2);--panel:rgba(255,255,255,.06);--gar
 .aksi button{width:clamp(32px,5vmin,40px);height:clamp(32px,5vmin,40px);font-size:clamp(.8rem,1.9vmin,1rem)}
 .aksi button:hover,.halus:hover{border-color:var(--aksen);transform:translateY(-1px)}
 .halus{padding:.55em 1.2em;font-size:clamp(.7rem,1.7vmin,.85rem);letter-spacing:.12em}
-.alat{position:absolute;inset:0;z-index:3;display:grid;padding:clamp(70px,12vmin,120px) clamp(16px,4vmin,48px) clamp(66px,11vmin,110px);gap:clamp(8px,2.2vmin,24px);align-content:center;justify-items:center}
+.alat{position:absolute;inset:0;z-index:3;display:grid;padding:max(clamp(70px,12vmin,120px),var(--aman-atas,0px)) clamp(16px,4vmin,48px) max(clamp(66px,11vmin,110px),var(--aman-bawah,0px));gap:clamp(8px,2.2vmin,24px);align-content:center;justify-items:center}
 .pusat{position:relative;display:grid;place-items:center}
 .pusat>*{grid-area:1/1}
 .cincin{width:100%;height:100%;overflow:visible}
@@ -65,8 +79,8 @@ body{--aksen:var(--p);--aksen-teks:var(--p2);--panel:rgba(255,255,255,.06);--gar
 .besar i{font-style:normal;opacity:.55;animation:kedip 2s steps(2,jump-none) infinite}
 .besar .detik{font-size:.34em;margin-inline-start:.25em;opacity:.7;vertical-align:.95em}
 .besar .satuan{font:400 .24em var(--f-teks);margin-inline-start:.35em;letter-spacing:.22em;text-transform:uppercase}
-.besar .ar{font-family:'Amiri',serif;font-weight:400;font-size:.82em}
-.inti small{font-size:clamp(.6rem,1.65vmin,.84rem);letter-spacing:.24em;text-transform:uppercase;opacity:.82;max-width:30ch}
+.besar .ar{font-family:'Amiri',serif;font-weight:400;font-size:.82em;display:inline-block;line-height:1.5}
+.inti small{font-size:clamp(.6rem,1.65vmin,.84rem);letter-spacing:.24em;text-transform:uppercase;opacity:.82;max-width:min(100%,36em)}
 .batang{display:none;height:2px;background:var(--garis);overflow:hidden;margin-top:1.2em}
 .batang i{display:block;height:100%;background:var(--aksen);transform-origin:0 50%;box-shadow:0 0 12px var(--aksen);transition:transform .5s linear}
 [dir=rtl] .batang i{transform-origin:100% 50%}
@@ -79,7 +93,7 @@ body{--aksen:var(--p);--aksen-teks:var(--p2);--panel:rgba(255,255,255,.06);--gar
 .daftar b{font-family:var(--f-angka);font-weight:400;font-size:clamp(.9rem,2.3vmin,1.24rem);white-space:nowrap}
 .daftar li.aktif{border-color:var(--aksen);box-shadow:0 0 0 1px var(--aksen),0 0 26px -6px var(--aksen)}
 .daftar li.aktif b{color:var(--aksen-teks)}
-.daftar li.lalu{opacity:.48}
+.daftar li.lalu{opacity:.74}
 .daftar li.sunyi small{font-style:italic}
 .tombol-bawah{grid-column:1/-1;display:flex;gap:10px;justify-content:center}
 .tombol-bawah button{display:none}
@@ -89,9 +103,9 @@ body{--aksen:var(--p);--aksen-teks:var(--p2);--panel:rgba(255,255,255,.06);--gar
 #nasehat{font-family:var(--f-judul);font-style:italic;max-width:62ch;font-size:clamp(.7rem,1.85vmin,.98rem);line-height:1.5;opacity:.88}
 #nasehat.masuk{animation:naik 1.4s both}
 #nomor{font:500 clamp(.56rem,1.4vmin,.66rem) 'Cinzel',serif;letter-spacing:.32em;opacity:.75;white-space:nowrap}
-.sentuh{position:absolute;z-index:7;left:50%;top:clamp(14px,2.8vmin,28px);transform:translateX(-50%);padding:.7em 1.5em;border-radius:999px;border:1px solid var(--aksen);background:color-mix(in srgb,var(--latar1) 70%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-size:clamp(.7rem,1.8vmin,.86rem);letter-spacing:.14em;animation:denyut 2.6s ease-in-out infinite;white-space:nowrap}
+.sentuh{position:absolute;z-index:7;left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100% - 32px);text-align:center;top:clamp(14px,2.8vmin,28px);padding:.7em 1.5em;border-radius:999px;border:1px solid var(--aksen);background:color-mix(in srgb,var(--latar1) 70%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-size:clamp(.7rem,1.8vmin,.86rem);letter-spacing:.14em;animation:denyut 2.6s ease-in-out infinite;white-space:nowrap}
 .sentuh[hidden]{display:none}
-@media (max-width:600px){.sentuh{top:auto;bottom:clamp(70px,13vh,120px)}}
+@media (max-width:600px){.sentuh{top:auto;bottom:clamp(70px,13vh,120px);white-space:normal;letter-spacing:.08em}}
 
 /* dial */
 .cincin .bingkai-luar{fill:none;stroke:var(--garis);stroke-width:.6}
@@ -116,6 +130,18 @@ body{--aksen:var(--p);--aksen-teks:var(--p2);--panel:rgba(255,255,255,.06);--gar
 .alat-kiblat .batang{display:none!important}
 .alat-kiblat.tata-7 .pusat{justify-content:center}
 body.tepat .jarum .ujung{filter:drop-shadow(0 0 6px var(--aksen))}
+/* medali di pusat kompas: jarum muncul dari tepinya, jadi angka derajat dan nama kota tidak pernah tertimpa jarum */
+.hub{display:none}
+.alat-kiblat .hub{display:block}
+.hub-a{stop-color:var(--latar3)}.hub-b{stop-color:var(--latar1)}
+.hub-isi{fill:url(#hub-kilau);stroke:var(--aksen);stroke-width:.9;filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
+.hub-garis{fill:none;stroke:var(--p2,var(--aksen));stroke-opacity:.35;stroke-width:.4}
+.alat-kiblat:is(.tata-2,.tata-3,.tata-5,.tata-7,.tata-9) .hub{transform:scale(.3);transform-origin:100px 100px}
+.alat-kiblat .inti{justify-content:center;padding-bottom:0}
+.alat-kiblat:is(.tata-0,.tata-1,.tata-8) .inti{max-width:27cqi}
+.alat-kiblat.tata-4 .inti{max-width:18cqi}
+.alat-kiblat.tata-6 .inti{max-width:17cqi}
+.alat-kiblat:is(.tata-0,.tata-1,.tata-4,.tata-6,.tata-8) .inti small{letter-spacing:.12em}
 body.tepat .cincin .bingkai-luar{stroke:var(--aksen);stroke-width:1.6}
 .busur{display:none;overflow:visible}
 .busur .jalur{fill:none;stroke:var(--garis);stroke-width:1;stroke-dasharray:3 6}
@@ -138,11 +164,14 @@ body.tepat .cincin .bingkai-luar{stroke:var(--aksen);stroke-width:1.6}
 .tata-0 .pusat::before{content:"";position:absolute;inset:9%;border-radius:50%;background:radial-gradient(circle,var(--panel),transparent 70%);box-shadow:inset 0 0 60px -20px var(--aksen)}
 
 /* 1 · Mihrab: everything inside a prayer-niche arch */
-.tata-1 .alat::before{content:"";position:absolute;left:50%;top:clamp(62px,10.5vmin,108px);bottom:clamp(58px,9.5vmin,96px);width:min(88vw,76vmin,640px);transform:translateX(-50%);border:1px solid var(--aksen);border-radius:50% 50% 8px 8px/26% 26% 8px 8px;background:linear-gradient(180deg,var(--panel),transparent 80%);box-shadow:inset 0 0 0 7px transparent,inset 0 0 0 8px var(--garis),0 0 80px -30px var(--aksen)}
+.tata-1{--lengkung:min(88vw,76vmin,640px)}
+@media (max-aspect-ratio:4/5){.tata-1{--lengkung:min(94vw,640px)}}
+.tata-1 .alat>*{max-width:calc(var(--lengkung) - 52px)}
+.tata-1 .alat::before{content:"";position:absolute;left:50%;top:clamp(62px,10.5vmin,108px);bottom:max(clamp(58px,9.5vmin,96px),var(--aman-kaki,0px));width:var(--lengkung);transform:translateX(-50%);border:1px solid var(--aksen);border-radius:50% 50% 8px 8px/26% 26% 8px 8px;background:linear-gradient(180deg,var(--panel),transparent 80%);box-shadow:inset 0 0 0 7px transparent,inset 0 0 0 8px var(--garis),0 0 80px -30px var(--aksen)}
 .tata-1 .alat{gap:clamp(6px,1.6vmin,16px)}
 .tata-1 .pusat{width:min(38vmin,300px);aspect-ratio:1;margin-top:4vmin}
 .tata-1 .besar{font-size:clamp(2rem,8vmin,5rem)}
-.tata-1 .daftar{flex-direction:column;flex-wrap:nowrap;width:min(70vw,52vmin,430px);gap:0}
+.tata-1 .daftar{flex-direction:column;flex-wrap:nowrap;width:min(calc(var(--lengkung) - 72px),430px);gap:0}
 .tata-1 .daftar li{flex-direction:row;justify-content:space-between;border:0;border-bottom:1px dotted var(--garis);border-radius:0;background:none;padding:.32em .2em;backdrop-filter:none;-webkit-backdrop-filter:none}
 .tata-1 .daftar li.aktif{box-shadow:none}
 
@@ -152,8 +181,8 @@ body.tepat .cincin .bingkai-luar{stroke:var(--aksen);stroke-width:1.6}
 .tata-2 .cincin{display:none}
 .tata-2 .inti{align-items:flex-start;text-align:start;padding:0}
 .tata-2 .besar{font-size:clamp(2.8rem,13vmin,9rem)}
-.tata-2 .batang{display:block;width:100%;align-self:end;margin-top:0;transform:translateY(1.6em)}
-.tata-2 .info{grid-area:info;text-align:start;padding-top:1.2em}
+.tata-2 .batang{display:block;width:100%;align-self:end;margin-top:0;transform:translateY(1em)}
+.tata-2 .info{grid-area:info;text-align:start;padding-top:2em}
 .tata-2 .daftar{grid-area:daftar;flex-direction:column;flex-wrap:nowrap;align-self:stretch;justify-content:center;border-inline-start:1px solid var(--garis);padding-inline-start:4vmin;gap:0}
 .tata-2 .daftar li{flex-direction:row;justify-content:space-between;border:0;background:none;border-radius:0;padding:.66em 0;border-bottom:1px solid var(--garis);backdrop-filter:none;-webkit-backdrop-filter:none}
 .tata-2 .daftar li.aktif{box-shadow:inset 3px 0 0 var(--aksen);padding-inline-start:.8em}
@@ -188,6 +217,7 @@ body.tepat .cincin .bingkai-luar{stroke:var(--aksen);stroke-width:1.6}
 .tata-5 .pusat{grid-area:pusat;align-self:end}
 .tata-5 .cincin{display:none}
 .tata-5 .besar{font-size:clamp(2.6rem,12vmin,8rem)}
+.tata-5 .inti{padding:0}
 .tata-5 .info{grid-area:info;align-self:start}
 .tata-5 .daftar{grid-area:daftar;flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-self:stretch;gap:0;position:relative;padding-inline-start:28px}
 .tata-5 .daftar::before{content:"";position:absolute;inset-inline-start:9px;top:8px;bottom:8px;width:1px;background:var(--garis)}
@@ -215,28 +245,36 @@ body.tepat .cincin .bingkai-luar{stroke:var(--aksen);stroke-width:1.6}
 .tata-7 .daftar{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px}
 .tata-7 .daftar li{border-radius:14px;padding:1em .6em;animation:ubin 7s ease-in-out infinite}
 .tata-7 .daftar li:nth-child(odd){animation-delay:-3.5s}
+/* tidak ada ubin yatim: 4 ubin jadi 2×2 (atau 4 sebaris di layar lebar), 5–6 ubin jadi 3 sebaris */
+.tata-7 .daftar:has(>li:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:700px){.tata-7 .daftar:has(>li:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tata-7 .daftar:has(>li:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (min-width:900px){.tata-7 .daftar:has(>li:nth-child(6):last-child){grid-template-columns:repeat(6,minmax(0,1fr))}}
+.tata-7 .daftar:has(>li:nth-child(8):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:699px){.tata-7 .daftar:not(:has(>li:nth-child(4):last-child))>li:last-child:nth-child(3n+1){grid-column:2}}
+@media (min-width:700px){.tata-7 .daftar:has(>li:nth-child(8):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}}
 
 /* 8 · Orbit: the hours travel around the dial at their own angle */
-.tata-8 .alat{padding-block:clamp(70px,12vmin,120px)}
+.tata-8 .alat{padding-block:max(clamp(70px,12vmin,120px),var(--aman-atas,0px)) max(clamp(70px,12vmin,120px),var(--aman-bawah,0px))}
 .tata-8 .pusat{width:min(46vmin,400px);aspect-ratio:1}
 .tata-8 .pusat::before{content:"";position:absolute;inset:-26%;border:1px dashed var(--garis);border-radius:50%;animation:putar 200s linear infinite}
 .tata-8 .daftar{position:absolute;left:50%;top:50%;width:0;height:0;display:block}
 .tata-8 .daftar li{position:absolute;left:0;top:0;transform:translate(-50%,-50%) rotate(var(--a,0deg)) translateY(calc(-1 * min(36vmin,320px))) rotate(calc(-1 * var(--a,0deg)));padding:.35em .8em;min-width:0}
-.tata-8 .info{position:absolute;left:0;right:0;bottom:clamp(64px,10.5vmin,104px)}
-.tata-8 .tombol-bawah{position:absolute;left:0;right:0;top:clamp(64px,10.5vmin,104px)}
+.tata-8 .info{position:absolute;left:0;right:0;bottom:calc(max(clamp(64px,10.5vmin,104px),var(--aman-bawah,0px)) + var(--tb8,0px))}
+.tata-8 .tombol-bawah{position:absolute;left:0;right:0;bottom:max(clamp(64px,10.5vmin,104px),var(--aman-bawah,0px))}
 
 /* 9 · Monolith: monumental numerals, the details set small at the edge */
-.tata-9 .alat{justify-items:start;align-content:end;padding-inline:6vmin;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"pusat pusat" "info daftar";column-gap:5vmin}
+.tata-9 .alat{justify-items:start;align-content:end;padding-inline:6vmin;grid-template-columns:minmax(min(100%,300px),1fr) auto;grid-template-areas:"pusat pusat" "info daftar";column-gap:5vmin}
 .tata-9 .pusat{grid-area:pusat;justify-self:stretch;justify-items:start}
 .tata-9 .cincin{display:none}
 .tata-9 .inti{align-items:flex-start;text-align:start;padding:0}
-.tata-9 .besar{font-size:clamp(3.4rem,22vmin,17rem);letter-spacing:-.02em;line-height:.86}
+.tata-9 .besar{font-size:clamp(3.4rem,min(22vmin,17vw),17rem);letter-spacing:-.02em;line-height:.86;margin-bottom:.2em}
 .tata-9 .batang{display:block;width:100%;height:1px;align-self:end;transform:translateY(1em)}
 .tata-9 .info{grid-area:info;text-align:start;align-self:end;padding-top:1.4em}
 .tata-9 .daftar{grid-area:daftar;display:grid;grid-template-columns:repeat(2,auto);gap:.1em 2.4em;justify-self:end;padding-top:1.4em}
 .tata-9 .daftar li{flex-direction:row;gap:1.2em;justify-content:space-between;border:0;background:none;border-radius:0;padding:.14em 0;min-width:0;backdrop-filter:none;-webkit-backdrop-filter:none}
 .tata-9 .daftar li.aktif{box-shadow:none}
-@media (max-aspect-ratio:3/4){.tata-9 .alat{grid-template-columns:1fr;grid-template-areas:"pusat" "info" "daftar"}.tata-9 .daftar{justify-self:start}}
+@media (max-aspect-ratio:5/4){.tata-9 .alat{grid-template-columns:1fr;grid-template-areas:"pusat" "info" "daftar"}.tata-9 .daftar{justify-self:start}}
 
 /* settings & imsakiyah */
 .atur,.imsakiyah{position:absolute;inset:0;z-index:9;display:grid;place-items:center;background:rgba(3,6,18,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:16px}
@@ -294,3 +332,101 @@ body.tepat .cincin .bingkai-luar{stroke:var(--aksen);stroke-width:1.6}
 .wirid button{padding:.42em 1em;border-radius:999px;border:1px solid var(--garis);background:transparent;color:inherit;font:inherit;font-size:clamp(.66rem,1.6vmin,.8rem);letter-spacing:.08em;cursor:pointer;transition:border-color .3s,background .3s}
 .wirid button.aktif{border-color:var(--aksen);background:var(--panel)}
 @media (prefers-reduced-motion:reduce){.alat-tasbih .tanda{transition:none}.alat-tasbih.ketuk .pusat,.alat-tasbih.genap .pusat{animation:none}}
+/* dzikir 24 jam: each phrase arrives with a soft glow; the radio's khatam count */
+.dzikir-masuk{animation:dzikir-masuk 1.2s cubic-bezier(.2,.7,.2,1) both}
+@keyframes dzikir-masuk{0%{opacity:0;transform:translateY(10px) scale(.96);filter:blur(5px)}55%{text-shadow:0 0 30px var(--p2),0 0 60px var(--p)}100%{opacity:1;transform:none;filter:none;text-shadow:0 0 14px color-mix(in srgb,var(--p) 55%,transparent)}}
+.alat-tasbih .besar{transition:transform .35s ease}.alat-tasbih.ketuk .besar{transform:scale(1.06)}
+.khatam-besar{margin:.7em 0 0;font-size:.86rem;letter-spacing:.04em;opacity:.92}
+.khatam-besar b{display:block;font-family:'Amiri',Georgia,serif;font-size:clamp(1.8rem,6vmin,2.6rem);line-height:1.1;color:var(--p2);text-shadow:0 0 18px var(--p)}
+@media (prefers-reduced-motion:reduce){.dzikir-masuk{animation:none}}
+/* label panjang (mis. „Berjalan tanpa henti sejak“) boleh turun baris di tata letak baris agar angka tidak keluar bingkai */
+.tata-1 .daftar li,.tata-2 .daftar li{gap:1em;align-items:baseline}
+.tata-1 .daftar small,.tata-2 .daftar small{white-space:normal;text-align:start}
+
+/* ── Bingkai rapi: tidak ada huruf yang keluar dari bingkai, di ponsel kecil sampai layar lebar ── */
+.alat>.pusat,.alat>.info,.alat>.daftar,.alat>.tombol-bawah{zoom:var(--muat,1)}
+.alat>*{min-width:0;max-width:100%}
+.daftar li{max-width:100%}
+.daftar small,.daftar b{white-space:normal;overflow-wrap:break-word;text-wrap:balance}
+.tata-0 .daftar li,.tata-4 .daftar li,.tata-7 .daftar li{text-align:center}
+.tata-1 .daftar b,.tata-2 .daftar b,.tata-5 .daftar b,.tata-9 .daftar b{text-align:end}
+.tata-5 .daftar li{gap:1em;align-items:baseline}
+/* Mihrab di layar landai: daftar dua kolom agar semuanya tetap di dalam lengkungan */
+@media (min-aspect-ratio:1/1) and (min-height:621px) and (max-height:960px){.tata-1 .daftar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:2.4em;width:min(calc(var(--lengkung) - 72px),580px)}}
+/* Bintang delapan di ponsel: dua kolom, bukan empat */
+@media (max-width:760px){.tata-4 .daftar{grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.tata-4 .daftar>li:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:calc(50% - 5px)}}
+/* Orbit di layar tegak: lingkar tetap mengelilingi angka, rinciannya tersusun rapi di bawahnya */
+@media (max-aspect-ratio:4/5){
+  .tata-8 .pusat{width:var(--d,min(58vw,46vmin,340px))}
+  .tata-8 .pusat::before{inset:-14%}
+  .tata-8 .daftar{position:static;width:100%;height:auto;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+  .tata-8 .daftar li{position:relative;left:auto;top:auto;transform:none;padding:.42em .9em}
+  .tata-8 .info,.tata-8 .tombol-bawah{position:static}
+}
+/* Monolit di layar tegak: rincian satu kolom selebar layar */
+@media (max-aspect-ratio:5/4){.tata-9 .daftar{grid-template-columns:minmax(0,1fr);justify-self:stretch;width:100%}}
+/* Wirid tasbih: tombol tetap di dalam bingkai, turun baris dengan rapi */
+.wirid{max-width:100%}
+.wirid button{max-width:100%;white-space:normal}
+/* Orbit: lintasan elips, menyesuaikan layar landai; tiap rincian tetap satu bentuk utuh */
+.tata-8{--rx:min(36vmin,320px);--ry:min(36vmin,320px)}
+.tata-8 .daftar li{width:max-content;max-width:min(34vw,250px);transform:translate(-50%,-50%) translate(calc(sin(var(--a,0deg)) * var(--rx8,var(--rx))),calc(cos(var(--a,0deg)) * var(--ry8,var(--ry)) * -1))}
+.tata-8 .pusat{width:var(--pusat8,min(46vmin,400px));translate:0 var(--geser8,0px)}
+.tata-8 .daftar{top:calc(50% + var(--geser8,0px))}
+.tata-8 .pusat::before{inset:auto;left:50%;top:50%;width:calc(2 * var(--rx8,var(--rx)));height:calc(2 * var(--ry8,var(--ry)));translate:-50% -50%;animation:none;opacity:.8}
+@media (max-aspect-ratio:4/5){.tata-8 .daftar li{width:auto;max-width:100%;transform:none}.tata-8 .pusat{width:var(--d,min(58vw,46vmin,340px))}.tata-8 .pusat::before{width:auto;height:auto;inset:-14%;left:-14%;top:-14%;translate:none}}
+/* Mihrab di layar pendek & lebar (ponsel miring): lengkung melebar, angka di kiri, rincian di kanan */
+@media (min-aspect-ratio:3/2) and (max-height:620px){
+  .tata-1{--lengkung:min(80vw,820px)}
+  .tata-1 .alat::before{border-radius:50% 50% 8px 8px/20% 20% 8px 8px}
+  .tata-1 .alat{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"pusat info" "pusat daftar" "pusat tombol";align-items:center;justify-items:stretch;column-gap:5vmin;padding-inline:calc((100vw - var(--lengkung)) / 2 + 40px);padding-top:max(calc(clamp(62px,10.5vmin,108px) + 12vh),var(--aman-atas,0px))}
+  .tata-1 .alat>*{max-width:none}
+  .tata-1 .pusat{grid-area:pusat;margin-top:0;width:var(--d,min(44vh,250px));justify-self:center}
+  .tata-1 .info{grid-area:info}
+  .tata-1 .daftar{grid-area:daftar;width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:2em}
+  .tata-1 .tombol-bawah{grid-area:tombol}
+}
+/* Orbit di layar pendek & lebar: angka beserta lintasannya di kiri, rinciannya tersusun di kanan */
+@media (min-aspect-ratio:3/2) and (max-height:620px){
+  .tata-8 .alat{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"pusat tombol" "pusat info" "pusat daftar";align-items:center;align-content:center;column-gap:7vmin;padding-inline:8vw}
+  .tata-8 .pusat{grid-area:pusat;width:var(--d,min(54vh,300px))}
+  .tata-8 .pusat::before{width:auto;height:auto;inset:-9%;left:-9%;top:-9%;translate:none}
+  .tata-8 .daftar{grid-area:daftar;position:static;width:100%;height:auto;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+  .tata-8 .daftar li{position:relative;left:auto;top:auto;transform:none;width:auto;max-width:100%}
+  .tata-8 .info{grid-area:info;position:static}
+  .tata-8 .tombol-bawah{grid-area:tombol;position:static}
+}
+/* ── Cakram yang mengisi ruang kosong; teks di dalamnya berskala dengan cakram sehingga tidak pernah bertumpuk ── */
+.tata-0 .pusat,.tata-1 .pusat,.tata-4 .pusat,.tata-6 .pusat,.tata-8 .pusat{container-type:inline-size}
+.tata-0 .pusat{width:var(--d,min(58vmin,500px))}
+.tata-1 .pusat{width:var(--d,min(38vmin,300px))}
+.tata-4 .pusat{width:var(--d,min(56vmin,470px))}
+.tata-6 .pusat{width:var(--d,min(46vmin,380px))}
+:is(.tata-0,.tata-1,.tata-8) .inti{max-width:64cqi;padding:0;gap:2.4cqi}
+:is(.tata-0,.tata-1,.tata-8) .besar{font-size:calc(17cqi * var(--kb,1))}
+:is(.tata-0,.tata-1,.tata-8) .inti small{font-size:max(.5rem,3.3cqi);letter-spacing:.18em;max-width:none;line-height:1.45}
+:is(.tata-0,.tata-1,.tata-8) .dzikir-ar{font-size:max(.85rem,5.4cqi);line-height:1.55}
+.tata-4 .inti{max-width:46cqi;padding:0;gap:1.7cqi}
+.tata-4 .besar{font-size:calc(11.5cqi * var(--kb,1))}
+.tata-4 .inti small{font-size:max(.5rem,2.4cqi);letter-spacing:.16em;max-width:none;line-height:1.4}
+.tata-4 .dzikir-ar{font-size:max(.8rem,3.8cqi);line-height:1.5}
+.tata-6 .inti{max-width:50cqi;padding:0;gap:1.9cqi}
+.tata-6 .besar{font-size:calc(13cqi * var(--kb,1))}
+.tata-6 .inti small{font-size:max(.5rem,2.6cqi);letter-spacing:.16em;max-width:none;line-height:1.4}
+.tata-6 .dzikir-ar{font-size:max(.8rem,4.2cqi);line-height:1.5}
+.alat-kiblat:is(.tata-0,.tata-1,.tata-8) .besar{font-size:calc(8.5cqi * var(--kb,1))}
+.alat-kiblat.tata-4 .besar{font-size:calc(6cqi * var(--kb,1))}
+.alat-kiblat.tata-6 .besar{font-size:calc(7cqi * var(--kb,1))}
+/* Lukisan latar per palet × suasana: kanvas hidup bergerak di atasnya, selubung lembut menjaga teks tetap terbaca */
+.bergambar .panggung{background:var(--lukisan) center/cover no-repeat,var(--latar1)}
+.bergambar .panggung::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(80% 62% at 50% 50%,color-mix(in srgb,var(--latar1) 66%,transparent),color-mix(in srgb,var(--latar1) 30%,transparent) 72%,color-mix(in srgb,var(--latar1) 58%,transparent)),linear-gradient(180deg,color-mix(in srgb,var(--latar1) 55%,transparent),transparent 22%,transparent 78%,color-mix(in srgb,var(--latar1) 62%,transparent))}
+/* Cakrawala di ponsel: rincian dua kolom yang rapi, tidak saling menimpa */
+@media (max-width:560px){.tata-3 .daftar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.4em 12px;justify-content:stretch}.tata-3 .daftar li{min-width:0;align-items:flex-start;text-align:start}.tata-3 .daftar li{padding-inline-start:16px}.tata-3 .daftar li::before{top:.5em;left:0;transform:none}}
+/* Cakrawala di layar lebar: karya berdiri di bawah lengkung matahari, tidak terpotong kakinya */
+@media (min-aspect-ratio:1/1){.tata-3 .alat{justify-items:center}.tata-3 .pusat{justify-self:center}.tata-3 .inti{align-items:center;text-align:center}.tata-3 .info{text-align:center}.alat-kiblat.tata-3 .pusat{justify-content:center}}
+/* Bintang di layar lebar: baris ubin seimbang dan berpusat — 6 jadi 3+3, 7 jadi 4+3, 8 jadi 4+4 */
+@media (min-width:761px){.tata-4 .daftar{display:flex;flex-wrap:wrap;justify-content:center;width:min(100%,780px);margin-inline:auto}.tata-4 .daftar>li{flex:0 0 calc(25% - 6px)}.tata-4 .daftar:has(>li:nth-child(5):last-child)>li,.tata-4 .daftar:has(>li:nth-child(6):last-child)>li{flex-basis:calc(33.333% - 6px)}}
+/* dial kecil (kartu galeri, layar pendek): cukup judul dan angka besar, baris keterangan kecil disimpan supaya tidak
+   berdesakan di dalam cincin */
+@container (max-width:190px){body:not(.alat-kiblat):is(.tata-0,.tata-1,.tata-8) #kecil2{display:none}:is(.tata-0,.tata-1,.tata-8) .inti small{letter-spacing:.1em}}
+@container (max-width:290px){body:not(.alat-kiblat):is(.tata-4,.tata-6) #kecil2{display:none}:is(.tata-4,.tata-6) .inti small{letter-spacing:.1em}}

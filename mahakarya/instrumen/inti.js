@@ -9,11 +9,11 @@
   const Q = new URLSearchParams(location.search);
   const ALAT_SEMUA = ['jam', 'adzan', 'ramadan', 'kiblat', 'radio', 'tasbih'];
   const ALAT = ALAT_SEMUA.includes(Q.get('alat')) ? Q.get('alat') : 'jam';
-  const AI = ALAT_SEMUA.indexOf(ALAT);
+  const NA = ALAT_SEMUA.indexOf(ALAT);
   const GAYA = Math.min(100, Math.max(1, parseInt(Q.get('gaya'), 10) || 1));
   const TATA = (GAYA - 1) % 10, SUASANA = Math.floor((GAYA - 1) / 10);
-  const WARNA = (TATA * 5 + SUASANA * 7 + AI * 3) % 12;
-  const HURUF = (TATA * 3 + SUASANA + AI) % 4;
+  const WARNA = (TATA * 5 + SUASANA * 7 + NA * 3) % 12;
+  const HURUF = (TATA * 3 + SUASANA + NA) % 4;
   const MINI = Q.has('mini');
   // every fixed text of the works exists in all 16 languages, so a work reads the same in whichever language it is shown
   const BHS = ['ar', 'id', 'en', 'ms', 'tr', 'ur', 'fa', 'bn', 'hi', 'fr', 'de', 'es', 'pt', 'ru', 'zh', 'sw'];
@@ -104,7 +104,7 @@
   const SALAT5 = new Set(['fajr', 'dzuhur', 'ashar', 'maghrib', 'isya']);
 
   // ── place ────────────────────────────────────────────────────────────────────────────────────────────────
-  let ZONA = [], SURAH = [], STASIUN = [];
+  let ZONA = [], SURAH = [], STASIUN = [], DURASI = [];
   let LOK = null;
   const lokasiBawaan = () => {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -249,7 +249,7 @@
     if (el.batang) el.batang.style.transform = `scaleX(${x})`;
     panggung.style.setProperty('--kemajuan', x.toFixed(4));
   };
-  const busur = (p) => { panggung.style.setProperty('--busur', Math.min(1, Math.max(0, p)).toFixed(4)); if (!el.busur) return; const a = Math.PI * (1 - Math.min(1, Math.max(0, p))); el.busur.setAttribute('cx', (200 + 180 * Math.cos(a)).toFixed(1)); el.busur.setAttribute('cy', (200 - 180 * Math.sin(a)).toFixed(1)); };
+  const busur = (p) => { panggung.style.setProperty('--busur', Math.min(1, Math.max(0, p)).toFixed(4)); if (!el.busur) return; const q = Math.min(1, Math.max(0, p)); el.busur.style.opacity = Math.min(1, Math.min(q, 1 - q) / 0.06).toFixed(2); const a = Math.PI * (1 - q); el.busur.setAttribute('cx', (200 + 180 * Math.cos(a)).toFixed(1)); el.busur.setAttribute('cy', (200 - 180 * Math.sin(a)).toFixed(1)); };
   // ticks of the dial: 60 for a clock face, 72 for the compass rose
   (() => {
     const g = $('#tanda'); if (!g) return;
@@ -442,6 +442,9 @@
 
   // ── instruments ───────────────────────────────────────────────────────────────────────────────────────────
   const KOTA_DUNIA = [['Makkah', 'Asia/Riyadh'], ['Al-Quds', 'Asia/Jerusalem'], ['Cairo', 'Africa/Cairo'], ['İstanbul', 'Europe/Istanbul'], ['Dubai', 'Asia/Dubai'], ['Jakarta', 'Asia/Jakarta'], ['London', 'Europe/London'], ['New York', 'America/New_York']];
+  // times that fall close together (imsak and subuh are ten minutes apart) are eased apart on the orbit so their
+  // labels never sit on top of each other; the order and the rough place on the dial stay true
+  const renggang = (sd, min = 24) => { const a = [...sd]; for (let u = 0; u < 12; u += 1) for (let i = 1; i < a.length; i += 1) { const d = a[i] - a[i - 1]; if (d < min) { a[i - 1] -= (min - d) / 2; a[i] += (min - d) / 2; } } return a; };
   const li = (label, nilai, kelas = '', sudut = null) => `<li class="${kelas}"${sudut === null ? '' : ` style="--a:${sudut.toFixed(1)}deg"`}><small>${label}</small><b>${nilai}</b></li>`;
   let isiDaftarTerakhir = '';
   const pasangDaftar = (h) => { if (h !== isiDaftarTerakhir) { el.daftar.innerHTML = h; isiDaftarTerakhir = h; } };
@@ -480,17 +483,19 @@
     const terbit = h0.ms.terbit, benam = h0.ms.maghrib;
     busur((kini - terbit) / (benam - terbit));
     pasangInfo(`<p><b>${jamTeks(new Date(kini), true)}</b></p><p class="redup">${tanggalTeks(new Date(kini))}</p>`);
-    pasangDaftar(URUT.map((k, i) => li(B.salat[i], jamTeks(new Date(h0.ms[k])), `${n && n.k === k && h0.ms[k] === n.t ? 'aktif' : ''}${h0.ms[k] < kini ? ' lalu' : ''}${SALAT5.has(k) ? '' : ' sunyi'}`, fraksiHari(h0.ms[k]) * 360)).join(''));
+    const sudutSalat = renggang(URUT.map((k) => fraksiHari(h0.ms[k]) * 360));
+    pasangDaftar(URUT.map((k, i) => li(B.salat[i], jamTeks(new Date(h0.ms[k])), `${n && n.k === k && h0.ms[k] === n.t ? 'aktif' : ''}${h0.ms[k] < kini ? ' lalu' : ''}${SALAT5.has(k) ? '' : ' sunyi'}`, sudutSalat[i])).join(''));
   }
   function gambarRamadan(kini) {
     const R = RAMADAN;
     const unit = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return [[Math.floor(s / 86400), B.hari], [Math.floor((s % 86400) / 3600), B.jam], [Math.floor((s % 3600) / 60), B.menit], [s % 60, B.detik]]; };
-    const tgl = (x) => fmt(LG, { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }).format(x);
+    const tgl = (x) => fmt(LG, { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' }).format(x);
     const hTgl = (x) => fmt(`${LG}-u-ca-${KAL}`, { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }).format(x);
     const sisaHari = (x) => (x.geser <= 0 ? KATA_HARI.hariIni[LG] : x.geser === 1 ? KATA_HARI.besok[LG] : isi(KATA_HARI.lagi[LG], { d: angka(x.geser) }));
     // the great days still ahead (today's counts as ahead until its end); the nearest one leads
     const depan = HARI.filter((x) => x.mulai + 864e5 > kini);
-    const baris = (xs, awal = 0) => xs.map((x, i) => li(namaHari(x), `${sisaHari(x)} · ${tgl(x.siang)}`, x.mulai <= kini ? 'aktif' : '', 90 * (awal + i))).join('');
+    const utuh = (s) => String(s).replace(/ /g, '\u00a0');
+    const baris = (xs, awal = 0) => xs.map((x, i) => li(namaHari(x), `${utuh(sisaHari(x))}\u00a0· ${utuh(tgl(x.siang))}`, x.mulai <= kini ? 'aktif' : '', 90 * (awal + i))).join('');
     const hIni = hariIni(0);
     if (R?.sedang) {
       // in Ramadan the fast itself leads: the next imsak or iftar, then the great days after it
@@ -581,28 +586,62 @@
     pasangDaftar([li(B.lokasi, LOK.kota, 'aktif', 0), li('φ λ', `${LOK.lat.toFixed(3)}°, ${LOK.lng.toFixed(3)}°`, '', 90), li(B.arah, `${angka(+q.toFixed(1))}°`, '', 180), ...(mk ? [li(B.matahari, `${fmt(LG, { timeZone: LOK.tz, day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(mk))}`, '', 270)] : [])].join(''));
   }
 
-  // Qur'an radio: a broadcast that never stops — every listener hears the same ayah at the same moment
+  // Qur'an radio: one broadcast for the whole world that never stops (owner, 8 Dec 2026: „radio alquran … berjalan 24 jam
+  // tanpa henti dan dihitung sudah berapa kali hatam … cuma bisa dipindahin suara qorinya“). Since 8 Dec 2026 00:00 UTC the
+  // Qur'an has been read verse after verse on one clock (each verse its recited length), so every listener everywhere hears
+  // the same verse and sees the same khatam count; choosing another reciter changes only the voice.
   const Radio = (() => {
-    const EPOCH = Date.UTC(2026, 11, 7, 0, 0, 0), DETIK_AYAT = 5.5, TOTAL = 6236;
+    const EPOCH = Date.UTC(2026, 11, 8, 0, 0, 0), TOTAL = 6236;
+    let KUM = null;
+    const kum = () => {
+      if (KUM) return KUM;
+      KUM = new Float64Array(TOTAL + 1);
+      for (let i = 0; i < TOTAL; i += 1) KUM[i + 1] = KUM[i] + (Number(DURASI[i]) > 0 ? Number(DURASI[i]) : 5500);
+      return KUM;
+    };
     const a = new Audio(), b = new Audio();
-    a.preload = 'auto'; b.preload = 'auto';
-    let main = false, idx = 0, cadangan = 0, gagal = 0;
+    a.preload = 'auto'; b.preload = 'none';
+    let main = false, idx = 0, cadangan = 0, gagal = 0, geser = 0;
     const r = {
       get main() { return main; },
-      posisi() { const lalu = Math.max(0, (Date.now() - EPOCH) / 1000); const st = stasiunAktif(); return { idx: (Math.floor(lalu / DETIK_AYAT) + st * 577) % TOTAL, khatam: Math.floor(lalu / (TOTAL * DETIK_AYAT)) + 1 }; },
+      /** where the broadcast is now: the verse, how far into it, and how many complete readings lie behind it */
+      posisi(kini = Date.now()) {
+        const K = kum(), T = K[TOTAL], t = Math.max(0, kini - EPOCH), selesai = Math.floor(t / T), sisa = t - selesai * T;
+        let lo = 0, hi = TOTAL - 1;
+        while (lo < hi) { const m = (lo + hi + 1) >> 1; if (K[m] <= sisa) lo = m; else hi = m - 1; }
+        return { idx: lo, ms: sisa - K[lo], selesai, khatam: selesai + 1, bagian: sisa / T };
+      },
       ayat(i) { let n = i; for (const s of SURAH) { if (n < s.ayat) return { s, a: n + 1, n: i + 1 }; n -= s.ayat; } return { s: SURAH[0], a: 1, n: 1 }; },
       url(i, alt = 0) { const st = STASIUN[stasiunAktif()]; const x = r.ayat(i); const u = st.url[Math.min(alt, st.url.length - 1)]; return u.replace('{sss}', String(x.s.n).padStart(3, '0')).replace('{aaa}', String(x.a).padStart(3, '0')).replace('{n}', String(x.n)); },
-      putar() { if (!STASIUN.length || !SURAH.length) return; if (!Suara.aktif) Suara.nyalakan(); main = true; idx = r.posisi().idx; cadangan = 0; mulai(); document.body.classList.add('mengudara'); $('#b-radio').textContent = `❚❚ ${B.jeda}`; },
-      jeda() { main = false; a.pause(); document.body.classList.remove('mengudara'); $('#b-radio').textContent = `▶ ${B.dengar}`; },
-      ganti() { if (main) { idx = r.posisi().idx; mulai(); } },
+      putar() { if (!STASIUN.length || !SURAH.length) return; if (!Suara.aktif) Suara.nyalakan(); main = true; ikut(); document.body.classList.add('mengudara'); const t = $('#b-radio'); if (t) t.textContent = `❚❚ ${B.jeda}`; },
+      jeda() { main = false; a.pause(); document.body.classList.remove('mengudara'); const t = $('#b-radio'); if (t) t.textContent = `▶ ${B.dengar}`; },
+      ganti() { if (main) ikut(); },
       get idx() { return main ? idx : r.posisi().idx; },
     };
-    function mulai() { a.src = r.url(idx, cadangan); a.play().then(() => { gagal = 0; }).catch(() => {}); b.src = r.url((idx + 1) % TOTAL); }
-    a.addEventListener('ended', () => { if (!main) return; idx = (idx + 1) % TOTAL; cadangan = 0; mulai(); });
+    // join the broadcast where it is now, part-way into the verse when that verse is long enough to make it worth it
+    function ikut() { const p = r.posisi(); idx = p.idx; geser = p.ms > 1500 ? p.ms / 1000 : 0; cadangan = 0; mulai(); }
+    function mulai() {
+      a.src = r.url(idx, cadangan);
+      if (geser) { const g = geser; geser = 0; a.addEventListener('loadedmetadata', () => { if (Number.isFinite(a.duration) && g < a.duration - 1) a.currentTime = g; }, { once: true }); }
+      a.play().then(() => { gagal = 0; }).catch(() => {});
+      b.src = r.url((idx + 1) % TOTAL); b.load();
+    }
+    a.addEventListener('ended', () => {
+      if (!main) return;
+      // stay with the world's clock: a reciter who reads faster or slower than the clock is brought back to it
+      const p = r.posisi();
+      if (Math.abs(p.idx - idx) > 2 && Math.abs(p.idx - idx) < TOTAL - 2) ikut();
+      else { idx = (idx + 1) % TOTAL; cadangan = 0; mulai(); }
+    });
     a.addEventListener('error', () => { if (!main) return; gagal += 1; const st = STASIUN[stasiunAktif()]; if (cadangan < st.url.length - 1) { cadangan += 1; mulai(); } else if (gagal < 6) { idx = (idx + 1) % TOTAL; cadangan = 0; setTimeout(mulai, 800); } else r.jeda(); });
     return r;
   })();
-  const stasiunAktif = () => (Number.isInteger(set.stasiun) && set.stasiun < STASIUN.length ? set.stasiun : (GAYA - 1) % Math.max(1, Math.min(STASIUN.length, 41)));
+  const stasiunAktif = () => (Number.isInteger(set.stasiun) && set.stasiun < STASIUN.length ? set.stasiun : (GAYA - 1) % Math.max(1, STASIUN.length));
+  const KATA_RADIO = {
+    selesai: per16(['ختمات مكتملة', 'Khatam selesai', 'Completed readings', 'Khatam selesai', 'Tamamlanan hatim', 'مکمل ختم', 'ختم‌های کامل', 'সম্পূর্ণ খতম', 'पूरे ख़त्म', 'Lectures complètes', 'Vollständige Lesungen', 'Lecturas completas', 'Leituras completas', 'Завершённые хатмы', '已完成通读', 'Khitma zilizokamilika']),
+    kali: per16(['ختمة كاملة منذ بدء البث', 'kali khatam sejak siaran dimulai', 'complete readings since the broadcast began', 'kali khatam sejak siaran bermula', 'yayın başladığından beri tamamlanan hatim', 'مکمل ختم جب سے نشریات شروع ہوئیں', 'ختم کامل از آغاز پخش', 'সম্প্রচার শুরুর পর থেকে সম্পূর্ণ খতম', 'प्रसारण शुरू होने से अब तक पूरे ख़त्म', 'lectures complètes depuis le début de la diffusion', 'vollständige Lesungen seit Beginn der Sendung', 'lecturas completas desde el inicio de la emisión', 'leituras completas desde o início da transmissão', 'полных хатмов с начала эфира', '次完整通读（自开播以来）', 'khitma kamili tangu matangazo yaanze']),
+    sejak: per16(['البث منذ', 'Mengudara sejak', 'On air since', 'Bersiaran sejak', 'Yayında', 'نشریات کا آغاز', 'پخش از', 'সম্প্রচার শুরু', 'प्रसारण आरंभ', 'À l’antenne depuis', 'Auf Sendung seit', 'Al aire desde', 'No ar desde', 'В эфире с', '开播于', 'Hewani tangu']),
+  };
   function gambarRadio() {
     if (!SURAH.length || !STASIUN.length) return;
     const x = Radio.ayat(Radio.idx), st = STASIUN[stasiunAktif()], pos = Radio.posisi();
@@ -611,9 +650,10 @@
     el.bawah.textContent = `${x.s.n}. ${x.s.lt} · ${B.ayat} ${angka(x.a)} / ${angka(x.s.ayat)}`;
     kemajuan(x.a / x.s.ayat);
     busur(x.n / 6236);
-    pasangInfo(`<button type="button" class="tombol-radio" id="b-radio">${Radio.main ? `❚❚ ${B.jeda}` : `▶ ${B.dengar}`}</button><div class="gelombang" aria-hidden="true">${'<i></i>'.repeat(24)}</div>`);
+    if (!$('#b-radio') || gambarRadio.lg !== LG) { gambarRadio.lg = LG; pasangInfo(`<button type="button" class="tombol-radio" id="b-radio">${Radio.main ? `❚❚ ${B.jeda}` : `▶ ${B.dengar}`}</button><div class="gelombang" aria-hidden="true">${'<i></i>'.repeat(24)}</div><p class="khatam-besar"><b>${angka(pos.selesai)}</b> ${KATA_RADIO.kali[LG]}</p>`); }
+    else { const kb = $('.khatam-besar b'); if (kb) kb.textContent = angka(pos.selesai); }
     const juz = Math.min(30, 1 + Math.floor(((x.n - 1) / 6236) * 30));
-    pasangDaftar([li(B.stasiun, `${stasiunAktif() + 1} / ${STASIUN.length}`, 'aktif', 0), li(B.juz, angka(juz), '', 72), li(B.ayat, angka(x.n), '', 144), li(isi(B.khatam, { n: angka(pos.khatam) }), `${Math.floor(((x.n - 1) / 6236) * 100)}%`, '', 216), li('文 / A', String(st.bahasa || 'ar').split('+').map(namaBahasa).join(' + '), '', 288)].join(''));
+    pasangDaftar([li(KATA_RADIO.selesai[LG], angka(pos.selesai), 'aktif', 0), li(isi(B.khatam, { n: angka(pos.khatam) }), `${(pos.bagian * 100).toFixed(2)}%`, '', 60), li(B.juz, angka(juz), '', 120), li(B.ayat, `${angka(x.n)} / ${angka(6236)}`, '', 180), li(B.stasiun, `${stasiunAktif() + 1} / ${STASIUN.length}`, '', 240), li(KATA_RADIO.sejak[LG], fmt(LG, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 11, 8))), '', 300)].join(''));
     const tombol = $('#b-radio'); if (tombol) tombol.onclick = () => (Radio.main ? Radio.jeda() : Radio.putar());
   }
 
@@ -625,6 +665,7 @@
     takbir: { ar: 'اَللّٰهُ أَكْبَرُ', lt: 'Allāhu akbar', arti: per16(['الله أعظمُ من كل شيء', 'Allah Maha Besar', 'Allah is the Greatest', 'Allah Maha Besar', 'Allah en büyüktür', 'اللہ سب سے بڑا ہے', 'خدا بزرگ‌تر است', 'আল্লাহ সর্বশ্রেষ্ঠ', 'अल्लाह सबसे महान है', 'Allah est le plus Grand', 'Allah ist der Größte', 'Allah es el más Grande', 'Allah é o Maior', 'Аллах велик', '真主至大', 'Allah ni Mkubwa kuliko yote']) },
     tahlil: { ar: 'لَا إِلٰهَ إِلَّا اللّٰهُ', lt: 'Lā ilāha illallāh', arti: per16(['لا معبودَ بحقٍّ إلا الله', 'Tiada tuhan selain Allah', 'There is no god but Allah', 'Tiada tuhan selain Allah', 'Allah’tan başka ilah yoktur', 'اللہ کے سوا کوئی معبود نہیں', 'معبودی جز خدا نیست', 'আল্লাহ ছাড়া কোনো ইলাহ নেই', 'अल्लाह के सिवा कोई माबूद नहीं', 'Nul dieu sauf Allah', 'Es gibt keinen Gott außer Allah', 'No hay más dios que Allah', 'Não há deus além de Allah', 'Нет божества, кроме Аллаха', '万物非主，唯有真主', 'Hapana mungu ila Allah']) },
     penutup: { ar: 'لَا إِلٰهَ إِلَّا اللّٰهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلٰى كُلِّ شَيْءٍ قَدِيرٌ', lt: 'Lā ilāha illallāhu waḥdahu lā sharīka lah, lahul-mulku wa lahul-ḥamd, wa huwa ‘alā kulli shay’in qadīr', pendek: 'Lā ilāha illallāhu waḥdah', arti: per16(['تمامُ المئة', 'Tiada tuhan selain Allah, Yang Esa, tiada sekutu bagi-Nya; milik-Nya kerajaan dan pujian, dan Dia Mahakuasa atas segala sesuatu', 'There is no god but Allah alone, without partner; His is the dominion and the praise, and He has power over all things', 'Tiada tuhan melainkan Allah yang Esa, tiada sekutu bagi-Nya; bagi-Nya kerajaan dan pujian, dan Dia Maha Berkuasa atas segala sesuatu', 'Allah’tan başka ilah yoktur, O tektir, ortağı yoktur; mülk O’nundur, hamd O’nadır ve O her şeye kadirdir', 'اللہ کے سوا کوئی معبود نہیں، وہ اکیلا ہے، اس کا کوئی شریک نہیں؛ بادشاہی اسی کی ہے اور تعریف اسی کے لیے ہے، اور وہ ہر چیز پر قادر ہے', 'معبودی جز خدای یگانه نیست، شریکی ندارد؛ فرمانروایی و ستایش از آنِ اوست و او بر هر چیزی تواناست', 'আল্লাহ ছাড়া কোনো ইলাহ নেই, তিনি একক, তাঁর কোনো শরিক নেই; রাজত্ব ও প্রশংসা তাঁরই, এবং তিনি সব কিছুর ওপর ক্ষমতাবান', 'अल्लाह के सिवा कोई माबूद नहीं, वह अकेला है, उसका कोई साझी नहीं; बादशाही और प्रशंसा उसी की है, और वह हर चीज़ पर क़ादिर है', 'Nul dieu sauf Allah, Seul, sans associé ; à Lui la royauté et la louange, et Il est capable de toute chose', 'Es gibt keinen Gott außer Allah allein, ohne Teilhaber; Ihm gehören die Herrschaft und das Lob, und Er hat Macht über alle Dinge', 'No hay más dios que Allah, Único, sin asociado; Suyo es el reino y Suya la alabanza, y Él tiene poder sobre todas las cosas', 'Não há deus além de Allah, Único, sem parceiro; Dele é o reino e Dele é o louvor, e Ele tem poder sobre todas as coisas', 'Нет божества, кроме одного Аллаха, у Него нет сотоварища; Ему принадлежат власть и хвала, и Он над всем властен', '万物非主，唯有真主，独一无偶；国权归祂，赞颂归祂，祂对万事是全能的', 'Hapana mungu ila Allah peke yake, hana mshirika; Ufalme ni wake na sifa ni zake, naye ni Muweza wa kila kitu']) },
+    hauqalah: { ar: 'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللّٰهِ الْعَلِيِّ الْعَظِيمِ', lt: 'Lā ḥawla wa lā quwwata illā billāhil-‘aliyyil-‘aẓīm', pendek: 'Lā ḥawla wa lā quwwata', arti: per16(['لا تحوُّلَ عن معصيةٍ ولا قوةَ على طاعةٍ إلا بالله العليّ العظيم', 'Tiada daya dan kekuatan kecuali dengan pertolongan Allah Yang Maha Tinggi lagi Maha Agung', 'There is no might nor power except with Allah, the Most High, the Most Great', 'Tiada daya dan kekuatan melainkan dengan Allah Yang Maha Tinggi lagi Maha Agung', 'Güç ve kuvvet ancak Yüce ve Azîm olan Allah’ın yardımıyladır', 'گناہ سے بچنے کی طاقت اور نیکی کی قوت صرف اللہ بلند و عظیم کی مدد سے ہے', 'هیچ نیرو و توانی نیست مگر به یاری خداوند بلندمرتبه و بزرگ', 'মহান ও সর্বোচ্চ আল্লাহর সাহায্য ছাড়া কোনো শক্তি ও সামর্থ্য নেই', 'महान और सर्वोच्च अल्लाह की मदद के बिना न कोई ताक़त है न कोई क़ुव्वत', 'Il n’y a de force ni de puissance qu’en Allah, le Très-Haut, l’Immense', 'Es gibt keine Macht und keine Kraft außer bei Allah, dem Erhabenen, dem Gewaltigen', 'No hay poder ni fuerza sino en Allah, el Altísimo, el Grandioso', 'Não há poder nem força senão em Allah, o Altíssimo, o Magnífico', 'Нет мощи и силы ни у кого, кроме Аллаха, Высокого, Великого', '无能为力，唯靠至高至大的真主', 'Hakuna uwezo wala nguvu isipokuwa kwa Allah, Aliye juu, Mtukufu']) },
     istighfar: { ar: 'أَسْتَغْفِرُ اللّٰهَ', lt: 'Astaghfirullāh', arti: per16(['أطلبُ المغفرةَ من الله', 'Aku memohon ampun kepada Allah', 'I seek Allah’s forgiveness', 'Aku memohon ampun kepada Allah', 'Allah’tan bağışlanma dilerim', 'میں اللہ سے مغفرت مانگتا ہوں', 'از خدا آمرزش می‌خواهم', 'আমি আল্লাহর কাছে ক্ষমা চাই', 'मैं अल्लाह से माफ़ी माँगता हूँ', 'Je demande pardon à Allah', 'Ich bitte Allah um Vergebung', 'Pido perdón a Allah', 'Peço perdão a Allah', 'Прошу прощения у Аллаха', '我向真主求饶恕', 'Namwomba Allah msamaha']) },
     shalawat: { ar: 'اَللّٰهُمَّ صَلِّ عَلٰى مُحَمَّدٍ', lt: 'Allāhumma ṣalli ‘alā Muḥammad', arti: per16(['الدعاءُ للنبي ﷺ بالرحمة والبركة', 'Ya Allah, limpahkanlah shalawat kepada Nabi Muhammad', 'O Allah, send Your blessings upon Muhammad', 'Ya Allah, limpahkanlah selawat ke atas Nabi Muhammad', 'Allah’ım, Muhammed’e salât eyle', 'اے اللہ! محمد ﷺ پر رحمت نازل فرما', 'خدایا بر محمد درود فرست', 'হে আল্লাহ, মুহাম্মদের ওপর রহমত বর্ষণ করুন', 'ऐ अल्लाह, मुहम्मद पर रहमत नाज़िल फ़रमा', 'Ô Allah, prie sur Muhammad', 'O Allah, segne Muhammad', 'Oh Allah, bendice a Muhammad', 'Ó Allah, abençoa Muhammad', 'О Аллах, благослови Мухаммада', '主啊，求你赐福穆罕默德', 'Ewe Allah, mswalie Muhammad']) },
   };
@@ -635,7 +676,21 @@
     { nama: per16(['الصلاة على النبي ﷺ', 'Shalawat', 'Salawat', 'Selawat', 'Salavat', 'درود شریف', 'صلوات', 'দরুদ', 'दरूद', 'Salawat', 'Salawat', 'Salawat', 'Salawat', 'Салават', '赞圣', 'Swalawat']), urut: [['shalawat', 100]] },
     { nama: per16(['التهليل', 'Tahlil', 'Tahlil', 'Tahlil', 'Tevhid', 'تہلیل', 'تهلیل', 'তাহলিল', 'तहलील', 'Tahlil', 'Tahlil', 'Tahlil', 'Tahlil', 'Тахлиль', '清真言', 'Tahlili']), urut: [['tahlil', 100]] },
   ];
+  // Dhikr around the clock (owner, 8 Dec 2026: „Bikin dzikirnya otomatis langsung, jalan 24 jam tanpa henti dan dihitung …
+  // subhanalloh, alhamdulillah, allahuakbar dan lahawla walaquwwata illabillahil ‘aliyyul ‘adzim gantian“): one clock for
+  // the whole world since 8 Dec 2026 00:00 UTC, each phrase given the time it takes to say it, every phrase counted.
+  const OTOMATIS = { mulai: Date.UTC(2026, 11, 8, 0, 0, 0), urut: [['tasbih', 2.4], ['tahmid', 2.6], ['takbir', 2.4], ['hauqalah', 5.6]] };
+  const otomatisKini = (kini) => {
+    const C = OTOMATIS.urut.reduce((a, [, d]) => a + d, 0), t = Math.max(0, (kini - OTOMATIS.mulai) / 1000), siklus = Math.floor(t / C);
+    let r = t - siklus * C, ke = 0;
+    while (ke < OTOMATIS.urut.length - 1 && r >= OTOMATIS.urut[ke][1]) { r -= OTOMATIS.urut[ke][1]; ke += 1; }
+    const hitung = OTOMATIS.urut.map((_, i) => siklus + (i <= ke ? 1 : 0));
+    return { ke, siklus, hitung, total: hitung.reduce((a, b) => a + b, 0), bagian: r / OTOMATIS.urut[ke][1] };
+  };
   const KATA_TASBIH = {
+    otomatis: per16(['ذكرٌ لا ينقطع على مدار الساعة', 'Dzikir 24 jam', 'Dhikr around the clock', 'Zikir 24 jam', '24 saat zikir', '24 گھنٹے ذکر', 'ذکر شبانه‌روزی', '২৪ ঘণ্টার জিকির', '24 घंटे ज़िक्र', 'Dhikr jour et nuit', 'Dhikr rund um die Uhr', 'Dhikr las 24 horas', 'Dhikr 24 horas', 'Зикр круглые сутки', '昼夜不停的赞念', 'Dhikri saa 24']),
+    jumlah: per16(['المجموع', 'Jumlah', 'Total', 'Jumlah', 'Toplam', 'کل', 'مجموع', 'মোট', 'कुल', 'Total', 'Gesamt', 'Total', 'Total', 'Всего', '总计', 'Jumla']),
+    berjalan: per16(['يجري بلا انقطاع منذ', 'Berjalan tanpa henti sejak', 'Running without pause since', 'Berjalan tanpa henti sejak', 'Durmadan sürüyor, başlangıç', 'مسلسل جاری ہے، آغاز', 'بی‌وقفه در جریان از', 'অবিরাম চলছে, শুরু', 'लगातार जारी, आरंभ', 'En cours sans interruption depuis', 'Ohne Unterbrechung seit', 'Sin pausa desde', 'Sem pausa desde', 'Без остановки с', '不间断进行，始于', 'Bila kusimama tangu']),
     ketuk: per16(['المس للتسبيح', 'Ketuk untuk berdzikir', 'Tap to count', 'Ketik untuk berzikir', 'Saymak için dokunun', 'گننے کے لیے چھوئیں', 'برای شمارش لمس کنید', 'গুনতে স্পর্শ করুন', 'गिनने के लिए छुएँ', 'Touchez pour compter', 'Zum Zählen tippen', 'Toque para contar', 'Toque para contar', 'Коснитесь, чтобы считать', '轻触计数', 'Gusa kuhesabu']),
     ulang: per16(['ابدأ من جديد', 'Mulai lagi', 'Start again', 'Mula semula', 'Baştan başla', 'دوبارہ شروع کریں', 'از نو', 'আবার শুরু', 'फिर से शुरू', 'Recommencer', 'Neu beginnen', 'Empezar de nuevo', 'Recomeçar', 'Начать заново', '重新开始', 'Anza upya']),
     hari: per16(['اليوم', 'Hari ini', 'Today', 'Hari ini', 'Bugün', 'آج', 'امروز', 'আজ', 'आज', 'Aujourd’hui', 'Heute', 'Hoy', 'Hoje', 'Сегодня', '今天', 'Leo']),
@@ -646,6 +701,7 @@
     const st = set.tasbih && typeof set.tasbih === 'object' ? set.tasbih : {};
     const hariKini = () => (LOK ? (() => { const b = bagian(new Date(), LOK.tz); return `${b.y}-${b.m}-${b.d}`; })() : new Date().toDateString());
     const r = {
+      get otomatis() { return !(Number.isInteger(st.w) && st.w >= 0); },
       get w() { return WIRID[Math.min(WIRID.length - 1, Math.max(0, st.w | 0))]; },
       get langkah() { return Math.min(r.w.urut.length - 1, st.i | 0); },
       get n() { return st.n | 0; },
@@ -670,6 +726,7 @@
     return r;
   })();
   function ketukTasbih() {
+    if (Tasbih.otomatis) { if (!Suara.aktif) Suara.nyalakan(); set.bisu = false; simpan(); return; }
     if (!Suara.aktif && !set.bisu) Suara.nyalakan();
     const h = Tasbih.ketuk();
     if (h === 'butir') { Suara.butir(); try { navigator.vibrate?.(8); } catch { /* */ } }
@@ -687,12 +744,40 @@
       const b = e.target.closest('button'); if (!b) return;
       if (b.id === 'b-butir') ketukTasbih();
       else if (b.id === 'b-ulang') { Tasbih.ulang(); gambarTasbih(Date.now()); }
-      else if (b.dataset.wirid) { Tasbih.pilih(Number(b.dataset.wirid)); gambarTasbih(Date.now()); }
+      else if (b.dataset.wirid) { Tasbih.pilih(Number(b.dataset.wirid)); otoLalu = ''; gambarOtomatis.lg = ''; gambarTasbih(Date.now()); }
     });
     // muting by hand is remembered, so a tap does not turn the sound back on
     $('#b-suara').addEventListener('click', () => { set.bisu = !Suara.aktif; simpan(); });
   }
+  let otoLalu = '';
+  function gambarOtomatis(kini) {
+    const o = otomatisKini(kini), [k] = OTOMATIS.urut[o.ke], d = DZIKIR[k], kunci = `${o.siklus}:${o.ke}`;
+    const baru = kunci !== otoLalu; otoLalu = kunci;
+    if (baru) {
+      el.atas.innerHTML = `<span class="dzikir-ar dzikir-masuk" lang="ar" dir="rtl">${d.ar}</span>`;
+      if (Suara.aktif && !MINI) { if (o.ke === OTOMATIS.urut.length - 1 && o.siklus % 33 === 32) Suara.lonceng(1); else Suara.butir(o.ke === OTOMATIS.urut.length - 1); }
+      document.body.classList.remove('ketuk'); void document.body.offsetWidth; document.body.classList.add('ketuk');
+    }
+    el.besar.textContent = angka(o.hitung[o.ke]);
+    el.bawah.textContent = `${d.pendek || d.lt} · ${KATA_TASBIH.jumlah[LG]} ${angka(o.total)}`;
+    kemajuan(o.bagian);
+    busur(((o.siklus % 33) + (o.ke + o.bagian) / OTOMATIS.urut.length) / 33);
+    const g = $('#tanda');
+    if (g) { const n = o.total; g.style.transform = `rotate(${(-360 / 33) * n}deg)`; [...g.children].forEach((c, i) => { c.classList.toggle('isi', i < (n % 33 || 33)); c.classList.toggle('kini', i === (n - 1) % 33); }); }
+    if (MINI) return;
+    if (baru || gambarOtomatis.lg !== LG) {
+      gambarOtomatis.lg = LG;
+      pasangInfo(`<p class="dzikir-arti">${d.lt}</p><p class="dzikir-arti">${d.arti[LG]}</p><p class="wirid"><button type="button" data-wirid="-1" class="aktif">${KATA_TASBIH.otomatis[LG]}</button>${WIRID.map((x, i) => `<button type="button" data-wirid="${i}">${x.nama[LG]}</button>`).join('')}</p>`);
+    }
+    const sudut = 360 / (OTOMATIS.urut.length + 2);
+    pasangDaftar([
+      ...OTOMATIS.urut.map(([kk], i) => li(DZIKIR[kk].pendek || DZIKIR[kk].lt, angka(o.hitung[i]), i === o.ke ? 'aktif' : '', sudut * i)),
+      li(KATA_TASBIH.jumlah[LG], angka(o.total), '', sudut * OTOMATIS.urut.length),
+      li(KATA_TASBIH.berjalan[LG], fmt(LG, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(OTOMATIS.mulai)), '', sudut * (OTOMATIS.urut.length + 1)),
+    ].join(''));
+  }
   function gambarTasbih(kini) {
+    if (MINI || Tasbih.otomatis) { gambarOtomatis(kini); return; }
     const w = Tasbih.w;
     // a card on the museum wall counts by itself, slowly, so the beads are seen moving
     const demo = MINI ? Math.floor(kini / 1100) % 34 : null;
@@ -712,7 +797,7 @@
       [...g.children].forEach((c, i) => { c.classList.toggle('isi', i < isi); c.classList.toggle('kini', n > 0 && i === (n - 1) % 33); });
     }
     if (MINI) return;
-    pasangInfo(`${d.pendek ? `<p class="dzikir-arti">${d.lt}</p>` : ''}<p class="dzikir-arti">${d.arti[LG]}</p><p><button type="button" class="tombol-radio" id="b-butir">◉ ${KATA_TASBIH.ketuk[LG]}</button> <button type="button" class="halus" id="b-ulang">↺ ${KATA_TASBIH.ulang[LG]}</button></p><p class="wirid">${WIRID.map((x, i) => `<button type="button" data-wirid="${i}" class="${x === w ? 'aktif' : ''}">${x.nama[LG]}</button>`).join('')}</p>`);
+    pasangInfo(`${d.pendek ? `<p class="dzikir-arti">${d.lt}</p>` : ''}<p class="dzikir-arti">${d.arti[LG]}</p><p><button type="button" class="tombol-radio" id="b-butir">◉ ${KATA_TASBIH.ketuk[LG]}</button> <button type="button" class="halus" id="b-ulang">↺ ${KATA_TASBIH.ulang[LG]}</button></p><p class="wirid"><button type="button" data-wirid="-1">${KATA_TASBIH.otomatis[LG]}</button>${WIRID.map((x, i) => `<button type="button" data-wirid="${i}" class="${x === w ? 'aktif' : ''}">${x.nama[LG]}</button>`).join('')}</p>`);
     pasangDaftar([
       ...w.urut.map(([kk, t], i) => li(DZIKIR[kk].pendek || DZIKIR[kk].lt, i < ke ? `${angka(t)} ✓` : i === ke ? `${angka(n)} / ${angka(t)}` : angka(t), i === ke ? 'aktif' : i < ke ? 'lalu' : '', (360 / (w.urut.length + 3)) * i)),
       li(KATA_TASBIH.putaran[LG], angka(Tasbih.putaran), '', (360 / (w.urut.length + 3)) * w.urut.length),
@@ -732,6 +817,116 @@
 
   const GAMBAR = { jam: gambarJam, adzan: gambarAdzan, ramadan: gambarRamadan, kiblat: gambarKiblat, radio: gambarRadio, tasbih: gambarTasbih };
   let hariLalu = '';
+  // Orbit (layout 8): the details travel an ellipse sized to the free space between the controls above
+  // and the reading below, and the dial shrinks to stay inside it, so nothing ever overlaps.
+  function orbit(alat) {
+    const daftar = $('#daftar');
+    if (!daftar || getComputedStyle(daftar).position !== 'absolute') { for (const v of ['--rx8', '--ry8', '--pusat8', '--geser8', '--tb8']) alat.style.removeProperty(v); return; }
+    const items = [...daftar.children];
+    if (!items.length) return;
+    const ra = alat.getBoundingClientRect();
+    const cy = ra.top + ra.height / 2, cx = ra.left + ra.width / 2;
+    const tampak = (e) => e && e.getClientRects().length && e.textContent.trim() && getComputedStyle(e).display !== 'none';
+    let atas = ($('.atas')?.getBoundingClientRect().bottom ?? 0) + 8;
+    let bawah = innerHeight - 8;
+    // the buttons stand under the reading at the foot of the work; the reading rises by their height
+    const tombol = $('.tombol-bawah');
+    const tb = tampak(tombol) && getComputedStyle(tombol).position === 'absolute' ? Math.ceil(tombol.getBoundingClientRect().height + 10) : 0;
+    alat.style.setProperty('--tb8', `${tb}px`);
+    if (tampak(tombol)) { const rt = tombol.getBoundingClientRect(); if (rt.top < cy) atas = Math.max(atas, rt.bottom + 10); else bawah = Math.min(bawah, rt.top - 10); }
+    const info = $('#info'), kaki = $('#nasehat');
+    if (tampak(info)) bawah = Math.min(bawah, info.getBoundingClientRect().top - 10);
+    if (tampak(kaki)) bawah = Math.min(bawah, kaki.getBoundingClientRect().top - 8);
+    const tinggi = Math.max(...items.map((e) => e.offsetHeight)), lebar = Math.max(...items.map((e) => e.offsetWidth));
+    // the orbit is centred in the free band, not on the screen, so a tall reading below never squeezes it
+    const tengah = (atas + bawah) / 2;
+    const ry = Math.max(70, (bawah - atas) / 2 - tinggi / 2);
+    alat.style.setProperty('--geser8', `${Math.round(tengah - cy)}px`);
+    const rx = Math.max(ry, Math.min(ra.width * 0.36, 330, cx - ra.left - lebar / 2 - 10));
+    const dial = Math.max(120, Math.min(ry * 2 - tinggi - 24, Math.min(ra.width, ra.height) * 0.46, 400));
+    alat.style.setProperty('--ry8', `${Math.round(ry)}px`);
+    alat.style.setProperty('--rx8', `${Math.round(rx)}px`);
+    alat.style.setProperty('--pusat8', `${Math.round(dial)}px`);
+  }
+
+  // Keeps every line inside its frame: the work's content sits between the title bar and the closing
+  // words (and inside the arch where there is one), and when a screen is too short for it the whole
+  // composition is set a little smaller instead of spilling over the edge.
+  function pasBingkai() {
+    const alat = el.alat || $('#alat');
+    if (!alat || !alat.clientHeight) return;
+    const atas = $('.atas'), kaki = $('#nasehat');
+    const ra = atas ? atas.getBoundingClientRect() : null;
+    const rk = kaki && kaki.textContent.trim() && kaki.getClientRects().length ? kaki.getBoundingClientRect() : null;
+    let amanAtas = ra ? Math.ceil(ra.bottom + 10) : 0;
+    let amanBawah = rk && rk.height > 1 ? Math.ceil(innerHeight - rk.top + 10) : 0;
+    // frames drawn around the work (the mihrab arch) end above the counsel line, however many lines it takes
+    alat.style.setProperty('--aman-kaki', `${amanBawah}px`);
+    // the "touch to turn on the sound" call keeps its own place: the work moves aside for it, and takes the room
+    // back once it has gone
+    const sentuh = $('#sentuh');
+    if (sentuh && !sentuh.hidden && sentuh.getClientRects().length) {
+      const rs = sentuh.getBoundingClientRect();
+      if (rs.top > innerHeight / 2) amanBawah = Math.max(amanBawah, Math.ceil(innerHeight - rs.top + 12));
+      else amanAtas = Math.max(amanAtas, Math.ceil(rs.bottom + 12));
+    }
+    alat.style.setProperty('--aman-atas', `${amanAtas}px`);
+    alat.style.setProperty('--aman-bawah', `${amanBawah}px`);
+    // Horizon: the sun's arc stands exactly on the horizon line of the details, never below it among the words
+    const lengkungSurya = $('.busur'), garisCakrawala = $('#daftar');
+    if (TATA === 3 && lengkungSurya && garisCakrawala && getComputedStyle(lengkungSurya).display !== 'none') {
+      const rb = lengkungSurya.getBoundingClientRect(), rd = garisCakrawala.getBoundingClientRect();
+      const lebar = Math.max(160, Math.min(alat.clientWidth * 0.86, 2 * (rd.top - 6 - rb.top)));
+      if (Math.abs(lebar - rb.width) > 2) { lengkungSurya.style.width = `${Math.round(lebar)}px`; lengkungSurya.style.left = `calc(50% - ${Math.round(lebar / 2)}px)`; }
+    }
+    const cs = getComputedStyle(alat);
+    let ruangAtas = alat.getBoundingClientRect().top + parseFloat(cs.paddingTop);
+    let ruangBawah = alat.getBoundingClientRect().bottom - parseFloat(cs.paddingBottom);
+    const lengkung = getComputedStyle(alat, '::before');
+    if (document.body.classList.contains('tata-1') && lengkung.content !== 'none') {
+      const r = alat.getBoundingClientRect();
+      ruangAtas = Math.max(ruangAtas, r.top + parseFloat(lengkung.top) + 14);
+      ruangBawah = Math.min(ruangBawah, r.bottom - parseFloat(lengkung.bottom) - 14);
+    }
+    if (document.body.classList.contains('tata-8')) orbit(alat);
+    let y0 = Infinity, y1 = -Infinity;
+    for (const anak of alat.children) {
+      const ca = getComputedStyle(anak);
+      if (!anak.getClientRects().length || ca.position === 'absolute') continue;
+      const r = anak.getBoundingClientRect();
+      if (r.height < 1) continue;
+      y0 = Math.min(y0, r.top - parseFloat(ca.marginTop)); y1 = Math.max(y1, r.bottom + parseFloat(ca.marginBottom));
+    }
+    if (!Number.isFinite(y0)) return;
+    const z = parseFloat(cs.getPropertyValue('--muat')) || 1;
+    // the dial grows into the free space (and gives it back when the content needs it); the text inside
+    // it is sized to the dial, so the two never crowd each other
+    const pusat = $('.pusat');
+    const orbitJalan = TATA === 8 && getComputedStyle($('#daftar')).position === 'absolute';
+    if (pusat && [0, 1, 4, 6, 8].includes(TATA) && !orbitJalan) {
+      const rp = pusat.getBoundingClientRect();
+      const rasio = TATA === 6 ? 4 / 3 : 1;
+      const lebarDalam = alat.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const duaKolom = cs.gridTemplateColumns.trim().split(/\s+/).length > 1;
+      let maks = Math.min(lebarDalam * (duaKolom ? 0.42 : 0.94), 600);
+      if (TATA === 1) maks = Math.min(maks, parseFloat(lengkung.width) - 64);
+      const mauTinggi = rp.height / z + ((ruangBawah - ruangAtas) - (y1 - y0) / z) * 0.96;
+      const mau = Math.max(140, Math.min(maks, mauTinggi / rasio));
+      const kini = parseFloat(cs.getPropertyValue('--d')) || rp.width / z;
+      if (Math.abs(mau - kini) > 2) { alat.style.setProperty('--d', `${Math.round(mau)}px`); return; }
+      // the large figure never runs past the dial's inner edge
+      const besar = el.besar, wadah = besar && besar.parentElement;
+      if (besar && wadah && wadah.clientWidth) {
+        const kb = parseFloat(cs.getPropertyValue('--kb')) || 1;
+        const kbBaru = Math.min(1, (wadah.clientWidth / (besar.scrollWidth / kb)) * 0.98);
+        if (Math.abs(kbBaru - kb) > 0.02) alat.style.setProperty('--kb', kbBaru.toFixed(3));
+      }
+    }
+    const alami = (y1 - y0) / z;
+    const baru = Math.max(0.62, Math.min(1, (ruangBawah - ruangAtas) / alami));
+    if (Math.abs(baru - z) > 0.012) alat.style.setProperty('--muat', baru.toFixed(3));
+  }
+
   function detak() {
     const kini = Date.now();
     const kunciHari = LOK ? `${LOK.tz}:${bagian(new Date(kini), LOK.tz).d}` : '';
@@ -739,14 +934,20 @@
     for (const a of acara) if (kini >= a.t && kini - a.t < 60000 && !sudah.has(a.id)) { sudah.add(a.id); a.aksi(); }
     GAMBAR[ALAT](kini);
     if (!MINI) gambarNasehat(kini);
+    pasBingkai();
   }
 
   // ── atmospheres: ten living backgrounds drawn on one canvas ────────────────────────────────────────────────
   const Latar = (() => {
     const cv = $('#latar'), g = cv.getContext('2d');
     let W = 0, H = 0, p = [], gaya = null;
-    const acak = (() => { let s = (GAYA * 7919 + AI * 104729) >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();
+    const acak = (() => { let s = (GAYA * 7919 + NA * 104729) >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();
     const warna = (v) => getComputedStyle(document.body).getPropertyValue(v).trim() || '#c9a54a';
+    // a colour of the palette at a given opacity, so every scene is drawn in the style's own jewel tones
+    const rgba = (hex, al) => { let h = String(hex).replace('#', ''); if (h.length === 3) h = h.split('').map((c) => c + c).join(''); const n = parseInt(h.slice(0, 6), 16) || 0; return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${al})`; };
+    // when the painted ground of this palette and atmosphere has loaded, the scenes stop painting their own sky
+    // and only move over it: stars, petals, motes, lights and ribbons
+    let bergambar = false;
     const tenang = matchMedia('(prefers-reduced-motion: reduce)').matches;
     function ukur() {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -757,14 +958,16 @@
       urat = Array.from({ length: 7 }, () => { let x = acak() * W, y = acak() * H, sd = acak() * Math.PI * 2; return Array.from({ length: 40 }, () => { sd += (acak() - 0.5) * 0.7; x += Math.cos(sd) * 24; y += Math.sin(sd) * 24; return [x, y]; }); });
     }
     let urat = [], bulan = null;
-    const isiLatar = (stops) => { const lg = g.createLinearGradient(0, 0, 0, H); stops.forEach(([o, c]) => lg.addColorStop(o, c)); g.fillStyle = lg; g.fillRect(0, 0, W, H); };
+    const isiLatar = (stops) => { if (bergambar) { g.clearRect(0, 0, W, H); return; } const lg = g.createLinearGradient(0, 0, 0, H); stops.forEach(([o, c]) => lg.addColorStop(o, c)); g.fillStyle = lg; g.fillRect(0, 0, W, H); };
+    const debu = (t) => { for (const s of p) { const y = (s.y - t * (5 + s.v * 9)) % H; g.globalAlpha = 0.25 + 0.45 * Math.sin(t + s.f) ** 2; lingkar(s.x + Math.sin(t * 0.4 + s.f) * 12, y < 0 ? y + H : y, 0.6 + s.r * 1.6, gaya.a2); } g.globalAlpha = 1; };
     const lingkar = (x, y, r, c) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = c; g.fill(); };
     const SCENE = [
       // 0 desert dusk: layered dunes drifting under a low sun
       (t) => {
         isiLatar([[0, gaya.l1], [0.55, gaya.l2], [1, gaya.l3]]);
-        const sx = W * 0.72, sy = H * 0.5; const rg = g.createRadialGradient(sx, sy, 0, sx, sy, H * 0.45); rg.addColorStop(0, 'rgba(255,236,190,.9)'); rg.addColorStop(0.12, 'rgba(255,214,150,.55)'); rg.addColorStop(1, 'rgba(255,200,140,0)'); g.fillStyle = rg; g.fillRect(0, 0, W, H);
-        ['rgba(52,46,116,.55)', 'rgba(34,30,86,.75)', 'rgba(14,14,44,.92)'].forEach((c, i) => {
+        if (bergambar) { debu(t); return; }
+        const sx = W * 0.72, sy = H * 0.5; const rg = g.createRadialGradient(sx, sy, 0, sx, sy, H * 0.42); rg.addColorStop(0, 'rgba(255,236,190,.5)'); rg.addColorStop(0.1, 'rgba(255,214,150,.3)'); rg.addColorStop(1, 'rgba(255,200,140,0)'); g.fillStyle = rg; g.fillRect(0, 0, W, H);
+        [rgba(gaya.l2, 0.6), rgba(gaya.l1, 0.72), rgba(gaya.l1, 0.94)].forEach((c, i) => {
           g.beginPath(); g.moveTo(0, H);
           for (let x = 0; x <= W; x += 12) g.lineTo(x, H * (0.62 + i * 0.1) + Math.sin(x / (180 + i * 60) + t * (0.05 + i * 0.03) + i) * (22 + i * 8) + Math.sin(x / 67 + t * 0.07) * 6);
           g.lineTo(W, H); g.closePath(); g.fillStyle = c; g.fill();
@@ -783,7 +986,7 @@
           b.shadowColor = gaya.a2; b.shadowBlur = mr * 0.5; b.fillStyle = gaya.a2; b.beginPath(); b.arc(c, c, mr, 0, Math.PI * 2); b.fill();
           b.globalCompositeOperation = 'destination-out'; b.shadowBlur = 0; b.beginPath(); b.arc(c + mr * 0.45, c - mr * 0.2, mr * 0.9, 0, Math.PI * 2); b.fill();
         }
-        g.drawImage(bulan, W * 0.8 - mr * 2, H * 0.2 - mr * 2);
+        if (!bergambar) g.drawImage(bulan, W * 0.8 - mr * 2, H * 0.2 - mr * 2);
         const k = (t % 9) / 9; if (k < 0.12) { const x = W * (0.15 + k * 4), y = H * (0.1 + k * 1.6); const lg = g.createLinearGradient(x - 120, y - 50, x, y); lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(1, 'rgba(255,255,255,.9)'); g.strokeStyle = lg; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - 120, y - 50); g.lineTo(x, y); g.stroke(); }
       },
       // 2 arabesque: deep ground (the star pattern is drawn by CSS) with drifting golden motes
@@ -798,7 +1001,7 @@
         for (let i = 0; i < 6; i += 1) {
           g.beginPath(); g.moveTo(0, H);
           for (let x = 0; x <= W; x += 10) g.lineTo(x, H * (0.45 + i * 0.09) + Math.sin(x / (120 + i * 30) + t * (0.4 + i * 0.12) + i * 2) * (14 + i * 4) + Math.cos(x / 50 - t * 0.6) * 3);
-          g.lineTo(W, H); g.closePath(); g.fillStyle = i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(140,180,255,.07)'; g.fill();
+          g.lineTo(W, H); g.closePath(); g.fillStyle = i % 2 ? 'rgba(255,255,255,.018)' : rgba(gaya.a2, bergambar ? 0.035 : 0.045); g.fill();
           g.strokeStyle = `rgba(255,255,255,${0.05 + i * 0.025})`; g.lineWidth = 1; g.stroke();
         }
       },
@@ -808,14 +1011,14 @@
         for (const s of p) {
           const y = ((s.y + t * (18 + s.v * 26)) % (H + 40)) - 20, x = s.x + Math.sin(t * 0.8 + s.f) * 30;
           g.save(); g.translate(x, y); g.rotate(t * (0.5 + s.v) + s.f); g.scale(1, 0.55 + 0.45 * Math.sin(t * 1.3 + s.f));
-          g.beginPath(); g.ellipse(0, 0, 5 + s.r * 7, 3 + s.r * 3, 0, 0, Math.PI * 2); g.fillStyle = s.r > 0.5 ? 'rgba(196,112,142,.62)' : 'rgba(214,170,110,.6)'; g.fill(); g.restore();
+          g.beginPath(); g.ellipse(0, 0, 5 + s.r * 7, 3 + s.r * 3, 0, 0, Math.PI * 2); g.fillStyle = s.r > 0.5 ? rgba(gaya.a, 0.62) : rgba(gaya.a2, 0.55); g.fill(); g.restore();
         }
       },
       // 5 aurora: flowing ribbons of light
       (t) => {
         isiLatar([[0, gaya.l1], [1, gaya.l2]]);
         g.globalCompositeOperation = 'lighter';
-        [['rgba(90,150,255,.10)', 0], ['rgba(120,120,255,.08)', 2], [`${gaya.a}22`, 4]].forEach(([c, f]) => {
+        [[rgba(gaya.l3, 0.16), 0], [rgba(gaya.a2, 0.08), 2], [rgba(gaya.a, 0.13), 4]].forEach(([c, f]) => {
           for (let k = 0; k < 7; k += 1) {
             g.beginPath();
             for (let x = -20; x <= W + 20; x += 16) { const y = H * 0.32 + Math.sin(x / 260 + t * 0.18 + f) * H * 0.12 + Math.sin(x / 90 + t * 0.5 + k * 0.4) * 10 + k * 9; if (x < 0) g.moveTo(x, y); else g.lineTo(x, y); }
@@ -829,7 +1032,7 @@
         g.clearRect(0, 0, W, H);
         urat.forEach((u, i) => {
           g.beginPath(); u.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y)));
-          g.strokeStyle = 'rgba(212,174,76,.16)'; g.lineWidth = 1.2; g.setLineDash([]); g.stroke();
+          g.strokeStyle = rgba(gaya.a, bergambar ? 0.1 : 0.18); g.lineWidth = 1.2; g.setLineDash([]); g.stroke();
           g.strokeStyle = gaya.a; g.globalAlpha = 0.85; g.lineWidth = 1.6; g.setLineDash([60, 900]); g.lineDashOffset = -t * 90 - i * 140; g.stroke(); g.globalAlpha = 1;
         });
         g.setLineDash([]);
@@ -839,17 +1042,17 @@
         isiLatar([[0, gaya.l1], [1, gaya.l2]]);
         for (const s of p) {
           const y = (s.y - t * (6 + s.v * 10)) % (H + 120), yy = y < -60 ? y + H + 120 : y, r = 14 + s.r * 46;
-          const rg = g.createRadialGradient(s.x, yy, 0, s.x, yy, r); rg.addColorStop(0, `rgba(255,${190 + Math.round(s.v * 50)},120,${0.22 + 0.18 * Math.sin(t + s.f) ** 2})`); rg.addColorStop(1, 'rgba(255,190,120,0)');
+          const rg = g.createRadialGradient(s.x, yy, 0, s.x, yy, r); rg.addColorStop(0, rgba(s.v > 0.5 ? gaya.a : gaya.a2, 0.2 + 0.18 * Math.sin(t + s.f) ** 2)); rg.addColorStop(1, rgba(gaya.a, 0));
           g.fillStyle = rg; g.fillRect(s.x - r, yy - r, r * 2, r * 2);
         }
       },
       // 8 calligraphic ink: smoke trails on paper
       (t) => {
-        g.fillStyle = 'rgba(8,10,22,.06)'; g.fillRect(0, 0, W, H);
+        if (bergambar) { g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.06)'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; } else { g.fillStyle = rgba(gaya.l1, 0.06); g.fillRect(0, 0, W, H); }
         for (const s of p) {
           const a = Math.sin(s.x / 140 + t * 0.15) + Math.cos(s.y / 120 - t * 0.1) + s.f;
           const nx = s.x + Math.cos(a) * 1.1, ny = s.y + Math.sin(a) * 1.1;
-          g.strokeStyle = s.r > 0.8 ? `${gaya.a}66` : 'rgba(190,200,230,.14)'; g.lineWidth = 0.6 + s.r * 1.4;
+          g.strokeStyle = s.r > 0.8 ? rgba(gaya.a, 0.4) : rgba(gaya.a2, 0.14); g.lineWidth = 0.6 + s.r * 1.4;
           g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(nx, ny); g.stroke();
           s.x = nx; s.y = ny; if (s.x < -10 || s.x > W + 10 || s.y < -10 || s.y > H + 10) { s.x = acak() * W; s.y = acak() * H; }
         }
@@ -862,12 +1065,16 @@
         const k = Math.min(1, Math.max(0, (alt + 12) / 30));
         const campur = (a, b2, x) => a.map((v, i) => Math.round(v + (b2[i] - v) * x));
         const atas = campur([8, 12, 38], [70, 140, 220], k), bawah = alt > -8 && alt < 8 ? campur([60, 30, 70], [250, 170, 110], 1 - Math.abs(alt) / 8) : campur([18, 22, 52], [180, 215, 245], k);
-        isiLatar([[0, `rgb(${atas})`], [1, `rgb(${bawah})`]]);
+        if (bergambar) { g.clearRect(0, 0, W, H); g.globalAlpha = 0.34; } else g.globalAlpha = 1;
+        { const lg = g.createLinearGradient(0, 0, 0, H); lg.addColorStop(0, `rgb(${atas})`); lg.addColorStop(1, `rgb(${bawah})`); g.fillStyle = lg; g.fillRect(0, 0, W, H); }
+        g.globalAlpha = 1;
+        // the real sky keeps its hue, under a veil of the palette's own depth so every word stays bright against it
+        if (!bergambar) { const v = g.createLinearGradient(0, 0, 0, H); v.addColorStop(0, rgba(gaya.l1, 0.3)); v.addColorStop(1, rgba(gaya.l1, 0.58)); g.fillStyle = v; g.fillRect(0, 0, W, H); }
         document.body.classList.toggle('siang', alt > 6);
         if (alt < 4) for (const s of p) { g.globalAlpha = Math.min(1, (4 - alt) / 14) * (0.3 + 0.7 * Math.abs(Math.sin(t * (0.3 + s.v) + s.f))); lingkar(s.x, s.y * 0.7, 0.4 + s.r, '#fff'); }
         g.globalAlpha = 1;
         const sx = W * (0.5 - (((ha % 360) + 540) % 360 - 180) / 220), sy = H * (0.85 - Math.max(-0.2, alt) / 90 * 0.8);
-        if (alt > -6) { const rg = g.createRadialGradient(sx, sy, 0, sx, sy, 90); rg.addColorStop(0, 'rgba(255,250,225,1)'); rg.addColorStop(0.15, 'rgba(255,235,180,.7)'); rg.addColorStop(1, 'rgba(255,220,160,0)'); g.fillStyle = rg; g.fillRect(sx - 90, sy - 90, 180, 180); }
+        if (alt > -6) { const rg = g.createRadialGradient(sx, sy, 0, sx, sy, 80); rg.addColorStop(0, 'rgba(255,250,225,.75)'); rg.addColorStop(0.15, 'rgba(255,235,180,.36)'); rg.addColorStop(1, 'rgba(255,220,160,0)'); g.fillStyle = rg; g.fillRect(sx - 90, sy - 90, 180, 180); }
       },
     ];
     let jalan = false, t0 = performance.now(), lalu = 0;
@@ -877,19 +1084,22 @@
       requestAnimationFrame(bingkai);
     }
     return {
+      lukisan() { bergambar = true; },
       mulai() { ukur(); addEventListener('resize', ukur); jalan = true; requestAnimationFrame(bingkai); document.addEventListener('visibilitychange', () => { jalan = !document.hidden; if (jalan) requestAnimationFrame(bingkai); }); },
     };
   })();
 
   // ── start ─────────────────────────────────────────────────────────────────────────────────────────────────
   const muat = (u) => fetch(u).then((r) => (r.ok ? r.json() : [])).catch(() => []);
-  Promise.all([muat('zona.json'), ALAT === 'radio' ? muat('surah.json') : [], ALAT === 'radio' ? muat('stasiun.json') : []]).then(([z, s, st]) => {
-    ZONA = z; SURAH = s; STASIUN = st;
+  Promise.all([muat('zona.json'), ALAT === 'radio' ? muat('surah.json') : [], ALAT === 'radio' ? muat('stasiun.json') : [], ALAT === 'radio' ? muat('durasi.json') : []]).then(([z, s, st, du]) => {
+    ZONA = z; SURAH = s; STASIUN = st; DURASI = du;
     LOK = set.lok || lokasiBawaan();
     pasangPanel();
     if (ALAT === 'tasbih' && !MINI) pasangTasbih();
     terapkanBahasa();
     Latar.mulai();
+    // the painted ground of this palette and atmosphere, when it exists; the living layer then moves over it
+    { const u = `latar/${WARNA}-${SUASANA}.webp`, im = new Image(); im.onload = () => { panggung.style.setProperty('--lukisan', `url("${u}")`); document.body.classList.add('bergambar'); Latar.lukisan(); }; im.src = u; }
     detak();
     setInterval(detak, ALAT === 'jam' ? 250 : 500);
     panggung.classList.add('siap');
