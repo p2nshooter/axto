@@ -80,11 +80,13 @@ async function unduh(u, simpananSaja = false) {
   if (simpananSaja) throw new Error('later');
   let galat;
   const hilang = new Set();
+  let sibuk = 0; // 429 answers: the public gateways ration this runner, so stop early and let the mirror or a later run fill it
   for (let i = 0; i < 12; i++) {
     try {
       const g = GERBANG[(i + giliranGerbang++) % GERBANG.length];
       const r = await fetch(`${g}/ipfs/${p}`, { signal: AbortSignal.timeout(90000) });
       if (r.status === 404) { hilang.add(g); if (hilang.size >= Math.min(2, GERBANG.length)) throw Object.assign(new Error('404'), { akhir: true }); }
+      if (r.status === 429 && ++sibuk >= 4) throw Object.assign(new Error('429'), { akhir: true });
       if (!r.ok) throw new Error(`${r.status}`);
       const b = Buffer.from(await r.arrayBuffer());
       if (!b.length) throw new Error('empty');
@@ -94,6 +96,28 @@ async function unduh(u, simpananSaja = false) {
     } catch (e) { galat = e; if (e.akhir) break; await tidur(Math.min(15000, 400 * (i + 1) ** 2)); }
   }
   throw galat;
+}
+
+// the published museum serves every media file it copied, byte for byte, at the same relative path: a file missing from
+// the cache is taken from there first (one request, no rationing), and only then from the public gateways
+const CERMIN = (process.env.CERMIN ?? SITUS).replace(/\/+$/, '');
+let dariCerminN = 0;
+async function dariCermin(p, rel) {
+  if (!CERMIN) return null;
+  try {
+    const r = await fetch(`${CERMIN}/${rel}`, { signal: AbortSignal.timeout(30000) });
+    // a missing file answers 404 (or the HTML 404 page): never take a page for a media file
+    if (!r.ok || (/text\/html/i.test(r.headers.get('content-type') || '') && !/\.html?$/i.test(rel))) return null;
+    const b = Buffer.from(await r.arrayBuffer());
+    if (!b.length) return null;
+    writeFileSync(join(SIMPAN, createHash('sha256').update(p).digest('hex')), b);
+    dariCerminN++;
+    return b;
+  } catch { return null; }
+}
+async function unduhAtauCermin(asli, p, rel, simpananSaja) {
+  try { return await unduh(asli, true); } catch {}
+  return (await dariCermin(p, rel)) ?? unduh(asli, simpananSaja);
 }
 
 // ── catalogue from the chain ───────────────────────────────────────────────────────────────────────────────────────────
@@ -122,7 +146,7 @@ for (const k of KOLEKSI) {
   const satuAkar = akarIsi.size <= 1;
   const tempat = (p) => { const [akar, ...sisa] = p.split('/'); return posix.join('media', satuAkar ? k.slug : `${k.slug}-${createHash('sha256').update(akar).digest('hex').slice(0, 6)}`, ...sisa); };
   const tersalin = new Set();
-  const salin = async (asli, simpananSaja) => { const p = jalurIsi(asli); if (!p) throw new Error('unsupported location'); const rel = tempat(p); if (!tersalin.has(rel)) { tulisBerkas(rel, await unduh(asli, simpananSaja)); tersalin.add(rel); } return '/' + rel; };
+  const salin = async (asli, simpananSaja) => { const p = jalurIsi(asli); if (!p) throw new Error('unsupported location'); const rel = tempat(p); if (!tersalin.has(rel)) { tulisBerkas(rel, await unduhAtauCermin(asli, p, rel, simpananSaja)); tersalin.add(rel); } return '/' + rel; };
   await paralel(karya, 4, async (w) => {
     try { w.gambar = await salin(w.asliGambar); } catch (e) { console.log(`::warning::${k.slug} #${w.id} image: ${String(e.message).slice(0, 80)}`); w.gambar = null; }
     w.hidup = null;
@@ -151,7 +175,7 @@ for (const c of katalog.koleksi) {
   delete c.salin; delete c.tempat;
   console.log(`${c.slug}: ${c.nama} (${c.simbol}) — ${c.karya.length}/${c.total} works, ${c.karya.filter((x) => x.hidup).length} living, ${c.karya.filter((x) => x.tersedia).length} available`);
 }
-console.log(`downloads this run: ${unduhBaru}`);
+console.log(`downloads this run: ${unduhBaru} (${dariCerminN} from the published site)`);
 
 // ── Al-Qur'an Al-Karim: the 31 living canvases (newest design, served from this site) with their covers ─────────────────
 const MS = await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'mushaf.mjs')).href);
