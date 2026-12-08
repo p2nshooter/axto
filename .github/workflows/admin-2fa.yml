@@ -2,11 +2,9 @@ name: axto.io admin 2FA (sealed)
 
 # Owner, 8 Dec 2026: axto.io has its own admin 2FA. The key reaches the portal's private bucket only through a sealed,
 # one-time channel (ops/statis/pages.mjs segel). Nothing readable is printed.
+# Installed on 8 Dec 2026; runs again only by hand (a new key would need a new one-time seal first).
 on:
   workflow_dispatch: {}
-  push:
-    branches: [claude/kitab-hadits-ipfs-nspdjz]
-    paths: ['.github/workflows/admin-2fa.yml', 'ops/statis/segel/**']
 
 permissions:
   contents: read

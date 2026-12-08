@@ -25,7 +25,9 @@ const PESAN = {
   'terlalu-sering': t('Terlalu banyak percobaan. Tunggu sebentar.', 'Too many attempts. Please wait a moment.'),
   'kode-2fa': t('Kode 2FA salah atau sudah berganti.', 'The 2FA code is wrong or has changed.'),
   'wajib-2fa': t('Akun admin wajib memakai 2FA.', 'The admin account must use 2FA.'),
-  layanan: t('Layanan verifikasi admin sedang tidak menjawab. Coba lagi.', 'The admin verification service is not answering. Please try again.'),
+  layanan: t('Layanan sedang tidak menjawab. Coba lagi.', 'The service is not answering. Please try again.'),
+  'kode-terpakai': t('Kode ini sudah dipakai. Tunggu kode berikutnya di aplikasi autentikator.', 'This code has been used. Wait for the next code in the authenticator app.'),
+  '2fa-belum': t('2FA admin belum terpasang. Masuk dengan dompet pemilik untuk memasangnya.', 'The admin 2FA is not set up yet. Sign in with the owner wallet to set it up.'),
   'bukan-admin': t('Dompet ini bukan dompet pemilik koleksi.', 'This wallet is not the collection owner’s wallet.'),
   'dompet-terpakai': t('Dompet ini sudah tertaut ke akun lain.', 'This wallet is already linked to another account.'),
   kedaluwarsa: t('Permintaan tanda tangan kedaluwarsa. Ulangi.', 'The signature request expired. Please try again.'),
@@ -242,7 +244,7 @@ function pintuAdmin() {
   w.innerHTML = `<div class="pintu-kartu"><button class="pintu-tutup" aria-label="${t('Tutup', 'Close')}">✕</button><p class="ornamen">AXTO</p><h2 class="foil">${t('Meja Admin', 'Admin Desk')}</h2>
 <form id="f-admin"><label>${t('Email admin', 'Admin e-mail')}<input name="email" type="email" autocomplete="username" required></label><label>${t('Kata sandi', 'Password')}<input name="sandi" type="password" autocomplete="current-password" required></label><label>${t('Kode 2FA', '2FA code')}<input name="kode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></label><button class="tombol isi" type="submit">${t('Masuk', 'Sign in')}</button></form>
 <p class="atau"><span>${t('atau', 'or')}</span></p><button class="tombol" id="admin-dompet">◈ ${t('Masuk dengan dompet pemilik', 'Sign in with the owner wallet')}</button><p class="portal-status" role="status" aria-live="polite"></p>
-<p class="kecil">${t('Akun admin sama dengan admin ulyah.com (dengan 2FA).', 'The admin account is the same as the ulyah.com admin (with 2FA).')}</p></div>`;
+<p class="kecil">${t('Kode 2FA: 6 angka dari aplikasi autentikator AXTO di perangkat Anda.', '2FA code: the 6 digits from the AXTO authenticator app on your device.')}</p></div>`;
   document.body.append(w);
   const st = $('.portal-status', w);
   const tutup = () => w.classList.remove('buka');

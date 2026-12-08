@@ -192,7 +192,7 @@ await paralel(mushaf.karya.filter((w) => w.gambar.endsWith('.jpg')), 6, async (w
 
 // ── generative collections: every work is drawn in the visitor's browser by /penampil.js ─────────────────────────────
 const esbuild = createRequire(join(AKAR, 'worker', 'package.json'))('esbuild');
-await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'surat-klien.mjs')], bundle: true, format: 'esm', platform: 'browser', minify: true, legalComments: 'none', outfile: join(KELUAR, 'surat.js'), logLevel: 'warning' });
+await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'surat-klien.mjs')], bundle: true, format: 'esm', platform: 'browser', minify: true, legalComments: 'none', nodePaths: [join(AKAR, 'worker', 'node_modules')], outfile: join(KELUAR, 'surat.js'), logLevel: 'warning' });
 await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'penampil.mjs')], bundle: true, format: 'esm', platform: 'browser', minify: true, legalComments: 'none', outfile: join(KELUAR, 'penampil.js'), logLevel: 'warning' });
 await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'klien.mjs')], bundle: true, format: 'esm', platform: 'browser', minify: true, legalComments: 'none', nodePaths: [join(AKAR, 'worker', 'node_modules')], outfile: join(KELUAR, 'axto.js'), logLevel: 'warning' });
 // token metadata, images and players of the on-chain collections: the only paths that run code (_routes.json)
