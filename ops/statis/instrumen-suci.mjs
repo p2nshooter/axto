@@ -1,5 +1,5 @@
 /**
- * The Sacred Instruments as a gallery: five instruments, each in 100 styles, every style one work (edition of 10).
+ * The Sacred Instruments as a gallery: six instruments, each in 100 styles, every style one work (edition of 10).
  * The live player is mahakarya/instrumen, served at /instrumen/main/?alat=…&gaya=…; the style formula below is the same
  * as inti.js (layout = (n-1)%10, atmosphere = floor((n-1)/10), palette and typeface drawn from both and the instrument).
  */
@@ -14,6 +14,8 @@ export const ALAT_SUCI = [
     desk: ['Arah Ka’bah dari tempat Anda berdiri, dengan sudut dan jarak ke Makkah — mengikuti kompas ponsel bila tersedia.', 'The direction of the Ka’bah from where you stand, with the bearing and distance to Makkah — following the phone’s compass where there is one.'] },
   { k: 'radio', ar: 'أمواج التلاوة', koleksi: ['Gelombang Tilawah', 'Waves of Recitation'], fungsi: ["Radio Al-Qur'an", "Qur'an Radio"],
     desk: ["Radio Al-Qur'an yang tidak pernah berhenti: tilawah para qari pilihan dari berbagai negeri, dalam bingkai yang terus bernapas.", "A Qur'an radio that never stops: recitation by chosen reciters from many lands, in a frame that keeps breathing."] },
+  { k: 'tasbih', ar: 'سبحة النور', koleksi: ['Tasbih Cahaya', 'Beads of Light'], fungsi: ['Tasbih Digital', 'Dhikr Counter'],
+    desk: ['Tasbih yang hidup: setiap sentuhan menggeser satu butir dengan bunyi lembut, setiap 33 dzikir disambut denting lonceng — dzikir setelah salat, istighfar, shalawat dan tahlil, tercatat setiap hari.', 'A living rosary: every touch moves one bead with a soft sound, and every 33 are met by a bell — the dhikr after prayer, istighfar, salawat and tahlil, counted day by day.'] },
 ];
 
 export const TATA = [['Medalion', 'Medallion'], ['Mihrab', 'Mihrab'], ['Diptik', 'Diptych'], ['Cakrawala', 'Horizon'], ['Bintang Delapan', 'Octagram'], ['Lini Waktu', 'Timeline'], ['Lentera', 'Lantern'], ['Mozaik', 'Mosaic'], ['Orbit', 'Orbit'], ['Monolit', 'Monolith']];

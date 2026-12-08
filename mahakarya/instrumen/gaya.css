@@ -275,3 +275,23 @@ body.tepat .cincin .bingkai-luar{stroke:var(--aksen);stroke-width:1.6}
 @keyframes denyut{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--p) 55%,transparent)}50%{box-shadow:0 0 0 10px transparent}}
 @keyframes gel{from{height:12%}to{height:100%}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* Tasbih Cahaya: 33 beads on the dial, the counted ones lit, the last one glowing at the top */
+.cincin .tanda circle.butir{fill:var(--panel);stroke:var(--aksen);stroke-width:.55;opacity:.5;transition:fill .35s,opacity .35s}
+.cincin .tanda circle.butir.isi{fill:var(--aksen);opacity:.95}
+.cincin .tanda circle.butir.kini{opacity:1;filter:drop-shadow(0 0 3px var(--aksen))}
+.cincin .tanda circle.butir.imam{stroke-width:.9}
+.alat-tasbih .tanda{transform-origin:100px 100px;transition:transform .5s cubic-bezier(.3,1.35,.5,1)}
+.alat-tasbih .pusat{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;outline:none}
+.alat-tasbih .pusat:focus-visible{outline:1px dashed var(--aksen);outline-offset:6px}
+.alat-tasbih.ketuk:not(.tata-6) .pusat{animation:denyut .32s ease-out}
+.alat-tasbih.genap:not(.tata-6) .pusat{animation:denyut-genap 1.1s ease-out}
+.alat-tasbih.tata-6.ketuk .cincin{filter:drop-shadow(0 0 10px var(--aksen))}
+@keyframes denyut{0%{transform:scale(1)}35%{transform:scale(1.03)}100%{transform:scale(1)}}
+@keyframes denyut-genap{0%{transform:scale(1);filter:none}30%{transform:scale(1.06);filter:drop-shadow(0 0 22px var(--aksen))}100%{transform:scale(1);filter:none}}
+.dzikir-ar{font-family:'Amiri',serif;font-size:clamp(1.05rem,3.4vmin,1.8rem);line-height:1.5;letter-spacing:0;text-transform:none;display:block;max-width:22em;margin:0 auto}
+.alat-tasbih .besar{font-variant-numeric:tabular-nums}
+.dzikir-arti{max-width:34em;margin:0 auto 12px;font-style:italic;opacity:.88;line-height:1.5}
+.wirid{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px}
+.wirid button{padding:.42em 1em;border-radius:999px;border:1px solid var(--garis);background:transparent;color:inherit;font:inherit;font-size:clamp(.66rem,1.6vmin,.8rem);letter-spacing:.08em;cursor:pointer;transition:border-color .3s,background .3s}
+.wirid button.aktif{border-color:var(--aksen);background:var(--panel)}
+@media (prefers-reduced-motion:reduce){.alat-tasbih .tanda{transition:none}.alat-tasbih.ketuk .pusat,.alat-tasbih.genap .pusat{animation:none}}
