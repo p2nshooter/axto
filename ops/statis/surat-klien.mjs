@@ -3,6 +3,8 @@
  * Prepared drafts (preview, recipients, send), the inbox with replies, sent mail and a composer. Nothing is sent
  * without the admin pressing Send and confirming.
  */
+import { pasangAman } from './aman-klien.mjs';
+
 const ID = document.documentElement.lang === 'id';
 const t = (id, en) => (ID ? id : en);
 const $ = (s, r = document) => r.querySelector(s);
@@ -190,3 +192,4 @@ ${grup.map((g) => `<fieldset><legend>${esc(g)}</legend>${d.penerima.filter((x) =
 
 const w = document.getElementById('meja-surat');
 if (w) pasang(w);
+pasangAman();

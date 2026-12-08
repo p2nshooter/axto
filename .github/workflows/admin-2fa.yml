@@ -1,0 +1,29 @@
+name: axto.io admin 2FA (sealed)
+
+# Owner, 8 Dec 2026: axto.io has its own admin 2FA. The key reaches the portal's private bucket only through a sealed,
+# one-time channel (ops/statis/pages.mjs segel). Nothing readable is printed.
+# Installed on 8 Dec 2026; runs again only by hand (a new key would need a new one-time seal first).
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: admin-2fa
+  cancel-in-progress: false
+
+jobs:
+  segel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      CLOUDFLARE_API_KEY: ${{ secrets.CF_AXTO_BARU_API_KEY_GLOBAL || secrets.CLOUDFLARE_API_KEY }}
+      CLOUDFLARE_EMAIL: ${{ secrets.CF_AXTO_BARU_EMAIL || secrets.CLOUDFLARE_EMAIL }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_AXTO_BARU_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node ops/statis/pages.mjs segel
