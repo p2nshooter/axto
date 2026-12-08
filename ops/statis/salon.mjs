@@ -50,6 +50,20 @@ export async function siapkanSalon({ KELUAR, SIMPAN, tulisBerkas }) {
     }
     if (ok) siap.push({ ...k, besar: `/media/salon/${k.n}-besar.webp`, sedang: `/media/salon/${k.n}-sedang.webp`, kecil: `/media/salon/${k.n}-kecil.webp` });
   }
+  // token metadata for the Salon gallery contract (tokenURI = https://axto.io/api/salon/<n>, served by fungsi.mjs)
+  const SITUS = 'https://axto.io';
+  for (const k of siap) {
+    const aula = AULA.find((a) => a.slug === k.aula);
+    tulisBerkas(`api/salon/${k.n}.json`, JSON.stringify({
+      name: k.judul[1], description: `${k.desk[1]}\n\n${k.narasi[1]}`, image: `${SITUS}${k.besar}`,
+      external_url: `${SITUS}/en/salon/${k.aula}/${k.n}/`, created_by: 'AXTO',
+      attributes: [...k.sifat.map(([trait_type, value]) => ({ trait_type, value })), { trait_type: 'Hall', value: aula?.nama[1] ?? k.aula }].filter((x, i, xs) => xs.findIndex((y) => y.trait_type === x.trait_type) === i),
+    }));
+  }
+  tulisBerkas('api/salon/contract.json', JSON.stringify({
+    name: 'AXTO Salon', description: 'One-of-one works in three halls — Classical Fine Art, Conceptual Art and Digital Cinematic Art — each existing once, with a 2.5% creator fee on every resale. Curated by the AXTO museum.',
+    image: `${SITUS}/logo-512.png`, external_link: `${SITUS}/en/salon/`, seller_fee_basis_points: 250,
+  }));
   const aula = AULA.map((a) => ({ ...a, karya: siap.filter((k) => k.aula === a.slug).sort((p, q) => q.n - p.n) }));
   console.log(`salon: ${siap.length} work(s) exhibited${baru ? `, ${baru} new picture(s)` : ''}`);
   return { aula, baru };

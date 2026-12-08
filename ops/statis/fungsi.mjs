@@ -112,6 +112,11 @@ export async function jawab(request, env) {
     if (!info) return tidakAda();
     return json(OSX.tokenMetadata(info, metadata(info.base, info.work, BASE), BASE, null));
   }
+  // Salon (one-of-one works): metadata written by the static build, served here as JSON
+  if ((m = /^\/api\/salon\/(\d{1,7}|contract)$/.exec(p))) {
+    const r = await env.ASSETS.fetch(new Request(`${o}/api/salon/${m[1]}.json`));
+    return r.ok ? json(await r.json(), 200, HARI) : tidakAda();
+  }
   if (p === '/api/contract/stake') return json(stakeContractMetadata(BASE), 200, HARI);
   if ((m = /^\/api\/contract\/(heroes-\d{1,2})$/.exec(p))) return HR.heroCol(m[1]) ? json(HR.heroContractMetadata(m[1], BASE), 200, HARI) : tidakAda();
   if ((m = /^\/api\/contract\/(one-[a-z]+(?:-[2-9])?)$/.exec(p))) return OSX.osCol(m[1]) ? json(OSX.oneContractMetadata(m[1], BASE), 200, HARI) : tidakAda();
