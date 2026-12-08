@@ -764,7 +764,7 @@
       (t) => {
         isiLatar([[0, gaya.l1], [0.55, gaya.l2], [1, gaya.l3]]);
         const sx = W * 0.72, sy = H * 0.5; const rg = g.createRadialGradient(sx, sy, 0, sx, sy, H * 0.45); rg.addColorStop(0, 'rgba(255,236,190,.9)'); rg.addColorStop(0.12, 'rgba(255,214,150,.55)'); rg.addColorStop(1, 'rgba(255,200,140,0)'); g.fillStyle = rg; g.fillRect(0, 0, W, H);
-        ['rgba(140,70,50,.55)', 'rgba(110,52,40,.75)', 'rgba(70,34,30,.92)'].forEach((c, i) => {
+        ['rgba(52,46,116,.55)', 'rgba(34,30,86,.75)', 'rgba(14,14,44,.92)'].forEach((c, i) => {
           g.beginPath(); g.moveTo(0, H);
           for (let x = 0; x <= W; x += 12) g.lineTo(x, H * (0.62 + i * 0.1) + Math.sin(x / (180 + i * 60) + t * (0.05 + i * 0.03) + i) * (22 + i * 8) + Math.sin(x / 67 + t * 0.07) * 6);
           g.lineTo(W, H); g.closePath(); g.fillStyle = c; g.fill();
@@ -798,7 +798,7 @@
         for (let i = 0; i < 6; i += 1) {
           g.beginPath(); g.moveTo(0, H);
           for (let x = 0; x <= W; x += 10) g.lineTo(x, H * (0.45 + i * 0.09) + Math.sin(x / (120 + i * 30) + t * (0.4 + i * 0.12) + i * 2) * (14 + i * 4) + Math.cos(x / 50 - t * 0.6) * 3);
-          g.lineTo(W, H); g.closePath(); g.fillStyle = i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(120,220,230,.07)'; g.fill();
+          g.lineTo(W, H); g.closePath(); g.fillStyle = i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(140,180,255,.07)'; g.fill();
           g.strokeStyle = `rgba(255,255,255,${0.05 + i * 0.025})`; g.lineWidth = 1; g.stroke();
         }
       },
@@ -808,14 +808,14 @@
         for (const s of p) {
           const y = ((s.y + t * (18 + s.v * 26)) % (H + 40)) - 20, x = s.x + Math.sin(t * 0.8 + s.f) * 30;
           g.save(); g.translate(x, y); g.rotate(t * (0.5 + s.v) + s.f); g.scale(1, 0.55 + 0.45 * Math.sin(t * 1.3 + s.f));
-          g.beginPath(); g.ellipse(0, 0, 5 + s.r * 7, 3 + s.r * 3, 0, 0, Math.PI * 2); g.fillStyle = s.r > 0.5 ? 'rgba(230,150,170,.75)' : 'rgba(245,215,170,.8)'; g.fill(); g.restore();
+          g.beginPath(); g.ellipse(0, 0, 5 + s.r * 7, 3 + s.r * 3, 0, 0, Math.PI * 2); g.fillStyle = s.r > 0.5 ? 'rgba(196,112,142,.62)' : 'rgba(214,170,110,.6)'; g.fill(); g.restore();
         }
       },
       // 5 aurora: flowing ribbons of light
       (t) => {
         isiLatar([[0, gaya.l1], [1, gaya.l2]]);
         g.globalCompositeOperation = 'lighter';
-        [['rgba(60,220,170,.10)', 0], ['rgba(120,120,255,.08)', 2], [`${gaya.a}22`, 4]].forEach(([c, f]) => {
+        [['rgba(90,150,255,.10)', 0], ['rgba(120,120,255,.08)', 2], [`${gaya.a}22`, 4]].forEach(([c, f]) => {
           for (let k = 0; k < 7; k += 1) {
             g.beginPath();
             for (let x = -20; x <= W + 20; x += 16) { const y = H * 0.32 + Math.sin(x / 260 + t * 0.18 + f) * H * 0.12 + Math.sin(x / 90 + t * 0.5 + k * 0.4) * 10 + k * 9; if (x < 0) g.moveTo(x, y); else g.lineTo(x, y); }
@@ -829,7 +829,7 @@
         g.clearRect(0, 0, W, H);
         urat.forEach((u, i) => {
           g.beginPath(); u.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y)));
-          g.strokeStyle = 'rgba(160,140,110,.25)'; g.lineWidth = 1.2; g.setLineDash([]); g.stroke();
+          g.strokeStyle = 'rgba(212,174,76,.16)'; g.lineWidth = 1.2; g.setLineDash([]); g.stroke();
           g.strokeStyle = gaya.a; g.globalAlpha = 0.85; g.lineWidth = 1.6; g.setLineDash([60, 900]); g.lineDashOffset = -t * 90 - i * 140; g.stroke(); g.globalAlpha = 1;
         });
         g.setLineDash([]);
@@ -845,11 +845,11 @@
       },
       // 8 calligraphic ink: smoke trails on paper
       (t) => {
-        g.fillStyle = 'rgba(247,241,228,.06)'; g.fillRect(0, 0, W, H);
+        g.fillStyle = 'rgba(8,10,22,.06)'; g.fillRect(0, 0, W, H);
         for (const s of p) {
           const a = Math.sin(s.x / 140 + t * 0.15) + Math.cos(s.y / 120 - t * 0.1) + s.f;
           const nx = s.x + Math.cos(a) * 1.1, ny = s.y + Math.sin(a) * 1.1;
-          g.strokeStyle = s.r > 0.8 ? `${gaya.a}66` : 'rgba(30,24,20,.22)'; g.lineWidth = 0.6 + s.r * 1.4;
+          g.strokeStyle = s.r > 0.8 ? `${gaya.a}66` : 'rgba(190,200,230,.14)'; g.lineWidth = 0.6 + s.r * 1.4;
           g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(nx, ny); g.stroke();
           s.x = nx; s.y = ny; if (s.x < -10 || s.x > W + 10 || s.y < -10 || s.y > H + 10) { s.x = acak() * W; s.y = acak() * H; }
         }
