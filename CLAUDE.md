@@ -1,7 +1,7 @@
 # axto — standing rules
 
 This repository is PUBLIC. The owner's rules, plans and business notes for axto.io live in the private repository
-`p2nshooter/coinaxto`, folder `docs-axto/` — read `docs-axto/README.md` and `docs-axto/ATURAN-REPO-AXTO.md` there before
+`p2nshooter/axto-arsip`, folder `docs-axto/` — read `docs-axto/README.md` and `docs-axto/ATURAN-REPO-AXTO.md` there before
 any change.
 
 - Never write business details, fund flows, wallet addresses or shares, partner names, vault names or paths, secret
@@ -11,3 +11,18 @@ any change.
   address, 50% − 1% − 2.5% = 46.5% net, opening promotion) may appear on the site; nothing beyond them.
 - Keys only in GitHub/Worker secrets or the sealed vault; never printed.
 - Free services only — no paid engine, API or Cloudflare add-on.
+- axto.io (this museum) and AXTO Coin (`coinaxto`, now public) are separate businesses: never put axto.io work, notes or
+  workflows in `coinaxto`; coin work never comes here.
+
+## Private archives (owner, 8 Dec 2026)
+
+Owner, 8 Dec 2026: „Biarkan publik, tp jgn ada yg bocor, pindahkan yg penting ke arsipnya, dan arahkan agar AI yg berikutnya
+mengetahuinya dimana arsipnya berada“.
+
+This repository is PUBLIC. Internal notes, credentials, personal data and business details never go here, nor into its
+commits, PRs or workflow logs. They live in the owner's private archives — attach the one a task needs and read it there:
+- `p2nshooter/axto-arsip` — axto.io (the NFT museum)
+- `p2nshooter/coinaxto-arsip` — AXTO Coin
+- `p2nshooter/arsip-umum` — everything else (ulyah.com and its sites, yapida.sch.id, xaa.es, the partner sites, …)
+
+Keys stay only in GitHub/Worker secrets. axto.io and AXTO Coin are separate businesses and never share a repository.

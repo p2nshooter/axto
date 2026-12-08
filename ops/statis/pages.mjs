@@ -436,19 +436,39 @@ async function segel() {
   const bucket = (R2_PORTAL.split('=')[1] || '').trim();
   if (!bucket) throw new Error('segel: tidak ada bucket portal');
   const o = (k, init = {}) => fetch(`https://api.cloudflare.com/client/v4/accounts/${BARU.acc}/r2/buckets/${bucket}/objects/${encodeURIComponent(k)}`, { ...init, headers: { 'X-Auth-Email': BARU.email, 'X-Auth-Key': BARU.key, ...(init.headers ?? {}) } });
-  const BERKAS = 'ops/statis/segel/admin-2fa.enc';
+  const DIR = 'ops/statis/segel';
   const r = await o('sistem/segel-priv.json');
   let priv = r.ok ? await r.json().catch(() => null) : null;
-  if (existsSync(BERKAS) && priv?.d) {
+  const ada = (f) => existsSync(`${DIR}/${f}`);
+  if (priv?.d && (ada('admin-2fa.enc') || ada('berkas.enc'))) {
     const k = await crypto.subtle.importKey('jwk', priv, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt']);
-    let teks = '';
-    try { teks = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, k, Buffer.from(readFileSync(BERKAS, 'utf8').trim(), 'base64'))); } catch { throw new Error('segel: berkas tidak bisa dibuka dengan kunci ini'); }
-    const totp = teks.toUpperCase().replace(/[\s=-]/g, '');
-    if (!/^[A-Z2-7]{16,128}$/.test(totp)) throw new Error('segel: isinya bukan kunci 2FA');
-    const w = await o('sistem/admin-2fa.json', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ totp, dari: 'pemilik', dipasang: new Date().toISOString() }) });
-    if (!w.ok) throw new Error(`segel: 2FA admin gagal ditulis (${w.status})`);
+    const buka = async (b64) => { try { return new Uint8Array(await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, k, Buffer.from(b64, 'base64'))); } catch { throw new Error('segel: berkas tidak bisa dibuka dengan kunci ini'); } };
+    if (ada('admin-2fa.enc')) {
+      const totp = new TextDecoder().decode(await buka(readFileSync(`${DIR}/admin-2fa.enc`, 'utf8').trim())).toUpperCase().replace(/[\s=-]/g, '');
+      if (!/^[A-Z2-7]{16,128}$/.test(totp)) throw new Error('segel: isinya bukan kunci 2FA');
+      const w = await o('sistem/admin-2fa.json', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ totp, dari: 'pemilik', dipasang: new Date().toISOString() }) });
+      if (!w.ok) throw new Error(`segel: 2FA admin gagal ditulis (${w.status})`);
+      console.log('segel: 2FA admin terpasang');
+    }
+    if (ada('berkas.enc')) {
+      // files too large for RSA alone: an AES-256-GCM key sealed with the one-time RSA key, then the files with that key
+      const j = JSON.parse(readFileSync(`${DIR}/berkas.enc`, 'utf8'));
+      const aes = await crypto.subtle.importKey('raw', await buka(j.kunci), { name: 'AES-GCM' }, false, ['decrypt']);
+      let isi;
+      try { isi = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: Buffer.from(j.iv, 'base64') }, aes, Buffer.from(j.data, 'base64')))); } catch { throw new Error('segel: berkas rusak'); }
+      let n = 0;
+      for (const [nama, b64] of Object.entries(isi)) {
+        const byte = Buffer.from(b64, 'base64');
+        // only portrait images of the known shape, each under 200 KB
+        if (!/^potret\/[a-z0-9-]{1,24}\/p\d{1,2}\.webp$/.test(nama) || byte.length > 200_000 || byte.toString('latin1', 0, 4) !== 'RIFF' || byte.toString('latin1', 8, 12) !== 'WEBP') throw new Error('segel: isi berkas tidak dikenal');
+        const w = await o(nama, { method: 'PUT', headers: { 'content-type': 'image/webp' }, body: byte });
+        if (!w.ok) throw new Error(`segel: berkas gagal ditulis (${w.status})`);
+        n += 1;
+      }
+      console.log(`segel: ${n} berkas terpasang`);
+    }
     await o('sistem/segel-priv.json', { method: 'DELETE' });
-    console.log('2FA admin: terpasang di bucket portal; kunci segel sekali pakai dihapus');
+    console.log('segel: kunci sekali pakai dihapus');
     return;
   }
   if (!priv?.d) {

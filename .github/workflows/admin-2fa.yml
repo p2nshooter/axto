@@ -1,8 +1,8 @@
-name: axto.io admin 2FA (sealed)
+name: axto.io sealed delivery
 
-# Owner, 8 Dec 2026: axto.io has its own admin 2FA. The key reaches the portal's private bucket only through a sealed,
-# one-time channel (ops/statis/pages.mjs segel). Nothing readable is printed.
-# Installed on 8 Dec 2026; runs again only by hand (a new key would need a new one-time seal first).
+# Owner, 8 Dec 2026: private items (axto.io's own admin 2FA, files for the admin desk) reach the portal's private bucket
+# only through a sealed, one-time channel (ops/statis/pages.mjs segel). Nothing readable is printed or kept: the first run
+# makes a one-time key, the second opens the sealed file and deletes that key. Runs only by hand.
 on:
   workflow_dispatch: {}
 
