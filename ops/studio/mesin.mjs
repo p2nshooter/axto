@@ -204,76 +204,136 @@ async function selesaikan(k, gambar) {
   await simpan(`${dasar}/meta.json`, JSON.stringify(meta, null, 2), 'application/json');
 }
 
+// ───────────────────────────── partner painter ─────────────────────────────
+// The partner paints with its own account's free allocation; this job proves who it is with a GitHub OIDC token, so no
+// key is shared. Its address comes from PELUKIS_MITRA (a repository secret); it is never logged.
+const MITRA = (process.env.PELUKIS_MITRA || '').replace(/\/+$/, '');
+async function tokenMitra() {
+  const u = process.env.ACTIONS_ID_TOKEN_REQUEST_URL, t = process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
+  if (!u || !t) throw new Error('no identity token in this job');
+  const r = await fetch(`${u}&audience=pelukis`, { headers: { Authorization: `bearer ${t}` }, signal: AbortSignal.timeout(30_000) });
+  const j = await r.json().catch(() => ({}));
+  if (!j.value) throw new Error(`identity token ${r.status}`);
+  return j.value;
+}
+async function jatahMitra() {
+  const r = await fetch(`${MITRA}/jatah`, { headers: { Authorization: `Bearer ${await tokenMitra()}` }, signal: AbortSignal.timeout(60_000) });
+  if (!r.ok) throw new Error(`partner allocation ${r.status}`);
+  return r.json();
+}
+async function lukisMitra(prompt, [w, h]) {
+  const r = await fetch(`${MITRA}/lukis`, { method: 'POST', headers: { Authorization: `Bearer ${await tokenMitra()}`, 'content-type': 'application/json' }, body: JSON.stringify({ prompt, width: w, height: h }), signal: AbortSignal.timeout(240_000) });
+  if (r.status === 429) { const j = await r.json().catch(() => ({})); const e = new Error(`partner: ${j.sebab || 'free allocation reached'}`); e.habis = true; e.jatah = j; throw e; }
+  if (!r.ok) throw new Error(`partner ${r.status}: ${(await r.text().catch(() => '')).slice(0, 120)}`);
+  const sisa = (() => { try { return JSON.parse(r.headers.get('x-jatah') || 'null'); } catch { return null; } })();
+  const gambar = r.headers.get('x-bentuk') === 'base64' ? Buffer.from((await r.text()).trim(), 'base64') : Buffer.from(await r.arrayBuffer());
+  return { gambar, sisa };
+}
+const perintahLukis = (k, aula) => `${k.brief} ${aula.arah}. Museum masterpiece, exquisite detail, no text, no letters, no signature, no watermark, no frame.`;
+
 async function utama() {
   GUDANG = await cariGudang(A);
   if (!A.acc || !A.email || !A.key || !GUDANG) { log('account or storage not configured — nothing made'); return; }
   await segarkan();
   log(`free allocation today: ${Math.round(jatah.nyata)} of ${BATAS} neurons used`);
   const katalog = await bacaJson('katalog.json', { karya: [] });
-  const mitra = await bacaJson('jatah-mitra.json', null);
-  const kapasitasMitra = mitra?.tanggal === hariIni() ? Math.max(0, Number(mitra.kapasitas ?? 0)) : mitra ? Math.max(0, Math.floor((Number(mitra.batas ?? 9000)) / NEURON_LUKIS)) : MITRA_BAWAAN;
-  log(`partner painter: ${mitra ? `reported ${mitra.tanggal} — ${Math.round(mitra.terpakai ?? 0)} of ${mitra.batas ?? '?'} neurons` : 'no report yet'} · its share today ${kapasitasMitra} work(s)`);
-  const n0 = katalog.karya.reduce((m, k) => Math.max(m, k.n), 0);
-  let n = n0, dibuat = 0, dilukis = 0, gagal = 0;
+  let mitra = await bacaJson('jatah-mitra.json', null);
+  let mitraHidup = false;
+  if (MITRA) {
+    try { mitra = { ...(await jatahMitra()), diperiksa: new Date().toISOString() }; mitraHidup = true; await simpan('jatah-mitra.json', JSON.stringify(mitra), 'application/json'); } catch (e) { log(`partner painter unreachable: ${String(e.message).slice(0, 120)}`); }
+  }
+  // the partner's share of today: its own reading of its free allocation; without one, an estimate from its last report
+  const kapasitasMitra = mitraHidup && mitra?.tanggal === hariIni() ? Math.max(0, Number(mitra.kapasitas ?? 0)) : mitra ? Math.max(0, Math.floor(Number(mitra.batas ?? 9000) / NEURON_LUKIS)) : MITRA_BAWAAN;
+  log(`partner painter: ${mitraHidup ? `today ${mitra.terpakai ?? '?'} of ${mitra.batas ?? '?'} neurons used` : mitra ? `last report ${mitra.tanggal}` : 'no report yet'} · its share today ${kapasitasMitra} work(s)`);
+  let n = katalog.karya.reduce((m, k) => Math.max(m, k.n), 0);
+  let dibuat = 0, dilukis = 0, gagal = 0;
   const simpanKatalog = () => simpan('katalog.json', JSON.stringify({ ...katalog, diperbarui: new Date().toISOString() }), 'application/json');
 
-  // 1. designs for the partner painter, up to its share of today (unpainted older ones count against it)
+  async function rancangan(aula, pelukis) {
+    const judulAda = katalog.karya.filter((k) => k.aula === aula.slug).map((k) => k.judul[1]);
+    const r = await rancang(aula, judulAda, pelukis);
+    n += 1;
+    const ukuran = aula.ukuran;
+    const k = {
+      n, aula: aula.slug, pelukis, status: 'rancangan', dibuat: new Date().toISOString(),
+      judul: [String(r.title_id || r.title_en).trim(), String(r.title_en).trim()],
+      desk: [String(r.description_id || r.description_en).trim().slice(0, 200), String(r.description_en).trim().slice(0, 200)],
+      narasi: [String(r.narrative_id || r.narrative_en).trim(), String(r.narrative_en).trim()],
+      konsep: String(r.concept_en ?? '').trim(), brief: String(r.prompt).trim(),
+      harga: hargaWajar(r.price_usd, aula.harga), alasanHarga: String(r.price_reason_en ?? '').trim(), ukuran,
+      sifat: [['Hall', aula.nama[1]], ['Placement', pelukis === 2 ? 'Principal Collection' : 'Curator’s Selection'], ['Medium', String(r.medium ?? '').slice(0, 60)], ['Palette', String(r.palette ?? '').slice(0, 80)], ['Mood', String(r.mood ?? '').slice(0, 40)], ['Era', String(r.era ?? '').slice(0, 60)], ['Subject', String(r.subject ?? '').slice(0, 60)], ['Orientation', ukuran[0] > ukuran[1] ? 'Landscape' : ukuran[0] < ukuran[1] ? 'Portrait' : 'Square'], ['Edition', '1/1'], ['Creator', 'AXTO'], ['Year', String(new Date().getUTCFullYear())]].filter(([, v]) => v),
+    };
+    katalog.karya.push(k);
+    dibuat += 1;
+    log(`+ designed Nº ${n} · ${aula.nama[1]} · ${pelukis === 2 ? 'partner' : 'curator'} · "${k.judul[1]}" · $${k.harga.toLocaleString('en-US')}`);
+    return k;
+  }
+
+  // 1. designs, descriptions, narratives and prices for the partner painter, up to its share of today
   const antreMitra = katalog.karya.filter((k) => k.status === 'rancangan' && k.pelukis === 2).length;
   const rancangMitra = Math.max(0, kapasitasMitra - antreMitra);
-  // 2. the curator's own works: what the allocation leaves after the partner's designs
-  const urutan = [];
-  for (let i = 0; i < rancangMitra; i += 1) urutan.push(2);
-  const sendiri = Math.max(0, Math.floor((BATAS - jatah.nyata - rancangMitra * NEURON_RANCANG) / (NEURON_LUKIS + NEURON_RANCANG)));
-  for (let i = 0; i < Math.min(sendiri, MAKS_LUKIS); i += 1) urutan.push(3);
-  log(`plan: ${rancangMitra} design(s) for the partner, up to ${Math.min(sendiri, MAKS_LUKIS)} work(s) painted here`);
+  log(`plan: ${rancangMitra} new design(s) for the partner (${antreMitra} waiting)`);
+  for (let i = 0; i < rancangMitra; i += 1) {
+    if (!cukup(NEURON_RANCANG)) { log('free allocation reached — stopping; resumes after 00:00 UTC'); break; }
+    try { await rancangan(AULA[n % AULA.length], 2); await simpanKatalog(); } catch (e) { gagal += 1; log(`  ✗ ${String(e.message).slice(0, 160)}`); if (jatah.habis || gagal >= 5) break; }
+  }
 
-  for (const [i, pelukis] of urutan.entries()) {
-    const aula = AULA[(n + i) % AULA.length];
-    if (!cukup(NEURON_RANCANG + (pelukis === 3 ? NEURON_LUKIS : 0))) { log('free allocation reached — stopping; resumes after 00:00 UTC'); break; }
-    try {
-      const judulAda = katalog.karya.filter((k) => k.aula === aula.slug).map((k) => k.judul[1]);
-      const r = await rancang(aula, judulAda, pelukis);
-      n += 1;
-      const ukuran = aula.ukuran;
-      const k = {
-        n, aula: aula.slug, pelukis, status: 'rancangan', dibuat: new Date().toISOString(),
-        judul: [String(r.title_id || r.title_en).trim(), String(r.title_en).trim()],
-        desk: [String(r.description_id || r.description_en).trim().slice(0, 200), String(r.description_en).trim().slice(0, 200)],
-        narasi: [String(r.narrative_id || r.narrative_en).trim(), String(r.narrative_en).trim()],
-        konsep: String(r.concept_en ?? '').trim(), brief: String(r.prompt).trim(),
-        harga: hargaWajar(r.price_usd, aula.harga), alasanHarga: String(r.price_reason_en ?? '').trim(), ukuran,
-        sifat: [['Hall', aula.nama[1]], ['Placement', pelukis === 2 ? 'Principal Collection' : 'Curator’s Selection'], ['Medium', String(r.medium ?? '').slice(0, 60)], ['Palette', String(r.palette ?? '').slice(0, 80)], ['Mood', String(r.mood ?? '').slice(0, 40)], ['Era', String(r.era ?? '').slice(0, 60)], ['Subject', String(r.subject ?? '').slice(0, 60)], ['Orientation', ukuran[0] > ukuran[1] ? 'Landscape' : ukuran[0] < ukuran[1] ? 'Portrait' : 'Square'], ['Edition', '1/1'], ['Creator', 'AXTO'], ['Year', String(new Date().getUTCFullYear())]].filter(([, v]) => v),
-      };
-      katalog.karya.push(k);
-      dibuat += 1;
-      log(`+ designed Nº ${n} · ${aula.nama[1]} · ${pelukis === 2 ? 'partner' : 'curator'} · "${k.judul[1]}" · $${k.harga.toLocaleString('en-US')}`);
-      if (pelukis === 3) {
-        await selesaikan(k, await lukis(`${k.brief} ${aula.arah}. Museum masterpiece, exquisite detail, no text, no letters, no signature, no watermark, no frame.`, ukuran));
+  // 2. the partner paints its designs (oldest first) until its free allocation for today is reached
+  if (mitraHidup) {
+    for (const k of katalog.karya.filter((x) => x.status === 'rancangan' && x.pelukis === 2)) {
+      const aula = AULA.find((x) => x.slug === k.aula);
+      try {
+        const { gambar, sisa } = await lukisMitra(perintahLukis(k, aula), k.ukuran);
+        await selesaikan(k, gambar);
         dilukis += 1;
-        log(`  painted Nº ${n} (${k.lebar}×${k.tinggi})`);
+        if (sisa) mitra = { ...sisa, diperiksa: new Date().toISOString() };
+        log(`  partner painted Nº ${k.n} (${k.lebar}×${k.tinggi})`);
+        await simpanKatalog();
+      } catch (e) {
+        log(`  partner: ${String(e.message).slice(0, 160)}`);
+        if (e.jatah) mitra = { ...e.jatah, diperiksa: new Date().toISOString() };
+        if (e.habis) break;
       }
+    }
+    await simpan('jatah-mitra.json', JSON.stringify(mitra), 'application/json').catch(() => {});
+  }
+
+  // 3. help the partner: its designs still unpainted, while this account's free allocation lasts
+  //    (with the partner reachable today, all of them; otherwise only earlier days', leaving today's to the partner)
+  //    A curator design whose painting failed on an earlier day is finished here too.
+  for (const k of katalog.karya.filter((x) => x.status === 'rancangan' && (x.pelukis === 3 || mitraHidup || !MITRA || x.dibuat.slice(0, 10) < hariIni()))) {
+    if (!cukup(NEURON_LUKIS)) break;
+    const aula = AULA.find((x) => x.slug === k.aula);
+    try {
+      await selesaikan(k, await lukis(perintahLukis(k, aula), k.ukuran));
+      if (k.pelukis === 2) {
+        k.pelukis = 3; k.dibantu = true;
+        k.sifat = k.sifat.map(([t, v]) => (t === 'Placement' ? [t, 'Curator’s Selection'] : [t, v]));
+      }
+      dilukis += 1;
+      log(`  ${k.dibantu ? 'helped: painted the partner’s' : 'painted the waiting'} Nº ${k.n}`);
+      await simpanKatalog();
+    } catch (e) { log(`  ✗ help Nº ${k.n}: ${String(e.message).slice(0, 160)}`); if (jatah.habis) break; }
+  }
+
+  // 4. the curator's own works with what remains of this allocation
+  let sendiri = 0;
+  while (sendiri < MAKS_LUKIS && cukup(NEURON_RANCANG + NEURON_LUKIS)) {
+    try {
+      const k = await rancangan(AULA[n % AULA.length], 3);
+      await selesaikan(k, await lukis(perintahLukis(k, AULA.find((x) => x.slug === k.aula)), k.ukuran));
+      dilukis += 1;
+      log(`  painted Nº ${k.n} (${k.lebar}×${k.tinggi})`);
       await simpanKatalog();
     } catch (e) {
       gagal += 1;
       log(`  ✗ ${String(e.message).slice(0, 160)}`);
       if (jatah.habis || gagal >= 5) break;
     }
-    if ((i + 1) % 4 === 0) await segarkan().catch(() => {});
+    sendiri += 1;
+    if (sendiri % 4 === 0) await segarkan().catch(() => {});
   }
-
-  // 3. help the partner: its designs from earlier days still unpainted, while this allocation lasts
-  for (const k of katalog.karya.filter((x) => x.status === 'rancangan' && x.pelukis === 2 && x.dibuat.slice(0, 10) < hariIni())) {
-    if (!cukup(NEURON_LUKIS)) break;
-    const aula = AULA.find((x) => x.slug === k.aula);
-    try {
-      await selesaikan(k, await lukis(`${k.brief} ${aula.arah}. Museum masterpiece, exquisite detail, no text, no letters, no signature, no watermark, no frame.`, k.ukuran));
-      k.pelukis = 3; k.dibantu = true;
-      k.sifat = k.sifat.map(([t, v]) => (t === 'Placement' ? [t, 'Curator’s Selection'] : [t, v]));
-      dilukis += 1;
-      log(`  helped: painted the partner's Nº ${k.n}`);
-      await simpanKatalog();
-    } catch (e) { log(`  ✗ help Nº ${k.n}: ${String(e.message).slice(0, 160)}`); if (jatah.habis) break; }
-  }
+  await simpanKatalog();
   await segarkan().catch(() => {});
   log(`done: ${dibuat} designed · ${dilukis} painted · ${gagal} failed · allocation ≈ ${Math.round(jatah.nyata)} of ${BATAS} · works in the salon: ${katalog.karya.filter((k) => k.status === 'pajang').length}`);
   if (process.env.GITHUB_OUTPUT) (await import('node:fs')).appendFileSync(process.env.GITHUB_OUTPUT, `baru=${dilukis}\n`);

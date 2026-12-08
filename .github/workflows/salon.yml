@@ -1,10 +1,12 @@
 name: AXTO Salon
 
-# Once a day, after the free daily allocation resets (00:00 UTC): the curator designs new one-of-one works for the three
-# halls, paints what the free allocation allows (stopping below it), and the museum is rebuilt so new works are on view.
+# Once a day, after the free daily allocations reset (00:00 UTC): the curator designs, describes and prices new one-of-one
+# works for the three halls; the partner painter paints its share with its own free allocation (proved by this job's
+# GitHub identity token, no shared key); the curator helps with what is left and paints its own works, each side stopping
+# below its free allocation; then the museum is rebuilt so the new works are on view.
 on:
   schedule:
-    - cron: '37 0 * * *'
+    - cron: '7 1 * * *'
   workflow_dispatch:
     inputs:
       uji:
@@ -14,6 +16,7 @@ on:
 permissions:
   contents: read
   actions: write
+  id-token: write
 
 concurrency:
   group: axto-salon
@@ -37,6 +40,7 @@ jobs:
           CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
           CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
           LAMA: ${{ secrets.CF_LAMA_ACCOUNT_ID }}
+          PELUKIS_MITRA: ${{ secrets.PELUKIS_MITRA }}
           SHARP_DIR: /tmp/sharp
           UJI: ${{ inputs.uji || '0' }}
         run: |
