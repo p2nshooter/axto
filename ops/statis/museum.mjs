@@ -198,6 +198,11 @@ await paralel(mushaf.karya, 3, async (w) => {
   }
 });
 
+// ── The Hadith Masterpieces: one living canvas per volume of the twelve great collections, served from this site ──────
+const KH = await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'kitab-hadits.mjs')).href);
+const kitabHadits = { ...KH.KITAB_HADITS, karya: await KH.jilidHadits(AKAR) };
+console.log(`kitab-hadits: ${KH.rakitKanvasHadits(AKAR, KELUAR, kitabHadits.karya).kanvas} canvases`);
+
 // ── thumbnails for grids and the homepage (the full image stays for the work page) ─────────────────────────────────
 const sharp = createRequire(join(AKAR, 'worker', 'package.json'))('sharp');
 for (const c of katalog.koleksi) {
@@ -353,7 +358,7 @@ const { bangun } = await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'situs
 // the founder's atelier: pictures enlarged for deep zoom (cached between runs)
 let atelier = { galeri: [] };
 try { atelier = await (await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'atelier.mjs')).href)).siapkanAtelier({ AKAR, KELUAR, SIMPAN, tulisBerkas }); } catch (e) { console.log(`::warning::atelier: ${String(e?.message || e).slice(0, 120)}`); }
-const hasil = await bangun({ katalog, gen: daftar(), GALERI, KELUAR, SITUS, tulisBerkas, meta, harga, CSS, pasar, mushaf, atelier });
+const hasil = await bangun({ katalog, gen: daftar(), GALERI, KELUAR, SITUS, tulisBerkas, meta, harga, CSS, pasar, mushaf, kitabHadits, atelier });
 // the museum emblem: the round badge in the sizes the pages use, the favicon and the app icons
 try {
   const { buatIkon } = await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'lambang.mjs')).href);
