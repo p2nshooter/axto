@@ -11,8 +11,10 @@ any change.
   address, 50% − 1% − 2.5% = 46.5% net, opening promotion) may appear on the site; nothing beyond them.
 - Keys only in GitHub/Worker secrets or the sealed vault; never printed.
 - Free services only — no paid engine, API or Cloudflare add-on.
-- axto.io (this museum) and AXTO Coin (`coinaxto`, now public) are separate businesses: never put axto.io work, notes or
-  workflows in `coinaxto`; coin work never comes here.
+- axto.io (this museum) and AXTO Coin (`coinaxto`, private since 8 Dec 2026) are separate businesses: never put axto.io work,
+  notes or workflows in `coinaxto`; coin work never comes here.
+- Cloudflare: this repository and `coinaxto` use the same set of repository secrets, for the new axto account (owner,
+  8 Dec 2026). The old account is never a deploy target.
 
 ## Private archives (owner, 8 Dec 2026)
 
