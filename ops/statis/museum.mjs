@@ -129,7 +129,10 @@ for (const k of KOLEKSI) {
   });
   katalog.koleksi.push({ ...k, nama: str(nama), simbol: str(simbol), total: n, karya: karya.filter((w) => w.gambar), salin, tempat });
 }
-// living works: an HTML page plus the files it references, copied with the same relative layout
+// living works: an HTML page plus the files it references, copied with the same relative layout. Each masterpiece also
+// gets a voice of its own (ops/statis/suara-karya.mjs), drawn live in the visitor's browser.
+const { sisipkan } = await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'suara-karya.mjs')).href);
+const VERSI_SUARA = createHash('sha256').update(readFileSync(join(AKAR, 'ops', 'statis', 'suara-karya.mjs'))).digest('hex').slice(0, 10);
 for (const c of katalog.koleksi) {
   await paralel(c.karya.filter((w) => w.asliHidup), 8, async (w) => {
     const simpananSaja = Date.now() > BATAS;
@@ -140,7 +143,7 @@ for (const c of katalog.koleksi) {
       const rujukan = [...new Set([...html.matchAll(/["'`]((?:\.\.?\/)+[^"'`\s]+?\.(?:jpe?g|png|webp|gif|svg|avif|json|js|css|mp3|mp4|webm|glb|gltf|wasm))["'`]/gi)].map((x) => x[1]))];
       for (const r of rujukan) await c.salin('ipfs://' + posix.normalize(posix.join(dasar, r)), Date.now() > BATAS);
       const rel = c.tempat(p);
-      tulisBerkas(rel, Buffer.from(html));
+      tulisBerkas(rel, Buffer.from(sisipkan(html, c.slug, w.id, VERSI_SUARA)));
       w.hidup = '/' + rel;
     } catch (e) { if (e.message !== 'later') console.log(`::warning::${c.slug} #${w.id} living work: ${String(e.message).slice(0, 80)}`); }
   });
@@ -193,6 +196,7 @@ await paralel(mushaf.karya.filter((w) => w.gambar.endsWith('.jpg')), 6, async (w
 // ── generative collections: every work is drawn in the visitor's browser by /penampil.js ─────────────────────────────
 const esbuild = createRequire(join(AKAR, 'worker', 'package.json'))('esbuild');
 await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'surat-klien.mjs')], bundle: true, format: 'esm', platform: 'browser', minify: true, legalComments: 'none', nodePaths: [join(AKAR, 'worker', 'node_modules')], outfile: join(KELUAR, 'surat.js'), logLevel: 'warning' });
+await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'suara-karya.mjs')], bundle: true, format: 'iife', platform: 'browser', minify: true, legalComments: 'none', outfile: join(KELUAR, 'suara-karya.js'), logLevel: 'warning' });
 await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'penampil.mjs')], bundle: true, format: 'esm', platform: 'browser', minify: true, legalComments: 'none', outfile: join(KELUAR, 'penampil.js'), logLevel: 'warning' });
 await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'klien.mjs')], bundle: true, format: 'esm', platform: 'browser', minify: true, legalComments: 'none', nodePaths: [join(AKAR, 'worker', 'node_modules')], outfile: join(KELUAR, 'axto.js'), logLevel: 'warning' });
 // token metadata, images and players of the on-chain collections: the only paths that run code (_routes.json)
