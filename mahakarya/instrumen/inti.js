@@ -9,11 +9,11 @@
   const Q = new URLSearchParams(location.search);
   const ALAT_SEMUA = ['jam', 'adzan', 'ramadan', 'kiblat', 'radio', 'tasbih'];
   const ALAT = ALAT_SEMUA.includes(Q.get('alat')) ? Q.get('alat') : 'jam';
-  const AI = ALAT_SEMUA.indexOf(ALAT);
+  const NA = ALAT_SEMUA.indexOf(ALAT);
   const GAYA = Math.min(100, Math.max(1, parseInt(Q.get('gaya'), 10) || 1));
   const TATA = (GAYA - 1) % 10, SUASANA = Math.floor((GAYA - 1) / 10);
-  const WARNA = (TATA * 5 + SUASANA * 7 + AI * 3) % 12;
-  const HURUF = (TATA * 3 + SUASANA + AI) % 4;
+  const WARNA = (TATA * 5 + SUASANA * 7 + NA * 3) % 12;
+  const HURUF = (TATA * 3 + SUASANA + NA) % 4;
   const MINI = Q.has('mini');
   // every fixed text of the works exists in all 16 languages, so a work reads the same in whichever language it is shown
   const BHS = ['ar', 'id', 'en', 'ms', 'tr', 'ur', 'fa', 'bn', 'hi', 'fr', 'de', 'es', 'pt', 'ru', 'zh', 'sw'];
@@ -249,7 +249,7 @@
     if (el.batang) el.batang.style.transform = `scaleX(${x})`;
     panggung.style.setProperty('--kemajuan', x.toFixed(4));
   };
-  const busur = (p) => { panggung.style.setProperty('--busur', Math.min(1, Math.max(0, p)).toFixed(4)); if (!el.busur) return; const a = Math.PI * (1 - Math.min(1, Math.max(0, p))); el.busur.setAttribute('cx', (200 + 180 * Math.cos(a)).toFixed(1)); el.busur.setAttribute('cy', (200 - 180 * Math.sin(a)).toFixed(1)); };
+  const busur = (p) => { panggung.style.setProperty('--busur', Math.min(1, Math.max(0, p)).toFixed(4)); if (!el.busur) return; const q = Math.min(1, Math.max(0, p)); el.busur.style.opacity = Math.min(1, Math.min(q, 1 - q) / 0.06).toFixed(2); const a = Math.PI * (1 - q); el.busur.setAttribute('cx', (200 + 180 * Math.cos(a)).toFixed(1)); el.busur.setAttribute('cy', (200 - 180 * Math.sin(a)).toFixed(1)); };
   // ticks of the dial: 60 for a clock face, 72 for the compass rose
   (() => {
     const g = $('#tanda'); if (!g) return;
@@ -442,6 +442,9 @@
 
   // ── instruments ───────────────────────────────────────────────────────────────────────────────────────────
   const KOTA_DUNIA = [['Makkah', 'Asia/Riyadh'], ['Al-Quds', 'Asia/Jerusalem'], ['Cairo', 'Africa/Cairo'], ['İstanbul', 'Europe/Istanbul'], ['Dubai', 'Asia/Dubai'], ['Jakarta', 'Asia/Jakarta'], ['London', 'Europe/London'], ['New York', 'America/New_York']];
+  // times that fall close together (imsak and subuh are ten minutes apart) are eased apart on the orbit so their
+  // labels never sit on top of each other; the order and the rough place on the dial stay true
+  const renggang = (sd, min = 24) => { const a = [...sd]; for (let u = 0; u < 12; u += 1) for (let i = 1; i < a.length; i += 1) { const d = a[i] - a[i - 1]; if (d < min) { a[i - 1] -= (min - d) / 2; a[i] += (min - d) / 2; } } return a; };
   const li = (label, nilai, kelas = '', sudut = null) => `<li class="${kelas}"${sudut === null ? '' : ` style="--a:${sudut.toFixed(1)}deg"`}><small>${label}</small><b>${nilai}</b></li>`;
   let isiDaftarTerakhir = '';
   const pasangDaftar = (h) => { if (h !== isiDaftarTerakhir) { el.daftar.innerHTML = h; isiDaftarTerakhir = h; } };
@@ -480,17 +483,19 @@
     const terbit = h0.ms.terbit, benam = h0.ms.maghrib;
     busur((kini - terbit) / (benam - terbit));
     pasangInfo(`<p><b>${jamTeks(new Date(kini), true)}</b></p><p class="redup">${tanggalTeks(new Date(kini))}</p>`);
-    pasangDaftar(URUT.map((k, i) => li(B.salat[i], jamTeks(new Date(h0.ms[k])), `${n && n.k === k && h0.ms[k] === n.t ? 'aktif' : ''}${h0.ms[k] < kini ? ' lalu' : ''}${SALAT5.has(k) ? '' : ' sunyi'}`, fraksiHari(h0.ms[k]) * 360)).join(''));
+    const sudutSalat = renggang(URUT.map((k) => fraksiHari(h0.ms[k]) * 360));
+    pasangDaftar(URUT.map((k, i) => li(B.salat[i], jamTeks(new Date(h0.ms[k])), `${n && n.k === k && h0.ms[k] === n.t ? 'aktif' : ''}${h0.ms[k] < kini ? ' lalu' : ''}${SALAT5.has(k) ? '' : ' sunyi'}`, sudutSalat[i])).join(''));
   }
   function gambarRamadan(kini) {
     const R = RAMADAN;
     const unit = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return [[Math.floor(s / 86400), B.hari], [Math.floor((s % 86400) / 3600), B.jam], [Math.floor((s % 3600) / 60), B.menit], [s % 60, B.detik]]; };
-    const tgl = (x) => fmt(LG, { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }).format(x);
+    const tgl = (x) => fmt(LG, { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' }).format(x);
     const hTgl = (x) => fmt(`${LG}-u-ca-${KAL}`, { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }).format(x);
     const sisaHari = (x) => (x.geser <= 0 ? KATA_HARI.hariIni[LG] : x.geser === 1 ? KATA_HARI.besok[LG] : isi(KATA_HARI.lagi[LG], { d: angka(x.geser) }));
     // the great days still ahead (today's counts as ahead until its end); the nearest one leads
     const depan = HARI.filter((x) => x.mulai + 864e5 > kini);
-    const baris = (xs, awal = 0) => xs.map((x, i) => li(namaHari(x), `${sisaHari(x)} · ${tgl(x.siang)}`, x.mulai <= kini ? 'aktif' : '', 90 * (awal + i))).join('');
+    const utuh = (s) => String(s).replace(/ /g, '\u00a0');
+    const baris = (xs, awal = 0) => xs.map((x, i) => li(namaHari(x), `${utuh(sisaHari(x))}\u00a0· ${utuh(tgl(x.siang))}`, x.mulai <= kini ? 'aktif' : '', 90 * (awal + i))).join('');
     const hIni = hariIni(0);
     if (R?.sedang) {
       // in Ramadan the fast itself leads: the next imsak or iftar, then the great days after it
@@ -812,6 +817,116 @@
 
   const GAMBAR = { jam: gambarJam, adzan: gambarAdzan, ramadan: gambarRamadan, kiblat: gambarKiblat, radio: gambarRadio, tasbih: gambarTasbih };
   let hariLalu = '';
+  // Orbit (layout 8): the details travel an ellipse sized to the free space between the controls above
+  // and the reading below, and the dial shrinks to stay inside it, so nothing ever overlaps.
+  function orbit(alat) {
+    const daftar = $('#daftar');
+    if (!daftar || getComputedStyle(daftar).position !== 'absolute') { for (const v of ['--rx8', '--ry8', '--pusat8', '--geser8', '--tb8']) alat.style.removeProperty(v); return; }
+    const items = [...daftar.children];
+    if (!items.length) return;
+    const ra = alat.getBoundingClientRect();
+    const cy = ra.top + ra.height / 2, cx = ra.left + ra.width / 2;
+    const tampak = (e) => e && e.getClientRects().length && e.textContent.trim() && getComputedStyle(e).display !== 'none';
+    let atas = ($('.atas')?.getBoundingClientRect().bottom ?? 0) + 8;
+    let bawah = innerHeight - 8;
+    // the buttons stand under the reading at the foot of the work; the reading rises by their height
+    const tombol = $('.tombol-bawah');
+    const tb = tampak(tombol) && getComputedStyle(tombol).position === 'absolute' ? Math.ceil(tombol.getBoundingClientRect().height + 10) : 0;
+    alat.style.setProperty('--tb8', `${tb}px`);
+    if (tampak(tombol)) { const rt = tombol.getBoundingClientRect(); if (rt.top < cy) atas = Math.max(atas, rt.bottom + 10); else bawah = Math.min(bawah, rt.top - 10); }
+    const info = $('#info'), kaki = $('#nasehat');
+    if (tampak(info)) bawah = Math.min(bawah, info.getBoundingClientRect().top - 10);
+    if (tampak(kaki)) bawah = Math.min(bawah, kaki.getBoundingClientRect().top - 8);
+    const tinggi = Math.max(...items.map((e) => e.offsetHeight)), lebar = Math.max(...items.map((e) => e.offsetWidth));
+    // the orbit is centred in the free band, not on the screen, so a tall reading below never squeezes it
+    const tengah = (atas + bawah) / 2;
+    const ry = Math.max(70, (bawah - atas) / 2 - tinggi / 2);
+    alat.style.setProperty('--geser8', `${Math.round(tengah - cy)}px`);
+    const rx = Math.max(ry, Math.min(ra.width * 0.36, 330, cx - ra.left - lebar / 2 - 10));
+    const dial = Math.max(120, Math.min(ry * 2 - tinggi - 24, Math.min(ra.width, ra.height) * 0.46, 400));
+    alat.style.setProperty('--ry8', `${Math.round(ry)}px`);
+    alat.style.setProperty('--rx8', `${Math.round(rx)}px`);
+    alat.style.setProperty('--pusat8', `${Math.round(dial)}px`);
+  }
+
+  // Keeps every line inside its frame: the work's content sits between the title bar and the closing
+  // words (and inside the arch where there is one), and when a screen is too short for it the whole
+  // composition is set a little smaller instead of spilling over the edge.
+  function pasBingkai() {
+    const alat = el.alat || $('#alat');
+    if (!alat || !alat.clientHeight) return;
+    const atas = $('.atas'), kaki = $('#nasehat');
+    const ra = atas ? atas.getBoundingClientRect() : null;
+    const rk = kaki && kaki.textContent.trim() && kaki.getClientRects().length ? kaki.getBoundingClientRect() : null;
+    let amanAtas = ra ? Math.ceil(ra.bottom + 10) : 0;
+    let amanBawah = rk && rk.height > 1 ? Math.ceil(innerHeight - rk.top + 10) : 0;
+    // frames drawn around the work (the mihrab arch) end above the counsel line, however many lines it takes
+    alat.style.setProperty('--aman-kaki', `${amanBawah}px`);
+    // the "touch to turn on the sound" call keeps its own place: the work moves aside for it, and takes the room
+    // back once it has gone
+    const sentuh = $('#sentuh');
+    if (sentuh && !sentuh.hidden && sentuh.getClientRects().length) {
+      const rs = sentuh.getBoundingClientRect();
+      if (rs.top > innerHeight / 2) amanBawah = Math.max(amanBawah, Math.ceil(innerHeight - rs.top + 12));
+      else amanAtas = Math.max(amanAtas, Math.ceil(rs.bottom + 12));
+    }
+    alat.style.setProperty('--aman-atas', `${amanAtas}px`);
+    alat.style.setProperty('--aman-bawah', `${amanBawah}px`);
+    // Horizon: the sun's arc stands exactly on the horizon line of the details, never below it among the words
+    const lengkungSurya = $('.busur'), garisCakrawala = $('#daftar');
+    if (TATA === 3 && lengkungSurya && garisCakrawala && getComputedStyle(lengkungSurya).display !== 'none') {
+      const rb = lengkungSurya.getBoundingClientRect(), rd = garisCakrawala.getBoundingClientRect();
+      const lebar = Math.max(160, Math.min(alat.clientWidth * 0.86, 2 * (rd.top - 6 - rb.top)));
+      if (Math.abs(lebar - rb.width) > 2) { lengkungSurya.style.width = `${Math.round(lebar)}px`; lengkungSurya.style.left = `calc(50% - ${Math.round(lebar / 2)}px)`; }
+    }
+    const cs = getComputedStyle(alat);
+    let ruangAtas = alat.getBoundingClientRect().top + parseFloat(cs.paddingTop);
+    let ruangBawah = alat.getBoundingClientRect().bottom - parseFloat(cs.paddingBottom);
+    const lengkung = getComputedStyle(alat, '::before');
+    if (document.body.classList.contains('tata-1') && lengkung.content !== 'none') {
+      const r = alat.getBoundingClientRect();
+      ruangAtas = Math.max(ruangAtas, r.top + parseFloat(lengkung.top) + 14);
+      ruangBawah = Math.min(ruangBawah, r.bottom - parseFloat(lengkung.bottom) - 14);
+    }
+    if (document.body.classList.contains('tata-8')) orbit(alat);
+    let y0 = Infinity, y1 = -Infinity;
+    for (const anak of alat.children) {
+      const ca = getComputedStyle(anak);
+      if (!anak.getClientRects().length || ca.position === 'absolute') continue;
+      const r = anak.getBoundingClientRect();
+      if (r.height < 1) continue;
+      y0 = Math.min(y0, r.top - parseFloat(ca.marginTop)); y1 = Math.max(y1, r.bottom + parseFloat(ca.marginBottom));
+    }
+    if (!Number.isFinite(y0)) return;
+    const z = parseFloat(cs.getPropertyValue('--muat')) || 1;
+    // the dial grows into the free space (and gives it back when the content needs it); the text inside
+    // it is sized to the dial, so the two never crowd each other
+    const pusat = $('.pusat');
+    const orbitJalan = TATA === 8 && getComputedStyle($('#daftar')).position === 'absolute';
+    if (pusat && [0, 1, 4, 6, 8].includes(TATA) && !orbitJalan) {
+      const rp = pusat.getBoundingClientRect();
+      const rasio = TATA === 6 ? 4 / 3 : 1;
+      const lebarDalam = alat.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const duaKolom = cs.gridTemplateColumns.trim().split(/\s+/).length > 1;
+      let maks = Math.min(lebarDalam * (duaKolom ? 0.42 : 0.94), 600);
+      if (TATA === 1) maks = Math.min(maks, parseFloat(lengkung.width) - 64);
+      const mauTinggi = rp.height / z + ((ruangBawah - ruangAtas) - (y1 - y0) / z) * 0.96;
+      const mau = Math.max(140, Math.min(maks, mauTinggi / rasio));
+      const kini = parseFloat(cs.getPropertyValue('--d')) || rp.width / z;
+      if (Math.abs(mau - kini) > 2) { alat.style.setProperty('--d', `${Math.round(mau)}px`); return; }
+      // the large figure never runs past the dial's inner edge
+      const besar = el.besar, wadah = besar && besar.parentElement;
+      if (besar && wadah && wadah.clientWidth) {
+        const kb = parseFloat(cs.getPropertyValue('--kb')) || 1;
+        const kbBaru = Math.min(1, (wadah.clientWidth / (besar.scrollWidth / kb)) * 0.98);
+        if (Math.abs(kbBaru - kb) > 0.02) alat.style.setProperty('--kb', kbBaru.toFixed(3));
+      }
+    }
+    const alami = (y1 - y0) / z;
+    const baru = Math.max(0.62, Math.min(1, (ruangBawah - ruangAtas) / alami));
+    if (Math.abs(baru - z) > 0.012) alat.style.setProperty('--muat', baru.toFixed(3));
+  }
+
   function detak() {
     const kini = Date.now();
     const kunciHari = LOK ? `${LOK.tz}:${bagian(new Date(kini), LOK.tz).d}` : '';
@@ -819,14 +934,20 @@
     for (const a of acara) if (kini >= a.t && kini - a.t < 60000 && !sudah.has(a.id)) { sudah.add(a.id); a.aksi(); }
     GAMBAR[ALAT](kini);
     if (!MINI) gambarNasehat(kini);
+    pasBingkai();
   }
 
   // ── atmospheres: ten living backgrounds drawn on one canvas ────────────────────────────────────────────────
   const Latar = (() => {
     const cv = $('#latar'), g = cv.getContext('2d');
     let W = 0, H = 0, p = [], gaya = null;
-    const acak = (() => { let s = (GAYA * 7919 + AI * 104729) >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();
+    const acak = (() => { let s = (GAYA * 7919 + NA * 104729) >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();
     const warna = (v) => getComputedStyle(document.body).getPropertyValue(v).trim() || '#c9a54a';
+    // a colour of the palette at a given opacity, so every scene is drawn in the style's own jewel tones
+    const rgba = (hex, al) => { let h = String(hex).replace('#', ''); if (h.length === 3) h = h.split('').map((c) => c + c).join(''); const n = parseInt(h.slice(0, 6), 16) || 0; return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${al})`; };
+    // when the painted ground of this palette and atmosphere has loaded, the scenes stop painting their own sky
+    // and only move over it: stars, petals, motes, lights and ribbons
+    let bergambar = false;
     const tenang = matchMedia('(prefers-reduced-motion: reduce)').matches;
     function ukur() {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -837,14 +958,16 @@
       urat = Array.from({ length: 7 }, () => { let x = acak() * W, y = acak() * H, sd = acak() * Math.PI * 2; return Array.from({ length: 40 }, () => { sd += (acak() - 0.5) * 0.7; x += Math.cos(sd) * 24; y += Math.sin(sd) * 24; return [x, y]; }); });
     }
     let urat = [], bulan = null;
-    const isiLatar = (stops) => { const lg = g.createLinearGradient(0, 0, 0, H); stops.forEach(([o, c]) => lg.addColorStop(o, c)); g.fillStyle = lg; g.fillRect(0, 0, W, H); };
+    const isiLatar = (stops) => { if (bergambar) { g.clearRect(0, 0, W, H); return; } const lg = g.createLinearGradient(0, 0, 0, H); stops.forEach(([o, c]) => lg.addColorStop(o, c)); g.fillStyle = lg; g.fillRect(0, 0, W, H); };
+    const debu = (t) => { for (const s of p) { const y = (s.y - t * (5 + s.v * 9)) % H; g.globalAlpha = 0.25 + 0.45 * Math.sin(t + s.f) ** 2; lingkar(s.x + Math.sin(t * 0.4 + s.f) * 12, y < 0 ? y + H : y, 0.6 + s.r * 1.6, gaya.a2); } g.globalAlpha = 1; };
     const lingkar = (x, y, r, c) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = c; g.fill(); };
     const SCENE = [
       // 0 desert dusk: layered dunes drifting under a low sun
       (t) => {
         isiLatar([[0, gaya.l1], [0.55, gaya.l2], [1, gaya.l3]]);
-        const sx = W * 0.72, sy = H * 0.5; const rg = g.createRadialGradient(sx, sy, 0, sx, sy, H * 0.45); rg.addColorStop(0, 'rgba(255,236,190,.9)'); rg.addColorStop(0.12, 'rgba(255,214,150,.55)'); rg.addColorStop(1, 'rgba(255,200,140,0)'); g.fillStyle = rg; g.fillRect(0, 0, W, H);
-        ['rgba(52,46,116,.55)', 'rgba(34,30,86,.75)', 'rgba(14,14,44,.92)'].forEach((c, i) => {
+        if (bergambar) { debu(t); return; }
+        const sx = W * 0.72, sy = H * 0.5; const rg = g.createRadialGradient(sx, sy, 0, sx, sy, H * 0.42); rg.addColorStop(0, 'rgba(255,236,190,.5)'); rg.addColorStop(0.1, 'rgba(255,214,150,.3)'); rg.addColorStop(1, 'rgba(255,200,140,0)'); g.fillStyle = rg; g.fillRect(0, 0, W, H);
+        [rgba(gaya.l2, 0.6), rgba(gaya.l1, 0.72), rgba(gaya.l1, 0.94)].forEach((c, i) => {
           g.beginPath(); g.moveTo(0, H);
           for (let x = 0; x <= W; x += 12) g.lineTo(x, H * (0.62 + i * 0.1) + Math.sin(x / (180 + i * 60) + t * (0.05 + i * 0.03) + i) * (22 + i * 8) + Math.sin(x / 67 + t * 0.07) * 6);
           g.lineTo(W, H); g.closePath(); g.fillStyle = c; g.fill();
@@ -863,7 +986,7 @@
           b.shadowColor = gaya.a2; b.shadowBlur = mr * 0.5; b.fillStyle = gaya.a2; b.beginPath(); b.arc(c, c, mr, 0, Math.PI * 2); b.fill();
           b.globalCompositeOperation = 'destination-out'; b.shadowBlur = 0; b.beginPath(); b.arc(c + mr * 0.45, c - mr * 0.2, mr * 0.9, 0, Math.PI * 2); b.fill();
         }
-        g.drawImage(bulan, W * 0.8 - mr * 2, H * 0.2 - mr * 2);
+        if (!bergambar) g.drawImage(bulan, W * 0.8 - mr * 2, H * 0.2 - mr * 2);
         const k = (t % 9) / 9; if (k < 0.12) { const x = W * (0.15 + k * 4), y = H * (0.1 + k * 1.6); const lg = g.createLinearGradient(x - 120, y - 50, x, y); lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(1, 'rgba(255,255,255,.9)'); g.strokeStyle = lg; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - 120, y - 50); g.lineTo(x, y); g.stroke(); }
       },
       // 2 arabesque: deep ground (the star pattern is drawn by CSS) with drifting golden motes
@@ -878,7 +1001,7 @@
         for (let i = 0; i < 6; i += 1) {
           g.beginPath(); g.moveTo(0, H);
           for (let x = 0; x <= W; x += 10) g.lineTo(x, H * (0.45 + i * 0.09) + Math.sin(x / (120 + i * 30) + t * (0.4 + i * 0.12) + i * 2) * (14 + i * 4) + Math.cos(x / 50 - t * 0.6) * 3);
-          g.lineTo(W, H); g.closePath(); g.fillStyle = i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(140,180,255,.07)'; g.fill();
+          g.lineTo(W, H); g.closePath(); g.fillStyle = i % 2 ? 'rgba(255,255,255,.018)' : rgba(gaya.a2, bergambar ? 0.035 : 0.045); g.fill();
           g.strokeStyle = `rgba(255,255,255,${0.05 + i * 0.025})`; g.lineWidth = 1; g.stroke();
         }
       },
@@ -888,14 +1011,14 @@
         for (const s of p) {
           const y = ((s.y + t * (18 + s.v * 26)) % (H + 40)) - 20, x = s.x + Math.sin(t * 0.8 + s.f) * 30;
           g.save(); g.translate(x, y); g.rotate(t * (0.5 + s.v) + s.f); g.scale(1, 0.55 + 0.45 * Math.sin(t * 1.3 + s.f));
-          g.beginPath(); g.ellipse(0, 0, 5 + s.r * 7, 3 + s.r * 3, 0, 0, Math.PI * 2); g.fillStyle = s.r > 0.5 ? 'rgba(196,112,142,.62)' : 'rgba(214,170,110,.6)'; g.fill(); g.restore();
+          g.beginPath(); g.ellipse(0, 0, 5 + s.r * 7, 3 + s.r * 3, 0, 0, Math.PI * 2); g.fillStyle = s.r > 0.5 ? rgba(gaya.a, 0.62) : rgba(gaya.a2, 0.55); g.fill(); g.restore();
         }
       },
       // 5 aurora: flowing ribbons of light
       (t) => {
         isiLatar([[0, gaya.l1], [1, gaya.l2]]);
         g.globalCompositeOperation = 'lighter';
-        [['rgba(90,150,255,.10)', 0], ['rgba(120,120,255,.08)', 2], [`${gaya.a}22`, 4]].forEach(([c, f]) => {
+        [[rgba(gaya.l3, 0.16), 0], [rgba(gaya.a2, 0.08), 2], [rgba(gaya.a, 0.13), 4]].forEach(([c, f]) => {
           for (let k = 0; k < 7; k += 1) {
             g.beginPath();
             for (let x = -20; x <= W + 20; x += 16) { const y = H * 0.32 + Math.sin(x / 260 + t * 0.18 + f) * H * 0.12 + Math.sin(x / 90 + t * 0.5 + k * 0.4) * 10 + k * 9; if (x < 0) g.moveTo(x, y); else g.lineTo(x, y); }
@@ -909,7 +1032,7 @@
         g.clearRect(0, 0, W, H);
         urat.forEach((u, i) => {
           g.beginPath(); u.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y)));
-          g.strokeStyle = 'rgba(212,174,76,.16)'; g.lineWidth = 1.2; g.setLineDash([]); g.stroke();
+          g.strokeStyle = rgba(gaya.a, bergambar ? 0.1 : 0.18); g.lineWidth = 1.2; g.setLineDash([]); g.stroke();
           g.strokeStyle = gaya.a; g.globalAlpha = 0.85; g.lineWidth = 1.6; g.setLineDash([60, 900]); g.lineDashOffset = -t * 90 - i * 140; g.stroke(); g.globalAlpha = 1;
         });
         g.setLineDash([]);
@@ -919,17 +1042,17 @@
         isiLatar([[0, gaya.l1], [1, gaya.l2]]);
         for (const s of p) {
           const y = (s.y - t * (6 + s.v * 10)) % (H + 120), yy = y < -60 ? y + H + 120 : y, r = 14 + s.r * 46;
-          const rg = g.createRadialGradient(s.x, yy, 0, s.x, yy, r); rg.addColorStop(0, `rgba(255,${190 + Math.round(s.v * 50)},120,${0.22 + 0.18 * Math.sin(t + s.f) ** 2})`); rg.addColorStop(1, 'rgba(255,190,120,0)');
+          const rg = g.createRadialGradient(s.x, yy, 0, s.x, yy, r); rg.addColorStop(0, rgba(s.v > 0.5 ? gaya.a : gaya.a2, 0.2 + 0.18 * Math.sin(t + s.f) ** 2)); rg.addColorStop(1, rgba(gaya.a, 0));
           g.fillStyle = rg; g.fillRect(s.x - r, yy - r, r * 2, r * 2);
         }
       },
       // 8 calligraphic ink: smoke trails on paper
       (t) => {
-        g.fillStyle = 'rgba(8,10,22,.06)'; g.fillRect(0, 0, W, H);
+        if (bergambar) { g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.06)'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; } else { g.fillStyle = rgba(gaya.l1, 0.06); g.fillRect(0, 0, W, H); }
         for (const s of p) {
           const a = Math.sin(s.x / 140 + t * 0.15) + Math.cos(s.y / 120 - t * 0.1) + s.f;
           const nx = s.x + Math.cos(a) * 1.1, ny = s.y + Math.sin(a) * 1.1;
-          g.strokeStyle = s.r > 0.8 ? `${gaya.a}66` : 'rgba(190,200,230,.14)'; g.lineWidth = 0.6 + s.r * 1.4;
+          g.strokeStyle = s.r > 0.8 ? rgba(gaya.a, 0.4) : rgba(gaya.a2, 0.14); g.lineWidth = 0.6 + s.r * 1.4;
           g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(nx, ny); g.stroke();
           s.x = nx; s.y = ny; if (s.x < -10 || s.x > W + 10 || s.y < -10 || s.y > H + 10) { s.x = acak() * W; s.y = acak() * H; }
         }
@@ -942,12 +1065,16 @@
         const k = Math.min(1, Math.max(0, (alt + 12) / 30));
         const campur = (a, b2, x) => a.map((v, i) => Math.round(v + (b2[i] - v) * x));
         const atas = campur([8, 12, 38], [70, 140, 220], k), bawah = alt > -8 && alt < 8 ? campur([60, 30, 70], [250, 170, 110], 1 - Math.abs(alt) / 8) : campur([18, 22, 52], [180, 215, 245], k);
-        isiLatar([[0, `rgb(${atas})`], [1, `rgb(${bawah})`]]);
+        if (bergambar) { g.clearRect(0, 0, W, H); g.globalAlpha = 0.34; } else g.globalAlpha = 1;
+        { const lg = g.createLinearGradient(0, 0, 0, H); lg.addColorStop(0, `rgb(${atas})`); lg.addColorStop(1, `rgb(${bawah})`); g.fillStyle = lg; g.fillRect(0, 0, W, H); }
+        g.globalAlpha = 1;
+        // the real sky keeps its hue, under a veil of the palette's own depth so every word stays bright against it
+        if (!bergambar) { const v = g.createLinearGradient(0, 0, 0, H); v.addColorStop(0, rgba(gaya.l1, 0.3)); v.addColorStop(1, rgba(gaya.l1, 0.58)); g.fillStyle = v; g.fillRect(0, 0, W, H); }
         document.body.classList.toggle('siang', alt > 6);
         if (alt < 4) for (const s of p) { g.globalAlpha = Math.min(1, (4 - alt) / 14) * (0.3 + 0.7 * Math.abs(Math.sin(t * (0.3 + s.v) + s.f))); lingkar(s.x, s.y * 0.7, 0.4 + s.r, '#fff'); }
         g.globalAlpha = 1;
         const sx = W * (0.5 - (((ha % 360) + 540) % 360 - 180) / 220), sy = H * (0.85 - Math.max(-0.2, alt) / 90 * 0.8);
-        if (alt > -6) { const rg = g.createRadialGradient(sx, sy, 0, sx, sy, 90); rg.addColorStop(0, 'rgba(255,250,225,1)'); rg.addColorStop(0.15, 'rgba(255,235,180,.7)'); rg.addColorStop(1, 'rgba(255,220,160,0)'); g.fillStyle = rg; g.fillRect(sx - 90, sy - 90, 180, 180); }
+        if (alt > -6) { const rg = g.createRadialGradient(sx, sy, 0, sx, sy, 80); rg.addColorStop(0, 'rgba(255,250,225,.75)'); rg.addColorStop(0.15, 'rgba(255,235,180,.36)'); rg.addColorStop(1, 'rgba(255,220,160,0)'); g.fillStyle = rg; g.fillRect(sx - 90, sy - 90, 180, 180); }
       },
     ];
     let jalan = false, t0 = performance.now(), lalu = 0;
@@ -957,6 +1084,7 @@
       requestAnimationFrame(bingkai);
     }
     return {
+      lukisan() { bergambar = true; },
       mulai() { ukur(); addEventListener('resize', ukur); jalan = true; requestAnimationFrame(bingkai); document.addEventListener('visibilitychange', () => { jalan = !document.hidden; if (jalan) requestAnimationFrame(bingkai); }); },
     };
   })();
@@ -970,6 +1098,8 @@
     if (ALAT === 'tasbih' && !MINI) pasangTasbih();
     terapkanBahasa();
     Latar.mulai();
+    // the painted ground of this palette and atmosphere, when it exists; the living layer then moves over it
+    { const u = `latar/${WARNA}-${SUASANA}.webp`, im = new Image(); im.onload = () => { panggung.style.setProperty('--lukisan', `url("${u}")`); document.body.classList.add('bergambar'); Latar.lukisan(); }; im.src = u; }
     detak();
     setInterval(detak, ALAT === 'jam' ? 250 : 500);
     panggung.classList.add('siap');

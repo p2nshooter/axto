@@ -1,0 +1,48 @@
+name: Sacred Instruments grounds
+
+# Run by hand. Paints the grounds that are still missing inside the account's free daily allocation, stops below it,
+# and commits the new images to the chosen branch. Repeat the next day until all 120 exist.
+on:
+  workflow_dispatch:
+    inputs:
+      cabang:
+        description: Branch that receives the images
+        default: claude/kitab-hadits-ipfs-nspdjz
+
+permissions:
+  contents: write
+
+concurrency:
+  group: instrumen-latar
+  cancel-in-progress: false
+
+jobs:
+  lukis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.cabang }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Image tools
+        run: npm i --prefix /tmp/sharp sharp@0.33.5 --no-audit --no-fund --silent
+      - name: Paint the missing grounds
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+          CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+          SHARP_DIR: /tmp/sharp
+        run: node ops/instrumen-latar.mjs
+      - name: Commit
+        env:
+          CABANG: ${{ inputs.cabang }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mahakarya/instrumen/latar
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          git commit -q -m "Sacred Instruments: new painted grounds"
+          for i in 1 2 3 4; do git pull -q --rebase origin "$CABANG" && git push -q origin "HEAD:$CABANG" && break; sleep $((i*5)); done
