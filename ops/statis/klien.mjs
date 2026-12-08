@@ -3,6 +3,7 @@ import { pasangSemua } from './beli-klien.mjs';
 import { pasangAkun } from './akun-klien.mjs';
 import { pasangPesan, pasangZoom } from './zoom-klien.mjs';
 import { pasangBola, pasangSayap } from './bola-klien.mjs';
+import { pasangIsiPenuh } from './isi-penuh.mjs';
 const ID = document.documentElement.lang === 'id';
 const t = (id, en) => (ID ? id : en);
 const LOC = ID ? 'id-ID' : 'en-US';
@@ -97,6 +98,7 @@ if (panggung) {
 }
 
 // ── the turning globe, and the works that change beside it ─────────────────────────────────────────────────────────
+pasangIsiPenuh();
 const kanvasBola = $('.bola-kanvas');
 if (kanvasBola) pasangBola(kanvasBola);
 const panggungDunia = $('.dunia-panggung');
