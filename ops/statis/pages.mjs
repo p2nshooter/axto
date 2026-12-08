@@ -428,10 +428,31 @@ async function potretSalin(dir) {
   console.log(`potret: ${n} dari ${kunci.length} berkas siap ditampilkan`);
 }
 
+// The axto.io admin's own 2FA key (from the owner, 28 Nov 2026) moves once from the old account's private bucket into the
+// portal's private bucket, where the site's function checks admin codes. Its content is never printed.
+async function admin2faPindah() {
+  const bucket = (R2_PORTAL.split('=')[1] || '').trim();
+  const LAMA = { acc: process.env.CF_LAMA_ACCOUNT_ID, key: process.env.CF_LAMA_API_KEY, email: process.env.CF_LAMA_EMAIL };
+  if (!bucket || !LAMA.acc || !LAMA.key || !LAMA.email) { console.log('2fa admin: akun lama atau bucket portal tidak tersedia'); return; }
+  const obj = (akun, b, k, init = {}) => fetch(`https://api.cloudflare.com/client/v4/accounts/${akun.acc}/r2/buckets/${b}/objects/${k}`, { ...init, headers: { 'X-Auth-Email': akun.email, 'X-Auth-Key': akun.key, ...(init.headers ?? {}) } });
+  const sah = (j) => typeof j?.totp === 'string' && /^[A-Z2-7]{16,128}$/.test(j.totp.toUpperCase().replace(/[\s=]/g, ''));
+  const ada = await obj(BARU, bucket, 'sistem/admin-2fa.json');
+  if (ada.ok) { let j = null; try { j = await ada.json(); } catch {} if (sah(j)) { console.log('2fa admin: sudah terpasang di bucket portal'); return; } }
+  const r = await obj(LAMA, process.env.R2_LAMA_AXTO || 'axto-nft-data', 'private/admin-2fa.json');
+  if (!r.ok) { console.log(`2fa admin: tidak ada di bucket lama (${r.status})`); return; }
+  let j = null;
+  try { j = await r.json(); } catch {}
+  if (!sah(j)) { console.log('2fa admin: isi di bucket lama tidak berbentuk kunci 2FA'); return; }
+  const isi = JSON.stringify({ totp: j.totp.toUpperCase().replace(/[\s=]/g, ''), dari: 'axto.io', dipindah: new Date().toISOString() });
+  const w = await obj(BARU, bucket, 'sistem/admin-2fa.json', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: isi });
+  console.log(`2fa admin: ${w.ok ? 'dipindah ke bucket portal' : `gagal ditulis (${w.status})`}`);
+  if (!w.ok) throw new Error('2fa admin gagal dipindah');
+}
+
 const perintah = process.argv[2];
-const tugas = { proyek, sama: () => sama(process.argv[3]), potret: () => potretSalin(process.argv[3]), cek, domain, lalu, batas, ids: () => idDiminta(process.argv[3], process.argv[4]) }[perintah];
+const tugas = { proyek, sama: () => sama(process.argv[3]), potret: () => potretSalin(process.argv[3]), admin2fa: admin2faPindah, cek, domain, lalu, batas, ids: () => idDiminta(process.argv[3], process.argv[4]) }[perintah];
 if (!tugas) {
-  console.error('perintah: proyek | sama <hash> | potret <folder> | cek | domain | lalu | batas | ids <koleksi> [berkas]');
+  console.error('perintah: proyek | sama <hash> | potret <folder> | admin2fa | cek | domain | lalu | batas | ids <koleksi> [berkas]');
   process.exit(2);
 }
 if (!BARU.key || !BARU.email || !BARU.acc) {

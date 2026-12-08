@@ -1,0 +1,31 @@
+name: axto.io admin 2FA key → portal bucket
+
+# Owner, 8 Dec 2026: axto.io has its own admin 2FA. The key the owner set up for axto.io moves once from the old
+# account's private bucket into the portal's private bucket, where the site checks admin sign-ins. Nothing is printed
+# but the outcome.
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [claude/kitab-hadits-ipfs-nspdjz]
+    paths: ['.github/workflows/admin-2fa.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  pindah:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+      CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CF_LAMA_API_KEY: ${{ secrets.CF_LAMA_API_KEY }}
+      CF_LAMA_EMAIL: ${{ secrets.CF_LAMA_EMAIL }}
+      CF_LAMA_ACCOUNT_ID: ${{ secrets.CF_LAMA_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node ops/statis/pages.mjs admin2fa
