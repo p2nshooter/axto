@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04241d">
+<meta name="robots" content="noindex">
+<title>Hadith</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="gaya.css">
+</head>
+<body class="memuat">
+<div class="langit" aria-hidden="true">
+  <div class="lap warna"></div>
+  <div class="lap foto a"></div>
+  <div class="lap foto b"></div>
+  <svg class="girih" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice"><defs><pattern id="pola" width="120" height="120" patternUnits="userSpaceOnUse"><g></g></pattern></defs><rect width="1000" height="1000" fill="url(#pola)"/></svg>
+  <canvas class="hidup"></canvas>
+  <div class="lap vignet"></div>
+</div>
+
+<header class="mahkota">
+  <p class="judul-ar" id="judulAr" lang="ar" dir="rtl"></p>
+  <p class="judul" id="judul"></p>
+  <p class="sub" id="sub"></p>
+</header>
+
+<main class="kitab" id="kitab">
+  <div class="bentang" id="bentang">
+    <section class="lembar kanan" id="lembarKanan"><div class="isi" id="isiKanan"></div><span class="hal" id="halKanan"></span></section>
+    <section class="lembar kiri" id="lembarKiri"><div class="isi" id="isiKiri"></div><span class="hal" id="halKiri"></span></section>
+    <div class="punggung" aria-hidden="true"></div>
+  </div>
+  <button class="sisi kiri" id="maju" type="button" aria-label="Next page"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button class="sisi kanan" id="mundur" type="button" aria-label="Previous page"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+</main>
+
+<nav class="dok" id="dok" aria-label="Controls">
+  <button type="button" class="ikon" id="hMundur" aria-label="Previous hadith"><svg viewBox="0 0 24 24"><path d="M6 6v12M18 6l-9 6 9 6z"/></svg></button>
+  <button type="button" class="putar" id="putar" aria-label="Read aloud"><svg viewBox="0 0 24 24" class="i-main"><path d="M8 5v14l11-7z"/></svg><svg viewBox="0 0 24 24" class="i-jeda"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+  <button type="button" class="ikon" id="hMaju" aria-label="Next hadith"><svg viewBox="0 0 24 24"><path d="M18 6v12M6 6l9 6-9 6z"/></svg></button>
+  <span class="garis"></span>
+  <div class="segmen" id="segTampil" role="group" aria-label="Pages"><button type="button" data-v="ar"><i lang="ar">ع</i><span>Arabic</span></button><button type="button" data-v="tr"><i>Aa</i><span>Translation</span></button><button type="button" data-v="dua"><i><b lang="ar">ع</b>·Aa</i><span>Both</span></button></div>
+  <label class="pil"><span id="lblBahasa">Translation</span><select id="pilBahasa"></select></label>
+  <label class="pil"><span id="lblBaca">Read aloud</span><select id="pilBaca"></select></label>
+  <button type="button" class="ikon" id="bukaCari" aria-label="Find a hadith"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button>
+  <button type="button" class="ikon" id="layar" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</nav>
+
+<div class="panel" id="panelCari" hidden>
+  <form class="panel-isi" id="formCari" autocomplete="off">
+    <div class="panel-kepala"><b id="judulCari">Find a hadith</b><button type="button" class="tutup-x" id="tutupCari" aria-label="Close">×</button></div>
+    <div class="cari-baris"><input type="number" id="cariNomor" inputmode="numeric" min="1"><button type="submit" class="cari-go" id="cariGo">Go</button></div>
+    <small class="cari-catatan" id="cariCatatan"></small>
+    <label id="barisBab"><span id="lblBab">Book</span><select id="pilBab"></select></label>
+  </form>
+</div>
+
+<p class="kabar" id="kabar" role="status" aria-live="polite"></p>
+<script src="app.js"></script>
+</body>
+</html>
