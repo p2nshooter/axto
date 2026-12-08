@@ -24,7 +24,7 @@ body{--aksen:var(--p);--aksen-teks:var(--p2);--panel:rgba(255,255,255,.06);--gar
 .suasana-1{--latar1:#040716;--latar2:#18204a;--latar3:#2b3570;--teks:#f3f1ff}
 .suasana-2{--latar1:#0a0f26;--latar2:#121c42;--latar3:#1d2c60;--teks:#f4ead0}
 .suasana-3{--latar1:#03102e;--latar2:#0d2f78;--latar3:#2a64c8;--teks:#eef4ff}
-.suasana-5{--latar1:#020713;--latar2:#081a29;--latar3:#0f2c3d;--teks:#eef4ff}
+.suasana-5{--latar1:#020617;--latar2:#07123a;--latar3:#0e1f5e;--teks:#eef4ff}
 .suasana-7{--latar1:#050918;--latar2:#0c1430;--latar3:#18214a;--teks:#fff4dd}
 .suasana-9{--latar1:#0b1030;--latar2:#2a3a70;--latar3:#d9a070;--teks:#fff}
 /* deep grounds: no bright paper anywhere */
@@ -89,9 +89,9 @@ body{--aksen:var(--p);--aksen-teks:var(--p2);--panel:rgba(255,255,255,.06);--gar
 #nasehat{font-family:var(--f-judul);font-style:italic;max-width:62ch;font-size:clamp(.7rem,1.85vmin,.98rem);line-height:1.5;opacity:.88}
 #nasehat.masuk{animation:naik 1.4s both}
 #nomor{font:500 clamp(.56rem,1.4vmin,.66rem) 'Cinzel',serif;letter-spacing:.32em;opacity:.75;white-space:nowrap}
-.sentuh{position:absolute;z-index:7;left:50%;top:clamp(14px,2.8vmin,28px);transform:translateX(-50%);padding:.7em 1.5em;border-radius:999px;border:1px solid var(--aksen);background:color-mix(in srgb,var(--latar1) 70%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-size:clamp(.7rem,1.8vmin,.86rem);letter-spacing:.14em;animation:denyut 2.6s ease-in-out infinite;white-space:nowrap}
+.sentuh{position:absolute;z-index:7;left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100% - 32px);text-align:center;top:clamp(14px,2.8vmin,28px);padding:.7em 1.5em;border-radius:999px;border:1px solid var(--aksen);background:color-mix(in srgb,var(--latar1) 70%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-size:clamp(.7rem,1.8vmin,.86rem);letter-spacing:.14em;animation:denyut 2.6s ease-in-out infinite;white-space:nowrap}
 .sentuh[hidden]{display:none}
-@media (max-width:600px){.sentuh{top:auto;bottom:clamp(70px,13vh,120px)}}
+@media (max-width:600px){.sentuh{top:auto;bottom:clamp(70px,13vh,120px);white-space:normal;letter-spacing:.08em}}
 
 /* dial */
 .cincin .bingkai-luar{fill:none;stroke:var(--garis);stroke-width:.6}
@@ -294,3 +294,13 @@ body.tepat .cincin .bingkai-luar{stroke:var(--aksen);stroke-width:1.6}
 .wirid button{padding:.42em 1em;border-radius:999px;border:1px solid var(--garis);background:transparent;color:inherit;font:inherit;font-size:clamp(.66rem,1.6vmin,.8rem);letter-spacing:.08em;cursor:pointer;transition:border-color .3s,background .3s}
 .wirid button.aktif{border-color:var(--aksen);background:var(--panel)}
 @media (prefers-reduced-motion:reduce){.alat-tasbih .tanda{transition:none}.alat-tasbih.ketuk .pusat,.alat-tasbih.genap .pusat{animation:none}}
+/* dzikir 24 jam: each phrase arrives with a soft glow; the radio's khatam count */
+.dzikir-masuk{animation:dzikir-masuk 1.2s cubic-bezier(.2,.7,.2,1) both}
+@keyframes dzikir-masuk{0%{opacity:0;transform:translateY(10px) scale(.96);filter:blur(5px)}55%{text-shadow:0 0 30px var(--p2),0 0 60px var(--p)}100%{opacity:1;transform:none;filter:none;text-shadow:0 0 14px color-mix(in srgb,var(--p) 55%,transparent)}}
+.alat-tasbih .besar{transition:transform .35s ease}.alat-tasbih.ketuk .besar{transform:scale(1.06)}
+.khatam-besar{margin:.7em 0 0;font-size:.86rem;letter-spacing:.04em;opacity:.92}
+.khatam-besar b{display:block;font-family:'Amiri',Georgia,serif;font-size:clamp(1.8rem,6vmin,2.6rem);line-height:1.1;color:var(--p2);text-shadow:0 0 18px var(--p)}
+@media (prefers-reduced-motion:reduce){.dzikir-masuk{animation:none}}
+/* label panjang (mis. „Berjalan tanpa henti sejak“) boleh turun baris di tata letak baris agar angka tidak keluar bingkai */
+.tata-1 .daftar li,.tata-2 .daftar li{gap:1em;align-items:baseline}
+.tata-1 .daftar small,.tata-2 .daftar small{white-space:normal;text-align:start}
