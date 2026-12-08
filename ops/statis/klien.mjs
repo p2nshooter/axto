@@ -15,7 +15,7 @@ const awal = ID ? '' : '/en';
 const rapikan = (d) => String(d || '').replace(/\s*·\s*Fixed price[^·\n]*/gi, '').replace(/\s*·\s*Certificate:\s*\S+/gi, '').replace(/\s*Resale royalty \d+%\.?/gi, '').replace(/\s*Creator fee [\d.]+% on every resale\.?/gi, '').trim();
 
 let _p;
-const PENAMPIL = '/penampil.js';
+const PENAMPIL = '/penampil.js' + new URL(import.meta.url).search; // the same build as this script
 const penampil = () => (_p ||= import(PENAMPIL));
 const blob = (s) => URL.createObjectURL(new Blob([s], { type: 'image/svg+xml' }));
 
@@ -36,32 +36,6 @@ $$('[data-hitung]').forEach((e) => ioAngka.observe(e));
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 const menu = $('#menu-buka');
 if (menu) menu.onclick = () => document.body.classList.toggle('menu-terbuka');
-
-// -- the emblem's niche shows works from the museum, a new one every few seconds --
-(() => {
-  const relung = Array.from(document.querySelectorAll('svg.lambang'));
-  if (!relung.length) return;
-  const muat = (u) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(true); i.onerror = () => ok(false); i.src = u; });
-  const mulai = async () => {
-    let daftar = [];
-    try { daftar = await (await fetch('/lambang.json')).json(); } catch { return; }
-    if (!Array.isArray(daftar) || !daftar.length) return;
-    for (let k = daftar.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [daftar[k], daftar[j]] = [daftar[j], daftar[k]]; }
-    daftar = daftar.slice(0, 12);
-    let n = 0;
-    const ganti = async (svg) => {
-      const [a, b] = svg.querySelectorAll('.lk');
-      if (!a || !b) return;
-      const baru = a.classList.contains('tampil') ? b : a, lama = baru === a ? b : a, u = daftar[n++ % daftar.length];
-      if (!(await muat(u))) return;
-      baru.setAttribute('href', u); baru.classList.add('tampil'); lama.classList.remove('tampil');
-    };
-    const putar = () => relung.forEach((svg, k) => setTimeout(() => ganti(svg), k * 900));
-    putar();
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(() => { if (!document.hidden) putar(); }, 4600);
-  };
-  'requestIdleCallback' in window ? requestIdleCallback(mulai, { timeout: 2500 }) : setTimeout(mulai, 1200);
-})();
 
 // ── generative works drawn when they scroll into view ────────────────────────────────────────────────────────────────
 const ioLukis = new IntersectionObserver((x) => x.forEach((y) => { if (y.isIntersecting) { ioLukis.unobserve(y.target); lukis(y.target); } }), { rootMargin: '300px' });
