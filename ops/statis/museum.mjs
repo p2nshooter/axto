@@ -330,15 +330,10 @@ const { bangun } = await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'situs
 let atelier = { galeri: [] };
 try { atelier = await (await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'atelier.mjs')).href)).siapkanAtelier({ AKAR, KELUAR, SIMPAN, tulisBerkas }); } catch (e) { console.log(`::warning::atelier: ${String(e?.message || e).slice(0, 120)}`); }
 const hasil = await bangun({ katalog, gen: daftar(), GALERI, KELUAR, SITUS, tulisBerkas, meta, harga, CSS, pasar, mushaf, atelier });
-// the museum emblem: favicon and app icons, and the works its niche shows (picked per day, so a rebuild on the same day
-// changes nothing and the deploy is skipped)
+// the museum emblem: the round badge in the sizes the pages use, the favicon and the app icons
 try {
   const { buatIkon } = await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'lambang.mjs')).href);
-  const berkas = [...katalog.koleksi.flatMap((c) => c.karya.map((w) => w.kecil)), ...(atelier.galeri || []).flatMap((g) => g.karya.map((k) => k.kecil))]
-    .filter((u) => typeof u === 'string' && u.startsWith('/') && !u.endsWith('.svg')).map((u) => join(KELUAR, u.slice(1))).filter((f) => existsSync(f));
-  let benih = [...new Date().toISOString().slice(0, 10)].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 2654435761) >>> 0, 2166136261);
-  const acak = () => { benih = (benih + 0x6d2b79f5) >>> 0; let t = benih; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  console.log(`emblem: ${await buatIkon({ sharp, KELUAR, berkas, acak })} works for its niche`);
+  console.log(`emblem: badge in ${await buatIkon({ sharp, KELUAR })} sizes, favicon and app icons`);
 } catch (e) {
   console.log(`::warning::emblem: ${String(e?.message || e).slice(0, 120)}`);
   try { writeFileSync(join(KELUAR, 'favicon.ico'), readFileSync(join(AKAR, 'worker', 'public', 'favicon.ico'))); } catch {}
