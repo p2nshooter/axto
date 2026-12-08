@@ -478,6 +478,7 @@ footer{background:linear-gradient(180deg,transparent,rgba(47,107,255,.08) 55%,rg
 /* a widened card lays its picture beside its text (isi-penuh.mjs) */
 .kartu.lebar-isi{display:grid;align-items:stretch}.kartu.lebar-isi>.bingkai{margin:12px 0 12px 12px}.kartu.lebar-isi>.i{align-self:center;padding:22px 28px}.kartu.lebar-isi>.nomor{left:22px}
 .alat-kartu.lebar-isi{display:grid}.alat-kartu.lebar-isi .alat-isi{border-top:0;border-left:1px solid rgba(217,192,122,.25);justify-content:center;padding:22px 28px}
+.aula-salon .kartu.lebar-isi>.bingkai img{height:100%;aspect-ratio:auto}.sayap-salon+.sayap-salon{margin-top:64px}.sayap-salon .segera{text-align:center;max-width:540px;margin:18px auto 0}.sayap-salon .ringkas{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:6px 0 12px}.sayap-salon .lebar-isi .ringkas{-webkit-line-clamp:7;max-width:62ch;font-size:.98rem;line-height:1.75}.sayap-salon .lebar-isi h3{font-size:1.7rem}
 .dunia-aula{list-style:none;margin:28px auto 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:16px 30px;max-width:1000px}.dunia-aula li{margin:0}
 @media(max-width:980px){.dunia-panggung{grid-template-columns:minmax(0,1fr)}.dunia-bola{order:-1;max-width:460px}.dunia-sayap{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.dunia-karya{grid-template-columns:1fr;padding:8px;gap:8px}.dunia-karya b{font-size:.9rem}}
 @media(max-width:520px){.dunia-sayap{grid-template-columns:repeat(3,minmax(0,1fr))}.dunia-karya small{display:none}.dunia-karya b{font-size:.78rem;-webkit-line-clamp:2}.dunia-karya em{font-size:.68rem}}
@@ -537,6 +538,8 @@ export async function bangun(ctx) {
   const VERSI = createHash('sha256').update(CSS + CSS_TAMBAH + (process.env.GITHUB_SHA || String(Date.now()))).digest('hex').slice(0, 10);
   const mushaf = ctx.mushaf ?? null;
   const atelier = ctx.atelier?.galeri ?? [];
+  const salon = ctx.salon?.aula ?? [];
+  const SALON_KARYA = salon.reduce((a, g) => a + g.karya.length, 0);
   const ATELIER_KARYA = atelier.reduce((a, g) => a + g.karya.length, 0);
   const pasar = ctx.pasar ?? { koleksi: [], item: [] };
   const OS_HAL = 96; // works per page of the OpenSea lists
@@ -586,7 +589,7 @@ export async function bangun(ctx) {
     const L = (id, en) => (b === 'id' ? id : en);
     const pre = awalan(b);
     const url = (bb) => `${SITUS}/${awalan(bb)}${jalur}`;
-    const MENU = [['collections/', L('Mahakarya', 'Masterpieces')], ...(atelier.length ? [['atelier/', 'Atelier']] : []), ['opensea/', L('Di OpenSea', 'On OpenSea')], ['galleries/', L('Galeri axto.io', 'axto.io Galleries')], ['muslim/', L('NFT Muslim', 'Muslim NFTs')], ['instrumen-suci/', L('Instrumen Suci', 'Sacred Instruments')], ['buyback/', 'Buyback'], ['kasir/', L('Kasir', 'Cashier')], ['guide/', L('Panduan', 'Guide')], ['about/', L('Museum', 'The Museum')]]
+    const MENU = [['collections/', L('Mahakarya', 'Masterpieces')], ...(atelier.length ? [['atelier/', 'Atelier']] : []), ...(salon.length ? [['salon/', 'Salon']] : []), ['opensea/', L('Di OpenSea', 'On OpenSea')], ['galleries/', L('Galeri axto.io', 'axto.io Galleries')], ['muslim/', L('NFT Muslim', 'Muslim NFTs')], ['instrumen-suci/', L('Instrumen Suci', 'Sacred Instruments')], ['buyback/', 'Buyback'], ['kasir/', L('Kasir', 'Cashier')], ['guide/', L('Panduan', 'Guide')], ['about/', L('Museum', 'The Museum')]]
       .map(([p, n]) => `<a href="/${pre}${p}">${n}</a>`).join('');
     const lain = b === 'id' ? 'en' : 'id';
     const tukar = `<a class="masuk-link" href="/${pre}akun/">${L('Masuk · Daftar', 'Sign in · Sign up')}</a><a class="bahasa" href="/${awalan(lain)}${jalur}" hreflang="${lain}" lang="${lain}">${lain === 'en' ? 'EN' : 'ID'}</a>`;
@@ -733,7 +736,7 @@ ${isi}<footer><a class="logo logo-kaki" href="/${pre}" aria-label="AXTO Museum N
       for (const k of calon) { if (sel % 12 === 0) break; sayap[k].lebar = true; sel += 1; }
     }
     // "One museum. The whole world." — the globe with the museum's halls floating around it
-    const SAYAP_DUNIA = [['collections/', '✦', L('Mahakarya', 'Masterpieces'), '#f3d98b'], ['galleries/', '▦', L('Galeri', 'Galleries'), '#8cc5ff'], ['atelier/', '✎', 'Atelier', '#e7a6c8'], ['al-quran/', '۞', "Al-Qur'an", '#ecd08a'], ['instrumen-suci/', '☾', L('Instrumen Suci', 'Sacred Instruments'), '#9fd3ff'], ['kasir/', '◈', L('Kasir', 'Cashier'), '#f0c27a'], ['buyback/', '↺', 'Buyback', '#b9a4ff'], ['opensea/', '≋', 'OpenSea', '#6fb6ff']].filter(([u]) => u !== 'atelier/' || atelier.length);
+    const SAYAP_DUNIA = [['collections/', '✦', L('Mahakarya', 'Masterpieces'), '#f3d98b'], ['galleries/', '▦', L('Galeri', 'Galleries'), '#8cc5ff'], ['atelier/', '✎', 'Atelier', '#e7a6c8'], ['salon/', '❖', 'Salon', '#f1c6a0'], ['al-quran/', '۞', "Al-Qur'an", '#ecd08a'], ['instrumen-suci/', '☾', L('Instrumen Suci', 'Sacred Instruments'), '#9fd3ff'], ['kasir/', '◈', L('Kasir', 'Cashier'), '#f0c27a'], ['buyback/', '↺', 'Buyback', '#b9a4ff'], ['opensea/', '≋', 'OpenSea', '#6fb6ff']].filter(([u]) => (u !== 'atelier/' || atelier.length) && (u !== 'salon/' || salon.length));
     const duniaPilar = [L('Harga tetap, langsung ke dompet Anda', 'A fixed price, straight to your wallet'), L('Bayar dengan USDC atau ETH di Base', 'Pay with USDC or ETH on Base'), L('Jaminan buyback 46,5% bersih', 'A 46.5% net buyback guarantee'), L('Kasir buyback siang dan malam', 'A buyback cashier, day and night'), L('16 bahasa, mengikuti kota Anda', '16 languages, following your city'), L('Tercatat abadi di blockchain', 'Recorded forever on the blockchain')];
     // works beside the globe: three on each side, picked at random (a masterpiece or a living work); the page then keeps
     // changing them one card at a time (bola-klien.mjs)
@@ -852,6 +855,57 @@ ${narasi ? `<p>${esc(narasi)}</p>` : ''}${k.catatan ? `<figure class="catatan-se
   rantai: { standar: 'ERC-721', edisi: edisi(g) },
 })}
 ${lain.length ? `${kepala('', L('Karya lain di galeri ini', 'More from this gallery'), '')}<div class="grid tegak">${lain.map((x) => kartuKaryaAtelier(g, x)).join('')}</div>` : ''}</main>` }), 0.6);
+        });
+      }
+    }
+
+    // ── the AXTO Salon: three halls; the Principal Collection and the Curator's Selection in each ──
+    if (salon.length) {
+      const salonU = (g) => `/${pre}salon/${g.slug}/`;
+      const SIFAT_ID = { Hall: 'Aula', Placement: 'Penempatan', Palette: 'Palet', Mood: 'Suasana', Subject: 'Subjek', Orientation: 'Orientasi', Edition: 'Edisi', Creator: 'Kreator', Year: 'Tahun' };
+      const NILAI_ID = { 'Principal Collection': 'Koleksi Utama', 'Curator’s Selection': 'Pilihan Kurator', Landscape: 'Lanskap', Portrait: 'Potret', Square: 'Persegi', 'Classical Fine Art': 'Fine Art Klasik' };
+      const tempat = (k) => (k.pelukis === 2 ? L('Koleksi Utama', 'Principal Collection') : L('Pilihan Kurator', 'Curator’s Selection'));
+      const kartuSalon = (g, k) => `<a class="kartu muncul" href="${salonU(g)}${k.n}/" data-nama="${esc(`${k.judul[0]} ${k.judul[1]}`.toLowerCase())}" data-grup="${k.pelukis === 2 ? 'utama' : 'kurator'}" data-harga="${k.harga}" data-jumlah="${k.n}"><span class="nomor">Nº ${String(k.n).padStart(4, '0')}</span><div class="bingkai"><img loading="lazy" decoding="async" src="${esc(k.kecil)}" alt="${esc(k.judul[i])}"></div><div class="i"><h3>${esc(k.judul[i])}</h3><p class="kecil ringkas">${esc(k.desk[i])}</p><div class="baris"><span class="harga">${U(k.harga)}</span><span class="lencana">1/1</span></div></div></a>`;
+      const sayapSalon = (g, grup, judul, ket) => {
+        const xs = g.karya.filter((k) => (grup === 'utama' ? k.pelukis === 2 : k.pelukis !== 2));
+        return `<section class="sayap-salon">${kepala('', judul, ket)}${xs.length ? `<div class="grid tegak">${xs.map((k) => kartuSalon(g, k)).join('')}</div>` : `<p class="segera">${L('Karya pertama di sayap ini segera dipamerkan.', 'The first work in this wing will be on view shortly.')}</p>`}</section>`;
+      };
+      const hargaSalon = salon.flatMap((g) => g.karya.map((k) => k.harga));
+      const pitaSalon = (xs) => `<div class="pita">${xs.map(([v, n]) => `<div><b>${v}</b><small>${n}</small></div>`).join('')}</div>`;
+      const kartuAula = (g) => { const k = g.karya[0]; return `<a class="kartu muncul" href="${salonU(g)}"><div class="bingkai">${k ? `<img loading="lazy" decoding="async" src="${esc(k.kecil)}" alt="${esc(g.nama[i])}">` : '<span class="permata"></span>'}</div><div class="i"><h3>${esc(g.nama[i])}</h3><p class="kecil">${esc(g.tema[i])}</p><div class="baris"><span class="harga">${U(g.harga[0])} – ${U(g.harga[1])}</span><span class="lencana">${A(g.karya.length)} ${L('karya', 'works')}</span></div></div></a>`; };
+      tulis(b, 'salon/', halaman({ b, jalur: 'salon/', judul: L('Salon AXTO — Karya 1/1 Fine Art Klasik, Conceptual Art & Digital Cinematic Art', 'The AXTO Salon — One-of-One Classical Fine Art, Conceptual Art & Digital Cinematic Art'), desk: L('Tiga aula karya satu-satunya: potret bangsawan dan kemegahan sejarah, gagasan konseptual yang dalam, dan dunia sinematik peradaban manusia — $100.000 hingga $10.000.000 per karya.', 'Three halls of one-of-one works: noble portraits and historic grandeur, deep conceptual ideas, and cinematic worlds of human civilisation — $100,000 to $10,000,000 per work.'), gambar: salon.find((g) => g.karya[0])?.karya[0].sedang,
+        ld: { '@context': 'https://schema.org', '@graph': [{ '@type': 'CollectionPage', name: L('Salon AXTO', 'The AXTO Salon'), url: `${SITUS}/${pre}salon/`, numberOfItems: SALON_KARYA }, remah(b, [['AXTO', ''], ['Salon', 'salon/']])] },
+        isi: `<main>${kepala(L('Salon AXTO', 'The AXTO Salon'), L('Tiga Aula Karya Satu-satunya', 'Three Halls of One-of-One Works'), L('Setiap karya hanya ada satu (1/1), lengkap dengan narasi kurator, sifat, dan data rantainya. Di setiap aula, Koleksi Utama menempati dinding tengah dan Pilihan Kurator menempati sayap samping.', 'Every work exists once (1/1), with the curator’s narrative, its traits and its chain data. In every hall the Principal Collection holds the central wall and the Curator’s Selection the side wing.'), 'h1')}
+${pitaSalon([[A(salon.length), L('Aula', 'Halls')], [A(SALON_KARYA), L('Karya 1/1', 'One-of-one works')], [hargaSalon.length ? U(Math.min(...hargaSalon)) : U(100000), L('Mulai', 'From')], ['2,5%', L('Fee kreator', 'Creator fee')], [P(bersih(100000)), L('Buyback bersih', 'Net buyback')]])}
+<div class="grid aula-salon">${salon.map(kartuAula).join('')}</div>
+<p class="penafian">${L('Karya Salon dipesan melalui Portal Member. Kurator AXTO menghubungi Anda untuk penyelesaian dan pengiriman karya ke dompet Anda di jaringan Base. Fee kreator 2,5% berlaku pada setiap penjualan kembali. Jaminan buyback mengikuti ketentuan program buyback AXTO.', 'Salon works are reserved through the Member Portal. An AXTO curator contacts you to complete the purchase and deliver the work to your wallet on Base. A 2.5% creator fee applies to every resale. The buyback guarantee follows the AXTO buyback programme terms.')}</p></main>` }), 0.8);
+      for (const g of salon) {
+        tulis(b, `salon/${g.slug}/`, halaman({ b, jalur: `salon/${g.slug}/`, judul: `${g.nama[i]} — Salon AXTO`, desk: g.tema[i], gambar: g.karya[0]?.sedang,
+          ld: { '@context': 'https://schema.org', '@graph': [{ '@type': 'CollectionPage', name: g.nama[i], description: g.tema[i], url: `${SITUS}${salonU(g)}`, numberOfItems: g.karya.length }, remah(b, [['AXTO', ''], ['Salon', 'salon/'], [g.nama[i], `salon/${g.slug}/`]])] },
+          isi: `<main><p class="jejak"><a href="/${pre}salon/">Salon</a></p>${kepala(L('Salon AXTO', 'The AXTO Salon'), esc(g.nama[i]), esc(g.tema[i]), 'h1')}
+${pitaSalon([[A(g.karya.length), L('Karya 1/1', 'One-of-one works')], [`${U(g.harga[0])} – ${U(g.harga[1])}`, L('Rentang harga', 'Price range')], ['1/1', L('Edisi', 'Edition')], ['2,5%', L('Fee kreator', 'Creator fee')]])}
+${sayapSalon(g, 'utama', L('Koleksi Utama', 'Principal Collection'), L('Dinding tengah aula.', 'The hall’s central wall.'))}
+${sayapSalon(g, 'kurator', L('Pilihan Kurator', 'Curator’s Selection'), L('Sayap samping aula.', 'The hall’s side wing.'))}</main>` }), 0.7);
+        g.karya.forEach((k, n) => {
+          const jalur = `salon/${g.slug}/${k.n}/`;
+          const sblm = g.karya[n + 1], ssdh = g.karya[n - 1];
+          const bb = (k.harga * bersih(k.harga)) / 100;
+          const lain = g.karya.filter((x) => x !== k).slice(0, 4);
+          tulis(b, jalur, halaman({ b, jalur, judul: `${k.judul[i]} — ${g.nama[i]} — Salon AXTO`, desk: k.desk[i], gambar: k.sedang,
+            ld: { '@context': 'https://schema.org', '@graph': [{ '@type': 'VisualArtwork', name: k.judul[i], description: k.desk[i], image: SITUS + k.besar, thumbnailUrl: SITUS + k.kecil, artform: g.nama[1], artEdition: 1, width: { '@type': 'QuantitativeValue', value: k.lebar, unitCode: 'E37' }, height: { '@type': 'QuantitativeValue', value: k.tinggi, unitCode: 'E37' }, creator: { '@id': `${SITUS}/#org` }, isPartOf: g.nama[i], url: `${SITUS}/${pre}${jalur}`, offers: { '@type': 'Offer', price: k.harga, priceCurrency: 'USD', availability: 'https://schema.org/PreOrder', url: `${SITUS}/${pre}${jalur}` } }, remah(b, [['AXTO', ''], ['Salon', 'salon/'], [g.nama[i], `salon/${g.slug}/`], [k.judul[i], jalur]])] },
+            isi: `<main><p class="jejak"><a href="/${pre}salon/">Salon</a> · <a href="${salonU(g)}">${esc(g.nama[i])}</a></p><div class="detail"><div class="pigura muncul atelier-pigura"><img src="${esc(k.sedang)}" width="${k.lebar}" height="${k.tinggi}" alt="${esc(k.judul[i])}" data-zoom="${esc(k.besar)}" data-judul="${esc(k.judul[i])}"><div class="pigura-alat"><button class="tombol" data-zoom="${esc(k.besar)}" data-judul="${esc(k.judul[i])}">⌕ ${L('Perbesar detail', 'Zoom into the detail')}</button></div></div>
+<div class="plakat"><span class="lencana">1/1 · ${esc(tempat(k))}</span><h1 class="foil">${esc(k.judul[i])}</h1><div class="harga">${U(k.harga)}</div>${duaBayar}
+<div id="bb" style="display:block"><small>${L('Jaminan buyback', 'Buyback guarantee')}</small><b>${U(bb, 2)}</b> <span class="kecil">${L('diterima bersih', 'net to you')} · ${P(bersih(k.harga))} ${L('dari harga perdana', 'of the first price')}</span></div>
+<p>${esc(k.narasi[i])}</p>
+<p class="kecil">✓ ${L(`Terdaftar di axto.io sejak ${new Date(`${k.listing?.axto ?? k.dibuat.slice(0, 10)}T00:00:00Z`).toLocaleDateString('id-ID', { dateStyle: 'long', timeZone: 'UTC' })}`, `Listed on axto.io since ${new Date(`${k.listing?.axto ?? k.dibuat.slice(0, 10)}T00:00:00Z`).toLocaleDateString('en-US', { dateStyle: 'long', timeZone: 'UTC' })}`)}</p>
+<div class="pesan-karya" data-pesan="salon/${g.slug}/${k.n}" data-judul="${esc(k.judul[1])}" data-lang="${b}"><button class="tombol isi" type="button">${L('Reservasi karya ini', 'Reserve this work')}</button><p class="kecil" hidden></p></div>
+<p class="segera">${L('Reservasi tercatat di Portal Member Anda. Kurator AXTO menghubungi Anda untuk penyelesaian, lalu karya dikirim langsung ke dompet Anda.', 'Your reservation is recorded in your Member Portal. An AXTO curator contacts you to complete it, then the work is sent straight to your wallet.')}</p>
+<p class="jejak atelier-nav">${sblm ? `<a href="${salonU(g)}${sblm.n}/">← ${esc(sblm.judul[i])}</a>` : '<span></span>'}${ssdh ? `<a href="${salonU(g)}${ssdh.n}/">${esc(ssdh.judul[i])} →</a>` : ''}</p></div></div>${rincian({
+  sifat: (k.sifat || []).map(([t, v]) => [b === 'id' ? SIFAT_ID[t] ?? t : t, b === 'id' ? NILAI_ID[v] ?? v : v]),
+  tentang: { judul: L(`Tentang ${g.nama[i]}`, `About ${g.nama[i]}`), teks: `${g.tema[i]} ${L('Setiap karya Salon hanya ada satu, dengan fee kreator 2,5% pada setiap penjualan kembali.', 'Every Salon work exists once, with a 2.5% creator fee on every resale.')}`, tautan: [[salonU(g), L('Semua karya aula ini', 'Every work in this hall')], [`/${pre}salon/`, 'Salon'], [`/${pre}buyback/`, L('Jaminan buyback', 'Buyback guarantee')]] },
+  rantai: { standar: 'ERC-721', edisi: '1/1', ...(k.rantai?.kontrak ? { alamat: k.rantai.kontrak, id: k.rantai.id } : {}) },
+})}
+${lain.length ? `${kepala('', L('Karya lain di aula ini', 'More from this hall'), '')}<div class="grid tegak">${lain.map((x) => kartuSalon(g, x)).join('')}</div>` : ''}</main>` }), 0.6);
         });
       }
     }

@@ -358,7 +358,10 @@ const { bangun } = await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'situs
 // the founder's atelier: pictures enlarged for deep zoom (cached between runs)
 let atelier = { galeri: [] };
 try { atelier = await (await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'atelier.mjs')).href)).siapkanAtelier({ AKAR, KELUAR, SIMPAN, tulisBerkas }); } catch (e) { console.log(`::warning::atelier: ${String(e?.message || e).slice(0, 120)}`); }
-const hasil = await bangun({ katalog, gen: daftar(), GALERI, KELUAR, SITUS, tulisBerkas, meta, harga, CSS, pasar, mushaf, kitabHadits, atelier });
+// the AXTO Salon: one-of-one works in three halls (empty halls still get their pages)
+let salon = { aula: [] };
+try { salon = await (await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'salon.mjs')).href)).siapkanSalon({ KELUAR, SIMPAN, tulisBerkas }); } catch (e) { console.log(`::warning::salon: ${String(e?.message || e).slice(0, 120)}`); }
+const hasil = await bangun({ katalog, gen: daftar(), GALERI, KELUAR, SITUS, tulisBerkas, meta, harga, CSS, pasar, mushaf, kitabHadits, atelier, salon });
 // the museum emblem: the round badge in the sizes the pages use, the favicon and the app icons
 try {
   const { buatIkon } = await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'lambang.mjs')).href);
@@ -379,5 +382,5 @@ const h = createHash('sha256');
 const jalan = (d) => readdirSync(d).sort().forEach((f) => { const p = join(d, f); statSync(p).isDirectory() ? jalan(p) : h.update(f).update(readFileSync(p)); });
 jalan(KELUAR);
 const hash = h.digest('hex').slice(0, 16);
-if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `hash=${hash}\nbaru=${unduhBaru + (atelier.baru || 0)}\n`);
+if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `hash=${hash}\nbaru=${unduhBaru + (atelier.baru || 0) + (salon.baru || 0)}\n`);
 console.log(`museum: ${hasil.halaman} pages, ${hasil.karya} masterpieces (${hasil.tersedia} available) → ${KELUAR} · hash ${hash}`);

@@ -1,0 +1,50 @@
+name: AXTO Salon
+
+# Once a day, after the free daily allocation resets (00:00 UTC): the curator designs new one-of-one works for the three
+# halls, paints what the free allocation allows (stopping below it), and the museum is rebuilt so new works are on view.
+on:
+  schedule:
+    - cron: '37 0 * * *'
+  workflow_dispatch:
+    inputs:
+      uji:
+        description: 'Dry run, nothing saved (1/0)'
+        default: '0'
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: axto-salon
+  cancel-in-progress: false
+
+jobs:
+  kurator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Image tools
+        run: npm i --prefix /tmp/sharp sharp@0.33.5 --no-audit --no-fund --silent
+      - name: Curate and paint
+        id: kurator
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+          CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+          LAMA: ${{ secrets.CF_LAMA_ACCOUNT_ID }}
+          SHARP_DIR: /tmp/sharp
+          UJI: ${{ inputs.uji || '0' }}
+        run: |
+          # owner, 8 Dec 2026: the new axto account only; never the old account
+          if [ -n "$LAMA" ] && [ "$CLOUDFLARE_ACCOUNT_ID" = "$LAMA" ]; then echo "::error::old account — stopping"; exit 1; fi
+          node ops/studio/mesin.mjs
+      - name: Put the new works on view
+        if: steps.kurator.outputs.baru != '' && steps.kurator.outputs.baru != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/axto-statis.yml/dispatches" -f ref="${{ github.event.repository.default_branch }}" -f "inputs[domain]=tidak"
