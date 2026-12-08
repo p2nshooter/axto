@@ -1,0 +1,282 @@
+/**
+ * Salon studio engine — the curator (owner, 8 Dec 2026). Every day, inside the FREE daily allocation of the account in
+ * CLOUDFLARE_ACCOUNT_ID only, it
+ *   1. reads the account's REAL usage of the day (GraphQL aiInferenceAdaptiveGroups) together with the shared ledger the
+ *      engine keeps in storage, and stops below BATAS_NEURON (default 9,000 of the 10,000 free; reset 00:00 UTC);
+ *   2. reads what the partner painter reported about its own free allocation, and plans that many works for it;
+ *   3. analyses each hall and designs new one-of-one works: title, concept, narrative and description (Indonesian and
+ *      English), visual brief, traits and a price between $100,000 and $10,000,000 with its reasoning;
+ *   4. paints its own share — and the partner's unpainted share from earlier days — while its own allocation lasts;
+ *   5. writes every finished work (images, metadata, catalogue) and asks the site to publish, so the work appears on
+ *      axto.io listed and priced without any further command.
+ * Works are original: no artist names, no "in the style of", no brands, characters or real people; every brief is checked
+ * and redesigned once when it fails. The creator is always AXTO. Nothing secret is printed.
+ */
+import { createRequire } from 'node:module';
+import { cariGudang } from './gudang.mjs';
+import { join } from 'node:path';
+
+const A = { acc: process.env.CLOUDFLARE_ACCOUNT_ID, email: process.env.CLOUDFLARE_EMAIL, key: process.env.CLOUDFLARE_API_KEY };
+const H = { 'X-Auth-Email': A.email, 'X-Auth-Key': A.key };
+let GUDANG = '';
+const AWALAN = (process.env.STUDIO_PREFIX || 'studio').replace(/\/+$/, '');
+const BATAS = Math.min(Number(process.env.BATAS_NEURON || 9000), 9000);
+const UJI = process.env.UJI === '1';
+const MAKS_LUKIS = Number(process.env.MAKS_LUKIS || 40);
+const MODEL_TEKS = '@cf/google/gemma-4-26b-a4b-it';
+const MODEL_LUKIS = '@cf/black-forest-labs/flux-2-klein-9b';
+// neurons: text ≈ 9,091 in / 27,273 out per million tokens (rounded up ~10 %); painting ≤ 1 MP ≈ 1,364 (budget 1,450)
+const TARIF_TEKS = [10_000, 30_000];
+const NEURON_LUKIS = 1450;
+const NEURON_RANCANG = 120;
+const MITRA_BAWAAN = 6; // the partner painter's daily share until it reports its own allocation
+const hariIni = () => new Date().toISOString().slice(0, 10);
+const log = (s) => console.log(s);
+
+export const AULA = [
+  {
+    slug: 'fine-art-klasik', nama: ['Fine Art Klasik', 'Classical Fine Art'],
+    tema: ['Potret bangsawan, sejarah, kemegahan, dan filosofi kehidupan.', 'Portraits of nobility, history, grandeur and the philosophy of life.'],
+    arah: 'museum-grade classical oil painting: masterful chiaroscuro, layered glazes, visible brushwork, rich varnished depth; invented noble figures, historic grandeur, allegories of time, virtue and mortality; regal interiors, heavy drapery, gilded details',
+    ukuran: [832, 1216], harga: [250_000, 10_000_000],
+  },
+  {
+    slug: 'conceptual-art', nama: ['Conceptual Art', 'Conceptual Art'],
+    tema: ['Karya sederhana dengan gagasan intelektual yang mendalam.', 'Simple works carrying a deep intellectual idea.'],
+    arah: 'museum-grade conceptual art: one striking, simple visual idea; minimal composition, generous negative space, precise materials and light; a single object or gesture that makes the viewer think about time, value, identity, memory or freedom',
+    ukuran: [1024, 1024], harga: [100_000, 6_000_000],
+  },
+  {
+    slug: 'digital-cinematic-art', nama: ['Digital Cinematic Art', 'Digital Cinematic Art'],
+    tema: ['Dunia imajinatif, sejarah peradaban, dan masa depan manusia.', 'Imagined worlds, the history of civilisation and the future of humankind.'],
+    arah: 'museum-grade cinematic digital painting: epic scale, dramatic volumetric light, atmospheric depth, a single decisive moment; lost civilisations, monumental architecture, the future of humankind among the stars, invented worlds',
+    ukuran: [1216, 832], harga: [150_000, 8_000_000],
+  },
+];
+
+// names and phrases that would copy someone else or invite a claim (every text field), and what a picture must not show
+const NAMA = new RegExp([
+  'in the style of', 'style of', 'inspired by', '\\bà la\\b', 'homage to',
+  'rembrandt', 'vermeer', 'caravaggio', 'da vinci', 'leonardo', 'michelangelo', 'raphael', 'titian', 'vel[aá]zquez', '\\bgoya\\b', 'rubens', 'van eyck', 'hieronymus', 'bruegel', 'j\\.?\\s?m\\.?\\s?w\\.? turner', 'constable',
+  '\\bmonet\\b', '\\bmanet\\b', 'renoir', '\\bdegas\\b', 'c[eé]zanne', 'van gogh', 'gauguin', 'seurat', 'klimt', 'schiele', '\\bmunch\\b', 'picasso', 'matisse', '\\bdal[ií]\\b', 'magritte', '\\bmir[oó]\\b', 'kandinsky',
+  'mondrian', 'malevich', 'rothko', 'pollock', 'warhol', 'lichtenstein', 'hockney', 'basquiat', 'keith haring', '\\bkoons\\b', 'damien hirst', 'banksy', 'kusama', 'ai weiwei', 'beeple', 'hokusai', 'hiroshige',
+  'frida', 'diego rivera', "o'keeffe", 'edward hopper', 'wyeth', 'singer sargent', 'whistler', 'ingres', 'delacroix', 'g[eé]ricault', 'caspar david', 'bouguereau', '\\bmucha\\b', 'moebius', '\\bgiger\\b', 'frazetta',
+  'rutkowski', 'syd mead', 'beksi[nń]ski', 'raden saleh', 'affandi', 'basuki abdullah', 'artstation', 'unreal engine',
+  'disney', 'pixar', 'marvel', 'dc comics', 'star wars', 'pok[eé]mon', 'harry potter', 'ghibli', 'nintendo', 'batman', 'superman', 'spider-?man', 'mickey', 'barbie', '\\blego\\b',
+  'prophet', '\\bnabi\\b', 'muhammad', 'jesus', '\\bchrist\\b', 'buddha', 'virgin mary',
+].join('|'), 'i');
+const GAMBAR = /\b(nude|naked|nudity|gore|gory|corpse)\b/i;
+
+// ───────────────────────────── storage ─────────────────────────────
+const alamat = (key) => `https://api.cloudflare.com/client/v4/accounts/${A.acc}/r2/buckets/${GUDANG}/objects/${encodeURIComponent(`${AWALAN}/${key}`)}`;
+async function simpan(key, isi, jenis) {
+  if (UJI) return;
+  for (let i = 0; i < 5; i += 1) {
+    const r = await fetch(alamat(key), { method: 'PUT', headers: { ...H, 'content-type': jenis }, body: isi, signal: AbortSignal.timeout(90_000) }).catch(() => null);
+    if (r?.ok) return;
+    await new Promise((s) => setTimeout(s, 1500 * (i + 1)));
+  }
+  throw new Error(`storage put failed: ${key}`);
+}
+async function baca(key) {
+  for (let i = 0; i < 4; i += 1) {
+    const r = await fetch(alamat(key), { headers: H, signal: AbortSignal.timeout(60_000) }).catch(() => null);
+    if (r?.ok) return Buffer.from(await r.arrayBuffer());
+    if (r?.status === 404) return null;
+    await new Promise((s) => setTimeout(s, 1000 * (i + 1)));
+  }
+  return null;
+}
+const bacaJson = async (key, awal) => { const b = await baca(key); try { return b ? JSON.parse(b.toString('utf8')) : awal; } catch { return awal; } };
+
+// ───────────────────────────── free allocation ─────────────────────────────
+async function neuronNyata() {
+  const q = 'query($a:String!,$d:Date!){viewer{accounts(filter:{accountTag:$a}){aiInferenceAdaptiveGroups(limit:1000,filter:{date:$d}){sum{totalNeurons}}}}}';
+  const r = await fetch('https://api.cloudflare.com/client/v4/graphql', { method: 'POST', headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify({ query: q, variables: { a: A.acc, d: hariIni() } }), signal: AbortSignal.timeout(30_000) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.errors?.length || !j.data) throw new Error(`usage query ${r.status}`);
+  return (j.data.viewer.accounts[0]?.aiInferenceAdaptiveGroups ?? []).reduce((n, x) => n + Number(x.sum?.totalNeurons ?? 0), 0);
+}
+const jatah = { hari: '', nyata: 0, kini: 0, habis: false };
+async function segarkan() {
+  const d = hariIni();
+  if (jatah.hari !== d) Object.assign(jatah, { hari: d, nyata: 0, kini: 0, habis: false });
+  const buku = await bacaJson(`neuron/${d}.json`, {});
+  const n = await neuronNyata();
+  jatah.nyata = Math.max(n, Number(buku.kurator || 0), jatah.nyata + jatah.kini);
+  jatah.kini = 0;
+  await simpan(`neuron/${d}.json`, JSON.stringify({ ...buku, kurator: Math.round(jatah.nyata), diperbarui: new Date().toISOString() }), 'application/json');
+}
+const cukup = (butuh) => !jatah.habis && jatah.nyata + jatah.kini + butuh <= BATAS;
+
+// ───────────────────────────── text & painting ─────────────────────────────
+async function tanya(messages, max_tokens) {
+  if (!cukup(NEURON_RANCANG)) throw new Error('free allocation reached');
+  const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${A.acc}/ai/run/${MODEL_TEKS}`, { method: 'POST', headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify({ messages, max_tokens, temperature: 0.85 }), signal: AbortSignal.timeout(180_000) });
+  const j = await r.json().catch(() => ({}));
+  if (!j.success) {
+    const m = (j.errors ?? []).map((e) => `${e.code} ${e.message}`).join('; ') || `HTTP ${r.status}`;
+    if (/4006|daily free allocation|neurons/i.test(m)) jatah.habis = true;
+    throw new Error(m.slice(0, 200));
+  }
+  const res = j.result ?? {};
+  let teks = res.response ?? res.choices?.[0]?.message?.content ?? '';
+  if (teks && typeof teks === 'object') teks = JSON.stringify(teks);
+  teks = String(teks ?? '');
+  const u = res.usage ?? {};
+  const masuk = Number(u.prompt_tokens ?? 0) || Math.ceil(JSON.stringify(messages).length / 3.2);
+  const keluar = Number(u.completion_tokens ?? 0) || Math.ceil(teks.length / 3.2);
+  jatah.kini += (masuk * TARIF_TEKS[0] + keluar * TARIF_TEKS[1]) / 1e6;
+  return teks;
+}
+function jsonDari(teks) {
+  const m = /\{[\s\S]*\}/.exec(String(teks).replace(/```(?:json)?/g, ''));
+  if (!m) throw new Error('reply is not JSON');
+  return JSON.parse(m[0]);
+}
+async function lukis(prompt, [w, h]) {
+  if (!cukup(NEURON_LUKIS)) throw new Error('free allocation reached');
+  const f = new FormData();
+  f.append('prompt', prompt);
+  f.append('width', String(w));
+  f.append('height', String(h));
+  const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${A.acc}/ai/run/${MODEL_LUKIS}`, { method: 'POST', headers: H, body: f, signal: AbortSignal.timeout(180_000) });
+  jatah.kini += NEURON_LUKIS;
+  const jenis = r.headers.get('content-type') || '';
+  if (r.ok && jenis.startsWith('image/')) return Buffer.from(await r.arrayBuffer());
+  const j = await r.json().catch(() => ({}));
+  if (j.result?.image) return Buffer.from(j.result.image, 'base64');
+  const m = (j.errors ?? []).map((e) => `${e.code} ${e.message}`).join('; ') || `HTTP ${r.status}`;
+  if (/4006|daily free allocation|neurons/i.test(m)) jatah.habis = true;
+  throw new Error(m.slice(0, 200));
+}
+
+// ───────────────────────────── design ─────────────────────────────
+const bulat = (x) => (x >= 1_000_000 ? Math.round(x / 50_000) * 50_000 : Math.round(x / 5_000) * 5_000);
+export function hargaWajar(x, [lo, hi]) {
+  const n = Number(String(x).replace(/[^0-9.]/g, ''));
+  return bulat(Math.min(hi, Math.max(lo, Number.isFinite(n) && n > 0 ? n : lo * 2)));
+}
+export const melanggar = (r) => [r.title_en, r.title_id, r.prompt, r.narrative_en, r.narrative_id, r.subject, r.description_en].some((t) => NAMA.test(String(t ?? ''))) || GAMBAR.test(String(r.prompt ?? ''));
+
+async function rancang(aula, judulAda, pelukis) {
+  const sistem = 'You are the chief curator of AXTO, a museum of one-of-one fine art. You analyse the collection, then design new original works of the highest museum quality, write their story with restraint and depth, and set prices the way a major auction house would. You never imitate or name any artist, school leader, brand, character or real person, and never ask for text, letters, logos or signatures in an image.';
+  const minta = `Hall: ${aula.nama[1]} — ${aula.tema[1]}
+Artistic direction: ${aula.arah}.
+Works already in this hall (do not repeat their subject or idea): ${judulAda.slice(-60).join(' · ') || 'none yet'}.
+Placement: ${pelukis === 2 ? 'the hall\'s Principal Collection' : 'the Curator\'s Selection'}.
+
+Design ONE new original work. Return ONLY JSON:
+{"title_en": "...", "title_id": "...", "subject": "a few words", "concept_en": "one sentence: the idea", "narrative_en": "180-230 words, museum wall-text quality, no invented facts or people", "narrative_id": "the same narrative in natural Indonesian", "description_en": "one sentence, 120-180 characters", "description_id": "the same in Indonesian", "prompt": "a precise visual brief for the painting, 60-120 words: subject, composition, light, palette, texture and mood; invented figures only; no text, letters or signatures", "medium": "e.g. oil on canvas", "palette": "three or four colours", "mood": "one or two words", "era": "the world or period depicted", "price_usd": number between ${aula.harga[0]} and ${aula.harga[1]}, "price_reason_en": "one sentence"}`;
+  for (let i = 0; i < 2; i += 1) {
+    const r = jsonDari(await tanya([{ role: 'system', content: sistem }, { role: 'user', content: i ? `${minta}\n\nIMPORTANT: your previous design named an artist, brand, character, real person or sacred figure, or asked for text. Design something entirely original.` : minta }], 1800));
+    if (!r.title_en || !r.prompt || !r.narrative_en) continue;
+    if (melanggar(r)) { log(`  design rejected (originality guard): ${String(r.title_en).slice(0, 60)}`); continue; }
+    if (judulAda.some((t) => t.toLowerCase() === String(r.title_en).toLowerCase())) continue;
+    return r;
+  }
+  throw new Error('no original design after two attempts');
+}
+
+// ───────────────────────────── finish a work ─────────────────────────────
+let sharp = null;
+const muatSharp = () => (sharp ??= createRequire(join(process.env.SHARP_DIR || '/tmp/sharp', 'x.js'))('sharp'));
+async function selesaikan(k, gambar) {
+  const s = muatSharp();
+  const info = await s(gambar).metadata();
+  if (gambar.length < 40_000 || !info.width) throw new Error(`empty image (${gambar.length} B)`);
+  const besar = await s(gambar).webp({ quality: 90 }).toBuffer();
+  const sedang = await s(gambar).resize({ width: info.width >= info.height ? 1000 : undefined, height: info.width < info.height ? 1000 : undefined }).webp({ quality: 84 }).toBuffer();
+  const kecil = await s(gambar).resize({ width: info.width >= info.height ? 480 : undefined, height: info.width < info.height ? 480 : undefined }).webp({ quality: 78 }).toBuffer();
+  const asli = await s(gambar).png().toBuffer();
+  const dasar = `karya/${k.n}`;
+  await simpan(`${dasar}/asli.png`, asli, 'image/png');
+  await simpan(`${dasar}/besar.webp`, besar, 'image/webp');
+  await simpan(`${dasar}/sedang.webp`, sedang, 'image/webp');
+  await simpan(`${dasar}/kecil.webp`, kecil, 'image/webp');
+  Object.assign(k, { lebar: info.width, tinggi: info.height, status: 'pajang', dilukis: new Date().toISOString(), listing: { axto: hariIni() } });
+  const aula = AULA.find((x) => x.slug === k.aula);
+  const meta = {
+    name: k.judul[1], description: `${k.narasi[1]}\n\n${aula.nama[1]} · AXTO Salon · 1/1`, image: `https://axto.io/media/salon/${k.n}-besar.webp`,
+    external_url: `https://axto.io/en/salon/${k.aula}/${k.n}/`, created_by: 'AXTO', seller_fee_basis_points: 250,
+    attributes: k.sifat.map(([trait_type, value]) => ({ trait_type, value })),
+  };
+  await simpan(`${dasar}/meta.json`, JSON.stringify(meta, null, 2), 'application/json');
+}
+
+async function utama() {
+  GUDANG = await cariGudang(A);
+  if (!A.acc || !A.email || !A.key || !GUDANG) { log('account or storage not configured — nothing made'); return; }
+  await segarkan();
+  log(`free allocation today: ${Math.round(jatah.nyata)} of ${BATAS} neurons used`);
+  const katalog = await bacaJson('katalog.json', { karya: [] });
+  const mitra = await bacaJson('jatah-mitra.json', null);
+  const kapasitasMitra = mitra?.tanggal === hariIni() ? Math.max(0, Number(mitra.kapasitas ?? 0)) : mitra ? Math.max(0, Math.floor((Number(mitra.batas ?? 9000)) / NEURON_LUKIS)) : MITRA_BAWAAN;
+  log(`partner painter: ${mitra ? `reported ${mitra.tanggal} — ${Math.round(mitra.terpakai ?? 0)} of ${mitra.batas ?? '?'} neurons` : 'no report yet'} · its share today ${kapasitasMitra} work(s)`);
+  const n0 = katalog.karya.reduce((m, k) => Math.max(m, k.n), 0);
+  let n = n0, dibuat = 0, dilukis = 0, gagal = 0;
+  const simpanKatalog = () => simpan('katalog.json', JSON.stringify({ ...katalog, diperbarui: new Date().toISOString() }), 'application/json');
+
+  // 1. designs for the partner painter, up to its share of today (unpainted older ones count against it)
+  const antreMitra = katalog.karya.filter((k) => k.status === 'rancangan' && k.pelukis === 2).length;
+  const rancangMitra = Math.max(0, kapasitasMitra - antreMitra);
+  // 2. the curator's own works: what the allocation leaves after the partner's designs
+  const urutan = [];
+  for (let i = 0; i < rancangMitra; i += 1) urutan.push(2);
+  const sendiri = Math.max(0, Math.floor((BATAS - jatah.nyata - rancangMitra * NEURON_RANCANG) / (NEURON_LUKIS + NEURON_RANCANG)));
+  for (let i = 0; i < Math.min(sendiri, MAKS_LUKIS); i += 1) urutan.push(3);
+  log(`plan: ${rancangMitra} design(s) for the partner, up to ${Math.min(sendiri, MAKS_LUKIS)} work(s) painted here`);
+
+  for (const [i, pelukis] of urutan.entries()) {
+    const aula = AULA[(n + i) % AULA.length];
+    if (!cukup(NEURON_RANCANG + (pelukis === 3 ? NEURON_LUKIS : 0))) { log('free allocation reached — stopping; resumes after 00:00 UTC'); break; }
+    try {
+      const judulAda = katalog.karya.filter((k) => k.aula === aula.slug).map((k) => k.judul[1]);
+      const r = await rancang(aula, judulAda, pelukis);
+      n += 1;
+      const ukuran = aula.ukuran;
+      const k = {
+        n, aula: aula.slug, pelukis, status: 'rancangan', dibuat: new Date().toISOString(),
+        judul: [String(r.title_id || r.title_en).trim(), String(r.title_en).trim()],
+        desk: [String(r.description_id || r.description_en).trim().slice(0, 200), String(r.description_en).trim().slice(0, 200)],
+        narasi: [String(r.narrative_id || r.narrative_en).trim(), String(r.narrative_en).trim()],
+        konsep: String(r.concept_en ?? '').trim(), brief: String(r.prompt).trim(),
+        harga: hargaWajar(r.price_usd, aula.harga), alasanHarga: String(r.price_reason_en ?? '').trim(), ukuran,
+        sifat: [['Hall', aula.nama[1]], ['Placement', pelukis === 2 ? 'Principal Collection' : 'Curator’s Selection'], ['Medium', String(r.medium ?? '').slice(0, 60)], ['Palette', String(r.palette ?? '').slice(0, 80)], ['Mood', String(r.mood ?? '').slice(0, 40)], ['Era', String(r.era ?? '').slice(0, 60)], ['Subject', String(r.subject ?? '').slice(0, 60)], ['Orientation', ukuran[0] > ukuran[1] ? 'Landscape' : ukuran[0] < ukuran[1] ? 'Portrait' : 'Square'], ['Edition', '1/1'], ['Creator', 'AXTO'], ['Year', String(new Date().getUTCFullYear())]].filter(([, v]) => v),
+      };
+      katalog.karya.push(k);
+      dibuat += 1;
+      log(`+ designed Nº ${n} · ${aula.nama[1]} · ${pelukis === 2 ? 'partner' : 'curator'} · "${k.judul[1]}" · $${k.harga.toLocaleString('en-US')}`);
+      if (pelukis === 3) {
+        await selesaikan(k, await lukis(`${k.brief} ${aula.arah}. Museum masterpiece, exquisite detail, no text, no letters, no signature, no watermark, no frame.`, ukuran));
+        dilukis += 1;
+        log(`  painted Nº ${n} (${k.lebar}×${k.tinggi})`);
+      }
+      await simpanKatalog();
+    } catch (e) {
+      gagal += 1;
+      log(`  ✗ ${String(e.message).slice(0, 160)}`);
+      if (jatah.habis || gagal >= 5) break;
+    }
+    if ((i + 1) % 4 === 0) await segarkan().catch(() => {});
+  }
+
+  // 3. help the partner: its designs from earlier days still unpainted, while this allocation lasts
+  for (const k of katalog.karya.filter((x) => x.status === 'rancangan' && x.pelukis === 2 && x.dibuat.slice(0, 10) < hariIni())) {
+    if (!cukup(NEURON_LUKIS)) break;
+    const aula = AULA.find((x) => x.slug === k.aula);
+    try {
+      await selesaikan(k, await lukis(`${k.brief} ${aula.arah}. Museum masterpiece, exquisite detail, no text, no letters, no signature, no watermark, no frame.`, k.ukuran));
+      k.pelukis = 3; k.dibantu = true;
+      k.sifat = k.sifat.map(([t, v]) => (t === 'Placement' ? [t, 'Curator’s Selection'] : [t, v]));
+      dilukis += 1;
+      log(`  helped: painted the partner's Nº ${k.n}`);
+      await simpanKatalog();
+    } catch (e) { log(`  ✗ help Nº ${k.n}: ${String(e.message).slice(0, 160)}`); if (jatah.habis) break; }
+  }
+  await segarkan().catch(() => {});
+  log(`done: ${dibuat} designed · ${dilukis} painted · ${gagal} failed · allocation ≈ ${Math.round(jatah.nyata)} of ${BATAS} · works in the salon: ${katalog.karya.filter((k) => k.status === 'pajang').length}`);
+  if (process.env.GITHUB_OUTPUT) (await import('node:fs')).appendFileSync(process.env.GITHUB_OUTPUT, `baru=${dilukis}\n`);
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) await utama();
