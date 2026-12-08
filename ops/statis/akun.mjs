@@ -2,9 +2,9 @@
  * axto.io member and admin portal (/api/akun/*), part of the site's function (_worker.js).
  *
  * Members sign up and sign in with e-mail and password or with their wallet (a signed message, no transaction), link
- * their wallets, and see their works and buyback status. The admin desk opens from the logo; the admin signs in with the
- * same admin account as ulyah.com (password + 2FA code, checked by ulyah.com) or with the wallet that owns the museum's
- * collections on chain. Records live in the site's private R2 bucket (binding ANGGOTA): one JSON object per document,
+ * their wallets, and see their works and buyback status. The admin desk opens from the logo; the admin signs in with
+ * axto.io's own admin account (e-mail, password and a code from axto.io's own 2FA key, all checked here) or with the
+ * wallet that owns the museum's collections on chain. Records live in the site's private R2 bucket (binding ANGGOTA): one JSON object per document,
  * unique values claimed with create-once writes, updates by compare-and-swap. No key is stored in the repository: the
  * session key is created once inside the private bucket.
  */
@@ -22,7 +22,6 @@ const sha = async (s) => hex(new Uint8Array(await crypto.subtle.digest('SHA-256'
 const KUKI = 'axto_sesi';
 const SESI_MS = 30 * 86400_000;
 const SESI_ADMIN_MS = 12 * 3600_000;
-const ULYAH = 'https://api.ulyah.com';
 const RPC = ['https://mainnet.base.org', 'https://base-rpc.publicnode.com', 'https://1rpc.io/base'];
 const EMAIL = /^[^\s@<>"']{1,64}@[^\s@<>"']{1,190}\.[a-z]{2,24}$/i;
 const ALAMAT = /^0x[0-9a-fA-F]{40}$/;
@@ -108,7 +107,7 @@ async function periksaTanda(B, host, pesan, tanda) {
   return alamat.toLowerCase();
 }
 
-// ── admin: the wallet that owns the museum's collections on chain, or the ulyah.com admin account ─────────────────
+// ── admin: the wallet that owns the museum's collections on chain, or axto.io's own admin account ──────────────────
 let pemilikKoleksi = { t: 0, set: new Set() };
 async function pemilikRantai(env, origin) {
   if (Date.now() - pemilikKoleksi.t < 10 * 60_000 && pemilikKoleksi.set.size) return pemilikKoleksi.set;
@@ -126,24 +125,67 @@ async function pemilikRantai(env, origin) {
   pemilikKoleksi = { t: Date.now(), set };
   return set;
 }
-async function adminUlyah({ email, sandi, kode }) {
-  if (!/^\d{6}$/.test(String(kode ?? ''))) throw new Error('kode-2fa');
-  const kirim = async (jalur, body) => {
-    const r = await fetch(`${ULYAH}${jalur}`, { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://ulyah.com' }, body: JSON.stringify(body) });
-    let j = {};
-    try { j = await r.json(); } catch {}
-    return { status: r.status, j };
-  };
-  const a = await kirim('/admin/auth/login', { email: String(email).trim(), password: String(sandi) });
-  if (a.status === 429) throw new Error('terlalu-sering');
-  if (a.status === 401) throw new Error(a.j?.code === 'unknown_email' ? 'email' : a.j?.code === 'wrong_password' ? 'sandi' : 'kredensial');
-  if (a.status !== 200) throw new Error('layanan');
-  // 2FA is required: an admin account without it does not open the axto.io desk
-  if (!a.j?.needsTotpCode || !a.j?.pendingToken) throw new Error('wajib-2fa');
-  const b = await kirim('/admin/auth/totp', { pendingToken: a.j.pendingToken, code: String(kode) });
-  if (b.status === 429) throw new Error('terlalu-sering');
-  if (!(b.status === 200 && b.j?.ok)) throw new Error('kode-2fa');
-  return String(email).trim().toLowerCase();
+// axto.io's own admin: e-mail + password (sistem/admin.json) and a code from axto.io's own 2FA key (sistem/admin-2fa.json),
+// both in this private bucket. The first sign-in with a valid code sets the admin e-mail and password; after that all
+// three must match. A code works once. Failed attempts are counted per ten minutes for the whole site.
+const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+const dariB32 = (s) => {
+  let bit = '';
+  for (const ch of String(s).toUpperCase().replace(/[^A-Z2-7]/g, '')) bit += B32.indexOf(ch).toString(2).padStart(5, '0');
+  return Uint8Array.from({ length: Math.floor(bit.length / 8) }, (_, i) => parseInt(bit.slice(i * 8, i * 8 + 8), 2));
+};
+const keB32 = (b) => {
+  let bit = '';
+  for (const x of b) bit += x.toString(2).padStart(8, '0');
+  let s = '';
+  for (let i = 0; i < bit.length; i += 5) s += B32[parseInt(bit.slice(i, i + 5).padEnd(5, '0'), 2)];
+  return s;
+};
+/** TOTP (RFC 6238: SHA-1, 6 digits, 30 s): the time step the code belongs to, or -1. A code typed slowly on a phone
+ *  is still accepted a step late. */
+export async function langkahTotp(rahasia, kode, kini = Date.now()) {
+  const kunciT = dariB32(rahasia);
+  if (kunciT.length < 10 || !/^\d{6}$/.test(String(kode ?? ''))) return -1;
+  const k = await crypto.subtle.importKey('raw', kunciT, { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+  const langkah = Math.floor(kini / 30_000);
+  for (const d of [0, -1, 1, -2]) {
+    const m = new Uint8Array(8);
+    let c = langkah + d;
+    for (let i = 7; i >= 0; i -= 1) { m[i] = c & 0xff; c = Math.floor(c / 256); }
+    const h = new Uint8Array(await crypto.subtle.sign('HMAC', k, m));
+    const o = h[19] & 0xf;
+    const v = (((h[o] & 0x7f) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3]) % 1_000_000;
+    if (String(v).padStart(6, '0') === String(kode)) return langkah + d;
+  }
+  return -1;
+}
+const uriTotp = (rahasia) => `otpauth://totp/${encodeURIComponent('AXTO Museum')}:admin?secret=${rahasia}&issuer=${encodeURIComponent('AXTO Museum')}&algorithm=SHA1&digits=6&period=30`;
+const GAGAL = 'sistem/admin-gagal.json';
+async function catatGagal(B, alasan) {
+  const slot = Math.floor(Date.now() / 600_000);
+  try { const g = await baca(B, GAGAL); await B.put(GAGAL, JSON.stringify({ slot, n: g?.data?.slot === slot ? g.data.n + 1 : 1 }), JSONH); } catch {}
+  return new Error(alasan);
+}
+/** Checks a code against the admin 2FA key and spends it, so the same code cannot be used twice. */
+async function kodeAdmin(B, kode, { pakai = true } = {}) {
+  const f = await baca(B, 'sistem/admin-2fa.json');
+  if (!f?.data?.totp) throw new Error('2fa-belum');
+  const langkah = await langkahTotp(f.data.totp, kode);
+  if (langkah < 0) throw await catatGagal(B, 'kode-2fa');
+  if (pakai && !(await buatSekali(B, `nonce/totp-${langkah}.json`, { t: Date.now() }))) throw new Error('kode-terpakai');
+  return f.data.totp;
+}
+async function adminSendiri(B, { email, sandi, kode }) {
+  const g = await baca(B, GAGAL);
+  if (g?.data?.slot === Math.floor(Date.now() / 600_000) && g.data.n >= 20) throw new Error('terlalu-sering');
+  const e = String(email ?? '').trim().toLowerCase(), p = String(sandi ?? '');
+  if (!EMAIL.test(e) || p.length < 8 || p.length > 200) throw await catatGagal(B, 'kredensial');
+  await kodeAdmin(B, kode, { pakai: false });
+  const a = await baca(B, 'sistem/admin.json');
+  if (a) { if (a.data.email !== e || !(await cocokSandi(p, a.data.sandi))) throw await catatGagal(B, 'kredensial'); }
+  else if (!(await buatSekali(B, 'sistem/admin.json', { email: e, sandi: await hashSandi(p), dibuat: Date.now() }))) throw await catatGagal(B, 'kredensial');
+  await kodeAdmin(B, kode);
+  return e;
 }
 
 // ── rate limits (per isolate, per minute) ──────────────────────────────────────────────────────────────────────────
@@ -298,11 +340,42 @@ export async function akun(request, env) {
         const alamat = await periksaTanda(B, host, b.pesan, b.tanda);
         if (!(await pemilikRantai(env, url.origin)).has(alamat)) return tolak('bukan-admin', 403);
         siapa = alamat;
-      } else siapa = await adminUlyah({ email: b.email, sandi: b.sandi, kode: b.kode });
+      } else siapa = await adminSendiri(B, { email: b.email, sandi: b.sandi, kode: b.kode });
       return jawabJson({ ok: true }, 200, { 'set-cookie': await kukiSesi(B, { i: siapa, r: 'admin' }, SESI_ADMIN_MS) });
     }
     if (jalur.startsWith('admin/')) {
       if (s?.r !== 'admin') return tolak('perlu-admin', 401);
+      // ── security: the admin 2FA (shown again for more devices, or set up when none exists) and the admin password ──
+      if (jalur === 'admin/keamanan' && request.method === 'GET') {
+        const a = await baca(B, 'sistem/admin.json');
+        return jawabJson({ ok: true, ada2fa: Boolean((await baca(B, 'sistem/admin-2fa.json'))?.data?.totp), email: a?.data?.email ?? null });
+      }
+      if (jalur === 'admin/2fa/tampil' && POST) {
+        const rahasia = await kodeAdmin(B, b.kode);
+        return jawabJson({ ok: true, rahasia, uri: uriTotp(rahasia) });
+      }
+      if (jalur === 'admin/2fa/baru' && POST) {
+        if ((await baca(B, 'sistem/admin-2fa.json'))?.data?.totp) return tolak('2fa-ada', 409);
+        const rahasia = keB32(acak(20));
+        await B.put('sistem/admin-2fa-calon.json', JSON.stringify({ totp: rahasia, t: Date.now(), oleh: s.i }), JSONH);
+        return jawabJson({ ok: true, rahasia, uri: uriTotp(rahasia) });
+      }
+      if (jalur === 'admin/2fa/aktifkan' && POST) {
+        const c = await baca(B, 'sistem/admin-2fa-calon.json');
+        if (!c?.data?.totp || Date.now() - c.data.t > 30 * 60_000) return tolak('kedaluwarsa');
+        if ((await langkahTotp(c.data.totp, b.kode)) < 0) return tolak('kode-2fa');
+        if (!(await buatSekali(B, 'sistem/admin-2fa.json', { totp: c.data.totp, dibuat: Date.now(), oleh: s.i }))) return tolak('2fa-ada', 409);
+        await B.delete('sistem/admin-2fa-calon.json');
+        return jawabJson({ ok: true });
+      }
+      if (jalur === 'admin/sandi' && POST) {
+        const e = String(b.email ?? '').trim().toLowerCase(), p = String(b.sandi ?? '');
+        if (!EMAIL.test(e)) return tolak('email');
+        if (p.length < 10 || p.length > 200) return tolak('sandi-pendek');
+        await kodeAdmin(B, b.kode);
+        await B.put('sistem/admin.json', JSON.stringify({ email: e, sandi: await hashSandi(p), dibuat: Date.now(), oleh: s.i }), JSONH);
+        return jawabJson({ ok: true });
+      }
       if (jalur === 'admin/surat' || jalur.startsWith('admin/surat/')) return await suratAdmin({ jalur, request, b, B, env, admin: s.i });
     // model portraits (the face of a consenting model), kept private in this bucket and served by /potret/
     if (jalur === 'admin/potret' && request.method === 'POST') {

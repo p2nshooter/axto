@@ -17,7 +17,7 @@
  *                                        yang menahan crawler AI/SEO di jalur dinamis, supaya jatah fungsi gratis 100 rb/hari
  *                                        cukup untuk pengunjung & portal. Diblokir di tepi = gratis.
  */
-import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { CRAWLER, JALUR_DINAMIS } from './crawler.mjs';
 
@@ -428,31 +428,42 @@ async function potretSalin(dir) {
   console.log(`potret: ${n} dari ${kunci.length} berkas siap ditampilkan`);
 }
 
-// The axto.io admin's own 2FA key (from the owner, 28 Nov 2026) moves once from the old account's private bucket into the
-// portal's private bucket, where the site's function checks admin codes. Its content is never printed.
-async function admin2faPindah() {
+// Sealed channel for the admin desk's 2FA key. The first run makes a one-time RSA key: its private half is kept only in the
+// portal's private bucket, its public half is printed. The 2FA key then arrives encrypted with that public half
+// (ops/statis/segel/admin-2fa.enc); the next run opens it, stores it in the private bucket and deletes the private half.
+// Nothing readable is ever printed or committed.
+async function segel() {
   const bucket = (R2_PORTAL.split('=')[1] || '').trim();
-  const LAMA = { acc: process.env.CF_LAMA_ACCOUNT_ID, key: process.env.CF_LAMA_API_KEY, email: process.env.CF_LAMA_EMAIL };
-  if (!bucket || !LAMA.acc || !LAMA.key || !LAMA.email) { console.log('2fa admin: akun lama atau bucket portal tidak tersedia'); return; }
-  const obj = (akun, b, k, init = {}) => fetch(`https://api.cloudflare.com/client/v4/accounts/${akun.acc}/r2/buckets/${b}/objects/${k}`, { ...init, headers: { 'X-Auth-Email': akun.email, 'X-Auth-Key': akun.key, ...(init.headers ?? {}) } });
-  const sah = (j) => typeof j?.totp === 'string' && /^[A-Z2-7]{16,128}$/.test(j.totp.toUpperCase().replace(/[\s=]/g, ''));
-  const ada = await obj(BARU, bucket, 'sistem/admin-2fa.json');
-  if (ada.ok) { let j = null; try { j = await ada.json(); } catch {} if (sah(j)) { console.log('2fa admin: sudah terpasang di bucket portal'); return; } }
-  const r = await obj(LAMA, process.env.R2_LAMA_AXTO || 'axto-nft-data', 'private/admin-2fa.json');
-  if (!r.ok) { console.log(`2fa admin: tidak ada di bucket lama (${r.status})`); return; }
-  let j = null;
-  try { j = await r.json(); } catch {}
-  if (!sah(j)) { console.log('2fa admin: isi di bucket lama tidak berbentuk kunci 2FA'); return; }
-  const isi = JSON.stringify({ totp: j.totp.toUpperCase().replace(/[\s=]/g, ''), dari: 'axto.io', dipindah: new Date().toISOString() });
-  const w = await obj(BARU, bucket, 'sistem/admin-2fa.json', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: isi });
-  console.log(`2fa admin: ${w.ok ? 'dipindah ke bucket portal' : `gagal ditulis (${w.status})`}`);
-  if (!w.ok) throw new Error('2fa admin gagal dipindah');
+  if (!bucket) throw new Error('segel: tidak ada bucket portal');
+  const o = (k, init = {}) => fetch(`https://api.cloudflare.com/client/v4/accounts/${BARU.acc}/r2/buckets/${bucket}/objects/${encodeURIComponent(k)}`, { ...init, headers: { 'X-Auth-Email': BARU.email, 'X-Auth-Key': BARU.key, ...(init.headers ?? {}) } });
+  const BERKAS = 'ops/statis/segel/admin-2fa.enc';
+  const r = await o('sistem/segel-priv.json');
+  let priv = r.ok ? await r.json().catch(() => null) : null;
+  if (existsSync(BERKAS) && priv?.d) {
+    const k = await crypto.subtle.importKey('jwk', priv, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt']);
+    let teks = '';
+    try { teks = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, k, Buffer.from(readFileSync(BERKAS, 'utf8').trim(), 'base64'))); } catch { throw new Error('segel: berkas tidak bisa dibuka dengan kunci ini'); }
+    const totp = teks.toUpperCase().replace(/[\s=-]/g, '');
+    if (!/^[A-Z2-7]{16,128}$/.test(totp)) throw new Error('segel: isinya bukan kunci 2FA');
+    const w = await o('sistem/admin-2fa.json', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ totp, dari: 'pemilik', dipasang: new Date().toISOString() }) });
+    if (!w.ok) throw new Error(`segel: 2FA admin gagal ditulis (${w.status})`);
+    await o('sistem/segel-priv.json', { method: 'DELETE' });
+    console.log('2FA admin: terpasang di bucket portal; kunci segel sekali pakai dihapus');
+    return;
+  }
+  if (!priv?.d) {
+    const pasang = await crypto.subtle.generateKey({ name: 'RSA-OAEP', modulusLength: 3072, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['encrypt', 'decrypt']);
+    priv = await crypto.subtle.exportKey('jwk', pasang.privateKey);
+    const w = await o('sistem/segel-priv.json', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(priv) });
+    if (!w.ok) throw new Error(`segel: kunci sekali pakai gagal disimpan (${w.status})`);
+  }
+  console.log(`segel publik: ${JSON.stringify({ kty: 'RSA', n: priv.n, e: priv.e, alg: 'RSA-OAEP-256' })}`);
 }
 
 const perintah = process.argv[2];
-const tugas = { proyek, sama: () => sama(process.argv[3]), potret: () => potretSalin(process.argv[3]), admin2fa: admin2faPindah, cek, domain, lalu, batas, ids: () => idDiminta(process.argv[3], process.argv[4]) }[perintah];
+const tugas = { proyek, sama: () => sama(process.argv[3]), potret: () => potretSalin(process.argv[3]), segel, cek, domain, lalu, batas, ids: () => idDiminta(process.argv[3], process.argv[4]) }[perintah];
 if (!tugas) {
-  console.error('perintah: proyek | sama <hash> | potret <folder> | admin2fa | cek | domain | lalu | batas | ids <koleksi> [berkas]');
+  console.error('perintah: proyek | sama <hash> | potret <folder> | segel | cek | domain | lalu | batas | ids <koleksi> [berkas]');
   process.exit(2);
 }
 if (!BARU.key || !BARU.email || !BARU.acc) {
