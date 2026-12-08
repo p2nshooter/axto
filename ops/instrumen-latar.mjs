@@ -54,7 +54,7 @@ export const SUASANA = [
   'heavenly clouds lit by rays of light from above, a majestic living sky at golden hour',
 ];
 
-export const prompt = (w, s) => `Luxurious, opulent background artwork: ${SUASANA[s]}. Colour palette: ${terang(w, s) ? TERANG : PALET[w]}, high contrast, rich jewel tones, gilded highlights, refined and harmonious. Ultra detailed, cinematic lighting, elegant and serene, a calm ${terang(w, s) ? 'lighter' : 'darker'} open area in the centre of the composition. Strictly no people, no animals, no living beings, no faces, no hands, no text, no letters, no writing, no numbers, no logos, no watermark, no frame.`;
+export const prompt = (w, s) => `Luxurious, opulent background artwork: ${SUASANA[s]}. Colour palette: ${terang(w, s) ? TERANG : PALET[w]}, high contrast, rich jewel tones, gilded highlights, refined and harmonious. Ultra detailed, cinematic lighting, elegant and serene, a calm ${terang(w, s) ? 'lighter' : 'darker'} open area in the centre of the composition. An empty, uninhabited scene of pure ornament, architecture, light and nature; plain unmarked surfaces, wordless and serene.`;
 
 async function neuron() {
   const q = 'query($a:String!,$d:Date!){viewer{accounts(filter:{accountTag:$a}){aiInferenceAdaptiveGroups(limit:1000,filter:{date:$d}){sum{totalNeurons}}}}}';

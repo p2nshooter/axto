@@ -215,7 +215,26 @@ if (tk) {
     $('#no').textContent = 'Nº ' + angka(id);
     $('#d').textContent = rapikan(m?.description);
     $('#h').textContent = h ? usd(h) : '';
-    $('#a').innerHTML = (m?.attributes || []).filter((x) => !/^price/i.test(x.trait_type)).map((x) => `<div><small>${esc(x.trait_type)}</small>${esc(x.value)}</div>`).join('');
+    const sifat = (m?.attributes || []).filter((x) => !/^price/i.test(x.trait_type));
+    $('#a').innerHTML = sifat.map((x) => `<div><small>${esc(x.trait_type)}</small><b>${esc(x.value)}</b></div>`).join('');
+    if ($('#an')) $('#an').textContent = sifat.length ? angka(sifat.length) : '';
+    // Blockchain Data: the work number and its edition at once; contract and token from the marketplace list when the
+    // work is listed there
+    const dl = $('#rantai');
+    if (dl) {
+      const baris = (k, v) => { const d = document.createElement('div'); d.innerHTML = `<dt>${k}</dt><dd>${v}</dd>`; return d; };
+      const ed = sifat.find((x) => /edition|edisi|supply/i.test(x.trait_type));
+      const awal = dl.firstElementChild;
+      awal.after(baris(t('Nomor karya', 'Work Nº'), `Nº ${angka(id)}`));
+      if (ed) dl.querySelector('div:nth-child(3)').after(baris(t('Edisi', 'Edition'), esc(ed.value)));
+      fetch('/opensea/semua.json').then((r) => (r.ok ? r.json() : null)).then((j) => {
+        const it = j?.item?.find((x) => x.k === K && x.i === id);
+        if (!it) return;
+        awal.querySelector('dd').innerHTML = `<a href="https://basescan.org/address/${it.a}" rel="noopener" title="${it.a}">${it.a.slice(0, 6)}…${it.a.slice(-4)}</a>`;
+        awal.after(baris(t('ID token', 'Token ID'), `<a href="https://basescan.org/token/${it.a}?a=${it.t}" rel="noopener">${esc(String(it.t))}</a>`));
+        dl.append(baris(t('Pasar', 'Marketplace'), `<a href="https://opensea.io/item/base/${it.a}/${it.t}" target="_blank" rel="noopener">OpenSea ↗</a>`));
+      }).catch(() => {});
+    }
     if (h) { const b = buyback(h); $('#bb').innerHTML = `<small>${t('Jaminan buyback', 'Buyback guarantee')}</small><b>${usd(b.bersih, 2)}</b> <span class="kecil">${t('diterima bersih', 'net to you')} · ${String(b.persen).replace('.', ID ? ',' : '.')}% ${t('dari harga perdana', 'of the first price')}</span>`; }
     $('#nav').innerHTML = (id > 1 ? `<a class="tombol" href="?id=${id - 1}">← Nº ${angka(id - 1)}</a>` : '') + `<a class="tombol" href="?id=${1 + Math.floor(Math.random() * MAX)}">✦ ${t('Acak', 'Random')}</a>` + (id < MAX ? `<a class="tombol" href="?id=${id + 1}">Nº ${angka(id + 1)} →</a>` : '');
     const s = await P.svg(K, id);
