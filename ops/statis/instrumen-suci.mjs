@@ -20,11 +20,11 @@ export const ALAT_SUCI = [
 
 export const TATA = [['Medalion', 'Medallion'], ['Mihrab', 'Mihrab'], ['Diptik', 'Diptych'], ['Cakrawala', 'Horizon'], ['Bintang Delapan', 'Octagram'], ['Lini Waktu', 'Timeline'], ['Lentera', 'Lantern'], ['Mozaik', 'Mosaic'], ['Orbit', 'Orbit'], ['Monolit', 'Monolith']];
 export const SUASANA = [['Senja Gurun', 'Desert Dusk'], ['Malam Berbintang', 'Starlit Night'], ['Arabes', 'Arabesque'], ['Samudra Cahaya', 'Ocean of Light'], ['Taman Kelopak', 'Petal Garden'], ['Aurora', 'Aurora'], ['Marmer Emas', 'Gold Marble'], ['Bokeh Lentera', 'Lantern Bokeh'], ['Tinta Kaligrafi', 'Calligraphic Ink'], ['Langit Hidup', 'Living Sky']];
-export const WARNA = [['Emas', 'Gold'], ['Zamrud', 'Emerald'], ['Safir', 'Sapphire'], ['Delima', 'Ruby'], ['Gading', 'Ivory'], ['Pirus', 'Turquoise'], ['Kecubung', 'Amethyst'], ['Tembaga', 'Copper'], ['Giok', 'Jade'], ['Mawar', 'Rose'], ['Perak', 'Silver'], ['Pasir', 'Sand']];
+export const WARNA = [['Emas', 'Gold'], ['Nila', 'Indigo'], ['Safir', 'Sapphire'], ['Delima', 'Ruby'], ['Gading', 'Ivory'], ['Lazuardi', 'Lapis Lazuli'], ['Kecubung', 'Amethyst'], ['Lembayung', 'Twilight'], ['Mutiara', 'Pearl'], ['Mawar', 'Rose'], ['Perak', 'Silver'], ['Pasir', 'Sand']];
 export const HURUF = [['Klasik', 'Classic'], ['Prasasti', 'Inscription'], ['Modern', 'Modern'], ['Kolonade', 'Colonnade']];
 // the grounds of the ten atmospheres and the twelve palettes (mahakarya/instrumen/gaya.css), for the cards' posters
-const LATAR = [['#24143a', '#a64b3c', '#e9a65e'], ['#040716', '#18204a', '#2b3570'], ['#0c1b1a', '#122b28', '#1c3d38'], ['#03202e', '#0b5a68', '#1aa0a6'], ['#fbf4ea', '#f0e0d0', '#e8cfc0'], ['#020713', '#081a29', '#0f2c3d'], ['#f9f6f0', '#ede6d8', '#ddd3c1'], ['#170a05', '#3a170b', '#5a2610'], ['#f7f1e4', '#efe6d3', '#e2d5bc'], ['#0b1030', '#2a3a70', '#d9a070']];
-const PALET = ['#d4af37', '#2fae7a', '#4a86e0', '#c8435b', '#cbbf9f', '#2bb3b1', '#9466d1', '#c47a3a', '#5f9f71', '#d79a8a', '#aebac6', '#cfae72'];
+const LATAR = [['#0d0f2e', '#2c2a68', '#b89150'], ['#040716', '#18204a', '#2b3570'], ['#0a0f26', '#121c42', '#1d2c60'], ['#03102e', '#0d2f78', '#2a64c8'], ['#130a1c', '#28122c', '#3a1c36'], ['#020713', '#081a29', '#0f2c3d'], ['#0a0d1c', '#141a32', '#212846'], ['#050918', '#0c1430', '#18214a'], ['#07080f', '#0d1020', '#171b30'], ['#0b1030', '#2a3a70', '#d9a070']];
+const PALET = ['#d4af37', '#4a5fc8', '#4a86e0', '#c8435b', '#cbbf9f', '#2d5fa8', '#9466d1', '#7c6cc4', '#a3a9c2', '#d79a8a', '#aebac6', '#cfae72'];
 
 // price per NFT set by the owner, 8 Dec 2026
 export const INSTRUMEN = { gaya: 100, supply: 10, harga: 10000, bahasa: 16 };
@@ -36,7 +36,7 @@ export function gayaAlat(k, g) {
   const ai = ALAT_SUCI.findIndex((a) => a.k === k);
   const t = (g - 1) % 10, s = Math.floor((g - 1) / 10);
   const w = (t * 5 + s * 7 + ai * 3) % 12, h = (t * 3 + s + ai) % 4;
-  return { ai, tata: TATA[t], suasana: SUASANA[s], warna: WARNA[w], huruf: HURUF[h], latar: LATAR[s], p: PALET[w], terang: s === 4 || s === 6 || s === 8 };
+  return { ai, tata: TATA[t], suasana: SUASANA[s], warna: WARNA[w], huruf: HURUF[h], latar: LATAR[s], p: PALET[w], terang: false };
 }
 
 export const no3 = (g) => String(g).padStart(3, '0');

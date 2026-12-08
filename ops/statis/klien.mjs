@@ -2,6 +2,7 @@
 import { pasangSemua } from './beli-klien.mjs';
 import { pasangAkun } from './akun-klien.mjs';
 import { pasangPesan, pasangZoom } from './zoom-klien.mjs';
+import { pasangBola, pasangSayap } from './bola-klien.mjs';
 const ID = document.documentElement.lang === 'id';
 const t = (id, en) => (ID ? id : en);
 const LOC = ID ? 'id-ID' : 'en-US';
@@ -94,6 +95,12 @@ if (panggung) {
   document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(waktu); else if (jalan) waktu = setTimeout(maju, 2500); });
   maju();
 }
+
+// ── the turning globe, and the works that change beside it ─────────────────────────────────────────────────────────
+const kanvasBola = $('.bola-kanvas');
+if (kanvasBola) pasangBola(kanvasBola);
+const panggungDunia = $('.dunia-panggung');
+if (panggungDunia && $('#etalase')) pasangSayap(panggungDunia, JSON.parse($('#etalase').textContent), penampil, { blob, usd, angka, awal });
 
 // ── buyback calculator ───────────────────────────────────────────────────────────────────────────────────────────
 const kalk = $('#kalk');
