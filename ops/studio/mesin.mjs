@@ -110,9 +110,10 @@ async function segarkan() {
 const cukup = (butuh) => !jatah.habis && jatah.nyata + jatah.kini + butuh <= BATAS;
 
 // ───────────────────────────── text & painting ─────────────────────────────
+// thinking is on by default for this model and used up max_tokens before the JSON was complete, so it is turned off
 async function tanya(messages, max_tokens) {
   if (!cukup(NEURON_RANCANG)) throw new Error('free allocation reached');
-  const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${A.acc}/ai/run/${MODEL_TEKS}`, { method: 'POST', headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify({ messages, max_tokens, temperature: 0.85 }), signal: AbortSignal.timeout(180_000) });
+  const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${A.acc}/ai/run/${MODEL_TEKS}`, { method: 'POST', headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify({ messages, max_tokens, temperature: 0.85, chat_template_kwargs: { enable_thinking: false } }), signal: AbortSignal.timeout(180_000) });
   const j = await r.json().catch(() => ({}));
   if (!j.success) {
     const m = (j.errors ?? []).map((e) => `${e.code} ${e.message}`).join('; ') || `HTTP ${r.status}`;
