@@ -18,12 +18,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: ops/statis
+          sparse-checkout: |
+            ops/statis
+            worker
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Lalu lintas & jatah
-        run: node ops/statis/pages.mjs lalu && node ops/statis/pages.mjs ids model
+      - name: Cek jalur masuk
+        run: npm ci --prefix worker --omit=dev --no-audit --no-fund && node ops/statis/uji-masuk.mjs
         env:
           CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
           CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
