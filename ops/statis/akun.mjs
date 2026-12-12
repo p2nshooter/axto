@@ -122,6 +122,8 @@ async function pemilikRantai(env, origin) {
       } catch {}
     }
   }
+  // the chain could not be read at all: say so, instead of telling the owner their wallet is not the owner's
+  if (!set.size) throw new Error('layanan');
   pemilikKoleksi = { t: Date.now(), set };
   return set;
 }

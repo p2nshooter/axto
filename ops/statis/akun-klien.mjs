@@ -30,13 +30,14 @@ const PESAN = {
   layanan: t('Layanan sedang tidak menjawab. Coba lagi.', 'The service is not answering. Please try again.'),
   'kode-terpakai': t('Kode ini sudah dipakai. Tunggu kode berikutnya di aplikasi autentikator.', 'This code has been used. Wait for the next code in the authenticator app.'),
   '2fa-belum': t('2FA admin belum terpasang. Masuk dengan dompet pemilik untuk memasangnya.', 'The admin 2FA is not set up yet. Sign in with the owner wallet to set it up.'),
-  'bukan-admin': t('Dompet ini bukan dompet pemilik koleksi.', 'This wallet is not the collection owner’s wallet.'),
+  'bukan-admin': t('Dompet ini bukan dompet pemilik koleksi. Pilih akun pemilik di aplikasi wallet, lalu coba lagi.', 'This wallet is not the collection owner’s wallet. Switch to the owner account in your wallet app and try again.'),
   'dompet-terpakai': t('Dompet ini sudah tertaut ke akun lain.', 'This wallet is already linked to another account.'),
   kedaluwarsa: t('Permintaan tanda tangan kedaluwarsa. Ulangi.', 'The signature request expired. Please try again.'),
   tanda: t('Tanda tangan tidak cocok.', 'The signature does not match.'),
   voucher: t('Kode voucher tidak berlaku.', 'This voucher code is not valid.'),
-  'tanpa-dompet': t('Tidak ada wallet di peramban ini. Pilih MetaMask, Trust Wallet, Coinbase Wallet atau OKX di atas untuk membuka halaman ini di aplikasinya.', 'No wallet in this browser. Pick MetaMask, Trust Wallet, Coinbase Wallet or OKX above to open this page in its app.'),
+  'tanpa-dompet': t('Tidak ada wallet di peramban ini. Pilih aplikasi wallet di bawah untuk membuka halaman ini di dalamnya.', 'No wallet in this browser. Pick a wallet app below to open this page inside it.'),
   batal: t('Dibatalkan di dompet.', 'Cancelled in the wallet.'),
+  tertunda: t('Ada permintaan yang masih menunggu di aplikasi wallet. Buka wallet, selesaikan dulu, lalu coba lagi.', 'A request is still waiting in your wallet. Open the wallet, finish it, then try again.'),
 };
 const pesan = (a) => PESAN[a] || t('Terjadi kendala. Silakan coba lagi.', 'Something went wrong. Please try again.');
 
@@ -70,8 +71,9 @@ function cariDompet(d) {
   const xs = Array.isArray(w.providers) ? w.providers : [w];
   return xs.find((p) => { try { return d.ada(p); } catch { return false; } }) || null;
 }
-/** Draws the wallet chooser; calls masuk(provider) when the visitor picks one that is present. */
-function pasangPilihDompet(wadah, masuk) {
+/** Draws the wallet chooser; calls masuk(provider) when the visitor picks one that is present. A wallet that is not in
+ *  this browser opens `tujuan` (else this page) inside its own app. */
+function pasangPilihDompet(wadah, masuk, tujuan) {
   if (!wadah) return;
   const gambar = () => {
     const dikenal = new Set(DOMPET.map((d) => d.rdns));
@@ -83,7 +85,7 @@ function pasangPilihDompet(wadah, masuk) {
       const d = DOMPET.find((x) => x.k === b.dataset.d);
       const prov = cariDompet(d);
       if (prov) { pilihan = prov; masuk(prov); return; }
-      location.href = ponsel() ? d.buka(location.href) : d.pasang;
+      location.href = ponsel() ? d.buka(tujuan || location.href) : d.pasang;
     }));
     $$('[data-lain]', wadah).forEach((b) => (b.onclick = () => { pilihan = lain[Number(b.dataset.lain)].provider; masuk(pilihan); }));
     $$('[data-umum]', wadah).forEach((b) => (b.onclick = () => { pilihan = window.ethereum; masuk(pilihan); }));
@@ -92,16 +94,22 @@ function pasangPilihDompet(wadah, masuk) {
   addEventListener('eip6963:announceProvider', () => setTimeout(gambar, 0));
   setTimeout(gambar, 600); // some wallets inject a moment after the page loads
 }
+const gagal = (alasan, lain = {}) => Object.assign(new Error(alasan), { alasan, ...lain });
+const alasanDompet = (e) => (e?.code === 4001 ? 'batal' : e?.code === -32002 ? 'tertunda' : 'galat');
+// personal_sign takes the message as hex bytes: every wallet then reads it the same way, and still shows it as text
+const keHex = (s) => `0x${Array.from(new TextEncoder().encode(s), (x) => x.toString(16).padStart(2, '0')).join('')}`;
 async function tandaTangan(jalur, tambahan = {}) {
   const prov = penyedia();
-  if (!prov) throw Object.assign(new Error('tanpa-dompet'), { alasan: 'tanpa-dompet' });
-  const [alamat] = await prov.request({ method: 'eth_requestAccounts' });
+  if (!prov) throw gagal('tanpa-dompet');
+  let alamat;
+  try { [alamat] = await prov.request({ method: 'eth_requestAccounts' }); } catch (e) { throw gagal(alasanDompet(e)); }
+  if (!alamat) throw gagal('batal');
   const c = await api(`tantangan?alamat=${alamat}`);
-  if (!c.ok) throw Object.assign(new Error(c.alasan), { alasan: c.alasan });
+  if (!c.ok) throw gagal(c.alasan);
   let tanda;
-  try { tanda = await prov.request({ method: 'personal_sign', params: [c.pesan, alamat] }); } catch (e) { throw Object.assign(new Error('batal'), { alasan: e?.code === 4001 ? 'batal' : 'galat' }); }
+  try { tanda = await prov.request({ method: 'personal_sign', params: [keHex(c.pesan), alamat] }); } catch (e) { throw gagal(alasanDompet(e)); }
   const j = await api(jalur, { method: 'POST', body: { pesan: c.pesan, tanda, ...tambahan } });
-  if (!j.ok) throw Object.assign(new Error(j.alasan), { alasan: j.alasan });
+  if (!j.ok) throw gagal(j.alasan, { alamat });
   return j;
 }
 
@@ -163,7 +171,16 @@ async function dasbor(root) {
   $('.d-sejak', d).textContent = new Date(p.sejak).toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' });
   $('.d-email', d).textContent = p.email || t('— (masuk dengan dompet)', '— (signed in with a wallet)');
   $('.d-dompet', d).innerHTML = p.dompet.length ? p.dompet.map((a) => `<li><code>${esc(a.slice(0, 8))}…${esc(a.slice(-6))}</code> <span class="lencana">${t('Terdaftar untuk buyback', 'Registered for buyback')}</span></li>`).join('') : `<li class="kosong">${t('Belum ada dompet. Tautkan dompet Anda agar hak buyback tercatat.', 'No wallet yet. Link your wallet so your buyback right is on record.')}</li>`;
-  $('#b-tautkan', d).onclick = async () => { const st = $('.portal-status', root); st.textContent = t('Membuka dompet…', 'Opening the wallet…'); try { await tandaTangan('dompet'); st.textContent = ''; dasbor(root); } catch (e) { st.textContent = pesan(e.alasan); } };
+  const tautkan = async () => { const st = $('.tautan-status', d); st.textContent = t('Membuka dompet…', 'Opening the wallet…'); try { await tandaTangan('dompet'); st.textContent = ''; dasbor(root); } catch (e) { st.textContent = pesan(e.alasan); } };
+  let pilihanTautan = false;
+  $('#b-tautkan', d).onclick = () => {
+    if (penyedia()) return tautkan();
+    // a phone browser without a wallet: open the account page inside the wallet app (sign in there, then link)
+    $('.tautan-status', d).textContent = t('Tidak ada wallet di peramban ini. Buka halaman Akun di aplikasi wallet (pilih di bawah), masuk dengan email Anda, lalu tautkan.', 'No wallet in this browser. Open the Account page in your wallet app (pick below), sign in with your e-mail, then link it.');
+    const wadah = $('.tautan-pilih', d);
+    wadah.hidden = false;
+    if (!pilihanTautan) { pilihanTautan = true; pasangPilihDompet(wadah, tautkan, `${location.origin}${awal}/akun/`); }
+  };
   $('#b-keluar', d).onclick = async () => { await api('keluar', { method: 'POST' }); location.reload(); };
   // the Buyback Cashier reads the chain on its own; the rest of the dashboard does not wait for it
   const kasir = $('.kasir-wadah', d);
@@ -202,7 +219,13 @@ async function dasbor(root) {
 // ── the admin desk (/akun/admin/) ──────────────────────────────────────────────────────────────────────────────────
 async function pasangMeja(root) {
   const s = await api('sesi');
-  if (!s.ok || s.peran !== 'admin') { root.innerHTML = `<div class="portal-kartu"><p>${t('Meja admin hanya untuk admin. Ketuk logo AXTO lima kali untuk masuk.', 'The admin desk is for the admin only. Tap the AXTO logo five times to sign in.')}</p><button class="tombol isi" id="buka-admin">${t('Masuk admin', 'Admin sign-in')}</button></div>`; $('#buka-admin', root).onclick = pintuAdmin; return; }
+  if (!s.ok || s.peran !== 'admin') {
+    root.innerHTML = `<div class="portal-kartu"><p>${t('Meja admin hanya untuk admin. Ketuk logo AXTO lima kali untuk masuk.', 'The admin desk is for the admin only. Tap the AXTO logo five times to sign in.')}</p><button class="tombol isi" id="buka-admin">${t('Masuk admin', 'Admin sign-in')}</button></div>`;
+    $('#buka-admin', root).onclick = pintuAdmin;
+    // arrived from the admin door's wallet chooser, now inside the wallet app: open the door right away
+    if (new URLSearchParams(location.search).get('masuk') === 'dompet') pintuAdmin();
+    return;
+  }
   $('.meja-siapa', root).textContent = s.admin;
   $('#b-keluar-admin', root).onclick = async () => { await api('keluar', { method: 'POST' }); location.href = `${awal}/`; };
   const isiAnggota = async (lanjut, tambah = false) => {
@@ -248,7 +271,7 @@ function pintuAdmin() {
   w.id = 'pintu-admin'; w.className = 'pintu buka'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
   w.innerHTML = `<div class="pintu-kartu"><button class="pintu-tutup" aria-label="${t('Tutup', 'Close')}">✕</button><p class="ornamen">AXTO</p><h2 class="foil">${t('Meja Admin', 'Admin Desk')}</h2>
 <form id="f-admin"><label>${t('Email admin', 'Admin e-mail')}<input name="email" type="email" autocomplete="username" required></label><label>${t('Kata sandi', 'Password')}<input name="sandi" type="password" autocomplete="current-password" required></label><label>${t('Kode 2FA', '2FA code')}<input name="kode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></label><button class="tombol isi" type="submit">${t('Masuk', 'Sign in')}</button></form>
-<p class="atau"><span>${t('atau', 'or')}</span></p><button class="tombol" id="admin-dompet">◈ ${t('Masuk dengan dompet pemilik', 'Sign in with the owner wallet')}</button><p class="portal-status" role="status" aria-live="polite"></p>
+<p class="atau"><span>${t('atau', 'or')}</span></p><button class="tombol" id="admin-dompet">◈ ${t('Masuk dengan dompet pemilik', 'Sign in with the owner wallet')}</button><p class="portal-status" role="status" aria-live="polite"></p><div class="dompet-pilih" hidden></div>
 <p class="kecil">${t('Kode 2FA: 6 angka dari aplikasi autentikator AXTO di perangkat Anda.', '2FA code: the 6 digits from the AXTO authenticator app on your device.')}</p></div>`;
   document.body.append(w);
   const st = $('.portal-status', w);
@@ -262,9 +285,23 @@ function pintuAdmin() {
     const f = new FormData(e.target);
     st.textContent = t('Memeriksa…', 'Checking…');
     const j = await api('admin/masuk', { method: 'POST', body: { email: f.get('email'), sandi: f.get('sandi'), kode: f.get('kode') } });
-    if (j.ok) lanjut(); else st.textContent = pesan(j.alasan);
+    if (j.ok) { lanjut(); return; }
+    st.textContent = j.alasan === 'kredensial' ? `${pesan(j.alasan)} ${t('Lupa sandi? Masuk dengan dompet pemilik, lalu buat sandi baru di bagian Keamanan.', 'Forgot it? Sign in with the owner wallet, then set a new password under Security.')}` : pesan(j.alasan);
   };
-  $('#admin-dompet', w).onclick = async () => { st.textContent = t('Membuka dompet…', 'Opening the wallet…'); try { await tandaTangan('admin/masuk'); lanjut(); } catch (e) { st.textContent = pesan(e.alasan); } };
+  const masukDompet = async () => {
+    st.textContent = t('Membuka dompet — setujui tanda tangan (tanpa biaya)…', 'Opening the wallet — approve the signature (no fee)…');
+    try { await tandaTangan('admin/masuk'); lanjut(); } catch (e) { st.textContent = e.alamat ? `${pesan(e.alasan)} (${e.alamat.slice(0, 6)}…${e.alamat.slice(-4)})` : pesan(e.alasan); }
+  };
+  let pilihanAdmin = false;
+  $('#admin-dompet', w).onclick = () => {
+    if (penyedia()) return masukDompet();
+    // a phone browser without a wallet: the chooser reopens the admin desk inside the wallet's own app
+    st.textContent = pesan('tanpa-dompet');
+    const wadah = $('.dompet-pilih', w);
+    wadah.hidden = false;
+    if (!pilihanAdmin) { pilihanAdmin = true; pasangPilihDompet(wadah, masukDompet, `${location.origin}${awal}/akun/admin/?masuk=dompet`); }
+    st.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  };
   setTimeout(() => $('input[name=email]', w)?.focus(), 50);
 }
 function pasangLogo() {
