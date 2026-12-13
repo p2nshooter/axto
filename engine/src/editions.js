@@ -13,7 +13,8 @@ import { dna, spreadPercentile } from './dna.js';
 import { showcaseCandidate } from './showcase.js';
 
 export const EXCLUSIVE_SUPPLY = 10;
-export const EXCLUSIVE_PRICE_USD = 1;
+// owner, 13 Dec 2026: there is no $1 NFT at axto.io — the lowest gallery price is $1,000, exclusive editions included
+export const EXCLUSIVE_PRICE_USD = 1000;
 /**
  * Rentang per tier (rank 0..4): edisi [maks → min] dan harga [min → maks] USD. Pemilik, 24 Nov 2026 (memadatkan rentang
  * harga agar realistis untuk kolektor awal): Classic $1–5 · Rare $10–25 · Epic $30–75 · Legendary / Masterpiece $100–250
@@ -50,7 +51,7 @@ function withinTier(d) {
   return Math.min(0.999999, Math.max(0, (pct - lo) / Math.max(1e-9, hi - lo)));
 }
 
-/** Edisi & harga sebuah KARYA (tokenId desain). Eksklusif: 10 edisi, $1. */
+/** Edisi & harga sebuah KARYA (tokenId desain). Eksklusif: 10 edisi, $1.000. */
 export function edition(key, designId) {
   const c = collection(key);
   const d = dna(key, designId);

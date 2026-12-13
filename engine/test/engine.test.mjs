@@ -67,10 +67,10 @@ test('tier = label kelangkaan (5 tingkat); harga tetap & edisi menurut kelangkaa
   assert.equal(BANDS[0].price[0], 1_000);
   assert.equal(BANDS[4].price.at(-1), 100_000); // pemilik 1 Des 2026: harga $1.000–$100.000 (Classic $1.000–2.500 … Masterpiece $80.000–100.000)
   assert.deepEqual(BANDS[4].supply, [1, 1]);
-  // eksklusif: harga tetap $1, 10 edisi
+  // eksklusif: harga tetap $1.000 (pemilik 13 Des 2026: tidak ada NFT $1), 10 edisi
   for (const [c, id] of [['ex-time', 10_000], ['ex-quran', 1], ['ex-model', 77], ['ex-hadith', 5]]) {
     const attrs = metadata(c, id).attributes;
-    assert.equal(attrs.find((a) => a.trait_type === 'Price (USD)').value, '1', c);
+    assert.equal(attrs.find((a) => a.trait_type === 'Price (USD)').value, '1000', c);
     assert.equal(attrs.find((a) => a.trait_type === 'Edition Size').value, 10, c);
   }
 });
