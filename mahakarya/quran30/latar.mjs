@@ -1,7 +1,7 @@
 /**
- * Latar indah 30 juz untuk kanvas Al-Qur'an (pemilik, 1 Des 2026: „background indah … gunakan worker AI berbayar di akun
- * lama“). FLUX.2 dev (cadangan klein-9b) di akun Cloudflare LAMA; tanpa makhluk hidup, tanpa tulisan. Rem biaya: berhenti
- * bila pemakaian tambahan melewati BATAS_LATAR neuron (bawaan 400.000 ≈ $4,4); pemakaian NYATA dibaca dari GraphQL.
+ * Latar indah 30 juz untuk kanvas Al-Qur'an. FLUX.2 (dev atau klein-9b), tanpa makhluk hidup, tanpa tulisan.
+ * GRATIS SAJA (pemilik, 14 Des 2026: jangan pernah membayar): pemakaian hari itu dibaca dari GraphQL dan berhenti di bawah
+ * BATAS_LATAR neuron (maks. 9.000 dari 10.000 gratis); latar yang sudah ada dilewati.
  * Keluaran: worker/public/quran30/latar/<juz>.webp (1600×900) — dikomit ke GitHub oleh workflow.
  */
 import { mkdirSync, existsSync, writeFileSync } from 'node:fs';
@@ -11,7 +11,7 @@ import { createRequire } from 'node:module';
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'worker', 'public', 'quran30', 'latar');
 const A = { acc: process.env.CF_LAMA_ACCOUNT_ID, email: process.env.CF_LAMA_EMAIL, key: process.env.CF_LAMA_API_KEY };
-const BATAS = Number(process.env.BATAS_LATAR || 400_000);
+const BATAS = Math.min(Number(process.env.BATAS_LATAR || 9000), 9000);
 const H = { 'X-Auth-Email': A.email, 'X-Auth-Key': A.key };
 const sharp = createRequire(join(process.env.SHARP_DIR || '/tmp/sharp', 'x.js'))('sharp');
 const TEMA = [
@@ -69,12 +69,12 @@ async function lukis(model, prompt) {
 mkdirSync(OUT, { recursive: true });
 const awal = await neuron();
 let pakai = 0;
-console.log(`neuron akun lama hari ini sebelum mulai: ${awal} · batas tambahan ${BATAS}`);
+console.log(`neuron hari ini sebelum mulai: ${awal} · batas harian ${BATAS}`);
 for (let j = 1; j <= 30; j += 1) {
   const f = join(OUT, `${j}.webp`);
   if (existsSync(f)) continue;
-  if (pakai + 1300 > BATAS) { console.log('batas biaya tercapai — berhenti'); break; }
-  const model = pakai + 7600 <= BATAS ? '@cf/black-forest-labs/flux-2-dev' : '@cf/black-forest-labs/flux-2-klein-9b';
+  if (awal + pakai + 1700 > BATAS) { console.log('batas gratis tercapai — berhenti, lanjutkan besok'); break; }
+  const model = awal + pakai + 7600 <= BATAS ? '@cf/black-forest-labs/flux-2-dev' : '@cf/black-forest-labs/flux-2-klein-9b';
   try {
     let b;
     try {

@@ -1,12 +1,14 @@
 name: AXTO Salon
 
-# Once a day, after the free daily allocations reset (00:00 UTC): the curator designs, describes and prices new one-of-one
+# Every day after the free daily allocations reset (00:00 UTC): the curator designs, describes and prices new one-of-one
 # works for the three halls; the partner painter paints its share with its own free allocation (proved by this job's
 # GitHub identity token, no shared key); the curator helps with what is left and paints its own works, each side stopping
 # below its free allocation; then the museum is rebuilt so the new works are on view.
+# Several start times, because GitHub often starts scheduled jobs hours late: the first run of the day does the work and
+# the later ones find the free allocation used and finish at once.
 on:
   schedule:
-    - cron: '7 1 * * *'
+    - cron: '17 0,2,4,6,9,12,15,18,21 * * *'
   workflow_dispatch:
     inputs:
       uji:
