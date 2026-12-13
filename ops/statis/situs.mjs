@@ -434,9 +434,8 @@ body:before{background:radial-gradient(ellipse 70% 45% at 50% -8%,rgba(47,107,25
 .bm-hias i:after{content:"";position:absolute;top:-1px;width:30px;height:3px;border-radius:3px;background:#fff1c1;box-shadow:0 0 8px #f3d98b;animation:bm-lari 3.6s ease-in-out infinite}
 .bm-hias:first-child i:after{animation-direction:reverse}
 .bm-hias svg{width:clamp(18px,2vw,26px);height:clamp(18px,2vw,26px);flex:none;animation:istana-putar 18s linear infinite;filter:drop-shadow(0 0 6px rgba(243,217,139,.5))}
-/* the header in the palace's colours, a light running along its gold line */
+/* the header in the palace's colours, with its gold line */
 header{background:linear-gradient(180deg,rgba(6,12,30,.94),rgba(6,12,30,.8))}
-header:before{content:"";position:absolute;bottom:0;left:-12%;width:12%;height:1px;background:linear-gradient(90deg,transparent,#fff1c1,transparent);animation:garis-sinar 7s linear infinite;z-index:1}
 #menu-buka{background:rgba(255,255,255,.04)}
 .masuk-link{color:#0a1226!important;font-weight:500!important}
 .saring .chip button.aktif,.saring .chip button:hover,.istimewa .no{color:#0a1226}
@@ -486,9 +485,8 @@ footer{background:linear-gradient(180deg,transparent,rgba(47,107,255,.08) 55%,rg
 @keyframes bm-kilau{to{background-position:-260% center}}
 @keyframes bm-cahaya{0%,100%{opacity:.45;transform:scale(.96)}50%{opacity:1;transform:scale(1.04)}}
 @keyframes bm-lari{0%{left:-30px;opacity:0}20%{opacity:1}80%{opacity:1}100%{left:100%;opacity:0}}
-@keyframes garis-sinar{to{left:112%}}
 @keyframes karya-apung{0%,100%{translate:0 0}50%{translate:0 -8px}}
-@media (prefers-reduced-motion:reduce){.istana *,.istana-sinar,.istana-bintang,.bm-teks,.bm-hias svg,.bm-hias i:after,.bismillah p:after,header:before,.dunia-karya,.batu-permata,.batu-permata svg,.batu-permata .kilap{animation:none!important}.bm-teks{clip-path:none}}
+@media (prefers-reduced-motion:reduce){.istana *,.istana-sinar,.istana-bintang,.bm-teks,.bm-hias svg,.bm-hias i:after,.bismillah p:after,.dunia-karya,.batu-permata,.batu-permata svg,.batu-permata .kilap{animation:none!important}.bm-teks{clip-path:none}}
 /* NFT details: Traits · About · Blockchain Data (OpenSea's three panels, in the palace's sapphire and gold) */
 .rincian{margin:56px 0 0;display:grid;gap:22px}
 .rincian-dua{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:22px;align-items:start}
