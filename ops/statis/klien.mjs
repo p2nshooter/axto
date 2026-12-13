@@ -221,13 +221,23 @@ if (tk) {
     // Blockchain Data: the work number and its edition at once; contract and token from the marketplace list when the
     // work is listed there
     const dl = $('#rantai');
+    const kontrak = JSON.parse(tk.dataset.kontrak || '[]');
     if (dl) {
       const baris = (k, v) => { const d = document.createElement('div'); d.innerHTML = `<dt>${k}</dt><dd>${v}</dd>`; return d; };
       const ed = sifat.find((x) => /edition|edisi|supply/i.test(x.trait_type));
       const awal = dl.firstElementChild;
       awal.after(baris(t('Nomor karya', 'Work Nº'), `Nº ${angka(id)}`));
       if (ed) dl.querySelector('div:nth-child(3)').after(baris(t('Edisi', 'Edition'), esc(ed.value)));
-      fetch('/opensea/semua.json').then((r) => (r.ok ? r.json() : null)).then((j) => {
+      // the gallery's own contract: token id of edition 1 = work number; the G- twin holds the same work under the same id
+      if (kontrak.length) {
+        const [utama, kembar] = kontrak;
+        const scan = (a) => `<a href="https://basescan.org/nft/${a}/${id}" rel="noopener">ID ${id}</a>`;
+        const os = (a) => `<a href="https://opensea.io/item/base/${a}/${id}" target="_blank" rel="noopener">OpenSea ↗</a>`;
+        const data = (c) => `<a href="/api/token/${c.k}/${id}">${t('Data', 'Data')} ↗</a>`;
+        awal.after(baris(t('ID token (edisi 1)', 'Token ID (edition 1)'), `${scan(utama.a)} · ${data(utama)}`));
+        dl.append(baris(t('Pasar', 'Marketplace'), os(utama.a)));
+        if (kembar) dl.append(baris(esc(kembar.n), `${scan(kembar.a)} · ${data(kembar)} · ${os(kembar.a)}`));
+      } else fetch('/opensea/semua.json').then((r) => (r.ok ? r.json() : null)).then((j) => {
         const it = j?.item?.find((x) => x.k === K && x.i === id);
         if (!it) return;
         awal.querySelector('dd').innerHTML = `<a href="https://basescan.org/address/${it.a}" rel="noopener" title="${it.a}">${it.a.slice(0, 6)}…${it.a.slice(-4)}</a>`;

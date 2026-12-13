@@ -355,13 +355,24 @@ footer .logo{display:inline-block;font-size:1.9rem;margin-bottom:8px}footer nav{
 @media(max-width:900px){.detail{grid-template-columns:1fr;gap:34px}.plakat{position:static}.angka{grid-template-columns:repeat(2,1fr)}.angka div:nth-child(3){border-left:0}.angka div:nth-child(n+3){border-top:1px solid var(--garis)}nav{gap:2px 16px}nav a{font-size:.62rem;letter-spacing:.2em}.logo{font-size:1.15rem}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}.muncul{opacity:1;transform:none}}`;
 const { bangun } = await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'situs.mjs')).href);
+const { KONTRAK } = await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'kontrak.mjs')).href);
 // the founder's atelier: pictures enlarged for deep zoom (cached between runs)
 let atelier = { galeri: [] };
 try { atelier = await (await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'atelier.mjs')).href)).siapkanAtelier({ AKAR, KELUAR, SIMPAN, tulisBerkas }); } catch (e) { console.log(`::warning::atelier: ${String(e?.message || e).slice(0, 120)}`); }
 // the AXTO Salon: one-of-one works in three halls (empty halls still get their pages)
 let salon = { aula: [] };
 try { salon = await (await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'salon.mjs')).href)).siapkanSalon({ KELUAR, SIMPAN, tulisBerkas }); } catch (e) { console.log(`::warning::salon: ${String(e?.message || e).slice(0, 120)}`); }
-const hasil = await bangun({ katalog, gen: daftar(), GALERI, KELUAR, SITUS, tulisBerkas, meta, harga, CSS, pasar, mushaf, kitabHadits, atelier, salon });
+// the living galleries' contracts, read on chain: name, first and last token, where token 1's metadata lives
+const kontrak = {};
+await paralel(KONTRAK, 3, async (k) => {
+  try {
+    const [nama, simbol, uri, awal, akhir] = await Promise.all([rpc(k.alamat, '0x06fdde03'), rpc(k.alamat, '0x95d89b41'), rpc(k.alamat, '0xc87b56dd' + u256(1)), rpc(k.alamat, '0x6352211e' + u256(1)), rpc(k.alamat, '0x6352211e' + u256(k.karya))]);
+    kontrak[k.key] = { nama: str(nama), simbol: str(simbol) };
+    const alamatData = str(uri);
+    console.log(`contract ${k.key}: "${str(nama)}" ${str(simbol)} · token 1 ${awal ? 'on chain' : 'MISSING'} · token ${k.karya} ${akhir ? 'on chain' : 'MISSING'} · metadata ${alamatData === `${SITUS}/api/token/${k.key}/1` ? 'from this site' : 'from elsewhere'}`);
+  } catch (e) { console.log(`::warning::contract ${k.key}: ${String(e.message).slice(0, 100)}`); }
+});
+const hasil = await bangun({ katalog, gen: daftar(), GALERI, KELUAR, SITUS, tulisBerkas, meta, harga, CSS, pasar, mushaf, kitabHadits, atelier, salon, kontrak });
 // the museum emblem: the round badge in the sizes the pages use, the favicon and the app icons
 try {
   const { buatIkon } = await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'lambang.mjs')).href);
