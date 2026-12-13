@@ -48,7 +48,7 @@ export const ONE_KEYS = ONE_COLS.map((c) => c.key);
 /** Semua koleksi yang dilisting mesin OpenSea (edisi 1–10 + 1/1). */
 export const LIST_COLS = [...OS_COLS, ...ONE_COLS];
 /** Koleksi hadiah staking — hanya dilisting SETELAH staking ditutup (sisa hadiah dilepas ke pasar; engine/src/stake.js). */
-export const STAKE_COL = { key: 'stake', base: 'stake', g: false, one: true, stake: true, name: 'AXTO Staking', symbol: 'AXSTAKE', works: STAKE_WORKS, editions: 1 };
+export const STAKE_COL = { key: 'stake', base: 'stake', g: false, one: true, stake: true, name: 'AXTO Reserve', symbol: 'AXSTAKE', works: STAKE_WORKS, editions: 1 };
 /** AXTO Heroes (engine/src/heroes.js): 34 koleksi × 300 rb karya 1/1 — ikut mesin listing, kontraknya di cfg/heroes-<chain>.json. */
 export { HERO_COLS };
 export const osCol = (key) => LIST_COLS.find((c) => c.key === key) ?? (key === STAKE_COL.key ? STAKE_COL : null) ?? HERO_COLS.find((c) => c.key === key) ?? null;
@@ -105,14 +105,14 @@ export function tokenMetadata(info, meta, base = 'https://axto.io', gpu = null) 
   };
 }
 
-/** Metadata koleksi (contractURI) untuk koleksi 1/1 — sekaligus promosi koin komunitas AXTO. */
+/** Metadata koleksi (contractURI) untuk koleksi 1/1. */
 export function oneContractMetadata(key, base = 'https://axto.io') {
   const c = osCol(key);
   const what = { quran: ["Qur'an calligraphy", 'kaligrafi Al-Qur\'an'], hadith: ['hadith calligraphy', 'kaligrafi hadits'], stamp: ['stamps from imaginary realms', 'prangko negeri imajiner'] }[c.kind];
   return {
     // nama enak dibaca (pemilik, 2 Des 2026): „AXTO Qur'an Calligraphy · 1/1“, bagian II/III berakhiran angka Romawi
     name: `${{ quran: "AXTO Qur'an Calligraphy", hadith: 'AXTO Hadith Calligraphy', stamp: 'AXTO World Stamps' }[c.kind]} · 1/1${c.part > 1 ? ` ${['', 'I', 'II', 'III'][c.part]}` : ''}`,
-    description: `${c.works.toLocaleString('en-US')} one-of-one living artworks of ${what[0]} by AXTO — every design exists once, never repeated in any other AXTO collection${c.kind === 'stamp' ? '' : ', with the sacred text reproduced unaltered'}. A single edition each, at a fixed price by rarity from $1,000 (Classic) to $100,000 (Masterpiece). Part of the axto.io NFT museum and its community coin AXTO, open from $1. / ${c.works.toLocaleString('id-ID')} karya hidup 1/1 ${what[1]} oleh AXTO — setiap desain hanya ada sekali dan tidak pernah terulang di koleksi AXTO mana pun. Satu edisi per karya, harga tetap menurut kelangkaan $1.000–$100.000. Bagian dari museum NFT axto.io dan koin komunitasnya, AXTO, mulai dari $1.`,
+    description: `${c.works.toLocaleString('en-US')} one-of-one living artworks of ${what[0]} by AXTO — every design exists once, never repeated in any other AXTO collection${c.kind === 'stamp' ? '' : ', with the sacred text reproduced unaltered'}. A single edition each, at a fixed price by rarity from $1,000 (Classic) to $100,000 (Masterpiece). Part of the axto.io NFT museum. / ${c.works.toLocaleString('id-ID')} karya hidup 1/1 ${what[1]} oleh AXTO — setiap desain hanya ada sekali dan tidak pernah terulang di koleksi AXTO mana pun. Satu edisi per karya, harga tetap menurut kelangkaan $1.000–$100.000. Bagian dari museum NFT axto.io.`,
     image: `${base}/koleksi/${c.kind}.png`,
     banner_image: `${base}/og/${key}.svg`,
     external_link: `${base}/en/opensea`,

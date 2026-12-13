@@ -2,11 +2,11 @@
   "slug": "kidung-krayon",
   "nama": ["Kidung Krayon — Album Kenangan Keluarga", "Crayon Hymns — A Family Album of Memory"],
   "desk": [
-    "Sembilan belas lembar krayon dari album keluarga sang pendiri AXTO: senyum di kebun, pelukan seorang ibu, barisan santri, dan mimpi seorang bayi tentang jip 4x4. Setiap goresan lilin warna menyimpan hari-hari biasa yang menjadi luar biasa karena dijalani bersama. Edisi 2 per karya.",
-    "Nineteen crayon pages from the family album of AXTO's founder: smiles in the garden, a mother's embrace, a row of young students and a baby's dream of a 4x4. Every waxen stroke keeps ordinary days that became extraordinary because they were lived together. Edition of 2 per work."
+    "Sembilan belas lembar krayon dari album keluarga sang pendiri AXTO: senyum di kebun, pelukan seorang ibu, barisan santri, dan mimpi seorang bayi tentang jip 4x4. Setiap goresan lilin warna menyimpan hari-hari biasa yang menjadi luar biasa karena dijalani bersama. Satu-satunya: satu karya, satu edisi.",
+    "Nineteen crayon pages from the family album of AXTO's founder: smiles in the garden, a mother's embrace, a row of young students and a baby's dream of a 4x4. Every waxen stroke keeps ordinary days that became extraordinary because they were lived together. One of one: a single edition of each work."
   ],
   "harga": 50000,
-  "supply": 2,
+  "supply": 1,
   "karya": [
     { "berkas": "0a7cf388", "judul": ["Senyum di Kebun Pisang", "A Smile in the Banana Garden"], "narasi": ["Di antara daun pisang yang lebar dan langit berawan kapas, seorang ibu berkerudung merah tersenyum ke arah kita, sementara di belakangnya seseorang duduk tenang dengan segelas minuman. Sebuah sore yang sederhana, diabadikan seperti foto kenangan yang digambar dengan cinta.", "Between broad banana leaves and cotton-ball clouds, a mother in a red headscarf smiles our way while someone behind her sits quietly with a cold drink. A simple afternoon, kept like a family snapshot drawn with love."] },
     { "berkas": "15c30f71", "judul": ["Si Kecil dan Garu Ungu", "The Little Gardener's Purple Rake"], "narasi": ["Seorang anak berdiri bangga di atas lantai bermotif, menggenggam garu ungu yang hampir setinggi dirinya, berlatar pagar bambu dan matahari yang tersenyum. Tentang belajar bekerja sejak kecil — dan bahagia karenanya.", "A small child stands proudly on patterned tiles, holding a purple rake almost as tall as himself, framed by a bamboo fence and a smiling sun. A page about learning to work while young — and being happy for it."] },
