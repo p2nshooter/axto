@@ -1222,6 +1222,8 @@ ${kepala(L('Koleksi Anda', 'Your Collection'), L('Mahakarya di Dompet Anda', 'Ma
   // AI/SEO crawlers keep to the static pages; the token endpoints (metadata, images, players) are for marketplaces and wallets
   const { CRAWLER, JALUR_DINAMIS } = await import('./crawler.mjs');
   writeFileSync(join(KELUAR, 'robots.txt'), `${CRAWLER.map((a) => `User-agent: ${a}\n${JALUR_DINAMIS.map((j) => `Disallow: ${j}`).join('\n')}\n`).join('\n')}\nUser-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /galleries/*/token/\nDisallow: /en/galleries/*/token/\nSitemap: ${SITUS}/sitemap.xml\n`);
+  // the developer website of the axto.io Android app: AdMob reads this file to verify the app (owner, 12 Dec 2026)
+  writeFileSync(join(KELUAR, 'app-ads.txt'), 'google.com, pub-7796709351716670, DIRECT, f08c47fec0942fa0\n');
   writeFileSync(join(KELUAR, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${peta.filter(([j]) => !j.endsWith('token/')).flatMap(([j, p]) => BAHASA.map((b) => `<url><loc>${SITUS}/${awalan(b)}${j}</loc><lastmod>${hari}</lastmod><priority>${p}</priority>${BAHASA.map((x) => `<xhtml:link rel="alternate" hreflang="${x}" href="${SITUS}/${awalan(x)}${j}"/>`).join('')}<xhtml:link rel="alternate" hreflang="x-default" href="${SITUS}/${j}"/></url>`)).join('\n')}\n</urlset>\n`);
   writeFileSync(join(KELUAR, '_redirects'), [
     '/generative/* /galleries/:splat 301', '/en/generative/* /en/galleries/:splat 301', '/id/* /:splat 301',

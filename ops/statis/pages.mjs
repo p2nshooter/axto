@@ -26,7 +26,7 @@ const PROYEK = process.env.PAGES_PROYEK || 'axto-io';
 const ZONA = process.env.PAGES_ZONA || 'axto.io';
 const HOST = [ZONA, `www.${ZONA}`];
 const WAJIB = (process.env.PAGES_WAJIB || '/,/collections/').split(',');
-const PERIKSA = (process.env.PAGES_PERIKSA ?? '/about/,/katalog.json,/sitemap.xml,/robots.txt').split(',').filter(Boolean);
+const PERIKSA = (process.env.PAGES_PERIKSA ?? '/about/,/katalog.json,/sitemap.xml,/robots.txt,/app-ads.txt').split(',').filter(Boolean);
 const BARU = { acc: process.env.CLOUDFLARE_ACCOUNT_ID, key: process.env.CLOUDFLARE_API_KEY, email: process.env.CLOUDFLARE_EMAIL };
 const tunggu = (ms) => new Promise((r) => setTimeout(r, ms));
 const galat = (j) => (j?.errors ?? []).map((e) => `${e.code ?? ''} ${e.message ?? ''}`.trim()).join('; ').replace(/[^\s@'"]+@[^\s@'"]+/g, '…@…');
