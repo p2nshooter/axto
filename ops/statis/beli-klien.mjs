@@ -11,7 +11,7 @@ const T = {
     tanda: 'Konfirmasi pembayaran di wallet Anda…', kirim: 'Transaksi terkirim, menunggu konfirmasi jaringan Base…',
     berhasil: 'Berhasil! NFT sudah masuk wallet Anda.', lihat: 'Lihat transaksi', batal: 'Dibatalkan di wallet.',
     saldo: 'Saldo ETH di jaringan Base tidak cukup untuk harga + gas.', gagal: 'Transaksi gagal di rantai — tidak ada yang dibayar selain gas.',
-    tanpaDompet: 'Buka halaman ini di aplikasi wallet untuk membeli:', pilih: 'Pilih wallet:', harga: 'Harga',
+    tanpaDompet: 'Buka halaman ini di aplikasi wallet untuk membeli:', pilih: 'Pilih wallet:', harga: 'Harga', satu: '1 eksemplar',
     'belum-dilisting': 'Listing karya ini baru saja berakhir atau sudah terjual. Silakan pilih karya lain.', 'mata-uang': 'Listing ini dibayar dengan mata uang lain — silakan beli langsung di OpenSea.',
     'belum-terbaca': 'Karya ini sedang diperbarui di OpenSea. Coba lagi sebentar lagi atau pilih karya lain.',
     lain: 'Belum bisa menyiapkan pesanan. Coba lagi sebentar lagi.', terlalu: 'Terlalu sering — tunggu sebentar.',
@@ -21,7 +21,7 @@ const T = {
     tanda: 'Confirm the payment in your wallet…', kirim: 'Transaction sent, waiting for Base confirmation…',
     berhasil: 'Done! The NFT is in your wallet.', lihat: 'View transaction', batal: 'Cancelled in the wallet.',
     saldo: 'Not enough ETH on Base for the price + gas.', gagal: 'The transaction failed on-chain — nothing was paid except gas.',
-    tanpaDompet: 'Open this page in a wallet app to buy:', pilih: 'Choose a wallet:', harga: 'Price',
+    tanpaDompet: 'Open this page in a wallet app to buy:', pilih: 'Choose a wallet:', harga: 'Price', satu: '1 edition',
     'belum-dilisting': 'This listing has just ended or the work was sold. Please choose another work.', 'mata-uang': 'This listing is paid in another currency — please buy it directly on OpenSea.',
     'belum-terbaca': 'This work is being refreshed on OpenSea. Try again shortly or choose another work.',
     lain: 'Could not prepare the order. Please try again shortly.', terlalu: 'Too many requests — please wait a moment.',
@@ -65,7 +65,7 @@ export function pasang(el) {
       const r = await fetch('/api/beli/os', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kontrak: el.dataset.kontrak, id: el.dataset.id, wallet: akun }) });
       const j = await r.json().catch(() => ({}));
       if (!j.ok) { status(r.status === 429 ? t.terlalu : t[j.alasan] ?? t.lain); return; }
-      status(`${t.harga}: ${eth(j.tx.value)} — ${t.tanda}`);
+      status(`${t.harga}: ${eth(j.tx.value)}${j.satuan ? ` (${t.satu})` : ''} — ${t.tanda}`);
       const hash = await prov.request({ method: 'eth_sendTransaction', params: [{ from: akun, to: j.tx.to, data: j.tx.data, value: j.tx.value }] });
       status(t.kirim);
       for (let i = 0; i < 90; i += 1) {
