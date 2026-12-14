@@ -12,6 +12,14 @@ cabang kerja lama pada saat dibuat, ditambah berkas ini.
 
 Bila berbeda dengan §2–§4 (ditulis 14 Des), angka dan status di bagian ini yang berlaku.
 
+### Pembaruan 15 Des 2026 (setelah PR #122 digabung) — berlaku bila berbeda dengan butir di bawahnya
+
+- **PR #122 sudah DIGABUNG** ke cabang deploy (15 Des, komit merge `ea47affe`). Ujung deploy `ccr-9ef9a045-gmv4m2` kini `ea47affe`, bukan lagi `ca5012d5`. Butir "PR terbuka: #122" dan "ujung deploy masih `ca5012d5`" di bawah sudah usang.
+- `beli-satu-eksemplar` kini seluruhnya ada di deploy (di depan 0): aman dihapus atas izin pemilik.
+- Cabang ini sudah digabung dengan deploy `ea47affe` lewat komit merge `334ab564` (tanpa konflik). Mulai kerja dari ujung cabang ini.
+- Tidak ada PR terbuka saat dicek.
+- Jumlah cabang tetap 39. Rincian tambahan dari laporan pemilik dan butir baru 18: lihat §3c.
+
 - Jumlah cabang di repo: **39** (37 saat catatan dibuat + cabang gabungan ini + `beli-satu-eksemplar`).
 - Ujung cabang deploy `ccr-9ef9a045-gmv4m2` dan cabang kerja lama `claude/kitab-hadits-ipfs-nspdjz` masih `ca5012d5`: belum ada PR baru yang digabung sejak #121.
 - **PR terbuka: #122** (`beli-satu-eksemplar` → `ccr-9ef9a045-gmv4m2`, dibuka 14 Des 14:11 UTC, uji CI hijau, belum digabung). Ini menggantikan kalimat di §4 bahwa tidak ada PR terbuka. Rinciannya di §3b-A.
@@ -81,6 +89,7 @@ Belum dikerjakan, sesuai urutan kerja di arsip privat §5 (satu per satu, tiap b
 | 15 | Narasi & audit CSS | M |
 | 16 | Sisa antrean 8 Des | Q |
 | 17 | axto.dev & proyek 1 miliar NFT — DITUNDA sampai axto.io 100 % dan setelah diskusi dengan pemilik | O |
+| 18 | Laporan pemilik 15 Des: layar axto.io "mundur sendiri" tiap ±5 detik (rincian di §3c) | — |
 
 Sedang dikerjakan sesi lain saat catatan ini dibuat (jangan sentuh dulu): bagian §4-C Al-Qur'an dan perbaikan tombol beli —
 `ops/statis/beli-os.mjs`, `ops/statis/mushaf*.mjs`, dan bagian Al-Qur'an di `ops/statis/situs.mjs`.
@@ -91,9 +100,11 @@ Aturan dasar: **semua butir §3 dilanjutkan dari cabang gabungan ini**, lalu PR 
 
 ### 3b-A. Cabang yang sudah memuat pekerjaan belum selesai atau belum digabung
 
+> 15 Des, setelah PR #122 digabung: baris `beli-satu-eksemplar` di bawah sudah selesai (lihat §0). Dua baris lainnya (`claude/one-extra` dan komit tanpa cabang) masih berlaku.
+
 | Cabang | Ujung | Keadaan | Isi | Lanjutkan dengan |
 |---|---|---|---|---|
-| `beli-satu-eksemplar` | `0b6c2fdf` | **PR #122 terbuka**, uji CI hijau, 44 uji lulus | 3 komit catatan serah-terima (identik dengan komit di cabang ini) + 1 komit: pembelian dari listing multi-edisi kini meminta satu eksemplar, menolak total di atas harga satu eksemplar dari pesanan bertanda tangan, dan daftar "On OpenSea" menampilkan harga per edisi. Berkas: `ops/statis/beli-klien.mjs`, `ops/statis/beli-os.mjs`, `ops/statis/opensea.mjs` dan dua uji di `ops/statis/test/` | Tinjau lalu gabungkan PR #122 ke deploy (bersinggungan dengan butir 3 dan 10). Sesudahnya gabungkan deploy kembali ke cabang ini; bila PR digabung dengan squash, `docs/SERAH-TERIMA-GABUNGAN.md` akan konflik (add/add): pakai versi cabang ini |
+| `beli-satu-eksemplar` | `0b6c2fdf` | **PR #122 sudah DIGABUNG (15 Des, komit merge `ea47affe`)**; cabang ini kini di depan 0, aman dihapus atas izin pemilik (sebelum digabung: uji CI hijau, 44 uji lulus) | 3 komit catatan serah-terima (identik dengan komit di cabang ini) + 1 komit: pembelian dari listing multi-edisi kini meminta satu eksemplar, menolak total di atas harga satu eksemplar dari pesanan bertanda tangan, dan daftar "On OpenSea" menampilkan harga per edisi. Berkas: `ops/statis/beli-klien.mjs`, `ops/statis/beli-os.mjs`, `ops/statis/opensea.mjs` dan dua uji di `ops/statis/test/` | Tinjau lalu gabungkan PR #122 ke deploy (bersinggungan dengan butir 3 dan 10). Sesudahnya gabungkan deploy kembali ke cabang ini; bila PR digabung dengan squash, `docs/SERAH-TERIMA-GABUNGAN.md` akan konflik (add/add): pakai versi cabang ini |
 | `claude/one-extra` | `e00b7258` | 5 komit WIP (24 Nov) di depan deploy. PR lamanya (#18, judul sama dengan komit ke-3) sudah digabung dengan squash, jadi sebagian isinya mungkin sudah ada di deploy | "1/1 tambahan (bagian III)": `contracts/scripts/auto-deploy.mjs` dan ujinya, `engine/src/core.js`, `engine/src/opensea.js`, `worker/src/i18n.js`, `worker/src/index.js`, `worker/src/pages.js`, `worker/test/stake.test.mjs`, `README.md`, `docs/BLUEPRINT.md` | **Jangan digabung langsung**: menyentuh `docs/BLUEPRINT.md` yang sudah dihapus dari deploy (konflik) dan menyangkut kontrak/gas. Bandingkan dulu dengan `git diff ccr-9ef9a045-gmv4m2...claude/one-extra`, lalu tanya pemilik |
 | (tanpa cabang) komit `afa9df9a` | — | Objek komit masih ada di repo (14 Des 06:03 UTC) tetapi tidak terlihat di cabang mana pun saat dicek 15 Des | Modul `engine/src/astrolabium.js`, **ditahan** (butir 17, paket O) | Salinan kodenya ada di arsip privat `docs-axto/kode-tertunda/`. Jangan dimasukkan ke repo ini; bila proyeknya jadi dikerjakan, tempatnya bukan repo ini (lihat arsip privat) |
 
@@ -122,14 +133,39 @@ Aturan dasar: **semua butir §3 dilanjutkan dari cabang gabungan ini**, lalu PR 
 
 Repo `p2nshooter/axto-arsip` hanya punya satu cabang: `claude/kitab-hadits-ipfs-nspdjz` (ujung `d08ed4fe`, dicek 15 Des). Rencana kerja 14 Des (paket A–Q, urutan kerja, daftar izin pemilik) dan kode tertunda ada di folder `docs-axto/` pada cabang itu. Bacalah dari sana; jangan menyalin isinya ke repo publik ini.
 
+## 3c. Rincian tambahan dari laporan pemilik (15 Des 2026, lewat obrolan Claude di ponsel)
+
+Sumber: tangkapan layar pemberitahuan Search Console dan halaman masuk AIsign yang dikirim pemilik. Belum ada kode yang diubah untuk butir-butir ini; ini bahan awal bagi sesi berikutnya. Tidak ada rincian bisnis di sini (lihat CLAUDE.md).
+
+### Butir 4 (paket I): Search Console
+
+- 16 Nov 2026, laporan "Merchant listings" dan "Product snippets": `price` hilang di `offers` (masalah kritis, halaman tidak tampil sebagai hasil kaya). Keduanya satu akar: blok `offers` di data terstruktur tidak punya harga.
+- 3 Des 2026, laporan "Pengindeksan halaman": alasan baru "Diblokir karena akses dilarang (403)" dan "Error server (5xx)".
+- Harga di situs ditampilkan dalam USD dengan format Indonesia (titik sebagai pemisah ribuan). `price` di JSON-LD harus angka polos dari data sumber, bukan dari teks tampilan, dengan `priceCurrency` USD, sama dengan harga yang tampil. Bila harga kosong atau karya ditarik (PR #121), jangan keluarkan blok `offers`; halaman karya yang ditarik tetap `noindex` dan tanpa data Product.
+- Untuk 403/5xx: periksa aturan WAF, bot dan geo di zona Cloudflare yang melayani axto.io (Googlebot datang dari luar Indonesia), batas laju, dan kode yang mengembalikan 403/5xx. Uji dengan Inspeksi URL, Uji URL langsung, lalu "Validasi perbaikan". Catatan belum terverifikasi: pengambil otomatis ditolak oleh robots.txt di halaman `.../token/?id=...`; cocokkan aturan robots.txt dengan apa yang diharapkan terindeks.
+
+### Butir 12 (paket K): aisign.my.id
+
+- Gejala di layanan live: login gagal dengan pesan `get: Please enable R2 through the Cloudflare Dashboard. (10042)`. Artinya kode sudah memanggil penyimpanan objek R2, tetapi R2 belum diaktifkan di akun Cloudflare yang menjalankan Worker-nya. Ini kendala akun, bukan bug kode, dan hanya pemilik yang bisa memperbaikinya: dashboard Cloudflare, R2, aktifkan (akun meminta metode pembayaran walau kuota gratis tetap berlaku). Sesudah aktif, buat bucket dengan nama persis seperti yang tertulis di konfigurasi Worker, lalu deploy ulang.
+- Keputusan pemilik 15 Des: **tanpa D1; semua data AIsign hanya di R2.** Jangan menambah D1 atau KV baru; hapus sisa pengikatan atau kode D1 bila ada.
+- Catatan aturan: CLAUDE.md menyebut "gratis total", sedangkan R2 butuh metode pembayaran terpasang (kuota gratis tetap berlaku). Pemilik memilih R2 pada 15 Des; bila sesi berikutnya ragu, tanyakan pemilik dan lanjutkan butir lain.
+- Autopost: belum diperiksa. Setelah login pulih, cek Cron Trigger di konfigurasi Worker (waktu UTC, WIB = UTC+7), penangan `scheduled()`, token platform sosial sebagai secret Worker, dan log Worker. Antrean dan log: satu objek R2 per postingan agar tidak saling menimpa.
+- Galat mentah dari penyimpanan tidak boleh tampil di halaman login (pesan umum untuk pengguna, rincian ke log).
+
+### Butir 18 (baru): layar axto.io "mundur sendiri" tiap sekitar 5 detik
+
+- Laporan pemilik di ponsel: tampilan seperti kembali atau bergeser mundur sendiri tiap sekitar 5 detik. Penyebab belum dicari.
+- Kandidat (belum terbukti): halaman karya punya kamera otomatis yang menjelajah kanvas sendiri (bisa dijeda); beranda punya strip "Stok Berjalan" dan slider dengan tombol jeda; atau skrip situs memanggil `history.back()`, `location.replace`, `meta refresh` atau `setInterval` sekitar 5000 ms.
+- Cara: tiru di lebar layar ponsel, cari pemicunya di pembangun situs statis `ops/statis/` (templat dan skrip klien), nonaktifkan autoplay secara bawaan (pengguna boleh menyalakan lewat tombol), tambahkan uji, lalu cek di ponsel setelah live.
+
 ## 4. Peta semua cabang (37 cabang saat dibuat 14 Des 2026, diperiksa dengan `compare` ke cabang deploy; per 15 Des 39 cabang, lihat §0 dan §3b)
 
 ### 4a. Cabang inti
 
 | Cabang | Ujung | Keterangan |
 |---|---|---|
-| `ccr-9ef9a045-gmv4m2` | `ca5012d5` | Cabang deploy (bawaan). PR digabung ke sini |
-| `claude/kitab-hadits-ipfs-nspdjz` | `ca5012d5` | Cabang kerja lama; sama dengan deploy |
+| `ccr-9ef9a045-gmv4m2` | `ea47affe` | Cabang deploy (bawaan). PR digabung ke sini (ujung bergeser dari `ca5012d5` setelah PR #122) |
+| `claude/kitab-hadits-ipfs-nspdjz` | `ca5012d5` | Cabang kerja lama; tertinggal 5 komit dari deploy, tanpa pekerjaan unik |
 | `claude/gabungan-pekerjaan-tertunda` | cabang ini | Cabang gabungan baru |
 
 ### 4b. Percobaan sekali pakai — JANGAN digabung (sesuai catatan arsip §8)
@@ -184,3 +220,4 @@ Pada 14 Des 13:19 UTC semua 121 PR di repo berstatus tertutup. Per 15 Des PR #12
 | 2026-12-14 | Cabang gabungan dibuat dari `ca5012d5`; peta cabang & sisa pekerjaan dicatat | — | `compare` semua cabang ke deploy | Claude |
 | 2026-12-14 | Izin pemilik: semua sesi AI berstatus pemilik pekerjaan dan boleh mengerjakan semua butir §3 tanpa bertanya; izin tertulis hanya diminta untuk tindakan yang memakai gas | — | pesan pemilik 14 Des | Claude |
 | 2026-12-15 | Peta cabang diperbarui (39 cabang), PR #122 terbuka dicatat, tempat melanjutkan tiap butir ditambahkan (§0, §3b) | — | `compare` semua cabang ke deploy; uji CI PR #122 hijau | Claude (Sonnet 5.5, lewat Composio) |
+| 2026-12-15 | Cabang ini digabung dengan deploy `ea47affe` (PR #122 masuk); rincian butir 4 dan 12 serta butir baru 18 dicatat (§0, §3b-A, §3c) | komit merge `334ab564` dan komit catatan ini | `compare` ke deploy; daftar PR lewat API (tidak ada PR terbuka) | Claude (Sonnet 5.5, lewat Composio) |
