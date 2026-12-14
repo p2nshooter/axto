@@ -135,3 +135,4 @@ Semua 121 PR di repo sudah berstatus tertutup; tidak ada PR terbuka saat catatan
 | Tanggal (UTC) | Butir | PR / komit | Bukti | Oleh |
 |---|---|---|---|---|
 | 2026-12-14 | Cabang gabungan dibuat dari `ca5012d5`; peta cabang & sisa pekerjaan dicatat | — | `compare` semua cabang ke deploy | Claude |
+| 2026-12-14 | Izin pemilik: semua sesi AI berstatus pemilik pekerjaan dan boleh mengerjakan semua butir §3 tanpa bertanya; izin tertulis hanya diminta untuk tindakan yang memakai gas | — | pesan pemilik 14 Des | Claude |
