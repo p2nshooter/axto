@@ -8,6 +8,16 @@ cabang kerja lama pada saat dibuat, ditambah berkas ini.
 > Alamat, aliran dana, persentase, nama brankas/secret, dan rincian bisnis TIDAK boleh ditulis di sini.
 > Semua rincian ada di repositori privat `p2nshooter/axto-arsip`, folder `docs-axto/`.
 
+## 0. Pembaruan 15 Des 2026 (dicek lewat GitHub API)
+
+Bila berbeda dengan §2–§4 (ditulis 14 Des), angka dan status di bagian ini yang berlaku.
+
+- Jumlah cabang di repo: **39** (37 saat catatan dibuat + cabang gabungan ini + `beli-satu-eksemplar`).
+- Ujung cabang deploy `ccr-9ef9a045-gmv4m2` dan cabang kerja lama `claude/kitab-hadits-ipfs-nspdjz` masih `ca5012d5`: belum ada PR baru yang digabung sejak #121.
+- **PR terbuka: #122** (`beli-satu-eksemplar` → `ccr-9ef9a045-gmv4m2`, dibuka 14 Des 14:11 UTC, uji CI hijau, belum digabung). Ini menggantikan kalimat di §4 bahwa tidak ada PR terbuka. Rinciannya di §3b-A.
+- Di titik awal `ca5012d5` uji CI dan build situs statis (`axto-statis.yml`) berstatus sukses (14 Des).
+- Dua entri deploy `github-pages` (1 Des) keduanya berakhir `failure`. Itu bukan jalur deploy yang aktif (`has_pages=false`); jangan dijadikan acuan keadaan situs live.
+
 ## 1. Baca dulu (urutan wajib)
 
 1. `CLAUDE.md` (aturan tetap repo ini).
@@ -75,7 +85,44 @@ Belum dikerjakan, sesuai urutan kerja di arsip privat §5 (satu per satu, tiap b
 Sedang dikerjakan sesi lain saat catatan ini dibuat (jangan sentuh dulu): bagian §4-C Al-Qur'an dan perbaikan tombol beli —
 `ops/statis/beli-os.mjs`, `ops/statis/mushaf*.mjs`, dan bagian Al-Qur'an di `ops/statis/situs.mjs`.
 
-## 4. Peta semua cabang (37 cabang, diperiksa 14 Des 2026 dengan `compare` ke cabang deploy)
+## 3b. Pekerjaan yang belum sempat dikerjakan sesi Opus 5.5: di cabang mana dan di mana melanjutkannya (15 Des 2026)
+
+Aturan dasar: **semua butir §3 dilanjutkan dari cabang gabungan ini**, lalu PR ke `ccr-9ef9a045-gmv4m2`. Hampir semua butir belum punya cabang sendiri karena belum dimulai. Yang sudah punya cabang ada di 3b-A, sisanya di 3b-B.
+
+### 3b-A. Cabang yang sudah memuat pekerjaan belum selesai atau belum digabung
+
+| Cabang | Ujung | Keadaan | Isi | Lanjutkan dengan |
+|---|---|---|---|---|
+| `beli-satu-eksemplar` | `0b6c2fdf` | **PR #122 terbuka**, uji CI hijau, 44 uji lulus | 3 komit catatan serah-terima (identik dengan komit di cabang ini) + 1 komit: pembelian dari listing multi-edisi kini meminta satu eksemplar, menolak total di atas harga satu eksemplar dari pesanan bertanda tangan, dan daftar "On OpenSea" menampilkan harga per edisi. Berkas: `ops/statis/beli-klien.mjs`, `ops/statis/beli-os.mjs`, `ops/statis/opensea.mjs` dan dua uji di `ops/statis/test/` | Tinjau lalu gabungkan PR #122 ke deploy (bersinggungan dengan butir 3 dan 10). Sesudahnya gabungkan deploy kembali ke cabang ini; bila PR digabung dengan squash, `docs/SERAH-TERIMA-GABUNGAN.md` akan konflik (add/add): pakai versi cabang ini |
+| `claude/one-extra` | `e00b7258` | 5 komit WIP (24 Nov) di depan deploy. PR lamanya (#18, judul sama dengan komit ke-3) sudah digabung dengan squash, jadi sebagian isinya mungkin sudah ada di deploy | "1/1 tambahan (bagian III)": `contracts/scripts/auto-deploy.mjs` dan ujinya, `engine/src/core.js`, `engine/src/opensea.js`, `worker/src/i18n.js`, `worker/src/index.js`, `worker/src/pages.js`, `worker/test/stake.test.mjs`, `README.md`, `docs/BLUEPRINT.md` | **Jangan digabung langsung**: menyentuh `docs/BLUEPRINT.md` yang sudah dihapus dari deploy (konflik) dan menyangkut kontrak/gas. Bandingkan dulu dengan `git diff ccr-9ef9a045-gmv4m2...claude/one-extra`, lalu tanya pemilik |
+| (tanpa cabang) komit `afa9df9a` | — | Objek komit masih ada di repo (14 Des 06:03 UTC) tetapi tidak terlihat di cabang mana pun saat dicek 15 Des | Modul `engine/src/astrolabium.js`, **ditahan** (butir 17, paket O) | Salinan kodenya ada di arsip privat `docs-axto/kode-tertunda/`. Jangan dimasukkan ke repo ini; bila proyeknya jadi dikerjakan, tempatnya bukan repo ini (lihat arsip privat) |
+
+### 3b-B. Butir §3: cabang terkait dan tempat melanjutkan
+
+| No | Butir (paket) | Cabang atau PR terkait | Tempat melanjutkan |
+|---|---|---|---|
+| 2b | Pemindai otomatis, membuat ulang karya yang ditarik, menampilkannya kembali (E) | Tidak ada. Dasarnya PR #121 (sudah digabung) | Cabang kerja baru dari cabang ini. Daftar tarik: `ops/statis/ditarik.mjs`. Langkah yang memakai gas hanya dengan izin tertulis pemilik |
+| 1b | `app-ads.txt` / `ads.txt` situs lain (G) | Tidak ada di repo ini. PR #120 (hanya axto.io) sudah digabung | Repo lain milik pemilik, bukan repo ini (lihat arsip privat) |
+| 3 | Penjualan langsung: tombol, harga, kontrak, keranjang 24 jam, bayar sekali (A) | Sebagian: PR #122 `beli-satu-eksemplar` (satu eksemplar per pembelian) | Gabungkan #122 dulu, lanjut dari cabang ini. Berkas inti `ops/statis/beli-*.mjs`, `ops/statis/opensea.mjs` |
+| 4 | Search Console (I) | Tidak ada | Cabang kerja baru dari cabang ini; pembangun situs statis di `ops/statis/` |
+| 5 | Kitab hadits (D) | Tidak ada | Cabang kerja baru dari cabang ini; pembangun situs statis di `ops/statis/` |
+| 7 | Audit NFT satu per satu (B) | Tidak ada | Membaca rantai boleh tanpa izin; laporan lengkap ke arsip privat, bukan ke repo ini |
+| 8 | Aplikasi: PWA, APK, TWA, toko, tautan unduh (G) | PR #120 (app-ads.txt axto.io) sudah digabung | Cabang kerja baru dari cabang ini; materi ada di arsip privat |
+| 9 | Tautan afiliasi (H) | Tidak ada | Terutama di repo situs-situs pemilik (lihat arsip privat), bukan di repo ini |
+| 10 | Al-Qur'an: detail, sifat, suplai, sampul (C) | Sedang dikerjakan sesi lain (Sonnet 5.5). Per 15 Des belum ada cabang untuk bagian ini selain #122 | Jangan sentuh `ops/statis/beli-os.mjs`, `ops/statis/mushaf*.mjs` dan bagian Al-Qur'an di `ops/statis/situs.mjs` sampai PR sesi itu muncul atau pemilik memutuskan lain |
+| 11 | Salon: koleksi, aula, mutu, master & sertifikat (F) | Tidak ada; alur kerja `salon.yml` berjalan | Cabang kerja baru dari cabang ini |
+| 12 | aisign.my.id: login dan autopost (K) | Tidak ada | Kode di `aisign/`; kendala ada di sisi akun layanan (lihat arsip privat paket K) |
+| 13 | Domain tambahan (L) | Tidak ada | Pengaturan DNS/zona oleh pemilik; bukan cabang |
+| 14 | Kas NFT v3 (J) | Tidak ada di repo ini | Rancangan di arsip privat; kode dan uji dulu di cabang kerja baru (kontrak di `contracts/`); deploy hanya dengan izin tertulis pemilik |
+| 15 | Narasi & audit CSS (M) | #115 dan #117 sudah digabung | Sisa verifikasi login dari ponsel oleh pemilik; audit CSS dari cabang kerja baru |
+| 16 | Sisa antrean 8 Des (Q) | Tidak ada | Daftar rinci di arsip privat `docs-axto/PEKERJAAN-TERTUNDA.md` |
+| 17 | axto.dev & proyek 1 miliar NFT (O) | Tidak ada; kode tertahan: komit `afa9df9a` (3b-A) | DITUNDA sampai axto.io 100 % dan setelah diskusi dengan pemilik |
+
+### 3b-C. Arsip privat (tempat rencana dan rincian bisnis)
+
+Repo `p2nshooter/axto-arsip` hanya punya satu cabang: `claude/kitab-hadits-ipfs-nspdjz` (ujung `d08ed4fe`, dicek 15 Des). Rencana kerja 14 Des (paket A–Q, urutan kerja, daftar izin pemilik) dan kode tertunda ada di folder `docs-axto/` pada cabang itu. Bacalah dari sana; jangan menyalin isinya ke repo publik ini.
+
+## 4. Peta semua cabang (37 cabang saat dibuat 14 Des 2026, diperiksa dengan `compare` ke cabang deploy; per 15 Des 39 cabang, lihat §0 dan §3b)
 
 ### 4a. Cabang inti
 
@@ -119,12 +166,12 @@ Cabang-cabang ini dibiarkan sebagai arsip rujukan. Penghapusan menunggu izin pem
 | `isi-museum` | `50e89257` | #118 promo buyback |
 | `salon-jadwal` | `3dc8f6e6` | #119 Salon |
 
-Semua 121 PR di repo sudah berstatus tertutup; tidak ada PR terbuka saat catatan ini dibuat.
+Pada 14 Des 13:19 UTC semua 121 PR di repo berstatus tertutup. Per 15 Des PR #122 terbuka (lihat §0).
 
 ## 5. Cara melanjutkan
 
 1. `git fetch --all`, lalu cek `git log origin/ccr-9ef9a045-gmv4m2` untuk PR baru dari sesi lain.
-2. Mulai dari cabang ini (`claude/gabungan-pekerjaan-tertunda`). Bila deploy sudah maju, gabungkan dulu deploy ke cabang ini.
+2. Mulai dari cabang ini (`claude/gabungan-pekerjaan-tertunda`). Bila deploy sudah maju, gabungkan dulu deploy ke cabang ini (bila PR #122 digabung dengan squash, berkas ini konflik: pakai versi cabang ini).
 3. Kerjakan satu butir dari §3 sampai live dan dicek; jangan membuka butir baru sebelum itu selesai.
 4. PR ke `ccr-9ef9a045-gmv4m2`. Judul dan isi PR tanpa rincian bisnis.
 5. Setelah PR digabung, tambahkan satu baris di §6 di bawah (tanggal, butir, nomor PR, bukti uji/URL), dan perbarui §3.
@@ -136,3 +183,4 @@ Semua 121 PR di repo sudah berstatus tertutup; tidak ada PR terbuka saat catatan
 |---|---|---|---|---|
 | 2026-12-14 | Cabang gabungan dibuat dari `ca5012d5`; peta cabang & sisa pekerjaan dicatat | — | `compare` semua cabang ke deploy | Claude |
 | 2026-12-14 | Izin pemilik: semua sesi AI berstatus pemilik pekerjaan dan boleh mengerjakan semua butir §3 tanpa bertanya; izin tertulis hanya diminta untuk tindakan yang memakai gas | — | pesan pemilik 14 Des | Claude |
+| 2026-12-15 | Peta cabang diperbarui (39 cabang), PR #122 terbuka dicatat, tempat melanjutkan tiap butir ditambahkan (§0, §3b) | — | `compare` semua cabang ke deploy; uji CI PR #122 hijau | Claude (Sonnet 5.5, lewat Composio) |
