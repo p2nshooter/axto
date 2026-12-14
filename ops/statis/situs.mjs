@@ -11,6 +11,7 @@ import { lambang } from './lambang.mjs';
 import { DARAT, DARAT_N } from './bola-darat.mjs';
 import { ALAT_SUCI, INSTRUMEN, INSTRUMEN_KARYA, INSTRUMEN_NFT, gayaAlat, no3 } from './instrumen-suci.mjs';
 import { KONTRAK, kontrakGaleri } from './kontrak.mjs';
+import { DITARIK } from './ditarik.mjs';
 // the Buyback Cashier (ops/statis/kas.json): open once the Kas contract and its galleries are set
 const KAS = JSON.parse(readFileSync(new URL('./kas.json', import.meta.url), 'utf8'));
 const KASIR_BUKA = /^0x[0-9a-fA-F]{40}$/.test(KAS.kas || '') && (KAS.galeri || []).length > 0;
@@ -807,6 +808,13 @@ ${kepala(L('Tanya Jawab', 'Questions'), L('Yang Sering Ditanyakan', 'Frequently 
 <div id="bb" style="display:block"><small>${L('Jaminan buyback', 'Buyback guarantee')}</small><b>${U(bb, 2)}</b> <span class="kecil">${L('diterima bersih', 'net to you')} · ${P(bersih(c.harga))} ${L('dari harga perdana', 'of the first price')}</span></div><p>${esc(w.desk)}</p>
 ${osIt ? `<p class="harga-os"><b class="foil">${esc(hargaTeks(osIt.v, osIt.d, osIt.c))}</b> <small>${L('terlisting di OpenSea', 'listed on OpenSea')}</small></p><div class="beli-os" data-kontrak="${osIt.a}" data-id="${osIt.t}" data-lang="${b}"></div><a class="tombol" href="${os}" target="_blank" rel="noopener">${L('Lihat di OpenSea', 'View on OpenSea')}</a>` : w.tersedia ? `<p class="segera">${L('Pemesanan langsung di axto.io segera dibuka; karya dikirim langsung ke dompet Anda.', 'Direct ordering at axto.io opens soon; the work is sent straight to your wallet.')}</p>` : `<a class="tombol" href="${os}" target="_blank" rel="noopener">${L('Lihat di OpenSea', 'View on OpenSea')}</a>`}<a class="tombol" href="https://basescan.org/token/${c.alamat}?a=${w.id}" rel="noopener">${L('Asal-usul', 'Provenance')}</a></div></div>${rinciW}</main>
 <div class="layar" id="layar"><button class="tombol" aria-label="${L('Tutup', 'Close')}">${L('Tutup', 'Close')} ✕</button><div class="isi" style="width:100%;height:100%"></div></div>` }), 0.7);
+      }
+      // works withdrawn until their new edition (ditarik.mjs): a plain page, so earlier links do not end in a 404; kept out of the sitemap
+      for (const id of DITARIK[c.slug] || []) {
+        if (c.karya.some((w) => Number(w.id) === id)) continue;
+        const jalur = `works/${c.slug}/${id}/`;
+        tulisBerkas(join(pre + jalur, 'index.html'), halaman({ b, jalur, noindex: true, judul: `${nm} Nº ${id} — ${L('Sedang Diperbarui', 'Being Renewed')} — AXTO`, desk: L('Karya ini sedang diperbarui dan untuk sementara tidak dipamerkan.', 'This work is being renewed and is not on display for now.'),
+          isi: `<main style="text-align:center;min-height:60vh"><p class="jejak"><a href="/${pre}collections/">${L('Mahakarya', 'Masterpieces')}</a> · <a href="/${pre}collections/${c.slug}/">${esc(nm)}</a></p>${kepala(`${esc(nm)} · Nº ${id}`, L('Sedang Diperbarui', 'Being Renewed'), L('Karya ini sedang diperbarui dan untuk sementara tidak dipamerkan. Silakan nikmati karya lain di aula ini.', 'This work is being renewed and is not on display for now. Please enjoy the other works in this hall.'), 'h1')}<a class="tombol isi" href="/${pre}collections/${c.slug}/">${L('Masuki aula', 'Enter the hall')}</a><a class="tombol" href="/${pre}collections/">${L('Semua aula', 'All halls')}</a></main>` }));
       }
     }
 
