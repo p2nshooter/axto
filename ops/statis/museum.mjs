@@ -32,6 +32,9 @@ const KOLEKSI = [
   { slug: 'flagship-odyssey', judul: 'VI — Flagship & Odyssey', harga: 50000, alamat: '0x95fdcd1A53155308756B8a1c2Ce542453507D7A1' },
 ];
 
+// works withdrawn from display (ops/statis/ditarik.mjs): never read, copied, listed or offered
+const { ditarik, tokenDitarik: daftarTokenDitarik } = await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'ditarik.mjs')).href);
+const tokenDitarik = daftarTokenDitarik(KOLEKSI);
 if (process.env.HANYA) KOLEKSI.splice(0, KOLEKSI.length, ...KOLEKSI.filter((k) => process.env.HANYA.split(',').includes(k.slug))); // local test of a subset
 const tidur = (ms) => new Promise((ok) => setTimeout(ok, ms));
 async function ulang(fn, coba = 6) {
@@ -133,7 +136,7 @@ for (const k of KOLEKSI) {
   if (TOKO) akunToko.add(TOKO);
   const n = angka(total);
   const akarIsi = new Set();
-  const karya = (await paralel(Array.from({ length: n }, (_, i) => i + 1), 3, async (id) => {
+  const karya = (await paralel(Array.from({ length: n }, (_, i) => i + 1).filter((id) => !ditarik(k.slug, id)), 3, async (id) => {
     try {
       const [uri, pemilik] = await Promise.all([bacaUri(k.alamat, id), rpc(k.alamat, '0x6352211e' + u256(id)).then((h) => ingatUri(`p-${k.alamat}`, id, h || '')).catch(() => ingatUri(`p-${k.alamat}`, id))]);
       const m = JSON.parse((await unduh(uri)).toString('utf8'));
@@ -256,6 +259,14 @@ if (!pasar.item.length) {
   } catch {}
 }
 pasar.dibangun = pasar.lama ? pasar.dibangun : new Date().toISOString();
+// withdrawn works never appear in the "On OpenSea" lists either; each collection's count and floor follow what is left
+if (pasar.item.some((it) => tokenDitarik.has(`${it.a}:${it.t}`))) {
+  pasar.item = pasar.item.filter((it) => !tokenDitarik.has(`${it.a}:${it.t}`));
+  pasar.koleksi = (pasar.koleksi || []).map((c) => {
+    const isi = pasar.item.filter((it) => it.s === c.slug);
+    return isi.length ? { ...c, jumlah: isi.length, lantai: { v: isi[0].v, d: isi[0].d, c: isi[0].c } } : null;
+  }).filter(Boolean);
+}
 try { const r = await fetch('https://api.coinbase.com/v2/prices/ETH-USD/spot', { signal: AbortSignal.timeout(15000) }); pasar.ethUsd = Number((await r.json())?.data?.amount) || pasar.ethUsd || null; } catch {}
 {
   const mk = new Map(katalog.koleksi.map((c) => [c.alamat.toLowerCase(), c]));
