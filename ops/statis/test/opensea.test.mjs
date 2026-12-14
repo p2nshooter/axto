@@ -27,7 +27,7 @@ function pasarPalsu() {
       return jawab({ listings: [listing(K2, 10000123, '600000000000000000'), listing(K2, 10000123, '580000000000000000'), listing(K2, 9, '1', { status: 'CANCELLED' })], next: 'hal2' });
     }
     if (p === '/api/v2/listings/collection/axto-time/all?limit=200&next=hal2') {
-      return jawab({ listings: [listing(K2, 77, '700000000000000000'), listing(K2, 78, '1', { protocol_data: { parameters: { endTime: '1000', offer: [{ token: K2, identifierOrCriteria: '78' }] } } })], next: null });
+      return jawab({ listings: [listing(K2, 77, '2100000000000000000', { remaining_quantity: 3, protocol_data: { parameters: { endTime: String(Math.floor(Date.now() / 1000) + 86400), offer: [{ token: K2, identifierOrCriteria: '77', startAmount: '3', endAmount: '3' }], consideration: [{ itemType: 0, startAmount: '2047500000000000000', endAmount: '2047500000000000000' }, { itemType: 0, startAmount: '52500000000000000', endAmount: '52500000000000000' }] } } }), listing(K2, 78, '1', { protocol_data: { parameters: { endTime: '1000', offer: [{ token: K2, identifierOrCriteria: '78' }] } } })], next: null });
     }
     if (p.includes('axto-coin')) throw new Error('the coin must not be read');
     return jawab({}, 404);
@@ -52,6 +52,7 @@ test('only listed works, cheapest per token, the coin left out', async () => {
   assert.equal(t.v, '580000000000000000');
   assert.deepEqual([t.k, t.i], ['time', 123]);
   assert.equal(r.item[0].t, '10000123'); // cheapest first
+  assert.equal(r.item.find((x) => x.t === '77').v, '700000000000000000'); // a lot of 3 is priced per edition
   assert.equal(r.item.find((x) => x.a === K1).k, undefined); // drawn from the hall's own catalogue instead
   assert.ok(!r.koleksi.some((c) => /coin/.test(c.slug)));
   assert.ok(!JSON.stringify(r).includes(AKUN), 'no wallet in the result');

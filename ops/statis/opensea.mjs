@@ -11,6 +11,7 @@ import * as OSX from '../../engine/src/opensea.js';
 import { designOf } from '../../engine/src/editions.js';
 import { COLLECTIONS } from '../../engine/src/core.js';
 import { stakeDesign, validStake } from '../../engine/src/stake.js';
+import { bagianListing } from './beli-os.mjs';
 
 const OS = 'https://api.opensea.io';
 const tidur = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -110,7 +111,9 @@ export async function bacaListing({ kunci, kontrak = [], akun = [], rpc, f = fet
           if (!alamatSah(a) || !/^\d{1,40}$/.test(t) || !h?.value || !/^\d+$/.test(String(h.value))) continue;
           const akhir = Number(L.protocol_data?.parameters?.endTime ?? 0);
           if (akhir && akhir * 1000 < Date.now()) continue;
-          const it = { s: c.slug, a, t, v: String(h.value), d: Number(h.decimals ?? 18), c: String(h.currency || 'ETH').slice(0, 8), e: akhir || null };
+          const { banyak, total } = bagianListing(L); // a multi-edition lot is shown, and bought, one unit at a time
+          const v = banyak > 1n && total > 0n ? String(total / banyak) : String(h.value);
+          const it = { s: c.slug, a, t, v, d: Number(h.decimals ?? 18), c: String(h.currency || 'ETH').slice(0, 8), e: akhir || null };
           const lama = terbaik.get(`${a}:${t}`);
           if (!lama || desimal(it.v, it.d) < desimal(lama.v, lama.d)) terbaik.set(`${a}:${t}`, it);
           c.kontrak.add(a);
