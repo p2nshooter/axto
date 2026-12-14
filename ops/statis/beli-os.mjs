@@ -8,8 +8,23 @@ import { calldata } from './abi.mjs';
 
 const OS = 'https://api.opensea.io';
 const isAddr = (a) => /^0x[0-9a-fA-F]{40}$/.test(String(a ?? ''));
+const bulat = (v) => (/^\d+$/.test(String(v ?? '')) ? BigInt(v) : 0n);
 
-/** Siapkan transaksi beli: { ok, tx:{to,value,data}, harga:{value,decimals,currency}, berakhir } atau { ok:false, alasan }. */
+/** From the seller-signed order itself: how many units the listing holds and what the whole order costs (wei). The
+ *  marketplace's fulfilment data buys every remaining unit unless told otherwise, and its price field is per order. */
+export function bagianListing(L) {
+  const p = L?.protocol_data?.parameters;
+  const banyak = bulat(p?.offer?.[0]?.startAmount);
+  const total = (p?.consideration ?? []).reduce((a, c) => {
+    if (Number(c.itemType) > 1) return a; // money only: ETH or a token, never the NFT
+    const [awal, akhir] = [bulat(c.startAmount), bulat(c.endAmount)];
+    return a + (awal > akhir ? awal : akhir);
+  }, 0n);
+  return { banyak: banyak > 1n ? banyak : 1n, total };
+}
+
+/** Siapkan transaksi beli satu karya: { ok, tx:{to,value,data}, harga:{value,decimals,currency}, satuan, berakhir } atau
+ *  { ok:false, alasan }. Listing ber-suplai lebih dari satu dibeli satu eksemplar per transaksi. */
 export async function siapkanBeli(env, { kontrak, id, wallet }, { izinkan = new Set(), f = fetch } = {}) {
   if (!isAddr(kontrak) || !isAddr(wallet) || !/^\d{1,30}$/.test(String(id ?? ''))) return { ok: false, alasan: 'masukan' };
   if (!izinkan.has(String(kontrak).toLowerCase())) return { ok: false, alasan: 'bukan-koleksi-axto' };
@@ -34,24 +49,31 @@ export async function siapkanBeli(env, { kontrak, id, wallet }, { izinkan = new 
   const L = await b.json().catch(() => null);
   if (!L?.order_hash || !L?.protocol_address) return { ok: false, alasan: 'belum-dilisting' };
   if (!/^(ETH|WETH)$/i.test(String(L.price?.current?.currency ?? 'ETH'))) return { ok: false, alasan: 'mata-uang' };
+  const { banyak, total } = bagianListing(L);
+  if (banyak > 1n && total === 0n) return { ok: false, alasan: 'pesanan' };
   const r = await ambil(`${OS}/api/v2/listings/fulfillment_data`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ listing: { hash: L.order_hash, chain: 'base', protocol_address: L.protocol_address }, fulfiller: { address: wallet } }),
+    body: JSON.stringify({ listing: { hash: L.order_hash, chain: 'base', protocol_address: L.protocol_address }, fulfiller: { address: wallet }, ...(banyak > 1n ? { units_to_fill: 1 } : {}) }),
   });
   if (!r?.ok) return { ok: false, alasan: 'pesanan' };
   const t = (await r.json().catch(() => ({})))?.fulfillment_data?.transaction;
   if (!t?.function || !isAddr(t.to) || Number(t.chain ?? 8453) !== 8453) return { ok: false, alasan: 'pesanan' };
   let data;
+  let bayar;
   try {
     data = calldata(t.function, t.input_data) + String(t.calldata_suffix ?? '').replace(/^0x/, '');
+    bayar = BigInt(t.value ?? 0);
   } catch {
     return { ok: false, alasan: 'pesanan' };
   }
+  // never ask the buyer for more than the seller's signed price of one unit
+  if (total > 0n && bayar * banyak > total) return { ok: false, alasan: 'pesanan' };
   return {
     ok: true,
-    tx: { to: t.to, value: `0x${BigInt(t.value ?? 0).toString(16)}`, data },
-    harga: L.price?.current ?? null,
+    tx: { to: t.to, value: `0x${bayar.toString(16)}`, data },
+    harga: banyak > 1n ? { ...(L.price?.current ?? {}), value: String(total / banyak), decimals: Number(L.price?.current?.decimals ?? 18) } : L.price?.current ?? null,
+    satuan: banyak > 1n,
     berakhir: Number(L.protocol_data?.parameters?.endTime ?? 0) || null,
     opensea: `https://opensea.io/item/base/${kontrak}/${id}`,
   };
