@@ -28,3 +28,8 @@ commits, PRs or workflow logs. They live in the owner's private archives — att
 - `p2nshooter/arsip-umum` — everything else (ulyah.com and its sites, yapida.sch.id, xaa.es, the partner sites, …)
 
 Keys stay only in GitHub/Worker secrets. axto.io and AXTO Coin are separate businesses and never share a repository.
+
+## Cabang gabungan pekerjaan tertunda (14 Des 2026)
+
+Semua sesi AI melanjutkan dari cabang `claude/gabungan-pekerjaan-tertunda`. Peta cabang, sisa pekerjaan, cabang percobaan
+yang tidak boleh digabung, dan log kerja ada di `docs/SERAH-TERIMA-GABUNGAN.md`. Rincian bisnis tetap hanya di arsip privat.
