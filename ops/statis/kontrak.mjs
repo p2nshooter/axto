@@ -27,6 +27,3 @@ export const KONTRAK = [
   // galeri = the gallery on this site that shows the same works (the G- series is the GPU-painted twin of a public one)
   return { key, alamat, nama: c.name, simbol: c.symbol, karya: c.works, galeri: c.base, g: c.g };
 });
-
-/** The contracts whose works one gallery shows: its own, then its G- twin. */
-export const kontrakGaleri = (galeri) => KONTRAK.filter((k) => k.galeri === galeri);
