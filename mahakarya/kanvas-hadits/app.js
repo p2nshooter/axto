@@ -9,8 +9,8 @@
   const q = new URLSearchParams(location.search);
   const ID = /^(id|ms)/i.test(q.get('ui') || navigator.language || '');
   const T = ID
-    ? { tampil: ['Arab', 'Terjemah', 'Keduanya'], bahasa: 'Terjemah', baca: 'Dibacakan', bacaPil: ['Teks Arab', 'Terjemah', 'Keduanya'], namaBahasa: { id: 'Indonesia', en: 'Inggris' }, cari: 'Cari hadits', pergi: 'Pergi', bab: 'Kitab', babAr: 'كتاب', rentang: (a, b) => `Nomor ${a}–${b} ada di jilid ini.`, luar: (n) => `Hadits nomor ${n} tidak ada di jilid ini.`, diJilid: (n, j) => `Hadits nomor ${n} ada di jilid ${j} — membuka…`, akhir: 'Akhir jilid', tanpaAr: 'Perangkat ini belum memiliki suara bahasa Arab — terjemahnya tetap dibacakan.', tanpaSuara: (b) => `Perangkat ini belum memiliki suara bahasa ${b}.`, tanpaTts: 'Peramban ini tidak dapat membacakan teks.', trKosong: 'Terjemah bahasa ini belum tersedia untuk hadits ini.', gagal: 'Teks belum dapat dimuat — periksa sambungan, lalu coba lagi.', no: 'No.', jilid: 'Jilid', maju: 'Halaman berikutnya', mundur: 'Halaman sebelumnya', hMaju: 'Hadits berikutnya', hMundur: 'Hadits sebelumnya', putar: 'Bacakan', layar: 'Layar penuh', tutup: 'Tutup' }
-    : { tampil: ['Arabic', 'Translation', 'Both'], bahasa: 'Translation', baca: 'Read aloud', bacaPil: ['Arabic text', 'Translation', 'Both'], namaBahasa: { id: 'Indonesian', en: 'English' }, cari: 'Find a hadith', pergi: 'Go', bab: 'Book', babAr: 'كتاب', rentang: (a, b) => `Numbers ${a}–${b} are in this volume.`, luar: (n) => `Hadith number ${n} is not in this volume.`, diJilid: (n, j) => `Hadith number ${n} is in volume ${j} — opening…`, akhir: 'End of the volume', tanpaAr: 'This device has no Arabic voice — the translation is still read aloud.', tanpaSuara: (b) => `This device has no ${b} voice.`, tanpaTts: 'This browser cannot read text aloud.', trKosong: 'No translation in this language for this hadith yet.', gagal: 'The text could not be loaded — check the connection and try again.', no: 'No.', jilid: 'Volume', maju: 'Next page', mundur: 'Previous page', hMaju: 'Next hadith', hMundur: 'Previous hadith', putar: 'Read aloud', layar: 'Full screen', tutup: 'Close' };
+    ? { tampil: ['Arab', 'Terjemah', 'Keduanya'], bahasa: 'Terjemah', baca: 'Dibacakan', bacaPil: ['Teks Arab', 'Terjemah', 'Keduanya'], namaBahasa: { id: 'Indonesia', en: 'Inggris' }, cari: 'Cari hadits', cariBab: 'Cari judul kitab…', pilihBab: 'Pilih…', ketuk: 'Ketuk tombol putar untuk melanjutkan.', pergi: 'Pergi', bab: 'Kitab', babAr: 'كتاب', rentang: (a, b) => `Nomor ${a}–${b} ada di jilid ini.`, luar: (n) => `Hadits nomor ${n} tidak ada di jilid ini.`, diJilid: (n, j) => `Hadits nomor ${n} ada di jilid ${j} — membuka…`, akhir: 'Akhir jilid', tanpaAr: 'Perangkat ini belum memiliki suara bahasa Arab — terjemahnya tetap dibacakan.', tanpaSuara: (b) => `Perangkat ini belum memiliki suara bahasa ${b}.`, tanpaTts: 'Peramban ini tidak dapat membacakan teks.', trKosong: 'Terjemah bahasa ini belum tersedia untuk hadits ini.', gagal: 'Teks belum dapat dimuat — periksa sambungan, lalu coba lagi.', no: 'No.', jilid: 'Jilid', maju: 'Halaman berikutnya', mundur: 'Halaman sebelumnya', hMaju: 'Hadits berikutnya', hMundur: 'Hadits sebelumnya', putar: 'Bacakan', layar: 'Layar penuh', tutup: 'Tutup' }
+    : { tampil: ['Arabic', 'Translation', 'Both'], bahasa: 'Translation', baca: 'Read aloud', bacaPil: ['Arabic text', 'Translation', 'Both'], namaBahasa: { id: 'Indonesian', en: 'English' }, cari: 'Find a hadith', cariBab: 'Search book titles…', pilihBab: 'Choose…', ketuk: 'Tap play to continue.', pergi: 'Go', bab: 'Book', babAr: 'كتاب', rentang: (a, b) => `Numbers ${a}–${b} are in this volume.`, luar: (n) => `Hadith number ${n} is not in this volume.`, diJilid: (n, j) => `Hadith number ${n} is in volume ${j} — opening…`, akhir: 'End of the volume', tanpaAr: 'This device has no Arabic voice — the translation is still read aloud.', tanpaSuara: (b) => `This device has no ${b} voice.`, tanpaTts: 'This browser cannot read text aloud.', trKosong: 'No translation in this language for this hadith yet.', gagal: 'The text could not be loaded — check the connection and try again.', no: 'No.', jilid: 'Volume', maju: 'Next page', mundur: 'Previous page', hMaju: 'Next hadith', hMundur: 'Previous hadith', putar: 'Read aloud', layar: 'Full screen', tutup: 'Close' };
   const simpan = (k, v) => { try { localStorage.setItem(`axh:${k}`, v); } catch { /* inside a frame without storage */ } };
   const muat = (k, d) => { try { return localStorage.getItem(`axh:${k}`) ?? d; } catch { return d; } };
   const angkaAr = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
@@ -400,8 +400,8 @@
     const semua = adaTts() ? speechSynthesis.getVoices() : [];
     const norm = (v) => String(v.lang || '').replace('_', '-').toLowerCase();
     const awal = lang.slice(0, 2).toLowerCase();
-    let calon = semua.filter((v) => norm(v).startsWith(awal));
-    if (!calon.length && awal === 'id') calon = semua.filter((v) => norm(v).startsWith('ms'));
+    const kode = awal === 'id' ? ['id', 'in'] : [awal];
+    const calon = semua.filter((v) => kode.includes(norm(v).split('-')[0]));
     const nilai = (v) => (norm(v) === lang.toLowerCase() ? 4 : 0) + (/natural|neural|premium|enhanced|online|google/i.test(v.name) ? 2 : 0) + (v.localService ? 1 : 0);
     return { daftar: semua.length > 0, suara: calon.sort((a, b) => nilai(b) - nilai(a))[0] ?? null };
   }
@@ -448,7 +448,7 @@
       if (p.el[0]) gulir(p.el[0]);
       const awalKata = []; let o = 0; for (const w of p.kata) { awalKata.push(o); o += w.length + 1; }
       const u = new SpeechSynthesisUtterance(t);
-      u.lang = suara?.lang?.replace('_', '-') ?? lang;
+      u.lang = suara?.lang?.replace('_', '-').replace(/^in\b/i, 'id') ?? lang;
       if (suara) u.voice = suara;
       u.rate = lang.startsWith('ar') ? 0.9 : 0.95;
       let mulai = false, aktif = null;
@@ -461,7 +461,7 @@
         aktif?.classList.remove('aktif'); aktif = p.el[x]; aktif?.classList.add('aktif'); if (aktif) gulir(aktif);
       };
       u.onend = () => { if (U.u === u) lanjut(); };
-      u.onerror = (e) => { if (U.u !== u || e.error === 'interrupted' || e.error === 'canceled') return; U.u = null; clearTimeout(U.jaga); if (bersuara) lanjut(); else tanpa(); };
+      u.onerror = (e) => { if (U.u !== u || e.error === 'interrupted' || e.error === 'canceled') return; U.u = null; clearTimeout(U.jaga); if (e.error === 'not-allowed') { jeda(); kabar(T.ketuk, 8000); return; } if (bersuara) lanjut(); else tanpa(); };
       U.u = u; // keep a reference: Chrome may drop an utterance nobody holds before it ends
       speechSynthesis.speak(u);
       // guard: no sound within 7 s = the device has no such voice; once speaking, allow as long as the piece needs
@@ -484,6 +484,7 @@
     if (!S.main) return;
     tandaiKini();
     const fase = fasePil();
+    if (!adaTts() || fase.every((x) => S.ttsMati.has(LOGAT[x === 'ar' ? 'ar' : S.bahasa]))) { diam(); return; }
     if (S.fase >= fase.length) { lanjutHadits(); return; }
     const f = fase[S.fase];
     const h = S.H.get(S.i);
@@ -499,22 +500,34 @@
   }
   function tanpaSuara(kunci, lang) {
     S.ttsMati.add(kunci);
-    if (!adaTts()) { kabar(T.tanpaTts, 7000); jeda(); return; }
-    kabar(lang === 'ar' ? T.tanpaAr : T.tanpaSuara(T.namaBahasa[lang] ?? lang), 8000);
-    // nothing left that this device can say: stop instead of turning pages in silence
-    const bisa = fasePil().some((f) => !S.ttsMati.has(LOGAT[f === 'ar' ? 'ar' : S.bahasa]));
-    if (!bisa) { jeda(); return; }
+    kabar(!adaTts() ? T.tanpaTts : lang === 'ar' ? T.tanpaAr : T.tanpaSuara(T.namaBahasa[lang] ?? lang), 8000);
     S.fase += 1; bacaHadits();
   }
+  // no voice for anything chosen: stay on each hadith about as long as reading it takes, then move on
+  function diam() {
+    const h = S.H.get(S.i);
+    const panjang = fasePil().reduce((n, x) => n + String((x === 'ar' ? h.ar : h[S.bahasa]) || '').length, 0);
+    clearTimeout(U.jaga);
+    U.jaga = setTimeout(() => { if (S.main) lanjutHadits(); }, Math.max(4000, panjang * 60));
+  }
+  // the end of a volume: on to the next volume of the same collection
+  function akhirJilid() {
+    jeda();
+    const lain = S.semua.find((x) => x.key === S.j.key && x.jilid === S.j.jilid + 1);
+    if (!lain) { kabar(`✦ ${T.akhir} ✦`, 5000); return; }
+    const u = new URL(location.href);
+    u.searchParams.set('j', String(lain.id)); u.searchParams.set('h', String(lain.n0)); u.searchParams.set('putar', '1');
+    location.href = u.href;
+  }
   function lanjutHadits() {
-    if (S.i >= S.j.i1) { jeda(); kabar(`✦ ${T.akhir} ✦`, 5000); return; }
+    if (S.i >= S.j.i1) { akhirJilid(); return; }
     S.i += 1; S.fase = 0;
     if (!S.H.has(S.i)) { siapkan(S.i, 1).then(bacaHadits, () => { kabar(T.gagal); jeda(); }); return; }
     bacaHadits();
   }
   function main(dari) {
     bukaTts();
-    if (!adaTts()) { kabar(T.tanpaTts, 7000); return; }
+    if (!adaTts()) kabar(T.tanpaTts, 7000);
     S.main = true; document.body.classList.add('main');
     if (dari != null) { S.i = dari; S.fase = 0; } else if (S.i < S.awal || S.i > S.akhir) { S.i = S.awal; S.fase = 0; }
     hentikanUcap();
@@ -584,8 +597,13 @@
     $('#cariNomor').min = String(S.j.n0); $('#cariNomor').max = String(S.j.n1); $('#cariNomor').placeholder = `${S.j.n0}–${S.j.n1}`;
     $('#cariCatatan').textContent = T.rentang(nom(S.j.n0), nom(S.j.n1));
     const pilBab = $('#pilBab');
-    if (S.j.bab.length > 1) { pilBab.innerHTML = S.j.bab.map(([no, nm, i]) => `<option value="${i}">${T.bab} ${no} · ${esc(nm)}</option>`).join(''); pilBab.addEventListener('change', () => { panel.hidden = true; keIndeks(Number(pilBab.value)); }); } else $('#barisBab').hidden = true;
-    $('#bukaCari').addEventListener('click', () => { panel.hidden = false; const b = babDi(S.awal); if (b) pilBab.value = String(b[2]); setTimeout(() => $('#cariNomor').focus(), 30); });
+    if (S.j.bab.length > 1) { const isiBab = (cari) => { const k = cari.trim().toLowerCase(); pilBab.innerHTML = `<option value="" disabled selected>${T.pilihBab}</option>` + S.j.bab.filter(([no, nm]) => `${no} ${nm}`.toLowerCase().includes(k)).map(([no, nm, i]) => `<option value="${i}">${T.bab} ${no} · ${esc(nm)}</option>`).join(''); };
+      isiBab('');
+      const cb = $('#cariBab'); cb.placeholder = T.cariBab; cb.setAttribute('aria-label', T.cariBab);
+      cb.addEventListener('input', () => isiBab(cb.value));
+      cb.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+      pilBab.addEventListener('change', () => { panel.hidden = true; keIndeks(Number(pilBab.value)); }); } else $('#barisBab').hidden = true;
+    $('#bukaCari').addEventListener('click', () => { panel.hidden = false; setTimeout(() => $('#cariNomor').focus(), 30); });
     $('#tutupCari').addEventListener('click', () => { panel.hidden = true; });
     panel.addEventListener('click', (e) => { if (e.target === panel) panel.hidden = true; });
     $('#formCari').addEventListener('submit', (e) => {
@@ -647,6 +665,8 @@
     await document.fonts?.ready?.catch?.(() => {});
     await tampilDari(awal);
     if (h) { const i = indeksNomor(h); if (i >= 0) { S.i = i; tandaiKini(); } }
+    // arriving from the end of the volume before: carry on reading
+    if (q.get('putar') === '1') main(S.i >= S.j.i0 ? S.i : S.awal);
   }
   mulai();
 })();
