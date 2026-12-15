@@ -578,6 +578,7 @@ export async function bangun(ctx) {
   const peta = [];
   const lukisan = GAL.filter((c) => c.kind !== 'model'); // drawn live on the homepage
 
+  const deskPakai = new Map(); // language|description → the path of the first page that carries it
   const halaman = ({ b, jalur, judul, desk, isi, gambar, ld, noindex }) => {
     const L = (id, en) => (b === 'id' ? id : en);
     const pre = awalan(b);
@@ -586,12 +587,20 @@ export async function bangun(ctx) {
       .map(([p, n]) => `<a href="/${pre}${p}">${n}</a>`).join('');
     const lain = b === 'id' ? 'en' : 'id';
     if (!noindex) gambar ||= '/brand/banner.jpg'; // every indexed page has a picture for its share card: the work's own, else the brand banner
+    // two indexed pages of one language never carry the same description: the second and later get the page's own title in front
+    let isiDesk = String(desk || '');
+    if (!noindex && isiDesk.trim()) {
+      const pemilik = deskPakai.get(`${b}|${isiDesk.slice(0, 160)}`);
+      if (pemilik !== undefined && pemilik !== jalur) isiDesk = `${String(judul).replace(/\s+—\s+AXTO$/, '')}: ${isiDesk}`;
+      const kunci = `${b}|${isiDesk.slice(0, 160)}`;
+      if (!deskPakai.has(kunci)) deskPakai.set(kunci, jalur);
+    }
     const tukar = `<a class="masuk-link" href="/${pre}akun/">${L('Masuk · Daftar', 'Sign in · Sign up')}</a><a class="bahasa" href="/${awalan(lain)}${jalur}" hreflang="${lain}" lang="${lain}">${lain === 'en' ? 'EN' : 'ID'}</a>`;
     return `<!doctype html><html lang="${b}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(judul)}</title><meta name="description" content="${esc(String(desk || '').slice(0, 160))}"><meta name="robots" content="${noindex ? 'noindex,follow' : 'index,follow,max-image-preview:large'}">
+<title>${esc(judul)}</title><meta name="description" content="${esc(isiDesk.slice(0, 160))}"><meta name="robots" content="${noindex ? 'noindex,follow' : 'index,follow,max-image-preview:large'}">
 <link rel="canonical" href="${url(b)}"><link rel="alternate" hreflang="id" href="${url('id')}"><link rel="alternate" hreflang="en" href="${url('en')}"><link rel="alternate" hreflang="x-default" href="${url('id')}">
-<meta property="og:title" content="${esc(judul)}"><meta property="og:description" content="${esc(String(desk || '').slice(0, 200))}"><meta property="og:type" content="website"><meta property="og:site_name" content="AXTO"><meta property="og:url" content="${url(b)}"><meta property="og:locale" content="${L('id_ID', 'en_US')}"><meta property="og:locale:alternate" content="${L('en_US', 'id_ID')}">
-${gambar ? `<meta property="og:image" content="${esc(SITUS + gambar)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${esc(SITUS + gambar)}">` : '<meta name="twitter:card" content="summary">'}<meta name="twitter:title" content="${esc(judul)}"><meta name="twitter:description" content="${esc(String(desk || '').slice(0, 200))}">
+<meta property="og:title" content="${esc(judul)}"><meta property="og:description" content="${esc(isiDesk.slice(0, 200))}"><meta property="og:type" content="website"><meta property="og:site_name" content="AXTO"><meta property="og:url" content="${url(b)}"><meta property="og:locale" content="${L('id_ID', 'en_US')}"><meta property="og:locale:alternate" content="${L('en_US', 'id_ID')}">
+${gambar ? `<meta property="og:image" content="${esc(SITUS + gambar)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${esc(SITUS + gambar)}">` : '<meta name="twitter:card" content="summary">'}<meta name="twitter:title" content="${esc(judul)}"><meta name="twitter:description" content="${esc(isiDesk.slice(0, 200))}">
 <meta name="theme-color" content="#050a18"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/favicon.ico?v=${VERSI}" sizes="48x48"><link rel="icon" href="/favicon-32.png?v=${VERSI}" sizes="32x32" type="image/png"><link rel="icon" href="/favicon.svg?v=${VERSI}" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=${VERSI}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@300;400;500&family=Amiri:wght@700&display=swap">
 <link rel="stylesheet" href="/axto.css?v=${VERSI}">${ld ? `<script type="application/ld+json">${json(lengkapiLd(ld))}</script>` : ''}</head><body>${ISTANA}
