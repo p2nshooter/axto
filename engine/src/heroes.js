@@ -647,7 +647,6 @@ export function heroContractMetadata(key, base = 'https://axto.io') {
     image: `${base}/heroes/${key}/1.svg`,
     external_link: `${base}/en/opensea`,
     seller_fee_basis_points: 250,
-    fee_recipient: '0xDC39C04E704b1fec2BE648c49c842B2B17AfEBDA',
   };
 }
 
