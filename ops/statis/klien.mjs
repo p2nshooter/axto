@@ -215,6 +215,9 @@ if (tk) {
     $('#no').textContent = 'Nº ' + angka(id);
     $('#d').textContent = rapikan(m?.description);
     $('#h').textContent = h ? usd(h) : '';
+    // the order button: the work's key is known only now (collection key and token); pasangPesan() reads it when the button is pressed
+    const pk = $('#pesan-token');
+    if (pk) { pk.dataset.pesan = `galleries/${K}/${id}`; pk.dataset.judul = m?.name || '#' + id; pk.hidden = false; }
     const sifat = (m?.attributes || []).filter((x) => !/^price/i.test(x.trait_type));
     $('#a').innerHTML = sifat.map((x) => `<div><small>${esc(x.trait_type)}</small><b>${esc(x.value)}</b></div>`).join('');
     if ($('#an')) $('#an').textContent = sifat.length ? angka(sifat.length) : '';
