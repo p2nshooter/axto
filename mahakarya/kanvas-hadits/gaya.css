@@ -118,6 +118,7 @@ body.main .dok .i-jeda{display:block}
 .panel-kepala b{font-family:'Cinzel',serif;font-weight:500;letter-spacing:.16em;text-transform:uppercase;font-size:13px;color:var(--emas)}
 .tutup-x{border:0;background:transparent;font-size:24px;line-height:1;cursor:pointer;color:#f3e3b8}
 .cari-baris{display:flex;gap:8px}
+#cariBab{padding:9px 10px;border-radius:10px;border:1px solid rgba(226,194,110,.4);background:rgba(255,255,255,.05);font-size:16px;letter-spacing:0;text-transform:none}
 .cari-baris input{flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid rgba(226,194,110,.4);background:rgba(255,255,255,.05);font-size:16px}
 .cari-go{padding:0 16px;border-radius:10px;border:0;background:linear-gradient(180deg,#f0d483,#c99a3e);color:#2a1a04;font-weight:500;cursor:pointer}
 .cari-catatan{font-size:12px;color:rgba(243,227,184,.72)}
