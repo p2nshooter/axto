@@ -72,6 +72,9 @@ jobs:
         with:
           path: .cache/museum
           key: museum-media-${{ github.run_id }}
+      # a page whose structured data Search Console would reject is never published (ops/statis/skema.mjs)
+      - name: Structured data check
+        run: node ops/statis/skema.mjs dist-museum
       - name: Pages project
         run: node ops/statis/pages.mjs proyek
       - name: Already published?
@@ -101,6 +104,10 @@ jobs:
         run: npx --yes wrangler@4.156.1 r2 object put axto-assets/museum/katalog.json --file dist-museum/katalog.json --content-type application/json --remote
       - name: Check
         run: node ops/statis/pages.mjs cek
+      # every address of the sitemap must answer 200 (a 403 or 5xx there is what Search Console reports)
+      - name: Sitemap health
+        continue-on-error: true
+        run: node ops/statis/peta-cek.mjs
       - name: Domains
         if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.domain == 'ya')
         run: node ops/statis/pages.mjs domain

@@ -12,6 +12,7 @@ import { DARAT, DARAT_N } from './bola-darat.mjs';
 import { ALAT_SUCI, INSTRUMEN, INSTRUMEN_KARYA, INSTRUMEN_NFT, gayaAlat, no3 } from './instrumen-suci.mjs';
 import { KONTRAK, kontrakGaleri } from './kontrak.mjs';
 import { DITARIK } from './ditarik.mjs';
+import { lengkapiLd } from './skema.mjs';
 // the Buyback Cashier (ops/statis/kas.json): open once the Kas contract and its galleries are set
 const KAS = JSON.parse(readFileSync(new URL('./kas.json', import.meta.url), 'utf8'));
 const KASIR_BUKA = /^0x[0-9a-fA-F]{40}$/.test(KAS.kas || '') && (KAS.galeri || []).length > 0;
@@ -583,6 +584,7 @@ export async function bangun(ctx) {
     const MENU = [['collections/', L('Mahakarya', 'Masterpieces')], ...(atelier.length ? [['atelier/', 'Atelier']] : []), ...(salon.length ? [['salon/', 'Salon']] : []), ['opensea/', L('Di OpenSea', 'On OpenSea')], ['galleries/', L('Galeri axto.io', 'axto.io Galleries')], ['muslim/', L('NFT Muslim', 'Muslim NFTs')], ['instrumen-suci/', L('Instrumen Suci', 'Sacred Instruments')], ['buyback/', 'Buyback'], ['kasir/', L('Kasir', 'Cashier')], ['guide/', L('Panduan', 'Guide')], ['about/', L('Museum', 'The Museum')]]
       .map(([p, n]) => `<a href="/${pre}${p}">${n}</a>`).join('');
     const lain = b === 'id' ? 'en' : 'id';
+    if (!noindex) gambar ||= '/brand/banner.jpg'; // every indexed page has a picture for its share card: the work's own, else the brand banner
     const tukar = `<a class="masuk-link" href="/${pre}akun/">${L('Masuk · Daftar', 'Sign in · Sign up')}</a><a class="bahasa" href="/${awalan(lain)}${jalur}" hreflang="${lain}" lang="${lain}">${lain === 'en' ? 'EN' : 'ID'}</a>`;
     return `<!doctype html><html lang="${b}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(judul)}</title><meta name="description" content="${esc(String(desk || '').slice(0, 160))}"><meta name="robots" content="${noindex ? 'noindex,follow' : 'index,follow,max-image-preview:large'}">
@@ -591,7 +593,7 @@ export async function bangun(ctx) {
 ${gambar ? `<meta property="og:image" content="${esc(SITUS + gambar)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${esc(SITUS + gambar)}">` : '<meta name="twitter:card" content="summary">'}<meta name="twitter:title" content="${esc(judul)}"><meta name="twitter:description" content="${esc(String(desk || '').slice(0, 200))}">
 <meta name="theme-color" content="#050a18"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/favicon.ico?v=${VERSI}" sizes="48x48"><link rel="icon" href="/favicon-32.png?v=${VERSI}" sizes="32x32" type="image/png"><link rel="icon" href="/favicon.svg?v=${VERSI}" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=${VERSI}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@300;400;500&family=Amiri:wght@700&display=swap">
-<link rel="stylesheet" href="/axto.css?v=${VERSI}">${ld ? `<script type="application/ld+json">${json(ld)}</script>` : ''}</head><body>${ISTANA}
+<link rel="stylesheet" href="/axto.css?v=${VERSI}">${ld ? `<script type="application/ld+json">${json(lengkapiLd(ld))}</script>` : ''}</head><body>${ISTANA}
 ${BISMILLAH}<header><div class="m"><a class="logo" href="/${pre}" aria-label="AXTO Museum NFT">${lambang('h')}<span class="kata"><b class="foil">AXTO</b><small>Museum NFT</small></span></a><nav>${MENU}${tukar}</nav><button id="menu-buka" aria-label="${L('Menu', 'Menu')}">☰</button></div></header>
 ${isi}<footer><a class="logo logo-kaki" href="/${pre}" aria-label="AXTO Museum NFT">${lambang('f')}<span class="kata"><b class="foil">AXTO</b><small>Museum NFT</small></span></a><p class="ornamen">Digital · Education · Forever</p><nav>${MENU}<a href="/${pre}contracts/">${L('Kontrak NFT', 'NFT contracts')}</a>${tukar}</nav>
 <p>${L('Museum NFT hidup di jaringan Base. Kepemilikan dan asal-usul setiap karya tercatat publik dan dapat diperiksa siapa saja.', 'A living NFT museum on Base. The ownership and provenance of every work are public and verifiable by anyone.')}</p><p class="penafian" style="margin-top:8px">${esc(L(PENAFIAN[0], PENAFIAN[1]))}</p><p>© ${new Date().getUTCFullYear()} axto.io · <a href="/${pre}privacy/">${L('Kebijakan Privasi', 'Privacy Policy')}</a></p></footer>
