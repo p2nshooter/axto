@@ -14,6 +14,7 @@ import { KONTRAK } from './kontrak.mjs';
 import { RANTAI_LAIN, rantaiGaleri } from './rantai.mjs';
 import { DITARIK } from './ditarik.mjs';
 import { lengkapiLd } from './skema.mjs';
+import { ADSENSE_LOADER, ADSENSE_META, ADS_TXT } from './adsense.mjs';
 // the Buyback Cashier (ops/statis/kas.json): open once the Kas contract and its galleries are set
 const KAS = JSON.parse(readFileSync(new URL('./kas.json', import.meta.url), 'utf8'));
 const KASIR_BUKA = /^0x[0-9a-fA-F]{40}$/.test(KAS.kas || '') && (KAS.galeri || []).length > 0;
@@ -601,7 +602,7 @@ export async function bangun(ctx) {
 <link rel="canonical" href="${url(b)}"><link rel="alternate" hreflang="id" href="${url('id')}"><link rel="alternate" hreflang="en" href="${url('en')}"><link rel="alternate" hreflang="x-default" href="${url('id')}">
 <meta property="og:title" content="${esc(judul)}"><meta property="og:description" content="${esc(isiDesk.slice(0, 200))}"><meta property="og:type" content="website"><meta property="og:site_name" content="AXTO"><meta property="og:url" content="${url(b)}"><meta property="og:locale" content="${L('id_ID', 'en_US')}"><meta property="og:locale:alternate" content="${L('en_US', 'id_ID')}">
 ${gambar ? `<meta property="og:image" content="${esc(SITUS + gambar)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${esc(SITUS + gambar)}">` : '<meta name="twitter:card" content="summary">'}<meta name="twitter:title" content="${esc(judul)}"><meta name="twitter:description" content="${esc(isiDesk.slice(0, 200))}">
-<meta name="theme-color" content="#050a18"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/favicon.ico?v=${VERSI}" sizes="48x48"><link rel="icon" href="/favicon-32.png?v=${VERSI}" sizes="32x32" type="image/png"><link rel="icon" href="/favicon.svg?v=${VERSI}" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=${VERSI}">
+<meta name="theme-color" content="#050a18">${ADSENSE_META}${noindex ? '' : ADSENSE_LOADER}<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/favicon.ico?v=${VERSI}" sizes="48x48"><link rel="icon" href="/favicon-32.png?v=${VERSI}" sizes="32x32" type="image/png"><link rel="icon" href="/favicon.svg?v=${VERSI}" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=${VERSI}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@300;400;500&family=Amiri:wght@700&display=swap">
 <link rel="stylesheet" href="/axto.css?v=${VERSI}">${ld ? `<script type="application/ld+json">${json(lengkapiLd(ld))}</script>` : ''}</head><body>${ISTANA}
 ${BISMILLAH}<header><div class="m"><a class="logo" href="/${pre}" aria-label="AXTO Museum NFT">${lambang('h')}<span class="kata"><b class="foil">AXTO</b><small>Museum NFT</small></span></a><nav>${MENU}${tukar}</nav><button id="menu-buka" aria-label="${L('Menu', 'Menu')}">☰</button></div></header>
@@ -1247,8 +1248,8 @@ ${kepala(L('Koleksi Anda', 'Your Collection'), L('Mahakarya di Dompet Anda', 'Ma
   // AI/SEO crawlers keep to the static pages; the token endpoints (metadata, images, players) are for marketplaces and wallets
   const { CRAWLER, JALUR_DINAMIS } = await import('./crawler.mjs');
   writeFileSync(join(KELUAR, 'robots.txt'), `${CRAWLER.map((a) => `User-agent: ${a}\n${JALUR_DINAMIS.map((j) => `Disallow: ${j}`).join('\n')}\n`).join('\n')}\nUser-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /galleries/*/token/\nDisallow: /en/galleries/*/token/\nSitemap: ${SITUS}/sitemap.xml\n`);
-  // the developer website of the axto.io Android app: AdMob reads this file to verify the app (owner, 12 Dec 2026)
-  writeFileSync(join(KELUAR, 'app-ads.txt'), 'google.com, pub-7796709351716670, DIRECT, f08c47fec0942fa0\n');
+  // AdSense verifies the site from this file: the one publisher line of axto.io (owner, 16 Dec 2026). No app-ads.txt here.
+  writeFileSync(join(KELUAR, 'ads.txt'), ADS_TXT);
   writeFileSync(join(KELUAR, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${peta.filter(([j]) => !j.endsWith('token/')).flatMap(([j, p]) => BAHASA.map((b) => `<url><loc>${SITUS}/${awalan(b)}${j}</loc><lastmod>${hari}</lastmod><priority>${p}</priority>${BAHASA.map((x) => `<xhtml:link rel="alternate" hreflang="${x}" href="${SITUS}/${awalan(x)}${j}"/>`).join('')}<xhtml:link rel="alternate" hreflang="x-default" href="${SITUS}/${j}"/></url>`)).join('\n')}\n</urlset>\n`);
   writeFileSync(join(KELUAR, '_redirects'), [
     '/generative/* /galleries/:splat 301', '/en/generative/* /en/galleries/:splat 301', '/id/* /:splat 301',
