@@ -652,6 +652,7 @@ ${isi}<footer><a class="logo logo-kaki" href="/${pre}" aria-label="AXTO Museum N
         [L('Jaringan', 'Chain'), 'Base'],
         rantai.simbol && [L('Simbol', 'Symbol'), esc(rantai.simbol)],
         rantai.edisi && [L('Edisi', 'Supply'), esc(rantai.edisi)],
+        rantai.status && [L('Status', 'Status'), esc(rantai.status)],
         rantai.os && [L('Pasar', 'Marketplace'), `<a href="${esc(rantai.os)}" target="_blank" rel="noopener">OpenSea ↗</a>`],
         [L('Diperbarui', 'Last updated'), esc(hariIni)],
       ].filter(Boolean);
@@ -917,7 +918,7 @@ ${sayapSalon(g, 'kurator', L('Pilihan Kurator', 'Curator’s Selection'), L('Say
 <p class="jejak atelier-nav">${sblm ? `<a href="${salonU(g)}${sblm.n}/">← ${esc(sblm.judul[i])}</a>` : '<span></span>'}${ssdh ? `<a href="${salonU(g)}${ssdh.n}/">${esc(ssdh.judul[i])} →</a>` : ''}</p></div></div>${rincian({
   sifat: (k.sifat || []).map(([t, v]) => [b === 'id' ? SIFAT_ID[t] ?? t : t, b === 'id' ? NILAI_ID[v] ?? v : v]),
   tentang: { judul: L(`Tentang ${g.nama[i]}`, `About ${g.nama[i]}`), teks: `${g.tema[i]} ${L('Setiap karya Salon hanya ada satu, dengan fee kreator 2,5% pada setiap penjualan kembali.', 'Every Salon work exists once, with a 2.5% creator fee on every resale.')}`, tautan: [[salonU(g), L('Semua karya aula ini', 'Every work in this hall')], [`/${pre}salon/`, 'Salon'], [`/${pre}buyback/`, L('Jaminan buyback', 'Buyback guarantee')]] },
-  rantai: { standar: 'ERC-721', edisi: '1/1', ...(k.rantai?.kontrak ? { alamat: k.rantai.kontrak, id: k.rantai.id } : {}) },
+  rantai: { standar: 'ERC-721', edisi: '1/1', ...(k.rantai?.kontrak ? { alamat: k.rantai.kontrak, id: k.rantai.id, status: L('Dicetak saat dibeli', 'Minted when bought') } : {}) },
 })}
 ${lain.length ? `${kepala('', L('Karya lain di aula ini', 'More from this hall'), '')}<div class="grid tegak">${lain.map((x) => kartuSalon(g, x)).join('')}</div>` : ''}</main>` }), 0.6);
         });
