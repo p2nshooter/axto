@@ -21,8 +21,11 @@ jobs:
         working-directory: engine
         run: npm test
       - name: Static site function, OpenSea list and buy button
+        env:
+          SHARP_DIR: /tmp/sharp
         run: |
           npm ci --prefix worker --no-audit --no-fund
+          npm i --prefix /tmp/sharp sharp@0.33.5 --no-audit --no-fund --silent
           node --test ops/statis/test/*.test.mjs
       - name: NFT contracts
         working-directory: contracts

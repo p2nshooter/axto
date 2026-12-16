@@ -15,6 +15,7 @@
 import { createRequire } from 'node:module';
 import { cariGudang } from './gudang.mjs';
 import { join } from 'node:path';
+import { AULA_MITRA, SLOT_MITRA, HARGA_PUNCAK, benefitsFor } from './mitra.mjs';
 
 const A = { acc: process.env.CLOUDFLARE_ACCOUNT_ID, email: process.env.CLOUDFLARE_EMAIL, key: process.env.CLOUDFLARE_API_KEY };
 const H = { 'X-Auth-Email': A.email, 'X-Auth-Key': A.key };
@@ -30,6 +31,7 @@ const MODEL_LUKIS = '@cf/black-forest-labs/flux-2-klein-9b';
 const TARIF_TEKS = [10_000, 30_000];
 const NEURON_LUKIS = 1750;
 const NEURON_RANCANG = 120;
+const NEURON_LUKIS_MITRA = 1750; // NFT Partner works: the largest size this model is proven to paint (~2.5 MP)
 const MITRA_MAKS = Math.floor(BATAS / NEURON_LUKIS); // the partner paints at most this many a day, whatever it reports
 const MITRA_BAWAAN = MITRA_MAKS; // its share until it reports its own allocation
 // free storage is 10 GB; stop well before it so storage is never billed (owner: never pay a cent)
@@ -56,7 +58,17 @@ export const AULA = [
     arah: 'museum-grade cinematic digital painting: epic scale, dramatic volumetric light, atmospheric depth, a single decisive moment; lost civilisations, monumental architecture, the future of humankind among the stars, invented worlds',
     ukuran: [1920, 1312], ukuranKecil: [1216, 832], harga: [150_000, 8_000_000],
   },
+  {
+    // owner, 16 Dec 2026: works above $10,000,000 — and the engine only ever makes works below $100,000,000
+    slug: 'archeon', nama: ['ARCHEON', 'ARCHEON'],
+    tema: ['Aula karya puncak: mahakarya monumental bernilai $10 juta hingga di bawah $100 juta.', 'The hall of summit works: monumental masterpieces from $10 million to below $100 million.'],
+    arah: 'museum-grade monumental masterpiece, the most ambitious single composition of a great collection: an epic allegory or grand historical vision with invented figures, breathtaking architecture and landscape, supreme draughtsmanship, luminous layered glazes, profound symbolism and a flawless finish',
+    ukuran: [1920, 1312], ukuranKecil: [1216, 832], harga: [10_000_000, HARGA_PUNCAK - 50_000],
+  },
 ];
+// works at or above this price come with a canvas print, the master download and a certificate (owner, 16 Dec 2026)
+export const HARGA_MANFAAT = 50_000_000;
+export const cariAula = (slug) => (slug === AULA_MITRA.slug ? AULA_MITRA : AULA.find((x) => x.slug === slug));
 
 // names and phrases that would copy someone else or invite a claim (every text field), and what a picture must not show
 const NAMA = new RegExp([
@@ -171,13 +183,21 @@ async function lukis(prompt, [w, h]) {
 const bulat = (x) => (x >= 1_000_000 ? Math.round(x / 50_000) * 50_000 : Math.round(x / 5_000) * 5_000);
 export function hargaWajar(x, [lo, hi]) {
   const n = Number(String(x).replace(/[^0-9.]/g, ''));
-  return bulat(Math.min(hi, Math.max(lo, Number.isFinite(n) && n > 0 ? n : lo * 2)));
+  const atas = Math.min(hi, HARGA_PUNCAK - 50_000);
+  return Math.min(atas, bulat(Math.min(atas, Math.max(Math.min(lo, atas), Number.isFinite(n) && n > 0 ? n : lo * 2))));
 }
 export const melanggar = (r) => [r.title_en, r.title_id, r.prompt, r.narrative_en, r.narrative_id, r.subject, r.description_en].some((t) => NAMA.test(String(t ?? ''))) || GAMBAR.test(String(r.prompt ?? ''));
 
-async function rancang(aula, judulAda, pelukis) {
+async function rancang(aula, judulAda, pelukis, slot) {
   const sistem = 'You are the chief curator of AXTO, a museum of one-of-one fine art. You analyse the collection, then design new original works of the highest museum quality, write their story with restraint and depth, and set prices the way a major auction house would. You never imitate or name any artist, school leader, brand, character or real person, and never ask for text, letters, logos or signatures in an image.';
-  const minta = `Hall: ${aula.nama[1]} — ${aula.tema[1]}
+  const minta = slot ? `Gallery: NFT Partner — the four summit works of the AXTO Salon, made once and never again. This work is ${slot.nama[1]}${slot.utama ? ', the Grand Partner: the single most important work of the whole museum, its crown' : ', one of the three Partner works'}.
+Theme of this work: ${slot.tema}.
+Artistic direction: ${aula.arah}.
+Works already in this gallery (this one must differ completely): ${judulAda.join(' · ') || 'none yet'}.
+Write with restraint and depth. Never mention money, price, value, profit, revenue, royalties, shares, investment or returns.
+
+Design ONE new original work. Return ONLY JSON:
+{"title_en": "...", "title_id": "...", "subject": "a few words", "concept_en": "one sentence: the idea", "narrative_en": "200-260 words, museum wall-text quality, no invented facts or people", "narrative_id": "the same narrative in natural Indonesian", "description_en": "one sentence, 120-180 characters", "description_id": "the same in Indonesian", "prompt": "a precise visual brief for the painting, 70-130 words: subject, composition, light, palette, texture and mood; invented figures only; no text, letters or signatures", "medium": "e.g. oil on canvas", "palette": "three or four colours", "mood": "one or two words", "era": "the world or period depicted"}` : `Hall: ${aula.nama[1]} — ${aula.tema[1]}
 Artistic direction: ${aula.arah}.
 Works already in this hall (do not repeat their subject or idea): ${judulAda.slice(-60).join(' · ') || 'none yet'}.
 Placement: ${pelukis === 2 ? 'the hall\'s Principal Collection' : 'the Curator\'s Selection'}.
@@ -187,6 +207,7 @@ Design ONE new original work. Return ONLY JSON:
   for (let i = 0; i < 2; i += 1) {
     const r = jsonDari(await tanya([{ role: 'system', content: sistem }, { role: 'user', content: i ? `${minta}\n\nIMPORTANT: your previous design named an artist, brand, character, real person or sacred figure, or asked for text. Design something entirely original.` : minta }], 1800));
     if (!r.title_en || !r.prompt || !r.narrative_en) continue;
+    if (slot) { r.price_usd = slot.harga; r.price_reason_en = `${slot.nama[1]} of the NFT Partner gallery: a fixed price set by the museum.`; }
     if (melanggar(r)) { log(`  design rejected (originality guard): ${String(r.title_en).slice(0, 60)}`); continue; }
     if (judulAda.some((t) => t.toLowerCase() === String(r.title_en).toLowerCase())) continue;
     return r;
@@ -211,7 +232,7 @@ async function selesaikan(k, gambar) {
   await simpan(`${dasar}/sedang.webp`, sedang, 'image/webp');
   await simpan(`${dasar}/kecil.webp`, kecil, 'image/webp');
   Object.assign(k, { lebar: info.width, tinggi: info.height, status: 'pajang', dilukis: new Date().toISOString(), listing: { axto: hariIni() } });
-  const aula = AULA.find((x) => x.slug === k.aula);
+  const aula = cariAula(k.aula);
   const meta = {
     name: k.judul[1], description: `${k.narasi[1]}\n\n${aula.nama[1]} · AXTO Salon · 1/1`, image: `https://axto.io/media/salon/${k.n}-besar.webp`,
     external_url: `https://axto.io/en/salon/${k.aula}/${k.n}/`, created_by: 'AXTO', seller_fee_basis_points: 250,
@@ -247,7 +268,7 @@ async function lukisMitra(prompt, [w, h]) {
 }
 const perintahLukis = (k, aula) => `${k.brief} ${aula.arah}. Museum masterpiece, exquisite detail, no text, no letters, no signature, no watermark, no frame.`;
 
-async function utama() {
+export async function utama() {
   GUDANG = await cariGudang(A);
   if (!A.acc || !A.email || !A.key || !GUDANG) { log('account or storage not configured — nothing made'); return; }
   if (await gudangPenuh()) { log('::error::free storage is nearly full — new works are paused so nothing is ever billed'); process.exitCode = 1; return; }
@@ -266,25 +287,79 @@ async function utama() {
   let dibuat = 0, dilukis = 0, gagal = 0;
   const simpanKatalog = () => simpan('katalog.json', JSON.stringify({ ...katalog, diperbarui: new Date().toISOString() }), 'application/json');
 
-  async function rancangan(aula, pelukis) {
+  async function rancangan(aula, pelukis, slot) {
     const judulAda = katalog.karya.filter((k) => k.aula === aula.slug).map((k) => k.judul[1]);
-    const r = await rancang(aula, judulAda, pelukis);
+    const r = await rancang(aula, judulAda, pelukis, slot);
     n += 1;
-    const ukuran = aula.ukuran;
+    const ukuran = slot?.ukuran ?? aula.ukuran;
     const k = {
       n, aula: aula.slug, pelukis, status: 'rancangan', dibuat: new Date().toISOString(),
       judul: [String(r.title_id || r.title_en).trim(), String(r.title_en).trim()],
       desk: [String(r.description_id || r.description_en).trim().slice(0, 200), String(r.description_en).trim().slice(0, 200)],
       narasi: [String(r.narrative_id || r.narrative_en).trim(), String(r.narrative_en).trim()],
       konsep: String(r.concept_en ?? '').trim(), brief: String(r.prompt).trim(),
-      harga: hargaWajar(r.price_usd, aula.harga), alasanHarga: String(r.price_reason_en ?? '').trim(), ukuran,
-      sifat: [['Hall', aula.nama[1]], ['Placement', pelukis === 2 ? 'Principal Collection' : 'Curator’s Selection'], ['Medium', String(r.medium ?? '').slice(0, 60)], ['Palette', String(r.palette ?? '').slice(0, 80)], ['Mood', String(r.mood ?? '').slice(0, 40)], ['Era', String(r.era ?? '').slice(0, 60)], ['Subject', String(r.subject ?? '').slice(0, 60)], ['Orientation', ukuran[0] > ukuran[1] ? 'Landscape' : ukuran[0] < ukuran[1] ? 'Portrait' : 'Square'], ['Edition', '1/1'], ['Creator', 'AXTO'], ['Year', String(new Date().getUTCFullYear())]].filter(([, v]) => v),
+      harga: slot ? slot.harga : hargaWajar(r.price_usd, aula.harga), alasanHarga: String(r.price_reason_en ?? '').trim(), ukuran,
+      ...(slot ? { slot: slot.slot } : {}),
+      sifat: [['Hall', aula.nama[1]], ['Placement', slot ? slot.nama[1] : pelukis === 2 ? 'Principal Collection' : 'Curator’s Selection'], ['Medium', String(r.medium ?? '').slice(0, 60)], ['Palette', String(r.palette ?? '').slice(0, 80)], ['Mood', String(r.mood ?? '').slice(0, 40)], ['Era', String(r.era ?? '').slice(0, 60)], ['Subject', String(r.subject ?? '').slice(0, 60)], ['Orientation', ukuran[0] > ukuran[1] ? 'Landscape' : ukuran[0] < ukuran[1] ? 'Portrait' : 'Square'], ['Edition', '1/1'], ['Creator', 'AXTO'], ['Year', String(new Date().getUTCFullYear())]].filter(([, v]) => v),
     };
+    if (slot || k.harga >= HARGA_MANFAAT) k.sifat.push(...benefitsFor(slot).map(([, en]) => ['Benefit', en]));
     katalog.karya.push(k);
     dibuat += 1;
     log(`+ designed Nº ${n} · ${aula.nama[1]} · ${pelukis === 2 ? 'partner' : 'curator'} · "${k.judul[1]}" · $${k.harga.toLocaleString('en-US')}`);
     return k;
   }
+
+  // 0. NFT Partner — made ONCE (owner, 16 Dec 2026), before any daily work while the allocation is fresh. The catalogue is
+  //    the record: a slot is done when its work is on view; a slot designed but not yet painted is finished on the next
+  //    run, and while one waits the daily works leave the allocation to it (up to three failed runs per slot). When all
+  //    four are on view, a marker ends this step for good; the gallery never receives a fifth work.
+  const mitraSelesai = await bacaJson('mitra/selesai.json', null);
+  const slotKarya = (s) => katalog.karya.find((x) => x.aula === AULA_MITRA.slug && x.slot === s.slot);
+  let mitraMenunggu = false;
+  if (!mitraSelesai) {
+    const lukisSlot = async (k) => {
+      if (cukup(NEURON_LUKIS_MITRA)) return lukis(perintahLukis(k, AULA_MITRA), k.ukuran);
+      if (mitraHidup && jatah.mitra < MITRA_MAKS) { jatah.mitra += 1; const { gambar } = await lukisMitra(perintahLukis(k, AULA_MITRA), k.ukuran); k.dilukisMitra = true; return gambar; }
+      return null;
+    };
+    for (const s of SLOT_MITRA) {
+      let k = slotKarya(s);
+      if (k?.status === 'pajang') continue;
+      try {
+        if (!k) {
+          if (!cukup(NEURON_RANCANG)) { log('NFT Partner: free allocation reached — the rest is made after 00:00 UTC'); break; }
+          k = await rancangan(AULA_MITRA, 3, s);
+          await simpanKatalog();
+        }
+        // one more try in the same run when the first painting fails (a busy model, a timeout)
+        const gambar = await lukisSlot(k).catch(async (e) => { log(`  NFT Partner ${s.nama[1]}: ${String(e.message).slice(0, 120)} — trying once more`); if (jatah.habis) throw e; return lukisSlot(k); });
+        if (!gambar) { log('NFT Partner: free allocation reached — the rest is painted after 00:00 UTC'); break; }
+        await selesaikan(k, gambar);
+        dilukis += 1;
+        log(`  NFT Partner ${s.nama[1]}: Nº ${k.n} "${k.judul[1]}" (${k.lebar}×${k.tinggi})`);
+        await simpanKatalog();
+      } catch (e) {
+        gagal += 1;
+        if (k) { k.gagalLukis = (k.gagalLukis ?? 0) + 1; await simpanKatalog().catch(() => {}); }
+        log(`  ✗ NFT Partner ${s.nama[1]}: ${String(e.message).slice(0, 160)}`);
+        if (jatah.habis || gagal >= 5) break;
+      }
+    }
+    if (SLOT_MITRA.every((s) => slotKarya(s)?.status === 'pajang')) {
+      await simpan('mitra/selesai.json', JSON.stringify({ selesai: new Date().toISOString(), karya: SLOT_MITRA.map((s) => ({ slot: s.slot, n: slotKarya(s).n })) }), 'application/json');
+      log('NFT Partner: all four works are on view — this step is closed for good');
+    } else {
+      mitraMenunggu = SLOT_MITRA.some((s) => slotKarya(s)?.status !== 'pajang' && (slotKarya(s)?.gagalLukis ?? 0) < 3);
+    }
+  }
+  if (mitraMenunggu) {
+    await simpanKatalog();
+    await segarkan().catch(() => {});
+    log(`NFT Partner still waiting — the daily works leave today's free allocation to it · allocation ≈ ${Math.round(jatah.nyata)} of ${BATAS}`);
+    if (process.env.GITHUB_OUTPUT) (await import('node:fs')).appendFileSync(process.env.GITHUB_OUTPUT, `baru=${dilukis}\n`);
+    return;
+  }
+  gagal = 0;
 
   // 1. designs, descriptions, narratives and prices for the partner painter, up to its share of today
   const antreMitra = katalog.karya.filter((k) => k.status === 'rancangan' && k.pelukis === 2).length;
@@ -297,9 +372,9 @@ async function utama() {
 
   // 2. the partner paints its designs (oldest first) until its free allocation for today is reached
   if (mitraHidup) {
-    for (const k of katalog.karya.filter((x) => x.status === 'rancangan' && x.pelukis === 2)) {
+    for (const k of katalog.karya.filter((x) => x.status === 'rancangan' && x.pelukis === 2 && x.aula !== AULA_MITRA.slug)) {
       if (jatah.mitra >= MITRA_MAKS) break;
-      const aula = AULA.find((x) => x.slug === k.aula);
+      const aula = cariAula(k.aula);
       try {
         jatah.mitra += 1;
         // should the partner refuse the large size, it paints the standard one instead
@@ -326,9 +401,9 @@ async function utama() {
   // 3. help the partner: its designs still unpainted, while this account's free allocation lasts
   //    (with the partner reachable today, all of them; otherwise only earlier days', leaving today's to the partner)
   //    A curator design whose painting failed on an earlier day is finished here too.
-  for (const k of katalog.karya.filter((x) => x.status === 'rancangan' && (x.pelukis === 3 || mitraHidup || !MITRA || x.dibuat.slice(0, 10) < hariIni()))) {
+  for (const k of katalog.karya.filter((x) => x.status === 'rancangan' && x.aula !== AULA_MITRA.slug && (x.pelukis === 3 || mitraHidup || !MITRA || x.dibuat.slice(0, 10) < hariIni()))) {
     if (!cukup(NEURON_LUKIS)) break;
-    const aula = AULA.find((x) => x.slug === k.aula);
+    const aula = cariAula(k.aula);
     try {
       await selesaikan(k, await lukis(perintahLukis(k, aula), k.ukuran));
       if (k.pelukis === 2) {
@@ -346,7 +421,7 @@ async function utama() {
   while (sendiri < MAKS_LUKIS && cukup(NEURON_RANCANG + NEURON_LUKIS)) {
     try {
       const k = await rancangan(AULA[n % AULA.length], 3);
-      await selesaikan(k, await lukis(perintahLukis(k, AULA.find((x) => x.slug === k.aula)), k.ukuran));
+      await selesaikan(k, await lukis(perintahLukis(k, cariAula(k.aula)), k.ukuran));
       dilukis += 1;
       log(`  painted Nº ${k.n} (${k.lebar}×${k.tinggi})`);
       await simpanKatalog();

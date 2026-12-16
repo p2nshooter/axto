@@ -14,15 +14,19 @@ test('Salon token metadata is served as JSON at /api/salon/<n>', async () => {
   assert.equal(await jawab(new Request('https://axto.io/api/salon/x'), env), null);
 });
 
-test('three halls with price ranges inside $100K–$10M', () => {
-  assert.deepEqual(AULA.map((a) => a.slug), ['fine-art-klasik', 'conceptual-art', 'digital-cinematic-art']);
-  for (const a of AULA) assert.ok(a.harga[0] >= 100_000 && a.harga[1] <= 10_000_000);
+test('four halls: three inside $100K–$10M, ARCHEON from $10M to below $100M', () => {
+  assert.deepEqual(AULA.map((a) => a.slug), ['fine-art-klasik', 'conceptual-art', 'digital-cinematic-art', 'archeon']);
+  for (const a of AULA.slice(0, 3)) assert.ok(a.harga[0] >= 100_000 && a.harga[1] <= 10_000_000);
+  const arc = AULA[3];
+  assert.ok(arc.harga[0] >= 10_000_000 && arc.harga[1] < 100_000_000);
 });
 
 test('prices are clamped to the hall and rounded', () => {
   assert.equal(hargaWajar(2_345_678, [250_000, 10_000_000]), 2_350_000);
   assert.equal(hargaWajar(50, [100_000, 6_000_000]), 100_000);
   assert.equal(hargaWajar(99_000_000, [150_000, 8_000_000]), 8_000_000);
+  // owner, 16 Dec 2026: the engine never makes a work at $100M or more, whatever a hall allows
+  assert.ok(hargaWajar(900_000_000, [10_000_000, 900_000_000]) < 100_000_000);
 });
 
 test('originality guard rejects imitation and named artists', () => {
