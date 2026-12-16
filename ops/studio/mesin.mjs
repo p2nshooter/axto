@@ -15,7 +15,7 @@
 import { createRequire } from 'node:module';
 import { cariGudang } from './gudang.mjs';
 import { join } from 'node:path';
-import { AULA_MITRA, SLOT_MITRA, HARGA_PUNCAK, benefitsFor } from './mitra.mjs';
+import { AULA_MITRA, SLOT_MITRA, HARGA_PUNCAK, benefitsFor, judulMitra } from './mitra.mjs';
 
 const A = { acc: process.env.CLOUDFLARE_ACCOUNT_ID, email: process.env.CLOUDFLARE_EMAIL, key: process.env.CLOUDFLARE_API_KEY };
 const H = { 'X-Auth-Email': A.email, 'X-Auth-Key': A.key };
@@ -66,8 +66,9 @@ export const AULA = [
     ukuran: [1920, 1312], ukuranKecil: [1216, 832], harga: [10_000_000, HARGA_PUNCAK - 50_000],
   },
 ];
-// works at or above this price come with a canvas print, the master download and a certificate (owner, 16 Dec 2026)
-export const HARGA_MANFAAT = 50_000_000;
+// works at or above this price come with a canvas print, the master download and a certificate (owner, 16 Dec 2026:
+// „untuk karya $10M … di download … certificate nya + bonus di cetak di canvas“ — $10M, in place of the earlier $50M)
+export const HARGA_MANFAAT = 10_000_000;
 export const cariAula = (slug) => (slug === AULA_MITRA.slug ? AULA_MITRA : AULA.find((x) => x.slug === slug));
 
 // names and phrases that would copy someone else or invite a claim (every text field), and what a picture must not show
@@ -275,6 +276,13 @@ export async function utama() {
   await segarkan();
   log(`free allocation today: ${Math.round(jatah.nyata)} of ${BATAS} neurons used`);
   const katalog = await bacaJson('katalog.json', { karya: [] });
+  // a NFT Partner work whose title is only its slot's name takes its slot's own title (once; the catalogue keeps it)
+  let judulBaru = 0;
+  for (const k of katalog.karya.filter((x) => x.aula === AULA_MITRA.slug)) {
+    const j = judulMitra(k);
+    if (j[0] !== k.judul[0] || j[1] !== k.judul[1]) { k.judulAwal ??= k.judul; k.judul = j; judulBaru += 1; log(`NFT Partner Nº ${k.n}: titled "${j[1]}"`); }
+  }
+  if (judulBaru) await simpan('katalog.json', JSON.stringify({ ...katalog, diperbarui: new Date().toISOString() }), 'application/json');
   let mitra = await bacaJson('jatah-mitra.json', null);
   let mitraHidup = false;
   if (MITRA) {

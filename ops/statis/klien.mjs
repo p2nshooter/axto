@@ -239,7 +239,7 @@ if (tk) {
         const data = (c, m) => `<a href="/api/${c.s === 'ERC-1155' ? 'edition' : 'token'}/${c.k}/${m}">${t('Data', 'Data')} ↗</a>`;
         const os = (c, m) => `<a href="https://opensea.io/item/base/${c.a}/${m}" target="_blank" rel="noopener">OpenSea ↗</a>`;
         const n = token(utama);
-        if (!n) awal.querySelector('dd').innerHTML = `<span class="redup">${t('Diumumkan saat pemesanan dibuka', 'Announced when ordering opens')}</span>`;
+        if (!n) awal.querySelector('dd').innerHTML = `<span class="redup">${t('Diumumkan saat kontraknya terbit', 'Announced when its contract is deployed')}</span>`;
         else {
           awal.after(baris(utama.e ? t('ID token (edisi 1)', 'Token ID (edition 1)') : t('ID token', 'Token ID'), `${scan(utama, n)} · ${data(utama, n)}`));
           dl.append(baris(t('Status', 'Status'), n <= utama.t ? t('Sudah dicetak di Base', 'Minted on Base') : t('Dicetak saat dibeli', 'Minted when bought')));

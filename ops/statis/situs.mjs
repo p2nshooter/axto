@@ -15,6 +15,7 @@ import { RANTAI_LAIN, rantaiGaleri } from './rantai.mjs';
 import { DITARIK } from './ditarik.mjs';
 import { lengkapiLd } from './skema.mjs';
 import { ADSENSE_LOADER, ADSENSE_META, ADS_TXT } from './adsense.mjs';
+import { benefitsFor } from '../studio/mitra.mjs';
 // the Buyback Cashier (ops/statis/kas.json): open once the Kas contract and its galleries are set
 const KAS = JSON.parse(readFileSync(new URL('./kas.json', import.meta.url), 'utf8'));
 const KASIR_BUKA = /^0x[0-9a-fA-F]{40}$/.test(KAS.kas || '') && (KAS.galeri || []).length > 0;
@@ -165,6 +166,7 @@ const hidupUrl = (u, v) => String(u).replace(/\/index\.html$/, '/') + (v ? `?v=$
 
 // ── CSS ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 const CSS_TAMBAH = `
+.daftar-manfaat{list-style:none;margin:10px 0 16px;padding:0;display:grid;gap:8px}.daftar-manfaat li{position:relative;padding:10px 12px 10px 34px;border:1px solid var(--garis);border-radius:12px;background:rgba(243,217,139,.05)}.daftar-manfaat li:before{content:'✦';position:absolute;left:12px;top:10px;color:var(--emas)}.status-mitra{margin:8px 0 14px;padding:10px 14px;border:1px solid var(--garis);border-radius:12px;color:var(--emas2);font-size:.9rem}.mitra-grid .mitra-utama .bingkai{box-shadow:0 0 0 1px var(--emas),0 18px 50px rgba(243,217,139,.18)}.mitra-manfaat,.mitra-kontrak{margin-top:56px}.mitra-manfaat .daftar-manfaat{max-width:640px;margin:0 auto 10px}.alamat-penuh{font-size:.82rem;word-break:break-all}.tengah{text-align:center}.kecil-judul{font-size:.8rem;letter-spacing:.18em;text-transform:uppercase;margin:18px 0 4px;color:var(--emas2)}.mitra-pita{margin-top:72px}
 .kartu.os .bingkai{display:block}.harga-os{margin:18px 0 0;font-size:1.3rem}.harga-os small{font-size:.75rem;color:var(--redup);letter-spacing:.1em}.detail .beli-os{margin:12px 0 4px}.kartu.os h3 a{color:inherit}.kartu.os .baris small{color:var(--redup);font-size:.8rem}.kartu.os .beli-os{margin-top:14px}.kartu.os .beli-os .tombol{margin:0;width:100%;justify-content:center;padding:13px 16px;font-size:.62rem;letter-spacing:.26em}.kartu.os .kecil{margin:10px 0 0;font-size:.78rem}.beli-status:empty{display:none}.lukis.gagal{animation:none}
 header .m{max-width:1380px}.bahasa{font-size:.66rem;letter-spacing:.24em;border:1px solid var(--garis);padding:4px 10px;border-radius:99px;opacity:.85}
 #menu-buka{display:none;background:none;border:1px solid var(--garis);color:var(--emas2);font-size:1.1rem;width:42px;height:42px;cursor:pointer}
@@ -534,6 +536,8 @@ export async function bangun(ctx) {
   const atelier = ctx.atelier?.galeri ?? [];
   const salon = ctx.salon?.aula ?? [];
   const SALON_KARYA = salon.reduce((a, g) => a + g.karya.length, 0);
+  // the NFT Partner gallery: four slots, each work on its own contract (owner, 16 Dec 2026)
+  const mitra = ctx.salon?.mitra?.slot?.length ? ctx.salon.mitra : null;
   const ATELIER_KARYA = atelier.reduce((a, g) => a + g.karya.length, 0);
   const pasar = ctx.pasar ?? { koleksi: [], item: [] };
   const OS_HAL = 96; // works per page of the OpenSea lists
@@ -584,7 +588,7 @@ export async function bangun(ctx) {
     const L = (id, en) => (b === 'id' ? id : en);
     const pre = awalan(b);
     const url = (bb) => `${SITUS}/${awalan(bb)}${jalur}`;
-    const MENU = [['collections/', L('Mahakarya', 'Masterpieces')], ...(atelier.length ? [['atelier/', 'Atelier']] : []), ...(salon.length ? [['salon/', 'Salon']] : []), ['opensea/', L('Di OpenSea', 'On OpenSea')], ['galleries/', L('Galeri axto.io', 'axto.io Galleries')], ['muslim/', L('NFT Muslim', 'Muslim NFTs')], ['instrumen-suci/', L('Instrumen Suci', 'Sacred Instruments')], ['buyback/', 'Buyback'], ['kasir/', L('Kasir', 'Cashier')], ['guide/', L('Panduan', 'Guide')], ['about/', L('Museum', 'The Museum')]]
+    const MENU = [['collections/', L('Mahakarya', 'Masterpieces')], ...(atelier.length ? [['atelier/', 'Atelier']] : []), ...(salon.length ? [['salon/', 'Salon']] : []), ...(mitra ? [[`salon/${mitra.slug}/`, 'NFT Partner']] : []), ['opensea/', L('Di OpenSea', 'On OpenSea')], ['galleries/', L('Galeri axto.io', 'axto.io Galleries')], ['muslim/', L('NFT Muslim', 'Muslim NFTs')], ['instrumen-suci/', L('Instrumen Suci', 'Sacred Instruments')], ['buyback/', 'Buyback'], ['kasir/', L('Kasir', 'Cashier')], ['guide/', L('Panduan', 'Guide')], ['about/', L('Museum', 'The Museum')]]
       .map(([p, n]) => `<a href="/${pre}${p}">${n}</a>`).join('');
     const lain = b === 'id' ? 'en' : 'id';
     if (!noindex) gambar ||= '/brand/banner.jpg'; // every indexed page has a picture for its share card: the work's own, else the brand banner
@@ -647,7 +651,7 @@ ${isi}<footer><a class="logo logo-kaki" href="/${pre}" aria-label="AXTO Museum N
     const panelSifat = (sifat, id = '') => `<details class="panel panel-sifat" open><summary><span>${L('Sifat', 'Traits')}</span><small${id ? ` id="${id}n"` : ''}>${sifat.length ? A(sifat.length) : ''}</small></summary><div class="sifat"${id ? ` id="${id}"` : ''}>${sifat.map(([t, v, x]) => `<div><small>${esc(t)}</small><b>${esc(v)}</b>${x != null ? `<span>${pSifat(x)} ${L('memiliki sifat ini', 'have this trait')}</span>` : ''}</div>`).join('')}</div></details>`;
     const rincian = ({ sifat = [], idSifat = '', tentang, rantai }) => {
       const baris = [
-        [L('Alamat kontrak', 'Contract address'), rantai.alamat ? `<a href="https://basescan.org/address/${rantai.alamat}" rel="noopener" title="${rantai.alamat}">${pendek(rantai.alamat)}</a>` : `<span class="redup">${L('Diumumkan saat pemesanan dibuka', 'Announced when ordering opens')}</span>`],
+        [L('Alamat kontrak', 'Contract address'), rantai.alamat ? `<a href="https://basescan.org/address/${rantai.alamat}" rel="noopener" title="${rantai.alamat}">${pendek(rantai.alamat)}</a>` : rantai.alamatSiap ? `<span title="${rantai.alamatSiap}"><code>${pendek(rantai.alamatSiap)}</code></span> <span class="redup">${L('(alamat pasti, terbit saat galeri dibuka)', '(fixed address, deployed when the gallery opens)')}</span>` : `<span class="redup">${L('Diumumkan saat kontraknya terbit', 'Announced when its contract is deployed')}</span>`],
         rantai.id != null && [L('ID token', 'Token ID'), rantai.alamat ? `<a href="https://basescan.org/token/${rantai.alamat}?a=${rantai.id}" rel="noopener">${esc(String(rantai.id))}</a>` : esc(String(rantai.id))],
         rantai.standar && [L('Standar token', 'Token standard'), esc(rantai.standar)],
         [L('Jaringan', 'Chain'), 'Base'],
@@ -844,7 +848,7 @@ ${osIt ? `<p class="harga-os"><b class="foil">${esc(hargaTeks(osIt.v, osIt.d, os
         isi: `<main>${kepala(L('Atelier Sang Pendiri', 'The Founder’s Atelier'), L('Koleksi Pribadi Sang Pendiri', 'From the Founder’s Private Collection'), L('Di sinilah kisah AXTO dimulai: lembar-lembar bergaya krayon dari album keluarga, potret para penghuni kerajaan rekaan, dan wajah sang pendiri dalam cahaya emas. Setiap karya ditampilkan dalam resolusi tinggi — perbesar, telusuri, dan temukan detail yang tak terlihat dari jauh.', 'This is where the AXTO story begins: crayon-style pages from a family album, portraits of an imagined kingdom’s people, and the founder’s face in golden light. Every work is shown in high resolution — zoom in, wander, and find the details you cannot see from afar.'), 'h1')}
 ${pitaAtelier([[A(atelier.length), L('Galeri', 'Galleries')], [A(ATELIER_KARYA), L('Karya', 'Works')], [A(ATELIER_NFT), L('Total NFT', 'Total NFTs')], [L(`dari ${U(hargaMin)}`, `from ${U(hargaMin)}`), L('Harga', 'Price')], [P(bersih(hargaMin)), L('Buyback bersih', 'Net buyback')]])}
 ${saring([['krayon', L('Album krayon', 'Crayon album')], ['potret', L('Seri potret', 'Portrait series')]], L('Jumlah karya', 'Most works'))}<div class="grid tegak">${atelier.map(kartuAtelier).join('')}</div>
-<p class="penafian">${L('Karya Atelier dipesan melalui Portal Member. Kurator AXTO menghubungi Anda untuk penyelesaian dan pengiriman karya ke dompet Anda di jaringan Base. Jaminan buyback mengikuti ketentuan program buyback AXTO.', 'Atelier works are reserved through the Member Portal. An AXTO curator contacts you to complete the purchase and deliver the work to your wallet on Base. The buyback guarantee follows the AXTO buyback programme terms.')}</p></main>` }), 0.9);
+<p class="penafian">${L('Setiap karya Atelier dibeli langsung di halamannya, dari dompet Anda, begitu kontraknya terbit di jaringan Base; sampai saat itu karya dipamerkan tanpa kotak beli. Jaminan buyback mengikuti ketentuan program buyback AXTO.', 'Every Atelier work is bought directly on its own page, from your wallet, once its contract is deployed on Base; until then it is exhibited without a purchase box. The buyback guarantee follows the AXTO buyback programme terms.')}</p></main>` }), 0.9);
       for (const g of atelier) {
         const bb = (g.harga * bersih(g.harga)) / 100;
         tulis(b, `atelier/${g.slug}/`, halaman({ b, jalur: `atelier/${g.slug}/`, judul: `${g.nama[i]} — Atelier AXTO`, desk: g.desk[i], gambar: g.karya[0].sedang,
@@ -873,10 +877,21 @@ ${lain.length ? `${kepala('', L('Karya lain di galeri ini', 'More from this gall
       }
     }
 
-    // ── the AXTO Salon: three halls; the Principal Collection and the Curator's Selection in each ──
+    // ── NFT Partner helpers (the gallery pages are written after the Salon's) ──
+    const mitraU = mitra ? `/${pre}salon/${mitra.slug}/` : '';
+    const statusMitra = (k) => (k?.rantai?.terbit ? L('Kontrak aktif di jaringan Base', 'Contract live on Base') : L('Disiapkan — kontraknya terbit saat galeri dibuka', 'Prepared — its contract is deployed when the gallery opens'));
+    const kartuMitra = (s2) => {
+      const k = mitra.karya.find((x) => x.slot === s2.slot);
+      return `<a class="kartu muncul${s2.utama ? ' mitra-utama' : ''}" href="${k ? `${mitraU}${k.n}/` : mitraU}" data-harga="${s2.harga}"><span class="nomor">${esc(s2.nama[i])}</span><div class="bingkai">${k ? `<img loading="lazy" decoding="async" src="${esc(k.kecil)}" alt="${esc(k.judul[i])}">` : '<span class="permata"></span>'}</div><div class="i"><h3>${esc(k ? k.judul[i] : s2.nama[i])}</h3><p class="kecil ringkas">${esc(k ? k.desk[i] : L('Karya ini sedang disiapkan.', 'This work is being prepared.'))}</p><div class="baris"><span class="harga">${U(s2.harga)}</span><span class="lencana">1/1</span></div></div></a>`;
+    };
+    const daftarManfaat = (s2) => `<ul class="daftar-manfaat">${benefitsFor(s2).map(([id, en]) => `<li>${esc(L(id, en))}</li>`).join('')}</ul>`;
+    const KATA = [['', ''], ['Satu', 'One'], ['Dua', 'Two'], ['Tiga', 'Three'], ['Empat', 'Four'], ['Lima', 'Five'], ['Enam', 'Six'], ['Tujuh', 'Seven'], ['Delapan', 'Eight'], ['Sembilan', 'Nine'], ['Sepuluh', 'Ten']];
+    const kata = (n) => KATA[n]?.[i] ?? A(n);
+
+    // ── the AXTO Salon: its halls; the Principal Collection and the Curator's Selection in each ──
     if (salon.length) {
       const salonU = (g) => `/${pre}salon/${g.slug}/`;
-      const SIFAT_ID = { Hall: 'Aula', Placement: 'Penempatan', Palette: 'Palet', Mood: 'Suasana', Subject: 'Subjek', Orientation: 'Orientasi', Edition: 'Edisi', Creator: 'Kreator', Year: 'Tahun' };
+      const SIFAT_ID = { Hall: 'Aula', Placement: 'Penempatan', Style: 'Gaya', Palette: 'Palet', Mood: 'Suasana', Subject: 'Subjek', Orientation: 'Orientasi', Edition: 'Edisi', Creator: 'Kreator', Year: 'Tahun', Benefit: 'Manfaat' };
       const NILAI_ID = { 'Principal Collection': 'Koleksi Utama', 'Curator’s Selection': 'Pilihan Kurator', Landscape: 'Lanskap', Portrait: 'Potret', Square: 'Persegi', 'Classical Fine Art': 'Fine Art Klasik' };
       const tempat = (k) => (k.pelukis === 2 ? L('Koleksi Utama', 'Principal Collection') : L('Pilihan Kurator', 'Curator’s Selection'));
       const kartuSalon = (g, k) => `<a class="kartu muncul" href="${salonU(g)}${k.n}/" data-nama="${esc(`${k.judul[0]} ${k.judul[1]}`.toLowerCase())}" data-grup="${k.pelukis === 2 ? 'utama' : 'kurator'}" data-harga="${k.harga}" data-jumlah="${k.n}"><span class="nomor">Nº ${String(k.n).padStart(4, '0')}</span><div class="bingkai"><img loading="lazy" decoding="async" src="${esc(k.kecil)}" alt="${esc(k.judul[i])}"></div><div class="i"><h3>${esc(k.judul[i])}</h3><p class="kecil ringkas">${esc(k.desk[i])}</p><div class="baris"><span class="harga">${U(k.harga)}</span><span class="lencana">1/1</span></div></div></a>`;
@@ -887,12 +902,14 @@ ${lain.length ? `${kepala('', L('Karya lain di galeri ini', 'More from this gall
       const hargaSalon = salon.flatMap((g) => g.karya.map((k) => k.harga));
       const pitaSalon = (xs) => `<div class="pita">${xs.map(([v, n]) => `<div><b>${v}</b><small>${n}</small></div>`).join('')}</div>`;
       const kartuAula = (g) => { const k = g.karya[0]; return `<a class="kartu muncul" href="${salonU(g)}"><div class="bingkai">${k ? `<img loading="lazy" decoding="async" src="${esc(k.kecil)}" alt="${esc(g.nama[i])}">` : '<span class="permata"></span>'}</div><div class="i"><h3>${esc(g.nama[i])}</h3><p class="kecil">${esc(g.tema[i])}</p><div class="baris"><span class="harga">${U(g.harga[0])} – ${U(g.harga[1])}</span><span class="lencana">${A(g.karya.length)} ${L('karya', 'works')}</span></div></div></a>`; };
-      tulis(b, 'salon/', halaman({ b, jalur: 'salon/', judul: L('Salon AXTO — Karya 1/1 Fine Art Klasik, Conceptual Art & Digital Cinematic Art', 'The AXTO Salon — One-of-One Classical Fine Art, Conceptual Art & Digital Cinematic Art'), desk: L('Tiga aula karya satu-satunya: potret bangsawan dan kemegahan sejarah, gagasan konseptual yang dalam, dan dunia sinematik peradaban manusia — $100.000 hingga $10.000.000 per karya.', 'Three halls of one-of-one works: noble portraits and historic grandeur, deep conceptual ideas, and cinematic worlds of human civilisation — $100,000 to $10,000,000 per work.'), gambar: salon.find((g) => g.karya[0])?.karya[0].sedang,
+      const rentangSalon = [Math.min(...salon.map((g) => g.harga[0])), Math.max(...salon.map((g) => g.harga[1]))];
+      tulis(b, 'salon/', halaman({ b, jalur: 'salon/', judul: L(`Salon AXTO — Karya 1/1 ${salon.map((g) => g.nama[0]).join(', ')}`, `The AXTO Salon — One-of-One ${salon.map((g) => g.nama[1]).join(', ')}`), desk: L(`${kata(salon.length)} aula karya satu-satunya: potret bangsawan dan kemegahan sejarah, gagasan konseptual yang dalam, dunia sinematik peradaban manusia, dan mahakarya monumental — ${U(rentangSalon[0])} hingga ${U(rentangSalon[1])} per karya.`, `${kata(salon.length)} halls of one-of-one works: noble portraits and historic grandeur, deep conceptual ideas, cinematic worlds of human civilisation and monumental masterpieces — ${U(rentangSalon[0])} to ${U(rentangSalon[1])} per work.`), gambar: salon.find((g) => g.karya[0])?.karya[0].sedang,
         ld: { '@context': 'https://schema.org', '@graph': [{ '@type': 'CollectionPage', name: L('Salon AXTO', 'The AXTO Salon'), url: `${SITUS}/${pre}salon/`, numberOfItems: SALON_KARYA }, remah(b, [['AXTO', ''], ['Salon', 'salon/']])] },
-        isi: `<main>${kepala(L('Salon AXTO', 'The AXTO Salon'), L('Tiga Aula Karya Satu-satunya', 'Three Halls of One-of-One Works'), L('Setiap karya hanya ada satu (1/1), lengkap dengan narasi kurator, sifat, dan data rantainya. Di setiap aula, Koleksi Utama menempati dinding tengah dan Pilihan Kurator menempati sayap samping.', 'Every work exists once (1/1), with the curator’s narrative, its traits and its chain data. In every hall the Principal Collection holds the central wall and the Curator’s Selection the side wing.'), 'h1')}
+        isi: `<main>${kepala(L('Salon AXTO', 'The AXTO Salon'), L(`${kata(salon.length)} Aula Karya Satu-satunya`, `${kata(salon.length)} Halls of One-of-One Works`), L('Setiap karya hanya ada satu (1/1), lengkap dengan narasi kurator, sifat, dan data rantainya. Di setiap aula, Koleksi Utama menempati dinding tengah dan Pilihan Kurator menempati sayap samping.', 'Every work exists once (1/1), with the curator’s narrative, its traits and its chain data. In every hall the Principal Collection holds the central wall and the Curator’s Selection the side wing.'), 'h1')}
 ${pitaSalon([[A(salon.length), L('Aula', 'Halls')], [A(SALON_KARYA), L('Karya 1/1', 'One-of-one works')], [hargaSalon.length ? U(Math.min(...hargaSalon)) : U(100000), L('Mulai', 'From')], ['2,5%', L('Fee kreator', 'Creator fee')], [P(bersih(100000)), L('Buyback bersih', 'Net buyback')]])}
 <div class="grid aula-salon">${salon.map(kartuAula).join('')}</div>
-<p class="penafian">${L('Karya Salon dipesan melalui Portal Member. Kurator AXTO menghubungi Anda untuk penyelesaian dan pengiriman karya ke dompet Anda di jaringan Base. Fee kreator 2,5% berlaku pada setiap penjualan kembali. Jaminan buyback mengikuti ketentuan program buyback AXTO.', 'Salon works are reserved through the Member Portal. An AXTO curator contacts you to complete the purchase and deliver the work to your wallet on Base. A 2.5% creator fee applies to every resale. The buyback guarantee follows the AXTO buyback programme terms.')}</p></main>` }), 0.8);
+${mitra ? `<section class="sayap-salon mitra-pita">${kepala('NFT Partner', L('Galeri Empat Karya Puncak', 'The Gallery of Four Summit Works'), esc(mitra.tema[i]))}<div class="grid tegak mitra-grid">${mitra.slot.map(kartuMitra).join('')}</div><p class="tengah"><a class="tombol isi" href="${mitraU}">✦ ${L('Masuk ke galeri NFT Partner', 'Enter the NFT Partner gallery')}</a></p></section>` : ''}
+<p class="penafian">${L('Setiap karya Salon dibeli langsung di halamannya, dari dompet Anda, begitu kontrak galerinya aktif di jaringan Base — karya yang kontraknya belum aktif dipamerkan tanpa kotak beli. Fee kreator 2,5% berlaku pada setiap penjualan kembali. Jaminan buyback mengikuti ketentuan program buyback AXTO.', 'Every Salon work is bought on its own page, from your wallet, once its gallery contract is live on Base — a work whose contract is not live yet is shown without a purchase box. A 2.5% creator fee applies to every resale. The buyback guarantee follows the AXTO buyback programme terms.')}</p></main>` }), 0.8);
       for (const g of salon) {
         tulis(b, `salon/${g.slug}/`, halaman({ b, jalur: `salon/${g.slug}/`, judul: `${g.nama[i]} — Salon AXTO`, desk: g.tema[i], gambar: g.karya[0]?.sedang,
           ld: { '@context': 'https://schema.org', '@graph': [{ '@type': 'CollectionPage', name: g.nama[i], description: g.tema[i], url: `${SITUS}${salonU(g)}`, numberOfItems: g.karya.length }, remah(b, [['AXTO', ''], ['Salon', 'salon/'], [g.nama[i], `salon/${g.slug}/`]])] },
@@ -920,6 +937,44 @@ ${sayapSalon(g, 'kurator', L('Pilihan Kurator', 'Curator’s Selection'), L('Say
 ${lain.length ? `${kepala('', L('Karya lain di aula ini', 'More from this hall'), '')}<div class="grid tegak">${lain.map((x) => kartuSalon(g, x)).join('')}</div>` : ''}</main>` }), 0.6);
         });
       }
+    }
+
+    // ── NFT Partner (owner, 16 Dec 2026): one gallery of four summit works, each on its own contract whose address is fixed
+    // in advance. A work is bought on its own page only once its contract is live (owner: „langsung aja bisa di beli di situ jika
+    // kontraknya sudah ada“); until then the page shows the work, its contract address and what comes with it — no purchase box.
+    if (mitra) {
+      const hargaM = mitra.slot.map((x) => x.harga);
+      const sampul = mitra.karya.find((k) => k.slot === 4) ?? mitra.karya[0];
+      tulis(b, `salon/${mitra.slug}/`, halaman({ b, jalur: `salon/${mitra.slug}/`, judul: L('NFT Partner — Empat Karya Puncak Salon AXTO', 'NFT Partner — The Four Summit Works of the AXTO Salon'), desk: mitra.tema[i], gambar: sampul?.sedang,
+        ld: { '@context': 'https://schema.org', '@graph': [{ '@type': 'CollectionPage', name: 'NFT Partner', description: mitra.tema[i], url: `${SITUS}${mitraU}`, numberOfItems: mitra.karya.length, hasPart: mitra.karya.map((k) => ({ '@type': 'VisualArtwork', name: k.judul[i], url: `${SITUS}${mitraU}${k.n}/` })) }, remah(b, [['AXTO', ''], ['Salon', 'salon/'], ['NFT Partner', `salon/${mitra.slug}/`]])] },
+        isi: `<main><p class="jejak"><a href="/${pre}salon/">Salon</a></p>${kepala('NFT Partner', L('Empat Karya Puncak', 'Four Summit Works'), esc(mitra.tema[i]), 'h1')}
+<div class="pita"><div><b>${A(mitra.slot.length)}</b><small>${L('Karya 1/1', 'One-of-one works')}</small></div><div><b>${U(Math.min(...hargaM))} – ${U(Math.max(...hargaM))}</b><small>${L('Rentang harga', 'Price range')}</small></div><div><b>${A(mitra.slot.length)}</b><small>${L('Kontrak tersendiri', 'Contracts of their own')}</small></div><div><b>Base</b><small>${L('Jaringan', 'Chain')}</small></div></div>
+<div class="grid tegak mitra-grid">${mitra.slot.map(kartuMitra).join('')}</div>
+<section class="mitra-manfaat">${kepala('', L('Yang Menyertai Setiap Karya', 'What Comes with Every Work'), L('Disediakan untuk pemilik karya di Portal Member.', 'Provided to the work’s owner in the Member Portal.'))}${daftarManfaat(null)}<p class="kecil tengah">${L('Grand Partner juga menerima:', 'The Grand Partner also receives:')} ${esc(benefitsFor({ utama: true }).slice(benefitsFor(null).length).map(([id, en]) => L(id, en)).join(', '))}</p></section>
+<section class="mitra-kontrak">${kepala('', L('Kontrak Setiap Karya', 'Each Work’s Contract'), L('Setiap karya memiliki kontraknya sendiri di jaringan Base; alamatnya sudah pasti sejak awal.', 'Each work has a contract of its own on Base; its address is fixed from the start.'))}<div class="tabel-gulir"><table class="tabel"><thead><tr><th>${L('Karya', 'Work')}</th><th>${L('Alamat kontrak', 'Contract address')}</th><th>${L('Status', 'Status')}</th></tr></thead><tbody>${mitra.slot.map((x) => { const k = mitra.karya.find((y) => y.slot === x.slot); return `<tr><td>${esc(x.nama[i])}${k ? ` — <a href="${mitraU}${k.n}/">${esc(k.judul[i])}</a>` : ''}</td><td><code class="alamat-penuh">${x.kontrak}</code></td><td>${esc(statusMitra(k))}</td></tr>`; }).join('')}</tbody></table></div></section>
+<p class="penafian">${L('Setiap karya di galeri ini dibeli langsung di halamannya, dari dompet Anda, begitu kontraknya terbit di jaringan Base; sampai saat itu karya dipamerkan tanpa kotak beli. Fee kreator 2,5% berlaku pada setiap penjualan kembali. Jaminan buyback mengikuti ketentuan program buyback AXTO.', 'Every work in this gallery is bought on its own page, from your wallet, once its contract is deployed on Base; until then it is shown without a purchase box. A 2.5% creator fee applies to every resale. The buyback guarantee follows the AXTO buyback programme terms.')}</p></main>` }), 0.8);
+      mitra.karya.forEach((k, n) => {
+        const s2 = k.mitra;
+        const jalur = `salon/${mitra.slug}/${k.n}/`;
+        const sblm = mitra.karya[n - 1], ssdh = mitra.karya[n + 1];
+        const bb = (k.harga * bersih(k.harga)) / 100;
+        const lain = mitra.karya.filter((x) => x !== k);
+        tulis(b, jalur, halaman({ b, jalur, judul: `${k.judul[i]} — ${s2.nama[i]} — NFT Partner AXTO`, desk: k.desk[i], gambar: k.sedang,
+          ld: { '@context': 'https://schema.org', '@graph': [{ '@type': 'VisualArtwork', name: k.judul[i], description: k.desk[i], image: SITUS + k.besar, thumbnailUrl: SITUS + k.kecil, artform: 'Digital art', artEdition: 1, creator: { '@id': `${SITUS}/#org` }, isPartOf: 'NFT Partner', url: `${SITUS}/${pre}${jalur}`, offers: { '@type': 'Offer', price: k.harga, priceCurrency: 'USD', availability: 'https://schema.org/PreOrder', url: `${SITUS}/${pre}${jalur}` } }, remah(b, [['AXTO', ''], ['Salon', 'salon/'], ['NFT Partner', `salon/${mitra.slug}/`], [k.judul[i], jalur]])] },
+          isi: `<main><p class="jejak"><a href="/${pre}salon/">Salon</a> · <a href="${mitraU}">NFT Partner</a></p><div class="detail"><div class="pigura muncul atelier-pigura"><img src="${esc(k.sedang)}" width="${k.lebar}" height="${k.tinggi}" alt="${esc(k.judul[i])}" data-zoom="${esc(k.besar)}" data-judul="${esc(k.judul[i])}"><div class="pigura-alat"><button class="tombol" data-zoom="${esc(k.besar)}" data-judul="${esc(k.judul[i])}">⌕ ${L('Perbesar detail', 'Zoom into the detail')}</button></div></div>
+<div class="plakat"><span class="lencana">${esc(s2.nama[i])} · 1/1</span><h1 class="foil">${esc(k.judul[i])}</h1><div class="harga">${U(k.harga)}</div>
+<p class="status-mitra">${esc(statusMitra(k))}</p>
+<div id="bb" style="display:block"><small>${L('Jaminan buyback', 'Buyback guarantee')}</small><b>${U(bb, 2)}</b> <span class="kecil">${L('diterima bersih', 'net to you')} · ${P(bersih(k.harga))} ${L('dari harga perdana', 'of the first price')}</span></div>
+<h2 class="kecil-judul">${L('Yang menyertai karya ini', 'What comes with this work')}</h2>${daftarManfaat(s2)}
+<p>${esc(k.narasi[i])}</p>
+<p class="kecil">✓ ${L(`Dipamerkan di axto.io sejak ${new Date(`${k.listing?.axto ?? k.dibuat.slice(0, 10)}T00:00:00Z`).toLocaleDateString('id-ID', { dateStyle: 'long', timeZone: 'UTC' })}`, `On view at axto.io since ${new Date(`${k.listing?.axto ?? k.dibuat.slice(0, 10)}T00:00:00Z`).toLocaleDateString('en-US', { dateStyle: 'long', timeZone: 'UTC' })}`)}</p>
+<p class="jejak atelier-nav">${sblm ? `<a href="${mitraU}${sblm.n}/">← ${esc(sblm.judul[i])}</a>` : '<span></span>'}${ssdh ? `<a href="${mitraU}${ssdh.n}/">${esc(ssdh.judul[i])} →</a>` : ''}</p></div></div>${rincian({
+  sifat: (k.sifat || []).filter(([t]) => t !== 'Benefit').map(([t, v]) => [b === 'id' ? { Hall: 'Galeri', Placement: 'Slot', Style: 'Gaya', Palette: 'Palet', Mood: 'Suasana', Subject: 'Subjek', Orientation: 'Orientasi' }[t] ?? t : t === 'Hall' ? 'Gallery' : t === 'Placement' ? 'Slot' : t, v]),
+  tentang: { judul: L('Tentang NFT Partner', 'About NFT Partner'), teks: `${mitra.tema[i]} ${L('Setiap karya hanya ada satu, di kontraknya sendiri, dengan fee kreator 2,5% pada setiap penjualan kembali.', 'Every work exists once, on its own contract, with a 2.5% creator fee on every resale.')}`, tautan: [[mitraU, L('Keempat karya', 'All four works')], [`/${pre}salon/`, 'Salon'], [`/${pre}buyback/`, L('Jaminan buyback', 'Buyback guarantee')]] },
+  rantai: { standar: 'ERC-721', edisi: '1/1', simbol: k.rantai.simbol, ...(k.rantai.terbit ? { alamat: k.rantai.kontrak } : { alamatSiap: k.rantai.kontrak }), id: k.rantai.id, status: statusMitra(k) },
+})}
+${lain.length ? `${kepala('', L('Karya lain di galeri ini', 'More from this gallery'), '')}<div class="grid tegak">${lain.map((x) => kartuMitra(x.mitra)).join('')}</div>` : ''}</main>` }), 0.7);
+      });
     }
 
     // ── galleries ──
