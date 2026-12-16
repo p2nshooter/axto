@@ -23,6 +23,22 @@ export function bagianListing(L) {
   return { banyak: banyak > 1n ? banyak : 1n, total };
 }
 
+/** The share of the seller's order that the fulfilment calldata fills, as [numerator, denominator] (Seaport's partial
+ *  fill), or null when the calldata carries none (a basic order always fills every unit). */
+export function pecahanIsi(input) {
+  let hasil = null;
+  const cari = (o, dalam = 0) => {
+    if (hasil || !o || typeof o !== 'object' || dalam > 8) return;
+    if ('numerator' in o && 'denominator' in o) {
+      hasil = [bulat(o.numerator), bulat(o.denominator)];
+      return;
+    }
+    for (const v of Object.values(o)) cari(v, dalam + 1);
+  };
+  cari(input);
+  return hasil;
+}
+
 /** Siapkan transaksi beli satu karya: { ok, tx:{to,value,data}, harga:{value,decimals,currency}, satuan, berakhir } atau
  *  { ok:false, alasan }. Listing ber-suplai lebih dari satu dibeli satu eksemplar per transaksi. */
 export async function siapkanBeli(env, { kontrak, id, wallet }, { izinkan = new Set(), f = fetch } = {}) {
@@ -69,6 +85,13 @@ export async function siapkanBeli(env, { kontrak, id, wallet }, { izinkan = new 
   }
   // never ask the buyer for more than the seller's signed price of one unit
   if (total > 0n && bayar * banyak > total) return { ok: false, alasan: 'pesanan' };
+  // owner, 16 Dec 2026: „jgn sampe … member jadi harus bayar seluru eksemplar yg ada, padahal hanya beli satu“ — with more
+  // than one unit listed, the calldata itself must fill exactly one unit (numerator / denominator = 1 / units). This also
+  // covers listings paid in WETH, where the transaction value is 0 and the price is pulled from the buyer's WETH.
+  if (banyak > 1n) {
+    const pc = pecahanIsi(t.input_data);
+    if (!pc || pc[0] <= 0n || pc[1] <= 0n || pc[0] * banyak !== pc[1]) return { ok: false, alasan: 'pesanan' };
+  }
   return {
     ok: true,
     tx: { to: t.to, value: `0x${bayar.toString(16)}`, data },

@@ -12,7 +12,8 @@ const SIG = 'fulfillBasicOrder_efficient_6GL6yc((address,uint256,uint256,address
 const P = { considerationToken: `0x${'0'.repeat(40)}`, considerationIdentifier: '0', considerationAmount: '100', offerer: `0x${'3'.repeat(40)}`, zone: `0x${'0'.repeat(40)}`, offerToken: K, offerIdentifier: '5', offerAmount: '1', basicOrderType: 0, startTime: '1', endTime: '2000000000', zoneHash: `0x${'0'.repeat(64)}`, salt: '9', offererConduitKey: `0x${'1'.repeat(64)}`, fulfillerConduitKey: `0x${'1'.repeat(64)}`, totalOriginalAdditionalRecipients: '0', additionalRecipients: [], signature: `0x${'ab'.repeat(65)}` };
 const jawab = (s, b) => new Response(JSON.stringify(b), { status: s, headers: { 'content-type': 'application/json' } });
 
-function osPalsu({ terbaca = true, listing = true, jumlah = '1', total = '100', bayar = '100' } = {}) {
+const SIG_LANJUT = 'fulfillAdvancedOrder(((address,address,(uint8,address,uint256,uint256,uint256)[],(uint8,address,uint256,uint256,uint256,address)[],uint8,uint256,uint256,bytes32,uint256,bytes32,uint256),uint120,uint120,bytes,bytes),(uint256,uint8,uint256,uint256,bytes32[])[],bytes32,address)';
+function osPalsu({ terbaca = true, listing = true, jumlah = '1', total = '100', bayar = '100', isi = null } = {}) {
   const panggil = [];
   const badan = [];
   const f = async (url, init = {}) => {
@@ -24,6 +25,7 @@ function osPalsu({ terbaca = true, listing = true, jumlah = '1', total = '100', 
       const b = JSON.parse(init.body);
       badan.push(b);
       assert.deepEqual(b.fulfiller, { address: W });
+      if (isi) return jawab(200, { protocol: 'seaport1.6', fulfillment_data: { transaction: { function: SIG_LANJUT, chain: 8453, to: '0x0000000000000068f116a894984e2db1123eb395', value: bayar, input_data: { advancedOrder: { parameters: PL, numerator: isi[0], denominator: isi[1], signature: '0x', extraData: '0x' }, criteriaResolvers: [], fulfillerConduitKey: `0x${'0'.repeat(64)}`, recipient: W }, calldata_suffix: '0x72db8c0b' } } });
       return jawab(200, { protocol: 'seaport1.6', fulfillment_data: { transaction: { function: SIG, chain: 8453, to: '0x0000000000000068f116a894984e2db1123eb395', value: bayar, input_data: { parameters: P }, calldata_suffix: '0x72db8c0b' } } });
     }
     return jawab(500, {});
@@ -44,16 +46,33 @@ test('listing ada → transaksi siap ditandatangani pembeli (calldata + akhiran 
   assert.equal('units_to_fill' in o.badan[0], false);
 });
 
+const nol = `0x${'0'.repeat(40)}`;
+const PL = { offerer: `0x${'3'.repeat(40)}`, zone: nol, offer: [{ itemType: 3, token: K, identifierOrCriteria: '5', startAmount: '3', endAmount: '3' }], consideration: [{ itemType: 0, token: nol, identifierOrCriteria: '0', startAmount: '300', endAmount: '300', recipient: `0x${'3'.repeat(40)}` }], orderType: 1, startTime: '1', endTime: '2000000000', zoneHash: `0x${'0'.repeat(64)}`, salt: '9', conduitKey: `0x${'0'.repeat(64)}`, totalOriginalConsiderationItems: '1' };
+
 test('listing bersuplai banyak → satu eksemplar, seharga satu; tagihan seluruh lot ditolak', async () => {
-  const o = osPalsu({ jumlah: '3', total: '300', bayar: '100' });
+  const o = osPalsu({ jumlah: '3', total: '300', bayar: '100', isi: ['1', '3'] });
   const r = await siapkanBeli(env, { kontrak: K, id: '5', wallet: W }, { izinkan, f: o.f });
   assert.equal(r.ok, true);
   assert.equal(o.badan[0].units_to_fill, 1);
   assert.equal(r.tx.value, '0x64');
   assert.equal(r.harga.value, '100');
   assert.equal(r.satuan, true);
-  const lot = osPalsu({ jumlah: '3', total: '300', bayar: '300' });
+  const lot = osPalsu({ jumlah: '3', total: '300', bayar: '300', isi: ['1', '3'] });
   assert.deepEqual(await siapkanBeli(env, { kontrak: K, id: '5', wallet: W }, { izinkan, f: lot.f }), { ok: false, alasan: 'pesanan' });
+});
+
+test('banyak eksemplar: calldata yang mengisi seluruh lot ditolak, juga bila dibayar WETH (nilai transaksi 0)', async () => {
+  // the calldata fills all three units although one was asked for
+  const semua = osPalsu({ jumlah: '3', total: '300', bayar: '100', isi: ['1', '1'] });
+  assert.deepEqual(await siapkanBeli(env, { kontrak: K, id: '5', wallet: W }, { izinkan, f: semua.f }), { ok: false, alasan: 'pesanan' });
+  // WETH listing: value 0, the price comes from the buyer's WETH — only a one-unit fill passes
+  const weth = osPalsu({ jumlah: '3', total: '300', bayar: '0', isi: ['3', '3'] });
+  assert.deepEqual(await siapkanBeli(env, { kontrak: K, id: '5', wallet: W }, { izinkan, f: weth.f }), { ok: false, alasan: 'pesanan' });
+  const weth1 = osPalsu({ jumlah: '3', total: '300', bayar: '0', isi: ['1', '3'] });
+  assert.equal((await siapkanBeli(env, { kontrak: K, id: '5', wallet: W }, { izinkan, f: weth1.f })).ok, true);
+  // a basic order cannot fill part of a lot: refused when more than one unit is listed
+  const dasar = osPalsu({ jumlah: '3', total: '300', bayar: '100' });
+  assert.deepEqual(await siapkanBeli(env, { kontrak: K, id: '5', wallet: W }, { izinkan, f: dasar.f }), { ok: false, alasan: 'pesanan' });
 });
 
 test('token belum terbaca / belum dilisting → alasan jelas, tidak ada transaksi', async () => {
