@@ -7,6 +7,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { AULA } from '../studio/mesin.mjs';
+import { rantaiSalon } from './rantai.mjs';
 import { cariGudang } from '../studio/gudang.mjs';
 
 const A = { acc: process.env.CLOUDFLARE_ACCOUNT_ID, email: process.env.CLOUDFLARE_EMAIL, key: process.env.CLOUDFLARE_API_KEY };
@@ -27,7 +28,7 @@ async function ambil(key) {
   return null;
 }
 
-export async function siapkanSalon({ KELUAR, SIMPAN, tulisBerkas }) {
+export async function siapkanSalon({ KELUAR, SIMPAN, tulisBerkas, galeriKas }) {
   const CACHE = join(SIMPAN, 'salon');
   mkdirSync(CACHE, { recursive: true });
   const mentah = await ambil('katalog.json');
@@ -48,7 +49,8 @@ export async function siapkanSalon({ KELUAR, SIMPAN, tulisBerkas }) {
       }
       tulisBerkas(`media/salon/${k.n}-${uk}.webp`, readFileSync(c));
     }
-    if (ok) siap.push({ ...k, besar: `/media/salon/${k.n}-besar.webp`, sedang: `/media/salon/${k.n}-sedang.webp`, kecil: `/media/salon/${k.n}-kecil.webp` });
+    // every work carries its contract and token number from the day it is exhibited (the hall contract, token = work number)
+    if (ok) siap.push({ ...k, besar: `/media/salon/${k.n}-besar.webp`, sedang: `/media/salon/${k.n}-sedang.webp`, kecil: `/media/salon/${k.n}-kecil.webp`, rantai: rantaiSalon(k.n, galeriKas) });
   }
   // token metadata for the Salon gallery contract (tokenURI = https://axto.io/api/salon/<n>, served by fungsi.mjs)
   const SITUS = 'https://axto.io';
@@ -65,6 +67,7 @@ export async function siapkanSalon({ KELUAR, SIMPAN, tulisBerkas }) {
     image: `${SITUS}/logo-512.png`, external_link: `${SITUS}/en/salon/`, seller_fee_basis_points: 250,
   }));
   const aula = AULA.map((a) => ({ ...a, karya: siap.filter((k) => k.aula === a.slug).sort((p, q) => q.n - p.n) }));
-  console.log(`salon: ${siap.length} work(s) exhibited${baru ? `, ${baru} new picture(s)` : ''}`);
+  const tanpaKontrak = siap.filter((k) => !k.rantai).length;
+  console.log(`salon: ${siap.length} work(s) exhibited${baru ? `, ${baru} new picture(s)` : ''}${tanpaKontrak ? ` · ${tanpaKontrak} without a contract yet` : siap.length ? ' · every work has its contract and token number' : ''}`);
   return { aula, baru };
 }

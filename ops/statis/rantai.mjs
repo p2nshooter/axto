@@ -1,6 +1,7 @@
 // Where every living work sits on Base: the contract behind each gallery and the token id of work N in it.
 // All addresses are public contracts (on chain). token = N × x − y · minted when the contract was deployed: token ≤ t ·
 // the contract can mint up to token u · e: the gap between two editions of one work (0 when a work is one token).
+import { readFileSync } from 'node:fs';
 import { KONTRAK } from './kontrak.mjs';
 import { HERO_COLS } from '../../engine/src/heroes.js';
 import { STAKE_ORDER, STAKE_WORKS } from '../../engine/src/stake.js';
@@ -55,3 +56,10 @@ export const RANTAI_LAIN = [
 
 /** Token id of work `n` (edition 1) under contract entry `r`, or 0 when this contract cannot hold it. */
 export const tokenRantai = (r, n) => { const id = n * r.x - r.y; return id >= 1 && id <= r.u ? id : 0; };
+
+// ── halls that mint when a work is bought (one AxtoMuseum721 per hall, published once through the Kas) ──
+const KAS = JSON.parse(readFileSync(new URL('./kas.json', import.meta.url), 'utf8'));
+/** The contract of the hall marked `kunci` in kas.json; null until that hall's contract is published. */
+export const alamatAula = (kunci, galeri = KAS.galeri) => (galeri || []).find((g) => g.kunci === kunci)?.alamat ?? null;
+/** A Salon work's contract and token number: the Salon hall contract, token = the work's number (null before the contract exists). */
+export const rantaiSalon = (n, galeri = KAS.galeri) => { const a = alamatAula('salon', galeri); return a ? { kontrak: a, id: n } : null; };
