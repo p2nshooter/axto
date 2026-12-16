@@ -186,7 +186,6 @@ export function stakeContractMetadata(base = 'https://axto.io') {
     banner_image: `${base}/og/${STAKE_KEY}.svg`,
     external_link: `${base}/en/galleries/`,
     seller_fee_basis_points: 250, // fee kreator 2,5% sampai pembeli ke-10 (pemilik, 30 Nov & 1 Des 2026)
-    fee_recipient: '0xDC39C04E704b1fec2BE648c49c842B2B17AfEBDA',
   };
 }
 

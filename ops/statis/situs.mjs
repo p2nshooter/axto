@@ -10,8 +10,10 @@ import { hargaTeks, nilai } from './opensea.mjs';
 import { lambang } from './lambang.mjs';
 import { DARAT, DARAT_N } from './bola-darat.mjs';
 import { ALAT_SUCI, INSTRUMEN, INSTRUMEN_KARYA, INSTRUMEN_NFT, gayaAlat, no3 } from './instrumen-suci.mjs';
-import { KONTRAK, kontrakGaleri } from './kontrak.mjs';
+import { KONTRAK } from './kontrak.mjs';
+import { RANTAI_LAIN, rantaiGaleri } from './rantai.mjs';
 import { DITARIK } from './ditarik.mjs';
+import { lengkapiLd } from './skema.mjs';
 // the Buyback Cashier (ops/statis/kas.json): open once the Kas contract and its galleries are set
 const KAS = JSON.parse(readFileSync(new URL('./kas.json', import.meta.url), 'utf8'));
 const KASIR_BUKA = /^0x[0-9a-fA-F]{40}$/.test(KAS.kas || '') && (KAS.galeri || []).length > 0;
@@ -576,6 +578,7 @@ export async function bangun(ctx) {
   const peta = [];
   const lukisan = GAL.filter((c) => c.kind !== 'model'); // drawn live on the homepage
 
+  const deskPakai = new Map(); // language|description → the path of the first page that carries it
   const halaman = ({ b, jalur, judul, desk, isi, gambar, ld, noindex }) => {
     const L = (id, en) => (b === 'id' ? id : en);
     const pre = awalan(b);
@@ -583,15 +586,24 @@ export async function bangun(ctx) {
     const MENU = [['collections/', L('Mahakarya', 'Masterpieces')], ...(atelier.length ? [['atelier/', 'Atelier']] : []), ...(salon.length ? [['salon/', 'Salon']] : []), ['opensea/', L('Di OpenSea', 'On OpenSea')], ['galleries/', L('Galeri axto.io', 'axto.io Galleries')], ['muslim/', L('NFT Muslim', 'Muslim NFTs')], ['instrumen-suci/', L('Instrumen Suci', 'Sacred Instruments')], ['buyback/', 'Buyback'], ['kasir/', L('Kasir', 'Cashier')], ['guide/', L('Panduan', 'Guide')], ['about/', L('Museum', 'The Museum')]]
       .map(([p, n]) => `<a href="/${pre}${p}">${n}</a>`).join('');
     const lain = b === 'id' ? 'en' : 'id';
+    if (!noindex) gambar ||= '/brand/banner.jpg'; // every indexed page has a picture for its share card: the work's own, else the brand banner
+    // two indexed pages of one language never carry the same description: the second and later get the page's own title in front
+    let isiDesk = String(desk || '');
+    if (!noindex && isiDesk.trim()) {
+      const pemilik = deskPakai.get(`${b}|${isiDesk.slice(0, 160)}`);
+      if (pemilik !== undefined && pemilik !== jalur) isiDesk = `${String(judul).replace(/\s+—\s+AXTO$/, '')}: ${isiDesk}`;
+      const kunci = `${b}|${isiDesk.slice(0, 160)}`;
+      if (!deskPakai.has(kunci)) deskPakai.set(kunci, jalur);
+    }
     const tukar = `<a class="masuk-link" href="/${pre}akun/">${L('Masuk · Daftar', 'Sign in · Sign up')}</a><a class="bahasa" href="/${awalan(lain)}${jalur}" hreflang="${lain}" lang="${lain}">${lain === 'en' ? 'EN' : 'ID'}</a>`;
     return `<!doctype html><html lang="${b}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(judul)}</title><meta name="description" content="${esc(String(desk || '').slice(0, 160))}"><meta name="robots" content="${noindex ? 'noindex,follow' : 'index,follow,max-image-preview:large'}">
+<title>${esc(judul)}</title><meta name="description" content="${esc(isiDesk.slice(0, 160))}"><meta name="robots" content="${noindex ? 'noindex,follow' : 'index,follow,max-image-preview:large'}">
 <link rel="canonical" href="${url(b)}"><link rel="alternate" hreflang="id" href="${url('id')}"><link rel="alternate" hreflang="en" href="${url('en')}"><link rel="alternate" hreflang="x-default" href="${url('id')}">
-<meta property="og:title" content="${esc(judul)}"><meta property="og:description" content="${esc(String(desk || '').slice(0, 200))}"><meta property="og:type" content="website"><meta property="og:site_name" content="AXTO"><meta property="og:url" content="${url(b)}"><meta property="og:locale" content="${L('id_ID', 'en_US')}"><meta property="og:locale:alternate" content="${L('en_US', 'id_ID')}">
-${gambar ? `<meta property="og:image" content="${esc(SITUS + gambar)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${esc(SITUS + gambar)}">` : '<meta name="twitter:card" content="summary">'}<meta name="twitter:title" content="${esc(judul)}"><meta name="twitter:description" content="${esc(String(desk || '').slice(0, 200))}">
+<meta property="og:title" content="${esc(judul)}"><meta property="og:description" content="${esc(isiDesk.slice(0, 200))}"><meta property="og:type" content="website"><meta property="og:site_name" content="AXTO"><meta property="og:url" content="${url(b)}"><meta property="og:locale" content="${L('id_ID', 'en_US')}"><meta property="og:locale:alternate" content="${L('en_US', 'id_ID')}">
+${gambar ? `<meta property="og:image" content="${esc(SITUS + gambar)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${esc(SITUS + gambar)}">` : '<meta name="twitter:card" content="summary">'}<meta name="twitter:title" content="${esc(judul)}"><meta name="twitter:description" content="${esc(isiDesk.slice(0, 200))}">
 <meta name="theme-color" content="#050a18"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/favicon.ico?v=${VERSI}" sizes="48x48"><link rel="icon" href="/favicon-32.png?v=${VERSI}" sizes="32x32" type="image/png"><link rel="icon" href="/favicon.svg?v=${VERSI}" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=${VERSI}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@300;400;500&family=Amiri:wght@700&display=swap">
-<link rel="stylesheet" href="/axto.css?v=${VERSI}">${ld ? `<script type="application/ld+json">${json(ld)}</script>` : ''}</head><body>${ISTANA}
+<link rel="stylesheet" href="/axto.css?v=${VERSI}">${ld ? `<script type="application/ld+json">${json(lengkapiLd(ld))}</script>` : ''}</head><body>${ISTANA}
 ${BISMILLAH}<header><div class="m"><a class="logo" href="/${pre}" aria-label="AXTO Museum NFT">${lambang('h')}<span class="kata"><b class="foil">AXTO</b><small>Museum NFT</small></span></a><nav>${MENU}${tukar}</nav><button id="menu-buka" aria-label="${L('Menu', 'Menu')}">☰</button></div></header>
 ${isi}<footer><a class="logo logo-kaki" href="/${pre}" aria-label="AXTO Museum NFT">${lambang('f')}<span class="kata"><b class="foil">AXTO</b><small>Museum NFT</small></span></a><p class="ornamen">Digital · Education · Forever</p><nav>${MENU}<a href="/${pre}contracts/">${L('Kontrak NFT', 'NFT contracts')}</a>${tukar}</nav>
 <p>${L('Museum NFT hidup di jaringan Base. Kepemilikan dan asal-usul setiap karya tercatat publik dan dapat diperiksa siapa saja.', 'A living NFT museum on Base. The ownership and provenance of every work are public and verifiable by anyone.')}</p><p class="penafian" style="margin-top:8px">${esc(L(PENAFIAN[0], PENAFIAN[1]))}</p><p>© ${new Date().getUTCFullYear()} axto.io · <a href="/${pre}privacy/">${L('Kebijakan Privasi', 'Privacy Policy')}</a></p></footer>
@@ -921,38 +933,41 @@ ${saring(GRUP.filter((gr) => GAL.some((c) => c.grup === gr.id)).map((gr) => [gr.
     for (const c of GAL) {
       const jalur = `galleries/${c.key}/`;
       const gr = GRUP.find((x) => x.id === c.grup);
-      const kk = kontrakGaleri(c.key);
+      const kk = rantaiGaleri(c.key);
       tulis(b, jalur, halaman({ b, jalur, judul: L(`${c.nama[0]} — ${A(c.karya)} Karya NFT — AXTO`, `${c.nama[1]} — ${A(c.karya)} NFT Works — AXTO`), desk: `${c.desk[i]} ${L(`${A(c.karya)} karya, ${A(c.supply)} eksemplar, harga ${rentang(b, c.harga, (x) => U(x))}.`, `${A(c.karya)} works, ${A(c.supply)} in supply, priced ${rentang(b, c.harga, (x) => U(x))}.`)}`,
         ld: { '@context': 'https://schema.org', '@graph': [{ '@type': 'CollectionPage', name: c.nama[i], description: c.desk[i], url: `${SITUS}/${pre}${jalur}`, numberOfItems: c.karya }, remah(b, [['AXTO', ''], [L('Galeri', 'Galleries'), 'galleries/'], [c.nama[i], jalur]])] },
         isi: `<main><p class="jejak"><a href="/${pre}galleries/">${L('Galeri', 'Galleries')}</a> · <a href="/${pre}galleries/#${gr.id}">${esc(gr.nama[i])}</a></p>${kepala(esc(c.symbol), esc(c.nama[i]), esc(c.desk[i]), 'h1')}
 <div class="pita"><div><b>${A(c.karya)}</b><small>${L('Karya', 'Works')}</small></div><div><b>${A(c.supply)}</b><small>${L('Eksemplar', 'Supply')}</small></div><div><b>${rentang(b, c.edisi, (x) => (c.edisi[1] === 1 ? '1/1' : A(x)))}</b><small>${L('Edisi / karya', 'Editions / work')}</small></div><div><b>${rentang(b, c.harga, (x) => U(x))}</b><small>${L('Harga', 'Price')}</small></div><div><b>${rentang(b, [bersih(c.harga[0]), bersih(c.harga[1])], (x) => P(x))}</b><small>${L('Buyback bersih', 'Net buyback')}</small></div></div>
-${kk.length ? `<p class="kontrak-baris">${L('Kontrak di Base', 'Contracts on Base')}: ${kk.map((k) => `<a href="https://basescan.org/address/${k.alamat}" rel="noopener" title="${k.alamat}">${esc(k.nama)} ${pendek(k.alamat)} ↗</a>`).join(' · ')} · <a href="/${pre}contracts/">${L('Semua kontrak', 'All contracts')}</a></p>
+${kk.length ? `<p class="kontrak-baris">${L('Kontrak di Base', 'Contracts on Base')}: ${kk.map((k) => `<a href="https://basescan.org/address/${k.a}" rel="noopener" title="${k.a}">${esc(k.n)} ${pendek(k.a)} ↗</a>`).join(' · ')} · <a href="/${pre}contracts/">${L('Semua kontrak', 'All contracts')}</a></p>
 ` : ''}<div class="alat"><button class="tombol" id="mundur" aria-label="${L('Halaman sebelumnya', 'Previous page')}">←</button> ${L('hal.', 'page')} <input id="pg" type="number" min="1" max="${Math.ceil(c.max / 24)}" aria-label="${L('halaman', 'page')}"> ${L('dari', 'of')} ${A(Math.ceil(c.max / 24))} <button class="tombol" id="maju" aria-label="${L('Halaman berikutnya', 'Next page')}">→</button>
 <form id="lompat" style="display:flex;gap:10px"><input id="id" inputmode="numeric" placeholder="${L('Nomor karya', 'Work Nº')}" aria-label="${L('Nomor karya', 'Work number')}"><button class="tombol">${L('Buka', 'Open')}</button></form><button class="tombol" id="acak">✦ ${L('Acak', 'Random')}</button></div><div class="gen" id="g" data-k="${c.key}" data-max="${c.max}"></div></main>` }), 0.7);
       tulis(b, `${jalur}token/`, halaman({ b, jalur: `${jalur}token/`, noindex: true, judul: `${c.nama[i]} — AXTO`, desk: c.desk[i],
-        isi: `<main><p class="jejak"><a href="/${pre}galleries/">${L('Galeri', 'Galleries')}</a> · <a href="/${pre}${jalur}">${esc(c.nama[i])}</a></p><div class="detail" id="token" data-k="${c.key}" data-max="${c.max}" data-kontrak="${esc(JSON.stringify(kk.map((k) => ({ k: k.key, a: k.alamat, n: k.nama }))))}"><div class="pigura"><div class="hidup-bingkai persegi"><img id="v" alt="" style="aspect-ratio:1;cursor:default;background:#070d20"><iframe class="hidup" id="vh" title="" allow="fullscreen; autoplay"></iframe><span class="lencana hidup-tanda">✦ ${L('Karya hidup · interaktif', 'Living · interactive')}</span></div><div class="pigura-alat"><button class="tombol" id="vpenuh">⛶ ${L('Layar penuh', 'Full screen')}</button></div></div>
+        isi: `<main><p class="jejak"><a href="/${pre}galleries/">${L('Galeri', 'Galleries')}</a> · <a href="/${pre}${jalur}">${esc(c.nama[i])}</a></p><div class="detail" id="token" data-k="${c.key}" data-max="${c.max}" data-kontrak="${esc(JSON.stringify(kk.map(({ k, a, n, s, x, y, t, u, e }) => ({ k, a, n, s, x, y, t, u, e }))))}"><div class="pigura"><div class="hidup-bingkai persegi"><img id="v" alt="" style="aspect-ratio:1;cursor:default;background:#070d20"><iframe class="hidup" id="vh" title="" allow="fullscreen; autoplay"></iframe><span class="lencana hidup-tanda">✦ ${L('Karya hidup · interaktif', 'Living · interactive')}</span></div><div class="pigura-alat"><button class="tombol" id="vpenuh">⛶ ${L('Layar penuh', 'Full screen')}</button></div></div>
 <div class="plakat"><span class="lencana" id="no"></span><h1 id="n" class="foil"></h1><div class="harga" id="h"></div>${duaBayar}<div id="bb"></div><p id="d"></p>
-<div class="pesan-karya" id="pesan-token" data-pesan="" data-judul="" data-lang="${b}" hidden><button class="tombol isi" type="button">${L('Pesan sekarang', 'Order now')}</button><p class="kecil" hidden></p></div><p class="kecil"><a href="/${pre}guide/">${L('Panduan membeli', 'Buying guide')}</a></p><div id="nav" style="margin-top:12px"></div></div></div>${rincian({ idSifat: 'a', tentang: { judul: L(`Tentang ${c.nama[i]}`, `About ${c.nama[i]}`), teks: `${c.desk[i]} ${L(`${A(c.karya)} karya, ${A(c.supply)} eksemplar, harga ${rentang(b, c.harga, (x) => U(x))}.`, `${A(c.karya)} works, ${A(c.supply)} in supply, priced ${rentang(b, c.harga, (x) => U(x))}.`)}`, tautan: [[`/${pre}${jalur}`, L('Masuki galeri', 'Enter the gallery')], [`/${pre}buyback/`, L('Jaminan buyback', 'Buyback guarantee')]] }, rantai: kk.length ? { simbol: kk[0].simbol, standar: 'ERC-721', alamat: kk[0].alamat, idDl: 'rantai' } : { simbol: c.symbol, idDl: 'rantai' } })}</main>
+<div class="pesan-karya" id="pesan-token" data-pesan="" data-judul="" data-lang="${b}" hidden><button class="tombol isi" type="button">${L('Pesan sekarang', 'Order now')}</button><p class="kecil" hidden></p></div><p class="kecil"><a href="/${pre}guide/">${L('Panduan membeli', 'Buying guide')}</a></p><div id="nav" style="margin-top:12px"></div></div></div>${rincian({ idSifat: 'a', tentang: { judul: L(`Tentang ${c.nama[i]}`, `About ${c.nama[i]}`), teks: `${c.desk[i]} ${L(`${A(c.karya)} karya, ${A(c.supply)} eksemplar, harga ${rentang(b, c.harga, (x) => U(x))}.`, `${A(c.karya)} works, ${A(c.supply)} in supply, priced ${rentang(b, c.harga, (x) => U(x))}.`)}`, tautan: [[`/${pre}${jalur}`, L('Masuki galeri', 'Enter the gallery')], [`/${pre}buyback/`, L('Jaminan buyback', 'Buyback guarantee')]] }, rantai: kk.length ? { simbol: kk[0].simbol, standar: kk[0].s, alamat: kk[0].a, idDl: 'rantai' } : { simbol: c.symbol, idDl: 'rantai' } })}</main>
 <div class="layar" id="layar"><button class="tombol" aria-label="${L('Tutup', 'Close')}">${L('Tutup', 'Close')} ✕</button><div class="isi" style="width:100%;height:100%"></div></div>` }), 0.3);
     }
 
     // ── every contract of the living galleries (also those the marketplaces have not indexed), with all its works ──
     {
+      // one card per contract: the living galleries with their G- twins and 1/1s, then the Reserve, the Exclusive editions and Heroes
+      const kartuData = (k) => ({ galeri: k.galeri, karya: k.karya, nama: ctx.kontrak?.[k.key]?.nama || k.nama, simbol: ctx.kontrak?.[k.key]?.simbol || k.simbol, alamat: k.alamat, standar: 'ERC-721', g: k.g, data: `/api/token/${k.key}/1`, os: true });
+      const kartuLain = (r) => ({ galeri: r.galeri, karya: r.galeri.startsWith('ex-') ? r.karya * 10 : r.karya, nama: r.n, simbol: r.simbol, alamat: r.a, standar: r.s, data: r.s === 'ERC-1155' ? `/api/edition/${r.galeri}/1` : `/api/token/${r.k}/1`, os: r.galeri.startsWith('heroes-'), saatDibeli: r.t === 0 });
       const kelompok = [
-        [L('Koleksi utama', 'Main collections'), KONTRAK.filter((k) => !k.g && !k.key.startsWith('one-'))],
-        [L('Seri G-', 'G- series'), KONTRAK.filter((k) => k.g)],
-        [L('Koleksi 1/1', '1/1 collections'), KONTRAK.filter((k) => k.key.startsWith('one-'))],
+        [L('Koleksi utama', 'Main collections'), KONTRAK.filter((k) => !k.g && !k.key.startsWith('one-')).map(kartuData)],
+        [L('Seri G-', 'G- series'), KONTRAK.filter((k) => k.g).map(kartuData)],
+        [L('Koleksi 1/1', '1/1 collections'), KONTRAK.filter((k) => k.key.startsWith('one-')).map(kartuData)],
+        ...RANTAI_LAIN.map((x) => [x.judul[i], x.isi.map(kartuLain)]),
       ];
+      const semuaK = kelompok.flatMap(([, isi]) => isi);
       const kartuK = (k) => {
-        const rantai = ctx.kontrak?.[k.key];
-        const nama = rantai?.nama || k.nama, simbol = rantai?.simbol || k.simbol;
         const galeriU = `/${pre}galleries/${k.galeri}/`;
-        return `<article class="kartu muncul kontrak-kartu"><a class="bingkai" href="${galeriU}"><div class="lukis" data-k="${k.galeri}" data-id="${unggulanId[k.galeri]}" data-alt="${esc(nama)}">AXTO</div></a><div class="i"><h3><a href="${galeriU}">${esc(nama)}</a></h3><p class="kecil">${esc(simbol)} · ERC-721 · Base · ${A(k.karya)} NFT${k.g ? ` · ${L('kembaran lukisan GPU', 'GPU-painted twin')}` : ''}</p><p class="kecil">${L('Harga', 'Price')} ${rentang(b, GAL.find((c) => c.key === k.galeri).harga, U)}</p><p class="kontrak-alamat"><a href="https://basescan.org/address/${k.alamat}" rel="noopener">${k.alamat}</a></p><p class="panel-tautan"><a href="${galeriU}">${L('Lihat semua NFT', 'View all NFTs')}</a><a href="/api/token/${k.key}/1">${L('Data NFT #1', 'NFT #1 data')}</a><a href="https://opensea.io/item/base/${k.alamat}/1" target="_blank" rel="noopener">OpenSea ↗</a></p></div></article>`;
+        return `<article class="kartu muncul kontrak-kartu"><a class="bingkai" href="${galeriU}"><div class="lukis" data-k="${k.galeri}" data-id="${unggulanId[k.galeri]}" data-alt="${esc(k.nama)}">AXTO</div></a><div class="i"><h3><a href="${galeriU}">${esc(k.nama)}</a></h3><p class="kecil">${esc(k.simbol)} · ${k.standar} · Base · ${A(k.karya)} NFT${k.g ? ` · ${L('kembaran lukisan GPU', 'GPU-painted twin')}` : ''}${k.saatDibeli ? ` · ${L('dicetak saat dibeli', 'minted when bought')}` : ''}</p><p class="kecil">${L('Harga', 'Price')} ${rentang(b, GAL.find((c) => c.key === k.galeri).harga, U)}</p><p class="kontrak-alamat"><a href="https://basescan.org/address/${k.alamat}" rel="noopener">${k.alamat}</a></p><p class="panel-tautan"><a href="${galeriU}">${L('Lihat semua NFT', 'View all NFTs')}</a><a href="${k.data}">${L('Data NFT #1', 'NFT #1 data')}</a>${k.os ? `<a href="https://opensea.io/item/base/${k.alamat}/1" target="_blank" rel="noopener">OpenSea ↗</a>` : ''}</p></div></article>`;
       };
-      tulis(b, 'contracts/', halaman({ b, jalur: 'contracts/', judul: L(`${A(KONTRAK.length)} Kontrak NFT AXTO di Base`, `${A(KONTRAK.length)} AXTO NFT Contracts on Base`), desk: L(`Alamat ${A(KONTRAK.length)} kontrak NFT AXTO di jaringan Base dan seluruh karyanya.`, `The addresses of the ${A(KONTRAK.length)} AXTO NFT contracts on Base, with all their works.`),
-        ld: { '@context': 'https://schema.org', '@graph': [{ '@type': 'CollectionPage', name: L('Kontrak NFT AXTO', 'AXTO NFT contracts'), url: `${SITUS}/${pre}contracts/`, numberOfItems: KONTRAK.length }, remah(b, [['AXTO', ''], [L('Kontrak', 'Contracts'), 'contracts/']])] },
+      tulis(b, 'contracts/', halaman({ b, jalur: 'contracts/', judul: L(`${A(semuaK.length)} Kontrak NFT AXTO di Base`, `${A(semuaK.length)} AXTO NFT Contracts on Base`), desk: L(`Alamat ${A(semuaK.length)} kontrak NFT AXTO di jaringan Base dan seluruh karyanya.`, `The addresses of the ${A(semuaK.length)} AXTO NFT contracts on Base, with all their works.`),
+        ld: { '@context': 'https://schema.org', '@graph': [{ '@type': 'CollectionPage', name: L('Kontrak NFT AXTO', 'AXTO NFT contracts'), url: `${SITUS}/${pre}contracts/`, numberOfItems: semuaK.length }, remah(b, [['AXTO', ''], [L('Kontrak', 'Contracts'), 'contracts/']])] },
         isi: `<main>${kepala('Base', L('Kontrak NFT AXTO', 'AXTO NFT Contracts'), L('Semua kontrak galeri hidup beserta seluruh karyanya, lengkap dengan detailnya — termasuk yang belum tampil di pasar lain.', 'Every living-gallery contract with all its works and their details — including those other marketplaces do not show yet.'), 'h1')}
-<div class="pita"><div><b>${A(KONTRAK.length)}</b><small>${L('Kontrak', 'Contracts')}</small></div><div><b>${A(KONTRAK.reduce((a, k) => a + k.karya, 0))}</b><small>NFT</small></div><div><b>ERC-721</b><small>${L('Standar', 'Standard')}</small></div><div><b>Base</b><small>${L('Jaringan', 'Chain')}</small></div></div>
+<div class="pita"><div><b>${A(semuaK.length)}</b><small>${L('Kontrak', 'Contracts')}</small></div><div><b>${A(semuaK.reduce((a, k) => a + k.karya, 0))}</b><small>NFT</small></div><div><b>ERC-721 · 1155</b><small>${L('Standar', 'Standard')}</small></div><div><b>Base</b><small>${L('Jaringan', 'Chain')}</small></div></div>
 ${kelompok.map(([judul, isi]) => `${kepala('', judul, '')}<div class="grid">${isi.map(kartuK).join('')}</div>`).join('')}</main>` }), 0.8);
     }
 

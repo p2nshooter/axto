@@ -221,8 +221,8 @@ if (tk) {
     const sifat = (m?.attributes || []).filter((x) => !/^price/i.test(x.trait_type));
     $('#a').innerHTML = sifat.map((x) => `<div><small>${esc(x.trait_type)}</small><b>${esc(x.value)}</b></div>`).join('');
     if ($('#an')) $('#an').textContent = sifat.length ? angka(sifat.length) : '';
-    // Blockchain Data: the work number and its edition at once; contract and token from the marketplace list when the
-    // work is listed there
+    // Blockchain Data: the work number and its edition, then the contract and token id. A work's token number follows the
+    // rule of its contract (data-kontrak); it is minted already, or is minted when it is bought
     const dl = $('#rantai');
     const kontrak = JSON.parse(tk.dataset.kontrak || '[]');
     if (dl) {
@@ -231,22 +231,26 @@ if (tk) {
       const awal = dl.firstElementChild;
       awal.after(baris(t('Nomor karya', 'Work Nº'), `Nº ${angka(id)}`));
       if (ed) dl.querySelector('div:nth-child(3)').after(baris(t('Edisi', 'Edition'), esc(ed.value)));
-      // the gallery's own contract: token id of edition 1 = work number; the G- twin holds the same work under the same id
+      // main contract first, then its G- twin (the same work under the same number)
       if (kontrak.length) {
         const [utama, kembar] = kontrak;
-        const scan = (a) => `<a href="https://basescan.org/nft/${a}/${id}" rel="noopener">ID ${id}</a>`;
-        const os = (a) => `<a href="https://opensea.io/item/base/${a}/${id}" target="_blank" rel="noopener">OpenSea ↗</a>`;
-        const data = (c) => `<a href="/api/token/${c.k}/${id}">${t('Data', 'Data')} ↗</a>`;
-        awal.after(baris(t('ID token (edisi 1)', 'Token ID (edition 1)'), `${scan(utama.a)} · ${data(utama)}`));
-        dl.append(baris(t('Pasar', 'Marketplace'), os(utama.a)));
-        if (kembar) dl.append(baris(esc(kembar.n), `${scan(kembar.a)} · ${data(kembar)} · ${os(kembar.a)}`));
-      } else fetch('/opensea/semua.json').then((r) => (r.ok ? r.json() : null)).then((j) => {
-        const it = j?.item?.find((x) => x.k === K && x.i === id);
-        if (!it) return;
-        awal.querySelector('dd').innerHTML = `<a href="https://basescan.org/address/${it.a}" rel="noopener" title="${it.a}">${it.a.slice(0, 6)}…${it.a.slice(-4)}</a>`;
-        awal.after(baris(t('ID token', 'Token ID'), `<a href="https://basescan.org/token/${it.a}?a=${it.t}" rel="noopener">${esc(String(it.t))}</a>`));
-        dl.append(baris(t('Pasar', 'Marketplace'), `<a href="https://opensea.io/item/base/${it.a}/${it.t}" target="_blank" rel="noopener">OpenSea ↗</a>`));
-      }).catch(() => {});
+        const token = (c) => { const m = id * c.x - c.y; return m >= 1 && m <= c.u ? m : 0; };
+        const scan = (c, m) => (m <= c.t ? `<a href="https://basescan.org/nft/${c.a}/${m}" rel="noopener">ID ${m}</a>` : `ID ${m}`);
+        const data = (c, m) => `<a href="/api/${c.s === 'ERC-1155' ? 'edition' : 'token'}/${c.k}/${m}">${t('Data', 'Data')} ↗</a>`;
+        const os = (c, m) => `<a href="https://opensea.io/item/base/${c.a}/${m}" target="_blank" rel="noopener">OpenSea ↗</a>`;
+        const n = token(utama);
+        if (!n) awal.querySelector('dd').innerHTML = `<span class="redup">${t('Diumumkan saat pemesanan dibuka', 'Announced when ordering opens')}</span>`;
+        else {
+          awal.after(baris(utama.e ? t('ID token (edisi 1)', 'Token ID (edition 1)') : t('ID token', 'Token ID'), `${scan(utama, n)} · ${data(utama, n)}`));
+          dl.append(baris(t('Status', 'Status'), n <= utama.t ? t('Sudah dicetak di Base', 'Minted on Base') : t('Dicetak saat dibeli', 'Minted when bought')));
+          // later editions of a public work have their own token numbers, minted as they are sold
+          const jumlah = Number(ed?.value), idEdisi = (x) => id + utama.e * (x - 1), lebih = jumlah > 2;
+          if (utama.e && jumlah > 1) dl.append(baris(lebih ? t(`ID token edisi 2–${jumlah}`, `Token IDs, editions 2–${jumlah}`) : t('ID token edisi 2', 'Token ID, edition 2'), `${idEdisi(2)}${lebih ? ` … ${idEdisi(jumlah)}` : ''} · ${t('dicetak saat dibeli', 'minted when bought')}`));
+          if (n <= utama.t && utama.k !== 'stake') dl.append(baris(t('Pasar', 'Marketplace'), os(utama, n)));
+        }
+        const m = kembar ? token(kembar) : 0;
+        if (m) dl.append(baris(esc(kembar.n), `${scan(kembar, m)} · ${data(kembar, m)}${m <= kembar.t ? ` · ${os(kembar, m)}` : ''}`));
+      }
     }
     if (h) { const b = buyback(h); $('#bb').innerHTML = `<small>${t('Jaminan buyback', 'Buyback guarantee')}</small><b>${usd(b.bersih, 2)}</b> <span class="kecil">${t('diterima bersih', 'net to you')} · ${String(b.persen).replace('.', ID ? ',' : '.')}% ${t('dari harga perdana', 'of the first price')}</span>`; }
     $('#nav').innerHTML = (id > 1 ? `<a class="tombol" href="?id=${id - 1}">← Nº ${angka(id - 1)}</a>` : '') + `<a class="tombol" href="?id=${1 + Math.floor(Math.random() * MAX)}">✦ ${t('Acak', 'Random')}</a>` + (id < MAX ? `<a class="tombol" href="?id=${id + 1}">Nº ${angka(id + 1)} →</a>` : '');
