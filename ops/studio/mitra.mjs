@@ -44,5 +44,28 @@ export const MANFAAT_UTAMA = Object.freeze([['Sertifikat NFT tersendiri', 'Its o
 export const DIBUKA = false;
 export const TERBIT = Object.freeze({ 1: false, 2: false, 3: false, 4: false });
 
+// a title that only repeats a slot's name is not a title (owner, 16 Dec 2026: two works came out named "Partner I" and
+// "Partner III"): such a work takes its slot's own title, drawn from the theme the work was painted from
+export const JUDUL_SLOT = Object.freeze({
+  1: ['Peti Janji yang Terjaga', 'The Casket of the Kept Promise'],
+  2: ['Perjanjian Dua Pesisir Jauh', 'The Covenant of Distant Shores'],
+  3: ['Penjaga Perpustakaan Fajar', 'The Keeper of the Dawn Library'],
+  4: ['Kerukunan Agung', 'The Grand Concord'],
+});
+const NAMA_SLOT = new RegExp(`^\\s*(?:nft\\s+)?(?:${SLOT_MITRA.map((s) => s.nama[1].replace(/\s+/g, '\\s+')).join('|')}|partner(?:\\s+[ivx0-9]+)?)\\s*$`, 'i');
+export const judulKosong = (j) => !String(j ?? '').trim() || NAMA_SLOT.test(String(j));
+/** the work's title [id, en]: its own; its slot's when the English title is only a slot name; the English one in both
+ *  languages when only the Indonesian title is */
+export const judulMitra = (k) => {
+  const [id, en] = k?.judul ?? ['', ''];
+  if (judulKosong(en)) return [...(JUDUL_SLOT[k?.slot] ?? [id, en])];
+  return judulKosong(id) ? [en, en] : [id, en];
+};
+
+// the token address each contract was prepared with (fixed inside the contract: changing it changes the address)
+export const uriToken = (slot) => `https://axto.io/api/nft-partner/${slot}/1`;
+export const uriKontrak = (slot) => `https://axto.io/api/nft-partner/${slot}/contract`;
+export const NOMOR_TOKEN = 1; // one token per contract
+
 export const cariSlot = (n) => SLOT_MITRA.find((s) => s.slot === Number(n));
 export const benefitsFor = (s) => [...MANFAAT, ...(s?.utama ? MANFAAT_UTAMA : [])];

@@ -117,6 +117,11 @@ export async function jawab(request, env) {
     const r = await env.ASSETS.fetch(new Request(`${o}/api/salon/${m[1]}.json`));
     return r.ok ? json(await r.json(), 200, HARI) : tidakAda();
   }
+  // NFT Partner: each work's own contract reads /api/nft-partner/<slot>/1 and /api/nft-partner/<slot>/contract (fixed inside it)
+  if ((m = /^\/api\/nft-partner\/([1-4])\/(1|contract)$/.exec(p))) {
+    const r = await env.ASSETS.fetch(new Request(`${o}/api/nft-partner/${m[1]}/${m[2]}.json`));
+    return r.ok ? json(await r.json(), 200, HARI) : tidakAda();
+  }
   if (p === '/api/contract/stake') return json(stakeContractMetadata(BASE), 200, HARI);
   if ((m = /^\/api\/contract\/(heroes-\d{1,2})$/.exec(p))) return HR.heroCol(m[1]) ? json(HR.heroContractMetadata(m[1], BASE), 200, HARI) : tidakAda();
   if ((m = /^\/api\/contract\/(one-[a-z]+(?:-[2-9])?)$/.exec(p))) return OSX.osCol(m[1]) ? json(OSX.oneContractMetadata(m[1], BASE), 200, HARI) : tidakAda();
