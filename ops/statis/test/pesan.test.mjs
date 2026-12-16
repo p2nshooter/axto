@@ -1,5 +1,7 @@
-// "Order now": a work that is not sold through the marketplace carries an order button (its page used to say "opens soon"), and
-// the server takes the key of every kind of work (the Salon button was refused: only "atelier/..." passed).
+// Buying happens only on a work's own page, from the buyer's wallet, where its contract and a live offer exist (owner, 16 Dec
+// 2026: „Jgn ada seperti ini, langsung aja bisa di beli di situ jika kontraknya sudah ada“): no page offers a reservation or an
+// "order now" record any more, none promises ordering "soon", and a listed work keeps its direct purchase box. The server still
+// reads the keys of older records (the Salon key was once refused: only "atelier/..." passed).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -22,36 +24,37 @@ function semuaHtml(akar) {
   return out;
 }
 
-test('pages of works that are not on the marketplace carry the order button, none promises ordering "soon"', async () => {
+test('no page offers a reservation or an order record, none promises ordering "soon", a listed work is bought on its page', async () => {
   const KELUAR = mkdtempSync(join(tmpdir(), 'axto-pesan-'));
   try {
     const tulisBerkas = (rel, buf) => { const f = join(KELUAR, rel); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, buf); };
     const katalog = { koleksi: [
       { slug: 'cosmos', judul: 'V — Cosmos', harga: 1000000, alamat: '0xD3CAbc58282679386a1324115ae986A425987706', nama: 'Cosmos', simbol: 'AXC', total: 50, karya: [1, 45].map((i) => karya('cosmos', i)) },
     ] };
-    const mushaf = { alamat: '0x62e6e2c44a4b3e7c68d44626c7b80b6e243e1549', karya: Array.from({ length: 31 }, (_, k) => juz(k)) };
-    await bangun({ katalog, gen: daftar(), GALERI, KELUAR, SITUS: 'https://axto.io', tulisBerkas, meta, harga, CSS: '', pasar: { koleksi: [], item: [] }, mushaf, kitabHadits: null, atelier: { galeri: [] }, salon: { aula: [] }, kontrak: {} });
+    const MUSHAF = '0x62e6e2c44a4b3e7c68d44626c7b80b6e243e1549';
+    const mushaf = { alamat: MUSHAF, karya: Array.from({ length: 31 }, (_, k) => juz(k)) };
+    // one live OpenSea listing for juz 1 and one for masterpiece #1
+    const pasar = { koleksi: [], item: [
+      { s: 'al-quran', a: MUSHAF, t: '1', v: '6040000000000000000', d: 18, c: 'ETH', e: 1811804436 },
+      { s: 'cosmos', a: '0xd3cabc58282679386a1324115ae986a425987706', t: '1', v: '6040000000000000000', d: 18, c: 'ETH', e: 1811804436 },
+    ] };
+    await bangun({ katalog, gen: daftar(), GALERI, KELUAR, SITUS: 'https://axto.io', tulisBerkas, meta, harga, CSS: '', pasar, mushaf, kitabHadits: null, atelier: { galeri: [] }, salon: { aula: [] }, kontrak: {} });
     const baca = (p) => readFileSync(join(KELUAR, p), 'utf8');
 
-    // masterpiece
-    assert.match(baca('works/cosmos/45/index.html'), /data-pesan="collections\/cosmos\/45"/);
-    assert.match(baca('works/cosmos/45/index.html'), /Pesan sekarang/);
-    assert.match(baca('en/works/cosmos/45/index.html'), /Order now/);
-    // Al-Qur'an canvas (the 30-juz mushaf is al-quran/31)
-    assert.match(baca('al-quran/31/index.html'), /data-pesan="al-quran\/31"/);
-    assert.match(baca('en/al-quran/31/index.html'), /Order now/);
+    // listed: bought right on the page, from the buyer's wallet
+    assert.match(baca('al-quran/1/index.html'), /class="beli-os" data-kontrak="0x62e6e2c44a4b3e7c68d44626c7b80b6e243e1549" data-id="1"/);
+    assert.match(baca('works/cosmos/1/index.html'), /class="beli-os" data-kontrak="0xd3cabc58282679386a1324115ae986a425987706" data-id="1"/);
+    // not listed: no purchase box, no reservation — only the marketplace link
+    assert.doesNotMatch(baca('al-quran/31/index.html'), /beli-os|data-pesan/);
+    assert.doesNotMatch(baca('works/cosmos/45/index.html'), /beli-os|data-pesan/);
+    assert.match(baca('works/cosmos/45/index.html'), /Lihat di OpenSea/);
 
     const html = semuaHtml(KELUAR);
     const isi = (f) => readFileSync(f, 'utf8');
-    // generative gallery: the token is read in the browser, so the button is there and klien.mjs fills in its key
     const token = html.find((f) => /[\\/]token[\\/]index\.html$/.test(f));
     assert.ok(token, 'a gallery token page exists');
-    assert.match(isi(token), /id="pesan-token"/);
-    // Sacred Instruments
-    assert.ok(html.some((f) => /data-pesan="instrumen-suci\/jam\/\d+"/.test(isi(f))), 'an instrument work has the button');
-    // nothing says ordering opens "soon" any more
-    const janji = html.filter((f) => /segera dibuka|opens soon/.test(isi(f))).map((f) => f.slice(KELUAR.length));
-    assert.deepEqual(janji, [], 'pages still promising ordering "soon"');
+    const sisa = html.filter((f) => /data-pesan=|pesan-token|Reservasi karya|Reserve this work|Pesan sekarang|Order now|segera dibuka|opens soon/.test(isi(f))).map((f) => f.slice(KELUAR.length));
+    assert.deepEqual(sisa, [], 'pages still offering a reservation, an order record or ordering "soon"');
   } finally {
     rmSync(KELUAR, { recursive: true, force: true });
   }
