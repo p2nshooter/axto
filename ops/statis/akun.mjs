@@ -214,7 +214,10 @@ async function tautkanDompet(B, id, alamat) {
   if (!klaim) { const lama = await baca(B, `indeks/dompet/${alamat}`); if (lama?.data?.id !== id) throw new Error('dompet-terpakai'); }
   return perbarui(B, `anggota/${id}.json`, (a) => (a.dompet.includes(alamat) ? null : { ...a, dompet: [...a.dompet, alamat] }), metaAnggota);
 }
-const KARYA_PESAN = /^atelier\/[a-z0-9-]{2,40}\/\d{1,4}$/;
+// A member can order any work shown here. The key is the page path without the language prefix: Atelier and Salon by gallery and
+// number, masterpieces by hall and number, generative galleries by collection key and token, instrument works by instrument and
+// number, Qur'an canvases and hadith volumes by their id.
+const KARYA_PESAN = /^(?:(?:atelier|salon|collections|galleries|instrumen-suci)\/[a-z0-9-]{2,40}\/\d{1,8}|(?:al-quran|kitab-hadits)\/[a-z0-9-]{1,80})$/;
 const STATUS_PESAN = ['menunggu', 'dihubungi', 'lunas', 'batal'];
 const metaPesan = (d) => ({ karya: d.karya, judul: d.judul ?? '', waktu: String(d.waktu), status: d.status });
 const bersihKode = (k) => String(k || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 32);
