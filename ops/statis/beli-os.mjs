@@ -66,31 +66,36 @@ export async function siapkanBeli(env, { kontrak, id, wallet }, { izinkan = new 
   if (!L?.order_hash || !L?.protocol_address) return { ok: false, alasan: 'belum-dilisting' };
   if (!/^(ETH|WETH)$/i.test(String(L.price?.current?.currency ?? 'ETH'))) return { ok: false, alasan: 'mata-uang' };
   const { banyak, total } = bagianListing(L);
-  if (banyak > 1n && total === 0n) return { ok: false, alasan: 'pesanan' };
+  // the buyer only ever sees 'pesanan'; `rinci` says which check refused it, so a refusal can be traced without guessing
+  const tolak = (rinci) => ({ ok: false, alasan: 'pesanan', rinci });
+  if (banyak > 1n && total === 0n) return tolak('jumlah');
   const r = await ambil(`${OS}/api/v2/listings/fulfillment_data`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ listing: { hash: L.order_hash, chain: 'base', protocol_address: L.protocol_address }, fulfiller: { address: wallet }, ...(banyak > 1n ? { units_to_fill: 1 } : {}) }),
   });
-  if (!r?.ok) return { ok: false, alasan: 'pesanan' };
+  if (!r?.ok) {
+    const e = r ? String(await r.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 120) : '';
+    return tolak(`os-${r ? r.status : 'tanpa-jawaban'}${e ? `:${e}` : ''}`);
+  }
   const t = (await r.json().catch(() => ({})))?.fulfillment_data?.transaction;
-  if (!t?.function || !isAddr(t.to) || Number(t.chain ?? 8453) !== 8453) return { ok: false, alasan: 'pesanan' };
+  if (!t?.function || !isAddr(t.to) || Number(t.chain ?? 8453) !== 8453) return tolak('transaksi');
   let data;
   let bayar;
   try {
     data = calldata(t.function, t.input_data) + String(t.calldata_suffix ?? '').replace(/^0x/, '');
     bayar = BigInt(t.value ?? 0);
   } catch {
-    return { ok: false, alasan: 'pesanan' };
+    return tolak('calldata');
   }
   // never ask the buyer for more than the seller's signed price of one unit
-  if (total > 0n && bayar * banyak > total) return { ok: false, alasan: 'pesanan' };
+  if (total > 0n && bayar * banyak > total) return tolak('nilai');
   // owner, 16 Dec 2026: „jgn sampe … member jadi harus bayar seluru eksemplar yg ada, padahal hanya beli satu“ — with more
   // than one unit listed, the calldata itself must fill exactly one unit (numerator / denominator = 1 / units). This also
   // covers listings paid in WETH, where the transaction value is 0 and the price is pulled from the buyer's WETH.
   if (banyak > 1n) {
     const pc = pecahanIsi(t.input_data);
-    if (!pc || pc[0] <= 0n || pc[1] <= 0n || pc[0] * banyak !== pc[1]) return { ok: false, alasan: 'pesanan' };
+    if (!pc || pc[0] <= 0n || pc[1] <= 0n || pc[0] * banyak !== pc[1]) return tolak(`pecahan-${pc ? `${pc[0]}/${pc[1]}` : 'tidak-ada'}-dari-${banyak}`);
   }
   return {
     ok: true,

@@ -58,21 +58,21 @@ test('listing bersuplai banyak → satu eksemplar, seharga satu; tagihan seluruh
   assert.equal(r.harga.value, '100');
   assert.equal(r.satuan, true);
   const lot = osPalsu({ jumlah: '3', total: '300', bayar: '300', isi: ['1', '3'] });
-  assert.deepEqual(await siapkanBeli(env, { kontrak: K, id: '5', wallet: W }, { izinkan, f: lot.f }), { ok: false, alasan: 'pesanan' });
+  { const h = await siapkanBeli(env, { kontrak: K, id: '5', wallet: W }, { izinkan, f: lot.f }); assert.equal(h.ok, false); assert.equal(h.alasan, 'pesanan'); assert.ok(h.rinci); }
 });
 
 test('banyak eksemplar: calldata yang mengisi seluruh lot ditolak, juga bila dibayar WETH (nilai transaksi 0)', async () => {
   // the calldata fills all three units although one was asked for
   const semua = osPalsu({ jumlah: '3', total: '300', bayar: '100', isi: ['1', '1'] });
-  assert.deepEqual(await siapkanBeli(env, { kontrak: K, id: '5', wallet: W }, { izinkan, f: semua.f }), { ok: false, alasan: 'pesanan' });
+  { const h = await siapkanBeli(env, { kontrak: K, id: '5', wallet: W }, { izinkan, f: semua.f }); assert.equal(h.ok, false); assert.equal(h.alasan, 'pesanan'); assert.ok(h.rinci); }
   // WETH listing: value 0, the price comes from the buyer's WETH — only a one-unit fill passes
   const weth = osPalsu({ jumlah: '3', total: '300', bayar: '0', isi: ['3', '3'] });
-  assert.deepEqual(await siapkanBeli(env, { kontrak: K, id: '5', wallet: W }, { izinkan, f: weth.f }), { ok: false, alasan: 'pesanan' });
+  { const h = await siapkanBeli(env, { kontrak: K, id: '5', wallet: W }, { izinkan, f: weth.f }); assert.equal(h.ok, false); assert.equal(h.alasan, 'pesanan'); assert.ok(h.rinci); }
   const weth1 = osPalsu({ jumlah: '3', total: '300', bayar: '0', isi: ['1', '3'] });
   assert.equal((await siapkanBeli(env, { kontrak: K, id: '5', wallet: W }, { izinkan, f: weth1.f })).ok, true);
   // a basic order cannot fill part of a lot: refused when more than one unit is listed
   const dasar = osPalsu({ jumlah: '3', total: '300', bayar: '100' });
-  assert.deepEqual(await siapkanBeli(env, { kontrak: K, id: '5', wallet: W }, { izinkan, f: dasar.f }), { ok: false, alasan: 'pesanan' });
+  { const h = await siapkanBeli(env, { kontrak: K, id: '5', wallet: W }, { izinkan, f: dasar.f }); assert.equal(h.ok, false); assert.equal(h.alasan, 'pesanan'); assert.ok(h.rinci); }
 });
 
 test('token belum terbaca / belum dilisting → alasan jelas, tidak ada transaksi', async () => {
