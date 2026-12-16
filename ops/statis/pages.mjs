@@ -20,13 +20,16 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { CRAWLER, JALUR_DINAMIS } from './crawler.mjs';
+import { ADS_BARIS } from './adsense.mjs';
 
 // another static site reuses this script with PAGES_PROYEK / PAGES_ZONA / PAGES_WAJIB
 const PROYEK = process.env.PAGES_PROYEK || 'axto-io';
 const ZONA = process.env.PAGES_ZONA || 'axto.io';
 const HOST = [ZONA, `www.${ZONA}`];
 const WAJIB = (process.env.PAGES_WAJIB || '/,/collections/').split(',');
-const PERIKSA = (process.env.PAGES_PERIKSA ?? '/about/,/katalog.json,/sitemap.xml,/robots.txt,/app-ads.txt').split(',').filter(Boolean);
+const PERIKSA = (process.env.PAGES_PERIKSA ?? '/about/,/katalog.json,/sitemap.xml,/robots.txt,/ads.txt').split(',').filter(Boolean);
+// AdSense axto.io (pemilik, 16 Des 2026): /ads.txt wajib memuat baris penerbit — AdSense memverifikasi situs dari berkas ini
+const ADS_WAJIB = ZONA === 'axto.io' ? ADS_BARIS : '';
 const BARU = { acc: process.env.CLOUDFLARE_ACCOUNT_ID, key: process.env.CLOUDFLARE_API_KEY, email: process.env.CLOUDFLARE_EMAIL };
 const tunggu = (ms) => new Promise((r) => setTimeout(r, ms));
 const galat = (j) => (j?.errors ?? []).map((e) => `${e.code ?? ''} ${e.message ?? ''}`.trim()).join('; ').replace(/[^\s@'"]+@[^\s@'"]+/g, '…@…');
@@ -101,14 +104,15 @@ async function sama(hash) {
 }
 
 async function cekSitus(akar) {
-  // museum statis (ops/statis/museum.mjs): beranda & koleksi wajib HTML; tanpa /ads.txt (AdSense dibersihkan, 7 Des 2026)
+  // museum statis (ops/statis/museum.mjs): beranda & koleksi wajib HTML; /ads.txt wajib memuat baris AdSense (16 Des 2026)
   const wajib = WAJIB;
   const uji = [...wajib, ...PERIKSA];
   let gagalWajib = 0;
   for (const p of uji) {
-    const r = await cekUrl(akar + p, 200, wajib.includes(p) ? 4 : 1);
+    const r = await cekUrl(akar + p, 200, wajib.includes(p) || (ADS_WAJIB && p === '/ads.txt') ? 4 : 1);
     console.log(`  ${akar}${p} → ${r.status} ${r.ct.split(';')[0]}`);
     if (wajib.includes(p) && (r.status !== 200 || !/<html/i.test(r.t))) gagalWajib += 1;
+    if (ADS_WAJIB && p === '/ads.txt' && (r.status !== 200 || !r.t.split(/\r?\n/).includes(ADS_WAJIB))) { console.log('  ::error::/ads.txt tidak memuat baris AdSense'); gagalWajib += 1; }
   }
   return gagalWajib === 0;
 }
