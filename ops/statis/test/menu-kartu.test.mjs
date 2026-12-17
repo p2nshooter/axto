@@ -28,7 +28,7 @@ test('the mobile menu is a grid of cards with a pinned header, and every link is
 
     assert.match(blok, /body\.menu-terbuka header\{position:fixed;top:0;left:0;right:0;z-index:90;/, 'the header stays at the top while the menu is open, above the concierge button');
     assert.match(blok, /body\.menu-terbuka #cb\{display:none\}/, 'the concierge button leaves the menu alone');
-    assert.match(blok, /body\.menu-terbuka header nav\{display:grid;grid-template-columns:repeat\(auto-fit,minmax\(min\(150px,100%\),1fr\)\)/, 'the links form a grid: two columns on a phone, more when there is room');
+    assert.match(blok, /body\.menu-terbuka header nav\{display:grid;grid-template-columns:repeat\(auto-fit,minmax\(min\(132px,100%\),1fr\)\)/, 'the links form a grid: two columns on a phone, more when there is room');
     assert.match(blok, /align-content:center;align-content:safe center/, 'centred when it fits, scrolling from the top when it does not');
     assert.match(blok, /body\.menu-terbuka header nav a\{display:flex;[^}]*min-height:clamp\(52px,8vh,72px\)[^}]*border-radius:16px/, 'each link is a card');
     assert.match(blok, /nav a\.masuk-link\{grid-column:1\/-1;/, 'the sign-in button takes the whole row');
