@@ -25,3 +25,13 @@ test('withdrawn tokens are keyed by lower-case contract and token id', () => {
   assert.ok(s.has('0xabcdef:41') && s.has('0xabcdef:46') && s.has('0x01:28'));
   assert.equal(s.size, DITARIK.cosmos.length + DITARIK['wild-earth'].length);
 });
+
+test('the 16 Dec 2026 tile audit adds six (Vehicles 2, 29, 32, 36; Cosmos 44, 48) and keeps the first 58 withdrawn', () => {
+  for (const id of [2, 29, 32, 36]) assert.ok(ditarik('vehicles', id), `vehicles #${id}`);
+  for (const id of [44, 48]) assert.ok(ditarik('cosmos', id), `cosmos #${id}`);
+  for (const id of [3, 12, 15, 25, 27, 33, 34, 46]) assert.ok(ditarik('vehicles', id), `vehicles #${id}`);
+  for (const id of [41, 46]) assert.ok(ditarik('cosmos', id), `cosmos #${id}`);
+  const k = tokenDitarik([{ slug: 'vehicles', alamat: '0xAbC' }, { slug: 'cosmos', alamat: '0xdEf' }]);
+  for (const id of [2, 29, 32, 36]) assert.ok(k.has(`0xabc:${id}`), `token vehicles #${id}`);
+  for (const id of [44, 48]) assert.ok(k.has(`0xdef:${id}`), `token cosmos #${id}`);
+});
