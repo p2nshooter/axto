@@ -71,7 +71,7 @@ async function basescan({ chainId, address, input, versi, id, args, kunci, log }
     log(`- BaseScan: ${String(j.result ?? j.message).slice(0, 200)}`);
     return /already verified/i.test(String(j.result));
   }
-  for (let i = 0; i < 36; i += 1) {
+  for (let i = 0; i < 12; i += 1) {
     await tidur(5000);
     const k = await (await fetch(url({ module: 'contract', action: 'checkverifystatus', guid: j.result }))).json();
     if (/pending|queue/i.test(String(k.result))) continue;

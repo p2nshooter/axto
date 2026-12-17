@@ -27,9 +27,11 @@ const MAKS_LUKIS = Number(process.env.MAKS_LUKIS || 40);
 const MODEL_TEKS = '@cf/google/gemma-4-26b-a4b-it';
 const MODEL_LUKIS = '@cf/black-forest-labs/flux-2-klein-9b';
 // neurons: text ≈ 9,091 in / 27,273 out per million tokens (rounded up ~10 %); painting: 1,364 for the first MP and 182
-// for each further one. Works are painted at ~2.4 MP for quality (owner, 14 Dec 2026: fewer works, the best quality).
+// for each further one. Works are painted at just under 2 MP (owner, 14 Dec 2026: the best quality; 17 Dec 2026: „bikin yg
+// agak banyakan tp kualitas NFT nya tetep tinggi, ga pecah saat d cetak“): the second megapixel costs only 182, so ten
+// works a day fit both free allocations, and the print master is enlarged for printing (salon-cetak.yml).
 const TARIF_TEKS = [10_000, 30_000];
-const NEURON_LUKIS = 1750;
+const NEURON_LUKIS = 1560; // ≤ 2 MP: 1,364 for the first MP + 182 for the second, rounded up
 const NEURON_RANCANG = 120;
 const NEURON_LUKIS_MITRA = 1750; // NFT Partner works: the largest size this model is proven to paint (~2.5 MP)
 const MITRA_MAKS = Math.floor(BATAS / NEURON_LUKIS); // the partner paints at most this many a day, whatever it reports
@@ -44,26 +46,26 @@ export const AULA = [
     slug: 'fine-art-klasik', nama: ['Fine Art Klasik', 'Classical Fine Art'],
     tema: ['Potret bangsawan, sejarah, kemegahan, dan filosofi kehidupan.', 'Portraits of nobility, history, grandeur and the philosophy of life.'],
     arah: 'museum-grade classical oil painting: masterful chiaroscuro, layered glazes, visible brushwork, rich varnished depth; invented noble figures, historic grandeur, allegories of time, virtue and mortality; regal interiors, heavy drapery, gilded details',
-    ukuran: [1312, 1920], ukuranKecil: [832, 1216], harga: [250_000, 10_000_000],
+    ukuran: [1184, 1760], ukuranKecil: [832, 1216], harga: [250_000, 10_000_000],
   },
   {
     slug: 'conceptual-art', nama: ['Conceptual Art', 'Conceptual Art'],
     tema: ['Karya sederhana dengan gagasan intelektual yang mendalam.', 'Simple works carrying a deep intellectual idea.'],
     arah: 'museum-grade conceptual art: one striking, simple visual idea; minimal composition, generous negative space, precise materials and light; a single object or gesture that makes the viewer think about time, value, identity, memory or freedom',
-    ukuran: [1536, 1536], ukuranKecil: [1024, 1024], harga: [100_000, 6_000_000],
+    ukuran: [1440, 1440], ukuranKecil: [1024, 1024], harga: [100_000, 6_000_000],
   },
   {
     slug: 'digital-cinematic-art', nama: ['Digital Cinematic Art', 'Digital Cinematic Art'],
     tema: ['Dunia imajinatif, sejarah peradaban, dan masa depan manusia.', 'Imagined worlds, the history of civilisation and the future of humankind.'],
     arah: 'museum-grade cinematic digital painting: epic scale, dramatic volumetric light, atmospheric depth, a single decisive moment; lost civilisations, monumental architecture, the future of humankind among the stars, invented worlds',
-    ukuran: [1920, 1312], ukuranKecil: [1216, 832], harga: [150_000, 8_000_000],
+    ukuran: [1760, 1184], ukuranKecil: [1216, 832], harga: [150_000, 8_000_000],
   },
   {
     // owner, 16 Dec 2026: works above $10,000,000 — and the engine only ever makes works below $100,000,000
     slug: 'archeon', nama: ['ARCHEON', 'ARCHEON'],
     tema: ['Aula karya puncak: mahakarya monumental bernilai $10 juta hingga di bawah $100 juta.', 'The hall of summit works: monumental masterpieces from $10 million to below $100 million.'],
     arah: 'museum-grade monumental masterpiece, the most ambitious single composition of a great collection: an epic allegory or grand historical vision with invented figures, breathtaking architecture and landscape, supreme draughtsmanship, luminous layered glazes, profound symbolism and a flawless finish',
-    ukuran: [1920, 1312], ukuranKecil: [1216, 832], harga: [10_000_000, HARGA_PUNCAK - 50_000],
+    ukuran: [1760, 1184], ukuranKecil: [1216, 832], harga: [10_000_000, HARGA_PUNCAK - 50_000],
   },
 ];
 // works at or above this price come with a canvas print, the master download and a certificate (owner, 16 Dec 2026:
@@ -119,7 +121,7 @@ async function gudangPenuh() {
   const variables = { a: A.acc, s: new Date(Date.now() - 3 * 86_400_000).toISOString(), e: new Date().toISOString() };
   const r = await fetch('https://api.cloudflare.com/client/v4/graphql', { method: 'POST', headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify({ query: q, variables }), signal: AbortSignal.timeout(30_000) }).catch(() => null);
   const j = await r?.json().catch(() => ({}));
-  if (!r?.ok || j.errors?.length || !j.data) { log('::warning::storage check unavailable'); return false; }
+  if (!r?.ok || j.errors?.length || !j.data) { log(`::warning::storage check unavailable (HTTP ${r?.status ?? '-'}: ${String(j?.errors?.[0]?.message ?? '').slice(0, 120)})`); return false; }
   const terakhir = new Map(); // newest reading per bucket
   for (const x of j.data.viewer.accounts[0]?.r2StorageAdaptiveGroups ?? []) if (!terakhir.has(x.dimensions.bucketName)) terakhir.set(x.dimensions.bucketName, Number(x.max.payloadSize) + Number(x.max.metadataSize));
   return [...terakhir.values()].reduce((a, b) => a + b, 0) >= BATAS_GUDANG;
@@ -289,8 +291,13 @@ export async function utama() {
     try { mitra = { ...(await jatahMitra()), diperiksa: new Date().toISOString() }; mitraHidup = true; await simpan('jatah-mitra.json', JSON.stringify(mitra), 'application/json'); } catch (e) { log(`partner painter unreachable: ${String(e.message).slice(0, 120)}`); }
   }
   // the partner's share of today: its own reading of its free allocation; without one, an estimate from its last report
-  const kapasitasMitra = mitraHidup && mitra?.tanggal === hariIni() ? Math.max(0, Number(mitra.kapasitas ?? 0)) : mitra ? Math.max(0, Math.floor(Number(mitra.batas ?? 9000) / NEURON_LUKIS)) : MITRA_BAWAAN;
-  log(`partner painter: ${mitraHidup ? `today ${mitra.terpakai ?? '?'} of ${mitra.batas ?? '?'} neurons used` : mitra ? `last report ${mitra.tanggal}` : 'no report yet'} · its share today ${kapasitasMitra} work(s)`);
+  // The partner paints only once it has read its real usage of the day (its own job, often started hours late). Until
+  // then its share is still designed here and waits; a later run of the day has it painted. The curator never takes a
+  // reachable partner's works for itself — on 17 Dec it did, and the day ended with five works instead of ten.
+  const mitraSiap = mitraHidup && mitra?.tanggal === hariIni() && mitra?.terpakai != null;
+  const perkiraanMitra = Math.min(MITRA_MAKS, Math.max(0, Math.floor(Number(mitra?.batas ?? 9000) / NEURON_LUKIS)));
+  const kapasitasMitra = mitraSiap ? Math.max(0, Number(mitra.kapasitas ?? 0)) : mitra ? perkiraanMitra : MITRA_BAWAAN;
+  log(`partner painter: ${mitraSiap ? `today ${mitra.terpakai} of ${mitra.batas ?? '?'} neurons used` : mitraHidup ? 'reachable, waiting for its usage reading of today' : mitra ? `last report ${mitra.tanggal}` : 'no report yet'} · its share today ${kapasitasMitra} work(s)`);
   let n = katalog.karya.reduce((m, k) => Math.max(m, k.n), 0);
   let dibuat = 0, dilukis = 0, gagal = 0;
   const simpanKatalog = () => simpan('katalog.json', JSON.stringify({ ...katalog, diperbarui: new Date().toISOString() }), 'application/json');
@@ -379,7 +386,7 @@ export async function utama() {
   }
 
   // 2. the partner paints its designs (oldest first) until its free allocation for today is reached
-  if (mitraHidup) {
+  if (mitraSiap) {
     for (const k of katalog.karya.filter((x) => x.status === 'rancangan' && x.pelukis === 2 && x.aula !== AULA_MITRA.slug)) {
       if (jatah.mitra >= MITRA_MAKS) break;
       const aula = cariAula(k.aula);
@@ -406,10 +413,10 @@ export async function utama() {
     await simpan('jatah-mitra.json', JSON.stringify(mitra), 'application/json').catch(() => {});
   }
 
-  // 3. help the partner: its designs still unpainted, while this account's free allocation lasts
-  //    (with the partner reachable today, all of them; otherwise only earlier days', leaving today's to the partner)
-  //    A curator design whose painting failed on an earlier day is finished here too.
-  for (const k of katalog.karya.filter((x) => x.status === 'rancangan' && x.aula !== AULA_MITRA.slug && (x.pelukis === 3 || mitraHidup || !MITRA || x.dibuat.slice(0, 10) < hariIni()))) {
+  // 3. help the partner only when it cannot be reached (earlier days' designs; today's still wait for it). While it is
+  //    reachable its designs stay its own, painted as soon as it is ready. A curator design whose painting failed on an
+  //    earlier day is finished here too.
+  for (const k of katalog.karya.filter((x) => x.status === 'rancangan' && x.aula !== AULA_MITRA.slug && (x.pelukis === 3 || !MITRA || (!mitraHidup && x.dibuat.slice(0, 10) < hariIni())))) {
     if (!cukup(NEURON_LUKIS)) break;
     const aula = cariAula(k.aula);
     try {

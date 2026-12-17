@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ganache from 'ganache';
 import { ethers } from 'ethers';
+import { DUNIA } from '../../ops/cabang/identitas.mjs';
 
 const baca = (n) => JSON.parse(readFileSync(new URL(`../out/${n}.json`, import.meta.url), 'utf8'));
 const art = Object.fromEntries(['AxtoAula', 'MockAXTO', 'MockNFT721', 'MockSaldoRakus', 'MockSaldoBesar', 'MockSaldoAneh'].map((n) => [n, baca(n)]));
@@ -15,6 +16,17 @@ const MATI = '0x000000000000000000000000000000000000dEaD';
 let server, provider, w, aula, aulaTutup, axto, kol1, kol2, rakus, besar, aneh;
 const [DEPLOYER, PEMILIK, ROYALTI, A, B, C, P1, P2, P3, P4, P5] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 let penerima;
+
+/** the constructor tuple: defaults to the nfts.my.id identity, any field can be replaced */
+function aturan(x = {}) {
+  const d = DUNIA[x.situs ?? 'nfts.my.id'] ?? DUNIA['nfts.my.id'];
+  return {
+    nama: 'NFTS Aula', simbol: 'NFTS', situs: 'nfts.my.id', axto: x.axto ?? ethers.ZeroAddress, pemilik: w[PEMILIK].address,
+    penerimaRoyalti: w[ROYALTI].address, hargaDasar: DASAR, dibuka: true, koleksiAwal: [], penerima, bagian: BAGIAN,
+    namaAula: d.aula.map((a) => a.nama), warnaAula: d.warna, gaya: d.gaya, nada: d.nada,
+    ...x,
+  };
+}
 
 async function gagal(janji, nama) {
   await assert.rejects(janji, (err) => {
@@ -88,8 +100,9 @@ before(async () => {
   aneh = await pasang('MockSaldoAneh', w[DEPLOYER]);
   penerima = [w[P1].address, w[P2].address, w[P3].address, w[P4].address, w[P5].address, MATI];
   const koleksi = [await kol1.getAddress(), await kol2.getAddress()];
-  aula = await pasang('AxtoAula', w[DEPLOYER], 'NFTS Aula', 'NFTS', 'nfts.my.id', await axto.getAddress(), w[PEMILIK].address, w[ROYALTI].address, DASAR, true, koleksi, penerima, BAGIAN);
-  aulaTutup = await pasang('AxtoAula', w[DEPLOYER], '1TH Aula', '1TH', '1th.my.id', await axto.getAddress(), w[PEMILIK].address, w[ROYALTI].address, DASAR, false, koleksi, penerima, BAGIAN);
+  const a = await axto.getAddress();
+  aula = await pasang('AxtoAula', w[DEPLOYER], aturan({ axto: a, koleksiAwal: koleksi }));
+  aulaTutup = await pasang('AxtoAula', w[DEPLOYER], aturan({ nama: 'AXTO Deep Sea', simbol: '1TH', situs: '1th.my.id', axto: a, dibuka: false, koleksiAwal: koleksi }));
   for (const i of [A, B, C]) {
     await tunggu(axto.mint(w[i].address, e(10_000_000)));
     for (const k of [aula, aulaTutup]) await tunggu(axto.connect(w[i]).approve(await k.getAddress(), ethers.MaxUint256));
@@ -122,14 +135,46 @@ test('pengaturan awal: pemilik, situs, harga dasar, batas, royalti 2,5 %, pembag
 
 test('konstruktor menolak pengaturan yang salah', async () => {
   const a = await axto.getAddress();
-  const coba = (...x) => pasang('AxtoAula', w[DEPLOYER], ...x);
-  await assert.rejects(coba('X', 'X', 'x.my.id', ethers.ZeroAddress, w[PEMILIK].address, w[ROYALTI].address, DASAR, true, [], penerima, BAGIAN));
-  await assert.rejects(coba('X', 'X', 'x.my.id', a, ethers.ZeroAddress, w[ROYALTI].address, DASAR, true, [], penerima, BAGIAN));
-  await assert.rejects(coba('X', 'X', 'x.my.id', a, w[PEMILIK].address, ethers.ZeroAddress, DASAR, true, [], penerima, BAGIAN));
-  await assert.rejects(coba('X', 'X', 'x.my.id', a, w[PEMILIK].address, w[ROYALTI].address, 0, true, [], penerima, BAGIAN));
-  await assert.rejects(coba('X', 'X', 'x.my.id', a, w[PEMILIK].address, w[ROYALTI].address, DASAR, true, [], penerima, [5000, 4000, 500, 200, 200, 99]));
-  await assert.rejects(coba('X', 'X', 'x.my.id', a, w[PEMILIK].address, w[ROYALTI].address, DASAR, true, [], [], []));
-  await assert.rejects(coba('X', 'X', 'x.my.id', a, w[PEMILIK].address, w[ROYALTI].address, DASAR, true, [ethers.ZeroAddress], penerima, BAGIAN));
+  const coba = (x) => pasang('AxtoAula', w[DEPLOYER], aturan({ axto: a, ...x }));
+  await assert.rejects(coba({ axto: ethers.ZeroAddress }));
+  await assert.rejects(coba({ pemilik: ethers.ZeroAddress }));
+  await assert.rejects(coba({ penerimaRoyalti: ethers.ZeroAddress }));
+  await assert.rejects(coba({ hargaDasar: 0 }));
+  await assert.rejects(coba({ bagian: [5000, 4000, 500, 200, 200, 99] }));
+  await assert.rejects(coba({ penerima: [], bagian: [] }));
+  await assert.rejects(coba({ koleksiAwal: [ethers.ZeroAddress] }));
+});
+
+test('identitas situs: nama aula, warna, gaya, dan nada dikunci dan disaring saat kontrak dibuat', async () => {
+  const a = await axto.getAddress();
+  const d = DUNIA['nfts.my.id'];
+  const [nama, warna, gaya, nada] = await aula.identitas();
+  assert.deepEqual([...nama], d.aula.map((x) => x.nama));
+  assert.deepEqual([...warna].map(Number), d.warna);
+  assert.equal(Number(gaya), d.gaya);
+  assert.equal(Number(nada), d.nada);
+  for (let i = 1; i <= 10; i += 1) assert.equal(await aula.namaAula(i), d.aula[i - 1].nama);
+  await gagal(aula.namaAula(0), 'NomorTidakSah');
+  await gagal(aula.namaAula(11), 'NomorTidakSah');
+  // tidak ada fungsi untuk mengganti identitas setelah terbit
+  for (const f of aula.interface.fragments) if (f.type === 'function' && f.stateMutability !== 'view' && f.stateMutability !== 'pure') assert.ok(!/aula|warna|gaya|nada|identitas/i.test(f.name.replace(/^aturDibuka$/, '')), f.name);
+  const coba = (x) => pasang('AxtoAula', w[DEPLOYER], aturan({ axto: a, ...x }));
+  const nm = d.aula.map((x) => x.nama);
+  const ganti = (i, v) => nm.map((x, j) => (j === i ? v : x));
+  await assert.rejects(coba({ namaAula: ganti(3, nm[0]) }), 'nama aula kembar');
+  await assert.rejects(coba({ namaAula: ganti(3, nm[0].toUpperCase()) }), 'kembar beda huruf besar/kecil');
+  for (const buruk of ['', ' Lumen', 'Lumen ', 'Lu  men', 'Lu"men', "Lu'men", 'Lu<men', 'Lu&men', 'Lu\\men', 'Lumen€', 'A'.repeat(21), 'Lu/men']) {
+    await assert.rejects(coba({ namaAula: ganti(5, buruk) }), `nama aula ${JSON.stringify(buruk)}`);
+  }
+  await assert.rejects(coba({ warnaAula: d.warna.map((h, j) => (j === 2 ? 360 : h)) }), 'warna 360');
+  await assert.rejects(coba({ gaya: 10 }), 'gaya 10');
+  await assert.rejects(coba({ nada: 3 }), 'nada 3');
+  for (const situs of ['NFTS.my.id', 'nfts.my.id/', 'nfts my.id', 'nfts"my.id', '']) await assert.rejects(coba({ situs }), `situs ${situs}`);
+  for (const simbol of ['nfts', 'NF TS', 'NFTS!', '', 'ABCDEFGHIJKLM']) await assert.rejects(coba({ simbol }), `simbol ${simbol}`);
+  for (const n of ['', 'AXTO "Gate"', 'AXTO <Gate>', ' AXTO', 'AXTO  Gate', 'A'.repeat(41)]) await assert.rejects(coba({ nama: n }), `nama ${n}`);
+  // batas sah tetap diterima: 20 huruf, satu spasi di tengah, tanda hubung dan titik
+  const ok = await coba({ namaAula: ganti(5, 'Abcdefghij Klm-no.pq'), nama: 'AXTO Gate of Light 2.0', simbol: 'AB12' });
+  assert.equal(await ok.namaAula(6), 'Abcdefghij Klm-no.pq');
 });
 
 test('nomor → aula 1–10; nomor 0 dan di atas 1 miliar ditolak', async () => {
@@ -320,7 +365,7 @@ test('metadata di rantai: JSON sah, gambar SVG beranimasi yang sah dan tidak per
   assert.equal(pra.name, `NFTS #${x}`);
   assert.equal(pra.external_url, `https://nfts.my.id/nft/${x}`);
   const ciri = Object.fromEntries(pra.attributes.map((a) => [a.trait_type, a.value]));
-  assert.equal(ciri.Hall, 'Dawn');
+  assert.equal(ciri.Hall, DUNIA['nfts.my.id'].aula[Number(await aula.aula(x)) - 1].nama);
   assert.ok(['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'].includes(ciri.Tier));
   assert.equal(BigInt(ciri['Price (AXTO)']), (await aula.harga(x)) / 10n ** 18n);
   const svg = dataSvg(pra.image);
@@ -338,13 +383,15 @@ test('metadata di rantai: JSON sah, gambar SVG beranimasi yang sah dan tidak per
     const s = dataSvg(j.image);
     svgSah(s);
     gambar.add(s);
-    assert.equal(j.attributes[0].value, ['Dawn', 'Ocean', 'Forest', 'Dune', 'Crystal', 'Nebula', 'Ember', 'Frost', 'Aurum', 'Night'][Number(await aula.aula(n)) - 1]);
+    assert.equal(j.attributes[0].value, DUNIA['nfts.my.id'].aula[Number(await aula.aula(n)) - 1].nama);
   }
   assert.equal(gambar.size, nomor.length);
   // nomor yang sama di situs lain = karya lain
   assert.notEqual(dataJson(await aulaTutup.pratinjau(1)).image, dataJson(await aula.pratinjau(1)).image);
   const kontrak = dataJson(await aula.contractURI());
   assert.equal(kontrak.name, 'NFTS Aula');
+  // nomor yang sama di situs lain: nama aula lain (tidak pernah sama di seluruh situs)
+  assert.notEqual(dataJson(await aulaTutup.pratinjau(1)).attributes[0].value, dataJson(await aula.pratinjau(1)).attributes[0].value);
   assert.equal(kontrak.seller_fee_basis_points, 250);
   assert.equal(kontrak.external_link, 'https://nfts.my.id');
   svgSah(dataSvg(kontrak.image));
@@ -362,3 +409,30 @@ test('perkiraan gas pembeli (dibayar pembeli sendiri)', async () => {
   assert.ok(g1 < 400_000n && g5 < 900_000n);
   await tunggu(aula.connect(w[PEMILIK]).aturBatas(5, 5, 5, 500));
 });
+
+test('kesepuluh situs: setiap gaya dan nada menghasilkan SVG sah, motifnya sendiri, dan tidak ada aula yang sama', async () => {
+  const a = await axto.getAddress();
+  const tanda = { 0: '<ellipse', 1: '<rect x=', 2: "<circle cx='0'", 3: '<polygon', 4: '<path' };
+  const semuaAula = new Set();
+  const gambarSitus = new Map();
+  for (const [situs, d] of Object.entries(DUNIA)) {
+    const k = await pasang('AxtoAula', w[DEPLOYER], aturan({ axto: a, situs, simbol: situs.split('.')[0].toUpperCase(), nama: d.koleksi, dibuka: false }));
+    const [nama] = await k.identitas();
+    for (const n of nama) semuaAula.add(n.toLowerCase());
+    for (const nomor of [1, 123_456_789, 555_555_555, 1_000_000_000]) {
+      const j = dataJson(await k.pratinjau(nomor));
+      const s = dataSvg(j.image);
+      svgSah(s);
+      assert.ok(s.includes(tanda[d.gaya % 5]), `${situs}: motif ${d.gaya}`);
+      assert.equal(s.includes("stroke-width='3' stroke-linejoin='round'"), d.gaya >= 5, `${situs}: garis atau isi`);
+      assert.equal(s.includes("fill-opacity='.45'"), d.gaya < 5, `${situs}: isi atau garis`);
+      assert.equal(j.attributes[0].value, d.aula[Number(await k.aula(nomor)) - 1].nama);
+      assert.ok(s.includes(`${d.aula[Number(await k.aula(nomor)) - 1].nama} \u00b7 #${nomor}`), `${situs}: nama aula di gambar`);
+      gambarSitus.set(`${situs}#${nomor}`, s);
+    }
+    assert.equal(dataJson(await k.contractURI()).name, d.koleksi);
+  }
+  assert.equal(semuaAula.size, 100, '100 nama aula berbeda di 10 situs');
+  assert.equal(new Set(gambarSitus.values()).size, gambarSitus.size, 'tidak ada gambar yang sama');
+});
+

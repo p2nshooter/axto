@@ -2,7 +2,9 @@
  * Terbitkan kontrak NFT axto di Base — dijalankan oleh workflow manual `nft-terbit.yml`, berurutan dari dompet gas:
  *   1. Kas pembelian galeri (USDC/ETH, buyback), 2. empat galeri museum (AxtoMuseum721), 3. empat NFT Partner
  *   (AxtoMitra721, lewat pabrik CREATE2 publik dengan kode-init persis, jadi alamatnya sama dengan yang sudah tampil di situs),
- *   4. sepuluh aula situs NFT (AxtoAula: nfts.my.id dan 1th–9th.my.id).
+ *   4. sepuluh aula situs NFT (AxtoAula: nfts.my.id dan 1th–9th.my.id), masing-masing dengan identitasnya sendiri
+ *      (ops/cabang/identitas.mjs: nama koleksi, 10 nama aula yang tidak pernah dipakai situs lain, warna aula, gaya dan
+ *      nada gambar) yang dikunci di kontrak saat terbit.
  *  - Kunci penerbit: env ETH_KUNCI (secret dompet gas). Tidak pernah dicetak.
  *  - Alamat dompet, kode Kas beserta ujinya dan kode-init Partner ada di segel/nft-terbit.json (scripts/segel.mjs): hanya
  *    kunci penerbit yang bisa membukanya. Setelah terbit, alamat penerima tentu terbaca di rantai seperti setiap penerima
@@ -20,6 +22,7 @@ import { gunzipSync } from 'node:zlib';
 import { ethers } from 'ethers';
 import { buka } from './segel.mjs';
 import { verifikasiKontrak } from './verifikasi.mjs';
+import { DUNIA, periksaIdentitas } from '../../ops/cabang/identitas.mjs';
 
 const RPC = process.env.RPC_URL || 'https://mainnet.base.org';
 const MODE = ['siapkan', 'simulasi', 'terbit'].includes(process.env.MODE) ? process.env.MODE : 'simulasi';
@@ -128,6 +131,14 @@ function periksa(isi, kunci) {
   const nama = ['nfts', ...Array.from({ length: 9 }, (_, i) => `${i + 1}th`)].map((x) => `${x}.my.id`);
   if (JSON.stringify(aula.situs.map((s) => s.situs)) !== JSON.stringify(nama)) throw new Error('daftar situs aula tidak sesuai');
   for (const s of aula.situs) if (s.dibuka !== (s.situs === SITUS_BUKA)) throw new Error(`${s.situs}: hanya ${SITUS_BUKA} yang dibuka`);
+  // identitas setiap situs (publik): 100 nama aula berbeda, warna, gaya dan nada — diperiksa sebelum satu transaksi pun dikirim
+  const salah = periksaIdentitas();
+  if (salah.length) throw new Error(`identitas situs tidak sah: ${salah.join('; ')}`);
+  for (const s of aula.situs) {
+    const d = DUNIA[s.situs];
+    if (!d) throw new Error(`${s.situs}: identitas tidak ada`);
+    s.identitas = { nama: d.koleksi, namaAula: d.aula.map((x) => x.nama), warnaAula: d.warna, gaya: d.gaya, nada: d.nada };
+  }
   return { kas, penanda, galeri, mitra, aula };
 }
 
@@ -203,7 +214,12 @@ async function main() {
   for (const s of k.aula.situs) {
     if (catatan.aula[s.situs]) continue;
     const lain = [...koleksi, ...Object.values(galeri), ...k.mitra.map((m) => m.alamat), ...k.aula.situs.filter((x) => x.situs !== s.situs).map((x) => aula[x.situs])];
-    const tx = await buat(aulaArt, s.nama, s.simbol, s.situs, AXTO, k.aula.pemilik, k.aula.royalti, k.aula.hargaDasar, s.dibuka, lain, k.aula.penerima, k.aula.bagian);
+    const t = s.identitas;
+    const tx = await buat(aulaArt, {
+      nama: t.nama, simbol: s.simbol, situs: s.situs, axto: AXTO, pemilik: k.aula.pemilik, penerimaRoyalti: k.aula.royalti,
+      hargaDasar: k.aula.hargaDasar, dibuka: s.dibuka, koleksiAwal: lain, penerima: k.aula.penerima, bagian: k.aula.bagian,
+      namaAula: t.namaAula, warnaAula: t.warnaAula, gaya: t.gaya, nada: t.nada,
+    });
     if (rencana('aula', s.situs, tx, aula[s.situs]) !== ethers.getCreateAddress({ from: dompet.address, nonce: nonce - 1 })) throw new Error('urutan nonce aula kacau');
   }
 
@@ -224,7 +240,7 @@ async function main() {
   log(`Kas: ${kas}`);
   for (const g of k.galeri) log(`Galeri ${g.nama} (${g.simbol}): ${galeri[g.simbol]}`);
   for (const m of k.mitra) log(`NFT Partner ${m.slot}: ${m.alamat}`);
-  for (const s of k.aula.situs) log(`Aula ${s.situs} (${s.simbol}${s.dibuka ? ', dibuka' : ', tertutup'}): ${aula[s.situs]}`);
+  for (const s of k.aula.situs) log(`Aula ${s.situs} — ${s.identitas.nama} (${s.simbol}${s.dibuka ? ', dibuka' : ', tertutup'}; aula ${s.identitas.namaAula.join(', ')}): ${aula[s.situs]}`);
   if (MODE !== 'terbit' || !langkah.length) return;
   if (saldo < total) throw new Error('saldo dompet gas tidak cukup');
 
@@ -266,8 +282,12 @@ async function main() {
   for (const s of k.aula.situs) {
     const c = baca(aula[s.situs], aulaArt.abi);
     const [p, b] = await c.pembagian();
+    const [nm, wr, gy, nd] = await c.identitas();
+    const t = s.identitas;
     cek[s.situs] = (await c.situs()) === s.situs && (await c.PEMILIK()) === k.aula.pemilik && (await c.dibuka()) === s.dibuka && (await c.hargaDasar()) === k.aula.hargaDasar
-      && (await c.koleksi()).length === 19 + 4 + 4 + 9 && JSON.stringify([...p]) === JSON.stringify(k.aula.penerima) && JSON.stringify([...b].map(Number)) === JSON.stringify(k.aula.bagian);
+      && (await c.koleksi()).length === 19 + 4 + 4 + 9 && JSON.stringify([...p]) === JSON.stringify(k.aula.penerima) && JSON.stringify([...b].map(Number)) === JSON.stringify(k.aula.bagian)
+      && (await c.name()) === t.nama && JSON.stringify([...nm]) === JSON.stringify(t.namaAula) && JSON.stringify([...wr].map(Number)) === JSON.stringify(t.warnaAula)
+      && Number(gy) === t.gaya && Number(nd) === t.nada;
   }
   const buruk = Object.entries(cek).filter(([, v]) => !v).map(([x]) => x);
   log(`Isi kontrak sesuai: ${buruk.length ? `TIDAK (${buruk.join(', ')})` : 'ya, semua'}`);
