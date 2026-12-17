@@ -81,7 +81,7 @@ header .m{max-width:1180px;margin:0 auto;display:flex;align-items:center;justify
 .foil{background:var(--foil);-webkit-background-clip:text;background-clip:text;color:transparent}
 #menu-buka{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--garis);background:var(--kartu);color:var(--emas2);font-size:1.1rem;cursor:pointer;position:relative;z-index:82}
 nav.menu{display:none}
-body.menu-terbuka{overflow:hidden}body.menu-terbuka #menu-buka{font-size:0}body.menu-terbuka #menu-buka:before{content:"✕";font-size:1.05rem}
+body.menu-terbuka{overflow:hidden}body.menu-terbuka header{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--latar)}body.menu-terbuka .logo{position:relative;z-index:82}body.menu-terbuka #menu-buka{font-size:0}body.menu-terbuka #menu-buka:before{content:"✕";font-size:1.05rem}
 body.menu-terbuka nav.menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:min-content;gap:10px;align-content:start;position:fixed;inset:0;z-index:80;overflow-y:auto;padding:calc(84px + env(safe-area-inset-top,0px)) 14px calc(22px + env(safe-area-inset-bottom,0px));background:var(--latar)}
 nav.menu a{display:flex;align-items:center;justify-content:center;min-height:clamp(52px,8vh,72px);padding:8px 10px;text-align:center;font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(1.02rem,2.7vh,1.3rem);font-weight:600;line-height:1.15;color:var(--teks);border:1px solid var(--garis);border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.01))}
 nav.menu a:hover{text-decoration:none;border-color:rgba(230,200,111,.6)}

@@ -155,6 +155,15 @@ async function main() {
   const k = periksa(isi, dompet.privateKey);
   log('Segel terbuka dan semua pengaturan sah (alamat dompet tidak dicetak).');
   const kode = async (a) => (await provider.getCode(a)) !== '0x';
+  // the public RPC is a pool of nodes: right after a receipt, the node asked next can still be a block behind (17 Dec 2026:
+  // Partner 2 was mined but read as empty) — so a fresh contract is asked for a little while before it counts as missing
+  const kodeLahir = async (a) => {
+    for (let i = 0; i < 12; i += 1) {
+      if (await kode(a)) return true;
+      await new Promise((s) => setTimeout(s, 5000));
+    }
+    return false;
+  };
   if (!(await kode(PROKSI))) throw new Error('pabrik CREATE2 tidak ada di Base');
   const koin = new ethers.Contract(AXTO, ['function symbol() view returns (string)', 'function decimals() view returns (uint8)'], provider);
   if ((await koin.symbol()) !== 'AXTO' || (await koin.decimals()) !== 18n) throw new Error('kontrak AXTO tidak sesuai');
@@ -230,7 +239,7 @@ async function main() {
     const kirim = await dompet.sendTransaction({ ...l.tx, nonce: l.nonce, gasLimit: l.gas, maxFeePerGas: maxFee, maxPriorityFeePerGas: prioritas, chainId: 8453, type: 2 });
     const struk = await kirim.wait(1, 180_000);
     if (!struk || struk.status !== 1) throw new Error(`${l.nama}: transaksi gagal`);
-    if (!(await kode(l.alamat))) throw new Error(`${l.nama}: tidak ada kode di alamat yang direncanakan`);
+    if (!(await kodeLahir(l.alamat))) throw new Error(`${l.nama}: tidak ada kode di alamat yang direncanakan`);
     txDeploy[l.nama] = kirim.hash;
     jadi.blok[l.nama] = struk.blockNumber;
     if (l.jenis === 'kas') jadi.kas = l.alamat;
@@ -272,6 +281,24 @@ async function main() {
     const m = l.jenis === 'mitra' ? k.mitra.find((x) => x.alamat === l.alamat) : null;
     log(`Verifikasi ${l.nama}:`);
     await verifikasiKontrak({ address: l.alamat, txDeploy: tx, nama, log, out: l.jenis === 'kas' ? OUT_KAS : undefined, kodeInit: m?.kodeInit ?? null }).catch((e) => log(`- ${e?.message ?? e}`));
+  }
+  // contracts an earlier, interrupted run already put on chain (terbit/nft.json) are verified too: their deploy transaction
+  // is the one in the recorded block sent by this gas wallet that created that address (found here, never printed)
+  const lama = [
+    ...(catatan.kas ? [['AxtoKasV3', catatan.kas, 'kas']] : []),
+    ...Object.entries(catatan.galeri).map(([s, a]) => [s, a, 'galeri']),
+    ...k.mitra.filter((m) => !langkah.some((l) => l.alamat === m.alamat)).map((m) => [`Partner ${m.slot}`, m.alamat, 'mitra']),
+  ];
+  for (const [namaLama, alamat, jenis] of lama) {
+    const b = catatan.blok?.[namaLama];
+    const m = jenis === 'mitra' ? k.mitra.find((x) => x.alamat === alamat) : null;
+    const blk = b ? await provider.getBlock(b, true).catch(() => null) : null;
+    const tx = (blk?.prefetchedTransactions ?? []).find((t) => t.from === dompet.address && (m
+      ? t.to === PROKSI && t.data.toLowerCase().startsWith(String(m.salt).toLowerCase())
+      : !t.to && ethers.getCreateAddress({ from: t.from, nonce: t.nonce }) === alamat));
+    if (!tx) { log(`Verifikasi ${namaLama}: transaksi pembuatnya tidak ditemukan di blok yang tercatat — dilewati`); continue; }
+    log(`Verifikasi ${namaLama}:`);
+    await verifikasiKontrak({ address: alamat, txDeploy: tx.hash, nama: jenis === 'kas' ? 'AxtoKasV3' : jenis === 'galeri' ? 'AxtoMuseum721' : 'AxtoMitra721', log, out: jenis === 'kas' ? OUT_KAS : undefined, kodeInit: m?.kodeInit ?? null }).catch((e) => log(`- ${e?.message ?? e}`));
   }
   if (buruk.length) process.exit(1);
 }
