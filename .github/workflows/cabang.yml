@@ -61,7 +61,10 @@ jobs:
             # the sitemap carries today's date: left out of the fingerprint, so an unchanged site is not published again
             h=$(cd "dist-cabang/$d" && find . -type f ! -name sitemap.xml -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-16)
             export PAGES_PROYEK="$p" PAGES_ZONA="$d" PAGES_WAJIB=/ PAGES_PERIKSA=/en/,/robots.txt,/sitemap.xml
-            if ! node ops/statis/pages.mjs proyek; then gagal=1; echo "::endgroup::"; continue; fi
+            # Cloudflare now and then answers a new project with a passing 500: asked again before giving up on this site
+            siap=0
+            for i in 1 2 3; do node ops/statis/pages.mjs proyek && { siap=1; break; }; sleep 20; done
+            if [ "$siap" != 1 ]; then echo "::error::$d: proyek Pages tidak bisa dibuat"; gagal=1; echo "::endgroup::"; continue; fi
             sama=$(GITHUB_OUTPUT= node ops/statis/pages.mjs sama "$h" | tail -n 1)
             echo "$sama"
             if ! printf '%s' "$sama" | grep -q 'sama, deploy dilewati'; then
