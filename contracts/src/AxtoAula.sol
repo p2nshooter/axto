@@ -18,6 +18,9 @@ import {Base64} from "@openzeppelin/contracts/utils/Base64.sol";
  *  same transaction: this contract never holds coins. To keep one wallet from buying up the halls while AXTO is cheap,
  *  a purchase takes at most `maksPerTx` NFTs and every wallet has a limit that grows with the NFTs it holds in the other
  *  AXTO collections (bought on the other websites).
+ *  Every website has its own identity, fixed for good when the contract is created: the names of its ten halls (never
+ *  used by any other AXTO website), the colour of each hall, the motif its artwork is drawn with and its tone — so no
+ *  two AXTO websites ever show the same halls or the same art.
  */
 contract AxtoAula is ERC721, ERC2981 {
     using SafeERC20 for IERC20;
@@ -32,12 +35,37 @@ contract AxtoAula is ERC721, ERC2981 {
     uint256 public constant PEMBAGIAN_MAKS = 8;
     /// @notice NFTs counted per collection when the wallet limit is computed.
     uint256 public constant HITUNG_PER_KOLEKSI = 10;
+    uint256 public constant JUMLAH_AULA = 10;
+    uint256 public constant GAYA_MAKS = 10;
+    uint256 public constant NADA_MAKS = 3;
+
+    /// @notice Everything the website is created with (one tuple, so the constructor stays readable).
+    struct Aturan {
+        string nama;
+        string simbol;
+        string situs;
+        address axto;
+        address pemilik;
+        address penerimaRoyalti;
+        uint256 hargaDasar;
+        bool dibuka;
+        address[] koleksiAwal;
+        address[] penerima;
+        uint16[] bagian;
+        string[10] namaAula;
+        uint16[10] warnaAula;
+        uint8 gaya;
+        uint8 nada;
+    }
 
     IERC20 public immutable AXTO;
     /// @notice The only address that can open or close sales and change the settings below. It never touches coins.
     address public immutable PEMILIK;
     bytes32 private immutable _GARAM;
+    /// @dev the ten hall hues (16 bits each), then the motif (8 bits) and the tone (8 bits) — fixed at creation
+    uint256 private immutable _CORAK;
     string public situs;
+    string[10] private _namaAula;
 
     bool public dibuka;
     /// @notice Price unit in AXTO (18 decimals). Prices run from 1x (most NFTs) to 100x (a few legendary ones).
@@ -67,35 +95,65 @@ contract AxtoAula is ERC721, ERC2981 {
     error MelebihiBayarMaks(uint256 total);
     error PengaturanTidakSah();
 
-    constructor(
-        string memory nama,
-        string memory simbol,
-        string memory situs_,
-        address axto,
-        address pemilik,
-        address penerimaRoyalti,
-        uint256 hargaDasar_,
-        bool dibuka_,
-        address[] memory koleksiAwal,
-        address[] memory penerima,
-        uint16[] memory bagian
-    ) ERC721(nama, simbol) {
-        if (axto == address(0) || pemilik == address(0) || penerimaRoyalti == address(0) || hargaDasar_ == 0) {
+    constructor(Aturan memory a) ERC721(a.nama, a.simbol) {
+        if (a.axto == address(0) || a.pemilik == address(0) || a.penerimaRoyalti == address(0) || a.hargaDasar == 0) {
             revert PengaturanTidakSah();
         }
-        AXTO = IERC20(axto);
-        PEMILIK = pemilik;
-        situs = situs_;
-        _GARAM = keccak256(bytes(situs_));
-        hargaDasar = hargaDasar_;
-        dibuka = dibuka_;
+        _teksSah(bytes(a.nama), 40, 0);
+        _teksSah(bytes(a.simbol), 12, 2);
+        _teksSah(bytes(a.situs), 40, 1);
+        if (a.gaya >= GAYA_MAKS || a.nada >= NADA_MAKS) revert PengaturanTidakSah();
+        uint256 corak;
+        for (uint256 i; i < JUMLAH_AULA; ++i) {
+            bytes memory n = bytes(a.namaAula[i]);
+            _teksSah(n, 20, 0);
+            for (uint256 j; j < i; ++j) {
+                if (keccak256(_kecil(n)) == keccak256(_kecil(bytes(a.namaAula[j])))) revert PengaturanTidakSah();
+            }
+            if (a.warnaAula[i] >= 360) revert PengaturanTidakSah();
+            _namaAula[i] = a.namaAula[i];
+            corak |= uint256(a.warnaAula[i]) << (16 * i);
+        }
+        _CORAK = corak | (uint256(a.gaya) << 160) | (uint256(a.nada) << 168);
+        AXTO = IERC20(a.axto);
+        PEMILIK = a.pemilik;
+        situs = a.situs;
+        _GARAM = keccak256(bytes(a.situs));
+        hargaDasar = a.hargaDasar;
+        dibuka = a.dibuka;
         maksPerTx = 5;
         batasDasar = 5;
         bonusPerNft = 5;
         batasAtas = 500;
-        _setDefaultRoyalty(penerimaRoyalti, uint96(ROYALTI_BPS));
-        for (uint256 i; i < koleksiAwal.length; ++i) _aturKoleksi(koleksiAwal[i], true);
-        _aturPembagian(penerima, bagian);
+        _setDefaultRoyalty(a.penerimaRoyalti, uint96(ROYALTI_BPS));
+        for (uint256 i; i < a.koleksiAwal.length; ++i) _aturKoleksi(a.koleksiAwal[i], true);
+        _aturPembagian(a.penerima, a.bagian);
+    }
+
+    /// @dev Text that goes into the on-chain JSON and SVG: printable ASCII only, so the metadata can never break.
+    ///  jenis 0: names (letters, digits, single inner spaces, '-', '.'); 1: a domain (a–z, 0–9, '-', '.'); 2: a symbol (A–Z, 0–9).
+    function _teksSah(bytes memory b, uint256 maks, uint8 jenis) private pure {
+        uint256 n = b.length;
+        if (n == 0 || n > maks) revert PengaturanTidakSah();
+        for (uint256 i; i < n; ++i) {
+            bytes1 c = b[i];
+            bool hurufBesar = c >= 0x41 && c <= 0x5a;
+            bool hurufKecil = c >= 0x61 && c <= 0x7a;
+            bool angka = c >= 0x30 && c <= 0x39;
+            bool sah;
+            if (jenis == 2) sah = hurufBesar || angka;
+            else if (jenis == 1) sah = hurufKecil || angka || c == 0x2d || c == 0x2e;
+            else {
+                bool spasi = c == 0x20 && i > 0 && i + 1 < n && b[i - 1] != 0x20;
+                sah = hurufBesar || hurufKecil || angka || spasi || c == 0x2d || c == 0x2e;
+            }
+            if (!sah) revert PengaturanTidakSah();
+        }
+    }
+
+    function _kecil(bytes memory b) private pure returns (bytes memory k) {
+        k = new bytes(b.length);
+        for (uint256 i; i < b.length; ++i) k[i] = b[i] >= 0x41 && b[i] <= 0x5a ? bytes1(uint8(b[i]) + 32) : b[i];
     }
 
     modifier hanyaPemilik() {
@@ -296,18 +354,32 @@ contract AxtoAula is ERC721, ERC2981 {
         return (_penerima, _bagian);
     }
 
+    /// @notice Name of hall 1–10 of this website (unique across the AXTO network, fixed at creation).
+    function namaAula(uint256 a) public view returns (string memory) {
+        if (a == 0 || a > JUMLAH_AULA) revert NomorTidakSah();
+        return _namaAula[a - 1];
+    }
+
+    /// @notice The website's identity: the ten hall names, their hues, the art motif (0–9) and tone (0 vivid, 1 soft, 2 deep).
+    function identitas() external view returns (string[10] memory nama, uint16[10] memory warna, uint8 gaya, uint8 nada) {
+        nama = _namaAula;
+        for (uint256 i; i < JUMLAH_AULA; ++i) warna[i] = uint16(_CORAK >> (16 * i));
+        gaya = uint8(_CORAK >> 160);
+        nada = uint8(_CORAK >> 168);
+    }
+
     // ------------------------------------------------------------------ artwork & metadata (on chain)
 
-    function _nama(uint256 a) private pure returns (string memory) {
-        return ["Dawn", "Ocean", "Forest", "Dune", "Crystal", "Nebula", "Ember", "Frost", "Aurum", "Night"][a - 1];
+    function _nama(uint256 a) private view returns (string memory) {
+        return _namaAula[a - 1];
     }
 
     function _tingkatNama(uint256 t) private pure returns (string memory) {
         return ["Common", "Uncommon", "Rare", "Epic", "Legendary"][t];
     }
 
-    function _warna(uint256 a) private pure returns (uint256) {
-        return [uint256(18), 200, 130, 36, 285, 255, 4, 190, 46, 228][a - 1];
+    function _warna(uint256 a) private view returns (uint256) {
+        return uint16(_CORAK >> (16 * (a - 1)));
     }
 
     /// @notice The animated SVG of a number (any valid number, bought or not).
@@ -330,12 +402,26 @@ contract AxtoAula is ERC721, ERC2981 {
         return string.concat("hsl(", (hue % 360).toString(), ",", s.toString(), "%,", l.toString(), "%)");
     }
 
-    function _latar(uint256 h, uint256 w) private pure returns (string memory) {
+    /// @dev background: a radial gradient in the hall colour; the website's tone sets its saturation and light
+    function _latar(uint256 h, uint256 w) private view returns (string memory) {
+        uint256 nada = uint8(_CORAK >> 168);
+        string memory pusat;
+        string memory tepi;
+        if (nada == 0) {
+            pusat = _hsl(w + (h % 12), 55 + ((h >> 112) % 30), 46);
+            tepi = _hsl(w + 200 + ((h >> 8) % 60), 60, 9);
+        } else if (nada == 1) {
+            pusat = _hsl(w + (h % 12), 30 + ((h >> 112) % 20), 62);
+            tepi = _hsl(w + 200 + ((h >> 8) % 60), 35, 22);
+        } else {
+            pusat = _hsl(w + (h % 12), 60 + ((h >> 112) % 25), 30);
+            tepi = _hsl(w + 200 + ((h >> 8) % 60), 70, 5);
+        }
         string memory a = string.concat(
             "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'><defs><radialGradient id='g' cx='50%' cy='42%' r='72%'><stop offset='0' stop-color='",
-            _hsl(w + (h % 40), 55 + ((h >> 112) % 30), 46),
+            pusat,
             "'/><stop offset='1' stop-color='",
-            _hsl(w + 200 + ((h >> 8) % 60), 60, 9),
+            tepi,
             "'/></radialGradient></defs><rect width='400' height='400' fill='url(#g)'/>"
         );
         string memory b = string.concat(
@@ -356,25 +442,45 @@ contract AxtoAula is ERC721, ERC2981 {
         return string.concat(a, b, c);
     }
 
-    function _kelopak(uint256 h, uint256 w) private pure returns (string memory s) {
+    /// @dev one element of the ring, centred on (0, -r) before it is turned; motif 0 petal, 1 facet, 2 bubble, 3 spire, 4 leaf.
+    ///  The returned text leaves its last attribute value open: the caller closes it.
+    function _bentuk(uint256 motif, uint256 h, uint256 r) private pure returns (string memory) {
+        string memory a = (10 + ((h >> 32) % 25)).toString();
+        uint256 t = 25 + ((h >> 40) % 40);
+        string memory rr = r.toString();
+        string memory ujung = (r + t).toString();
+        if (motif == 0) return string.concat("<ellipse cx='0' cy='-", rr, "' rx='", a, "' ry='", t.toString());
+        if (motif == 1) {
+            uint256 lebar = 2 * (10 + ((h >> 32) % 25));
+            return string.concat("<rect x='-", a, "' y='-", ujung, "' width='", lebar.toString(), "' height='", (2 * t).toString(), "' rx='", (lebar / 6).toString());
+        }
+        if (motif == 2) return string.concat("<circle cx='0' cy='-", rr, "' r='", a);
+        if (motif == 3) return string.concat("<polygon points='0,-", ujung, " ", a, ",-", rr, " -", a, ",-", rr);
+        string memory tengah = (r + t / 2).toString();
+        return string.concat("<path d='M0 -", rr, " Q", a, " -", tengah, " 0 -", ujung, string.concat(" Q-", a, " -", tengah, " 0 -", rr, "Z"));
+    }
+
+    /// @dev the turning ring of the website's motif: filled (motif 0–4) or drawn as outlines (5–9)
+    function _kelopak(uint256 h, uint256 w) private view returns (string memory s) {
+        uint256 gaya = uint8(_CORAK >> 160);
         uint256 n = [uint256(3), 4, 5, 6, 8, 9, 10, 12][(h >> 16) % 8];
-        uint256 r = 60 + ((h >> 24) % 60);
-        string memory el = string.concat(
-            "<ellipse cx='0' cy='-",
-            r.toString(),
-            "' rx='",
-            (10 + ((h >> 32) % 25)).toString(),
-            "' ry='",
-            (25 + ((h >> 40) % 40)).toString()
-        );
-        el = string.concat(
-            el,
-            "' fill='",
-            _hsl(w + 160 + ((h >> 128) % 80), 85, 62),
-            "' fill-opacity='.45' stroke='",
-            _hsl(w + 180 + ((h >> 8) % 60), 90, 76),
-            "' stroke-width='1.5' transform='rotate("
-        );
+        string memory el = string.concat(_bentuk(gaya % 5, h, 60 + ((h >> 24) % 60)), "' fill='");
+        if (gaya < 5) {
+            el = string.concat(
+                el,
+                _hsl(w + 160 + ((h >> 128) % 80), 85, 62),
+                "' fill-opacity='.45' stroke='",
+                _hsl(w + 180 + ((h >> 8) % 60), 90, 76),
+                "' stroke-width='1.5' transform='rotate("
+            );
+        } else {
+            el = string.concat(
+                el,
+                "none' stroke='",
+                _hsl(w + 160 + ((h >> 128) % 80), 90, 70),
+                "' stroke-width='3' stroke-linejoin='round' transform='rotate("
+            );
+        }
         s = "<g transform='translate(200 200)'><g>";
         for (uint256 i; i < n; ++i) s = string.concat(s, el, (i * (360 / n)).toString(), ")'/>");
         s = string.concat(
