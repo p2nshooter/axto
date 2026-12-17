@@ -116,8 +116,8 @@ async function neuronNyata() {
   if (!r.ok || j.errors?.length || !j.data) throw new Error(`usage query ${r.status}`);
   return (j.data.viewer.accounts[0]?.aiInferenceAdaptiveGroups ?? []).reduce((n, x) => n + Number(x.sum?.totalNeurons ?? 0), 0);
 }
-async function gudangPenuh() {
-  const q = 'query($a:String!,$s:Time!,$e:Time!){viewer{accounts(filter:{accountTag:$a}){r2StorageAdaptiveGroups(limit:10000,filter:{datetime_geq:$s,datetime_leq:$e},orderBy:[datetime_DESC]){max{payloadSize metadataSize}dimensions{bucketName datetime}}}}}}';
+export async function gudangPenuh() {
+  const q = 'query($a:String!,$s:Time!,$e:Time!){viewer{accounts(filter:{accountTag:$a}){r2StorageAdaptiveGroups(limit:10000,filter:{datetime_geq:$s,datetime_leq:$e},orderBy:[datetime_DESC]){max{payloadSize metadataSize}dimensions{bucketName datetime}}}}}';
   const variables = { a: A.acc, s: new Date(Date.now() - 3 * 86_400_000).toISOString(), e: new Date().toISOString() };
   const r = await fetch('https://api.cloudflare.com/client/v4/graphql', { method: 'POST', headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify({ query: q, variables }), signal: AbortSignal.timeout(30_000) }).catch(() => null);
   const j = await r?.json().catch(() => ({}));
