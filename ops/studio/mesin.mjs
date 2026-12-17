@@ -32,7 +32,7 @@ const MODEL_LUKIS = '@cf/black-forest-labs/flux-2-klein-9b';
 // works a day fit both free allocations, and the print master is enlarged for printing (salon-cetak.yml).
 const TARIF_TEKS = [10_000, 30_000];
 const NEURON_LUKIS = 1560; // ≤ 2 MP: 1,364 for the first MP + 182 for the second, rounded up
-const NEURON_RANCANG = 120;
+const NEURON_RANCANG = 60; // a design costs ≈ 31 neurons (17 Dec log); twice that is checked before each one
 const NEURON_LUKIS_MITRA = 1750; // NFT Partner works: the largest size this model is proven to paint (~2.5 MP)
 const MITRA_MAKS = Math.floor(BATAS / NEURON_LUKIS); // the partner paints at most this many a day, whatever it reports
 const MITRA_BAWAAN = MITRA_MAKS; // its share until it reports its own allocation
