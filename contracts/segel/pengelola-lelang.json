@@ -1,0 +1,8 @@
+{
+  "v": 1,
+  "skema": "secp256k1-ecdh+hkdf-sha256+aes-256-gcm",
+  "efemeral": "03064293cbb00d34e6f678450ea7a80cf2586be69f24129785f6d13b37f7d06532",
+  "iv": "a4de719d0a43227f396a50ea",
+  "data": "06c9c826cb2f95bf5eb2e76c879c4b2c4a9d39f94aadc0389a60b399f3c22ca135111f3253560e87d2ca",
+  "tag": "7bc525e75a33367add2ee78a837f8005"
+}

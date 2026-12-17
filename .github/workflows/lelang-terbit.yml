@@ -1,0 +1,45 @@
+name: auctions.my.id contract
+
+# Owner, 17 Dec 2026: the auction house of auctions.my.id runs on a smart contract — membership 100 AXTO, paid by QR code
+# or from a connected wallet, active at once with no manager check. Runs only by hand.
+#  - simulasi (default): compile, test, open the seal, estimate gas and check the gas wallet's balance. Nothing is sent.
+#  - terbit: deploy once with the gas wallet, check the contract, verify its code.
+# Logs show only contract addresses: wallet addresses and transaction hashes are never printed.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: simulasi atau terbit
+        type: choice
+        options: [simulasi, terbit]
+        default: simulasi
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lelang-terbit
+  cancel-in-progress: false
+
+jobs:
+  terbit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: contracts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: contracts/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - name: Terbit
+        env:
+          ETH_KUNCI: ${{ secrets.GAS_WALLET_PRIVATE_KEY }}
+          ETHERSCAN_API_KEY: ${{ secrets.ETHERSCAN_API_KEY }}
+          MODE: ${{ inputs.mode }}
+        run: node scripts/terbit-lelang.mjs
