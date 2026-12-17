@@ -82,14 +82,23 @@ async function basescan({ chainId, address, input, versi, id, args, kunci, log }
   return false;
 }
 
-export async function verifikasiKontrak({ address, txDeploy, nama, chainId = 8453, rpcUrl = 'https://mainnet.base.org', kunci = process.env.ETHERSCAN_API_KEY ?? '', log = console.log }) {
-  const art = JSON.parse(readFileSync(new URL(`${nama}.json`, OUT), 'utf8'));
-  const input = JSON.parse(readFileSync(new URL('_verify-input.json', OUT), 'utf8'));
-  const solc = JSON.parse(readFileSync(new URL('_solc.json', OUT), 'utf8'));
+/**
+ * `out`: folder artefak (bawaan contracts/out/). `kodeInit`: untuk kontrak yang diterbitkan lewat pabrik CREATE2 — transaksinya
+ * menuju pabrik, jadi argumen konstruktor diambil dari kode-init itu (yang alamatnya sudah diperiksa penerbit).
+ */
+export async function verifikasiKontrak({ address, txDeploy, nama, chainId = 8453, rpcUrl = 'https://mainnet.base.org', kunci = process.env.ETHERSCAN_API_KEY ?? '', log = console.log, out = OUT, kodeInit = null }) {
+  const art = JSON.parse(readFileSync(new URL(`${nama}.json`, out), 'utf8'));
+  const input = JSON.parse(readFileSync(new URL('_verify-input.json', out), 'utf8'));
+  const solc = JSON.parse(readFileSync(new URL('_solc.json', out), 'utf8'));
+  // hanya berkas sumber kontrak ini (dari metadatanya), bukan semua yang ikut dikompilasi
+  if (Array.isArray(art.sumber)) input.sources = Object.fromEntries(art.sumber.map((p) => [p, input.sources[p]]));
   const id = `${art.source}:${art.contractName}`;
   const [tx, rc] = await Promise.all([rpc(rpcUrl, 'eth_getTransactionByHash', [txDeploy]), rpc(rpcUrl, 'eth_getTransactionReceipt', [txDeploy])]);
-  if (!tx || !rc || String(rc.contractAddress).toLowerCase() !== String(address).toLowerCase()) throw new Error('transaksi deploy tidak cocok dengan alamat kontrak');
-  const args = argumenKonstruktor(tx.input, art.bytecode);
+  if (!tx || !rc || rc.status !== '0x1') throw new Error('transaksi deploy tidak ditemukan atau gagal');
+  if (kodeInit) {
+    if (!String(tx.input).toLowerCase().endsWith(String(kodeInit).toLowerCase().slice(2))) throw new Error('transaksi deploy tidak memuat kode-init ini');
+  } else if (String(rc.contractAddress).toLowerCase() !== String(address).toLowerCase()) throw new Error('transaksi deploy tidak cocok dengan alamat kontrak');
+  const args = argumenKonstruktor(kodeInit ?? tx.input, art.bytecode);
   if (args === null) throw new Error('bytecode hasil kompilasi berbeda dengan yang dideploy (sumber/pengaturan berubah sejak deploy) — tidak dikirim');
   const hasil = { basescan: false, sourcify: false, at: new Date().toISOString() };
   const aman = (e) => String(e?.message ?? e).split(kunci || '\u0000').join('***').slice(0, 200);
