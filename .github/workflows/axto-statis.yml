@@ -1,6 +1,7 @@
 name: axto.io static site
 
-# Builds the static museum (ops/statis/museum.mjs) and publishes it to Cloudflare Pages. Rebuilt every 6 hours.
+# Builds the static museum (ops/statis/museum.mjs) and publishes it to Cloudflare Pages, then its twin axto.my.id
+# (ops/statis/kembar.mjs). Rebuilt every 6 hours.
 on:
   push:
     branches: [ccr-9ef9a045-gmv4m2]
@@ -110,4 +111,59 @@ jobs:
         run: node ops/statis/peta-cek.mjs
       - name: Domains
         if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.domain == 'ya')
+        run: node ops/statis/pages.mjs domain
+
+      # axto.my.id — the second home, twin of axto.io (owner, 16 Dec 2026): the same build with its own domain in the text
+      # and SEO (ops/statis/kembar.mjs), its own Pages project so it stays up when axto.io is not, and the same private
+      # bucket, so whatever is entered on one shows on both
+      - name: Twin build (axto.my.id)
+        id: kembar
+        env:
+          HASH_INDUK: ${{ steps.bangun.outputs.hash }}
+        run: node ops/statis/kembar.mjs dist-museum dist-kembar axto.my.id
+      - name: Twin structured data check
+        run: node ops/statis/skema.mjs dist-kembar
+      - name: Twin Pages project
+        env:
+          PAGES_PROYEK: axto-my-id
+          PAGES_ZONA: axto.my.id
+          PAGES_R2: ANGGOTA=axto-portal
+        run: node ops/statis/pages.mjs proyek
+      - name: Twin already published?
+        id: kembar_sama
+        env:
+          PAGES_PROYEK: axto-my-id
+          PAGES_ZONA: axto.my.id
+          PAGES_R2: ANGGOTA=axto-portal
+        run: node ops/statis/pages.mjs sama "${{ steps.kembar.outputs.hash }}"
+      - name: Twin marketplace key
+        if: steps.kembar_sama.outputs.sama != 'ya'
+        continue-on-error: true
+        env:
+          OPENSEA_API_KEY: ${{ secrets.OPENSEA_API_KEY }}
+        run: |
+          if [ -z "$OPENSEA_API_KEY" ]; then echo "not set"; exit 0; fi
+          printf '%s' "$OPENSEA_API_KEY" | npx --yes wrangler@4.156.1 pages secret put OPENSEA_API_KEY --project-name axto-my-id > /dev/null
+          echo "set"
+      - name: Twin publish
+        if: steps.kembar_sama.outputs.sama != 'ya'
+        run: |
+          for i in 1 2 3; do
+            npx --yes wrangler@4.156.1 pages deploy dist-kembar --project-name axto-my-id --branch main --commit-dirty=true --no-bundle \
+              --commit-message "statis:${{ steps.kembar.outputs.hash }}" && exit 0
+            sleep 20
+          done
+          exit 1
+      - name: Twin check
+        env:
+          PAGES_PROYEK: axto-my-id
+          PAGES_ZONA: axto.my.id
+          PAGES_R2: ANGGOTA=axto-portal
+        run: node ops/statis/pages.mjs cek
+      - name: Twin domain (axto.my.id)
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.domain == 'ya')
+        env:
+          PAGES_PROYEK: axto-my-id
+          PAGES_ZONA: axto.my.id
+          PAGES_R2: ANGGOTA=axto-portal
         run: node ops/statis/pages.mjs domain
