@@ -28,7 +28,12 @@ test('the mobile menu is a grid of cards with a pinned header, and every link is
 
     assert.match(blok, /body\.menu-terbuka header\{position:fixed;top:0;left:0;right:0;z-index:90;/, 'the header stays at the top while the menu is open, above the concierge button');
     assert.match(blok, /body\.menu-terbuka #cb\{display:none\}/, 'the concierge button leaves the menu alone');
-    assert.match(blok, /body\.menu-terbuka header nav\{display:grid;grid-template-columns:repeat\(auto-fit,minmax\(min\(132px,100%\),1fr\)\)/, 'the links form a grid: two columns on a phone, more when there is room');
+    // a fixed number of columns (owner, 17 Dec 2026: the menus of axto.io and axto.my.id must look the same), so a browser
+    // zoom saved for one site never turns two columns into three
+    assert.match(blok, /body\.menu-terbuka header nav\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/, 'the links form a grid: two columns on a phone');
+    assert.match(blok, /body\.menu-terbuka header nav \.jaringan\{display:grid;[^}]*grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/, 'four network cards a row on a phone');
+    assert.match(css, /@media\(min-width:600px\) and \(max-width:820px\)\{body\.menu-terbuka header nav\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)\}body\.menu-terbuka header nav \.jaringan\{grid-template-columns:repeat\(6,minmax\(0,1fr\)\)\}\}/, 'three columns and six network cards a row on a wider screen');
+    assert.doesNotMatch(css, /grid-template-columns:repeat\(auto-fi(t|ll),minmax\((min\(132px,100%\)|72px),1fr\)\)/, 'no zoom-dependent column count is left in the menu');
     assert.match(blok, /align-content:center;align-content:safe center/, 'centred when it fits, scrolling from the top when it does not');
     assert.match(blok, /body\.menu-terbuka header nav a\{display:flex;[^}]*min-height:clamp\(52px,8vh,72px\)[^}]*border-radius:16px/, 'each link is a card');
     assert.match(blok, /nav a\.masuk-link\{grid-column:1\/-1;/, 'the sign-in button takes the whole row');

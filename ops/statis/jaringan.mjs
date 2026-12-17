@@ -33,13 +33,13 @@ export async function periksaJaringan(opsi = {}) {
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 /**
- * The cards of the network. `situs` is this site's own domain (marked as the current one), `aktif` the answer of
+ * The cards of the network. `situs` is this site's own domain — a home or a branch — marked as the current one; `aktif` the answer of
  * periksaJaringan, `L(id, en)` the page's language.
  */
 export function kartuJaringan({ situs = INDUK[0], aktif = {}, L = (id) => id } = {}) {
   const induk = INDUK.map((d) => `<a class="j-induk" href="https://${esc(d)}/"${d === situs ? ' aria-current="page"' : ''}>${esc(d)}</a>`).join('');
   const cabang = CABANG.map((d) => (aktif[d]
-    ? `<a href="https://${esc(d)}/" rel="noopener">${esc(d.replace(/\.my\.id$/, ''))}<small>.my.id</small></a>`
+    ? `<a href="https://${esc(d)}/"${d === situs ? ' aria-current="page"' : ' rel="noopener"'}>${esc(d.replace(/\.my\.id$/, ''))}<small>.my.id</small></a>`
     : `<span class="persiapan" title="${esc(L('dalam persiapan', 'in preparation'))}">${esc(d.replace(/\.my\.id$/, ''))}<small>.my.id</small></span>`)).join('');
   return `<div class="jaringan" aria-label="${esc(L('Jaringan AXTO', 'AXTO network'))}"><b>${esc(L('Dua situs induk, isi sama', 'Two homes, one museum'))}</b>${induk}<b>${esc(L('Situs cabang', 'Branch websites'))}</b>${cabang}</div>`;
 }
@@ -50,7 +50,7 @@ export function barisJaringan({ situs = INDUK[0], aktif = {}, L = (id) => id } =
   const hidupSaja = CABANG.filter((d) => aktif[d]);
   const persiapan = CABANG.filter((d) => !aktif[d]);
   const cabang = [
-    ...hidupSaja.map((d) => `<a href="https://${esc(d)}/" rel="noopener">${esc(d)}</a>`),
+    ...hidupSaja.map((d) => (d === situs ? `<b>${esc(d)}</b>` : `<a href="https://${esc(d)}/" rel="noopener">${esc(d)}</a>`)),
     ...(persiapan.length ? [`<span class="persiapan">${esc(persiapan.join(' · '))} — ${esc(L('dalam persiapan', 'in preparation'))}</span>`] : []),
   ].join(' · ');
   return `<p class="induk">${esc(L('Dua situs induk, isi sama', 'Two homes, one museum'))}: ${induk}</p><p class="induk">${esc(L('Situs cabang', 'Branch websites'))}: ${cabang}</p>`;

@@ -1,0 +1,112 @@
+name: AXTO branch websites
+
+# The 15 branch websites of the AXTO network (.my.id) — owner, 17 Dec 2026: „link domain cabang aktifin, biar sekali klik
+# langsung ke link partner“. ops/cabang/bangun.mjs builds each one as plain static files; each domain has its own free
+# Cloudflare Pages project (no functions, no quota) on the new axto account, and its zone is pointed at it. Once a site
+# answers, the network menu of axto.io and axto.my.id links its card (ops/statis/jaringan.mjs), so the museum is rebuilt
+# at the end.
+on:
+  push:
+    branches: [ccr-9ef9a045-gmv4m2]
+    paths: ['ops/cabang/**', 'ops/statis/jaringan.mjs', 'ops/statis/lambang.mjs', 'contracts/terbit/**', 'ops/statis/kas.json', '.github/workflows/cabang.yml']
+  workflow_dispatch:
+    inputs:
+      domain:
+        description: 'Point every branch domain at its Pages project (ya/tidak)'
+        default: 'ya'
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: cabang
+  cancel-in-progress: false
+
+jobs:
+  cabang:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+      CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      # owner, 8 Dec 2026: axto and coinaxto both use CLOUDFLARE_* (the new axto account); never the old account
+      - name: New Cloudflare account only
+        env:
+          LAMA: ${{ secrets.CF_LAMA_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$CLOUDFLARE_API_KEY" ] || [ -z "$CLOUDFLARE_EMAIL" ]; then
+            echo "::error::CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_KEY and CLOUDFLARE_EMAIL must all be set (repository secrets)"; exit 1
+          fi
+          if [ -n "$LAMA" ] && [ "$CLOUDFLARE_ACCOUNT_ID" = "$LAMA" ]; then
+            echo "::error::CLOUDFLARE_ACCOUNT_ID is the old account — set it to the new axto account"; exit 1
+          fi
+          echo "Cloudflare: new axto account"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build tools
+        run: npm ci --prefix worker --no-audit --no-fund
+      - name: Build the branch websites
+        run: node ops/cabang/bangun.mjs dist-cabang
+      - name: Pages projects and publish
+        run: |
+          gagal=0
+          while read -r d p; do
+            echo "::group::$d → $p"
+            # the sitemap carries today's date: left out of the fingerprint, so an unchanged site is not published again
+            h=$(cd "dist-cabang/$d" && find . -type f ! -name sitemap.xml -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-16)
+            export PAGES_PROYEK="$p" PAGES_ZONA="$d" PAGES_WAJIB=/ PAGES_PERIKSA=/en/,/robots.txt,/sitemap.xml
+            if ! node ops/statis/pages.mjs proyek; then gagal=1; echo "::endgroup::"; continue; fi
+            sama=$(GITHUB_OUTPUT= node ops/statis/pages.mjs sama "$h" | tail -n 1)
+            echo "$sama"
+            if ! printf '%s' "$sama" | grep -q 'sama, deploy dilewati'; then
+              ok=0
+              for i in 1 2 3; do
+                npx --yes wrangler@4.156.1 pages deploy "dist-cabang/$d" --project-name "$p" --branch main --commit-dirty=true --no-bundle \
+                  --commit-message "statis:$h" && { ok=1; break; }
+                sleep 15
+              done
+              [ "$ok" = 1 ] || { echo "::error::$d tidak terbit"; gagal=1; }
+            fi
+            # a brand-new pages.dev address can take a minute to answer: only a warning here, the Domains step waits for it
+            node ops/statis/pages.mjs cek || echo "::warning::$d belum melayani di pages.dev (dicek lagi sebelum domain dipindah)"
+            echo "::endgroup::"
+          done < <(node ops/cabang/bangun.mjs --daftar)
+          exit $gagal
+      - name: Domains
+        if: github.event_name == 'push' || inputs.domain == 'ya'
+        run: |
+          mkdir -p log-domain
+          pids=()
+          while read -r d p; do
+            # idempotent: tried again while the new pages.dev address or the certificate is still on its way
+            ( export PAGES_PROYEK="$p" PAGES_ZONA="$d" PAGES_WAJIB=/ PAGES_PERIKSA=/en/
+              for i in 1 2 3; do node ops/statis/pages.mjs domain && exit 0; echo "— percobaan $i belum berhasil, ulang 60 dtk lagi"; sleep 60; done
+              exit 1 ) > "log-domain/$d.log" 2>&1 &
+            pids+=("$!:$d")
+            sleep 3
+          done < <(node ops/cabang/bangun.mjs --daftar)
+          gagal=0
+          for x in "${pids[@]}"; do
+            pid="${x%%:*}"; d="${x#*:}"
+            if wait "$pid"; then hasil=hidup; else hasil=GAGAL; gagal=1; fi
+            echo "::group::$d — $hasil"; cat "log-domain/$d.log"; echo "::endgroup::"
+          done
+          exit $gagal
+      - name: Live check
+        if: always()
+        run: |
+          for d in $(node ops/cabang/bangun.mjs --daftar | cut -d' ' -f1); do
+            printf '%-20s %s\n' "$d" "$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "https://$d/")"
+          done
+      # the network menu of axto.io and axto.my.id links every branch website that answers (ops/statis/jaringan.mjs)
+      - name: Rebuild the museum menus
+        if: '!cancelled()'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/axto-statis.yml/dispatches" -f ref="${{ github.ref_name }}" -f "inputs[domain]=tidak"
