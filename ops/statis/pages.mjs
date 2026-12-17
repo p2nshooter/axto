@@ -64,9 +64,10 @@ async function cekUrl(url, harap = 200, coba = 1) {
 // portal member & admin axto.io (/api/akun/*): satu bucket R2 privat di akun yang sama (paket gratis), binding ANGGOTA
 const R2_PORTAL = PROYEK === 'axto-io' ? (process.env.PAGES_R2 ?? 'ANGGOTA=axto-portal') : (process.env.PAGES_R2 ?? '');
 const ikatanR2 = () => Object.fromEntries(R2_PORTAL.split(',').filter(Boolean).map((x) => x.split('=')).map(([b, n]) => [b, { name: n }]));
-function konfig() {
-  // museum statis: tanpa variabel; ASAL lama (akun lama) dihapus dari proyek; hanya bucket portal yang terikat
-  const c = { compatibility_date: '2025-09-01', fail_open: true, env_vars: { ASAL: null }, r2_buckets: ikatanR2() };
+function konfig(buat = false) {
+  // museum statis: tanpa variabel; ASAL lama (akun lama) dihapus dari proyek; hanya bucket portal yang terikat.
+  // Proyek baru (kembaran axto.my.id) dibuat tanpa penghapusan variabel — tidak ada yang perlu dihapus.
+  const c = { compatibility_date: '2025-09-01', fail_open: true, ...(buat ? {} : { env_vars: { ASAL: null } }), r2_buckets: ikatanR2() };
   return { production: c, preview: c };
 }
 async function bucketPortal() {
@@ -82,7 +83,7 @@ async function proyek() {
   await bucketPortal();
   let g = await baru(`/accounts/${BARU.acc}/pages/projects/${PROYEK}`);
   if (!g.success) {
-    const c = await baru(`/accounts/${BARU.acc}/pages/projects`, { method: 'POST', body: JSON.stringify({ name: PROYEK, production_branch: 'main', deployment_configs: konfig() }) });
+    const c = await baru(`/accounts/${BARU.acc}/pages/projects`, { method: 'POST', body: JSON.stringify({ name: PROYEK, production_branch: 'main', deployment_configs: konfig(true) }) });
     console.log(`buat proyek Pages ${PROYEK}: ${c.success ? 'ok' : `GAGAL ${c.http} ${galat(c)}`}`);
     if (!c.success) throw new Error('proyek Pages tidak bisa dibuat');
   } else {
