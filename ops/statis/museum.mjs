@@ -383,7 +383,11 @@ await paralel(KONTRAK, 3, async (k) => {
     console.log(`contract ${k.key}: "${str(nama)}" ${str(simbol)} · token 1 ${awal ? 'on chain' : 'MISSING'} · token ${k.karya} ${akhir ? 'on chain' : 'MISSING'} · metadata ${alamatData === `${SITUS}/api/token/${k.key}/1` ? 'from this site' : 'from elsewhere'}`);
   } catch (e) { console.log(`::warning::contract ${k.key}: ${String(e.message).slice(0, 100)}`); }
 });
-const hasil = await bangun({ katalog, gen: daftar(), GALERI, KELUAR, SITUS, tulisBerkas, meta, harga, CSS, pasar, mushaf, kitabHadits, atelier, salon, kontrak });
+// the AXTO network on every page: a branch website is linked once it answers (ops/statis/jaringan.mjs)
+const { periksaJaringan } = await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'jaringan.mjs')).href);
+const jaringan = process.env.JARINGAN_LEWATI ? {} : await periksaJaringan();
+console.log(`network: ${Object.values(jaringan).filter(Boolean).length} of ${Object.keys(jaringan).length} branch websites live`);
+const hasil = await bangun({ katalog, gen: daftar(), GALERI, KELUAR, SITUS, tulisBerkas, meta, harga, CSS, pasar, mushaf, kitabHadits, atelier, salon, kontrak, jaringan });
 // the museum emblem: the round badge in the sizes the pages use, the favicon and the app icons
 try {
   const { buatIkon } = await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'lambang.mjs')).href);
