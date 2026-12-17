@@ -1,0 +1,69 @@
+name: axto NFT contracts
+
+# Owner, 17 Dec 2026: deploy every axto NFT contract now (galleries, NFT Partner, the ten NFT sites). Runs only by hand.
+#  - simulasi (default): compile, test, open the seal, test the sealed code, estimate gas and check the gas wallet's
+#    balance. Nothing is sent.
+#  - terbit: deploy in order with the gas wallet, check every contract, verify its code. What is already deployed
+#    (contracts/terbit/nft.json) is not deployed again.
+# Logs show only contract addresses and test counts: wallet addresses, transaction hashes and sealed code are never printed.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: simulasi atau terbit
+        type: choice
+        options: [simulasi, terbit]
+        default: simulasi
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nft-terbit
+  cancel-in-progress: false
+
+jobs:
+  terbit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: contracts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: contracts/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - name: Buka segel
+        env:
+          ETH_KUNCI: ${{ secrets.GAS_WALLET_PRIVATE_KEY }}
+          MODE: siapkan
+        run: node scripts/terbit-nft.mjs
+      - name: Uji kode tersegel
+        working-directory: contracts/.rahasia/kontrak-kas-v3
+        run: |
+          node scripts/compile.mjs > ../kompilasi.log 2>&1 || { echo "kompilasi kode tersegel gagal"; exit 1; }
+          hasil=0
+          node --test test/*.test.mjs > ../uji.log 2>&1 || hasil=$?
+          grep -E '^# (tests|pass|fail)' ../uji.log
+          exit $hasil
+      - name: Terbit
+        env:
+          ETH_KUNCI: ${{ secrets.GAS_WALLET_PRIVATE_KEY }}
+          ETHERSCAN_API_KEY: ${{ secrets.ETHERSCAN_API_KEY }}
+          MODE: ${{ inputs.mode }}
+        run: node scripts/terbit-nft.mjs
+      - name: Simpan alamat kontrak
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: terbit-nft
+          path: contracts/out/terbit-nft.json
+          if-no-files-found: ignore
+      - name: Bersihkan
+        if: always()
+        run: rm -rf .rahasia

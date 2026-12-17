@@ -15,7 +15,7 @@ const input = {
   settings: {
     optimizer: { enabled: true, runs: 200 },
     evmVersion: 'paris',
-    outputSelection: { '*': { '*': ['abi', 'evm.bytecode.object', 'evm.deployedBytecode.object'] } },
+    outputSelection: { '*': { '*': ['abi', 'evm.bytecode.object', 'evm.deployedBytecode.object', 'metadata'] } },
   },
 };
 
@@ -36,7 +36,8 @@ let n = 0;
 for (const [file, contracts] of Object.entries(out.contracts)) {
   for (const [name, c] of Object.entries(contracts)) {
     if (!c.evm.bytecode.object) continue;
-    writeFileSync(join(ROOT, 'out', `${name}.json`), JSON.stringify({ contractName: name, source: file, abi: c.abi, bytecode: `0x${c.evm.bytecode.object}` }));
+    // metadata: the exact source files of this contract, so its verification sends only those (not every file compiled here)
+    writeFileSync(join(ROOT, 'out', `${name}.json`), JSON.stringify({ contractName: name, source: file, abi: c.abi, bytecode: `0x${c.evm.bytecode.object}`, sumber: Object.keys(JSON.parse(c.metadata).sources) }));
     n += 1;
     console.log(`${name}: ${c.evm.deployedBytecode.object.length / 2} B`);
   }
