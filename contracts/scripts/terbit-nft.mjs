@@ -47,6 +47,8 @@ const topeng = (s) => { if (process.env.GITHUB_ACTIONS && s) console.log(`::add-
 const log = (m) => console.log(bersih(m));
 const umum = (a) => { publik.add(String(a).toLowerCase()); return a; };
 const art = (n, out = new URL('../out/', import.meta.url)) => JSON.parse(readFileSync(new URL(`${n}.json`, out), 'utf8'));
+// gas for one more recognised collection in an aula constructor: measured 69,675 on Base (17 Dec 2026), rounded up
+const SATU_SAUDARA = 90_000n;
 
 /** koleksi axto.io yang sudah ada (ERC-721, publik): dihitung untuk batas beli di situs NFT */
 function koleksiAxto() {
@@ -215,12 +217,13 @@ async function main() {
     if (catatan.aula[s.situs]) continue;
     const lain = [...koleksi, ...Object.values(galeri), ...k.mitra.map((m) => m.alamat), ...k.aula.situs.filter((x) => x.situs !== s.situs).map((x) => aula[x.situs])];
     const t = s.identitas;
-    const tx = await buat(aulaArt, {
+    const aturan = {
       nama: t.nama, simbol: s.simbol, situs: s.situs, axto: AXTO, pemilik: k.aula.pemilik, penerimaRoyalti: k.aula.royalti,
       hargaDasar: k.aula.hargaDasar, dibuka: s.dibuka, koleksiAwal: lain, penerima: k.aula.penerima, bagian: k.aula.bagian,
       namaAula: t.namaAula, warnaAula: t.warnaAula, gaya: t.gaya, nada: t.nada,
-    });
-    if (rencana('aula', s.situs, tx, aula[s.situs]) !== ethers.getCreateAddress({ from: dompet.address, nonce: nonce - 1 })) throw new Error('urutan nonce aula kacau');
+    };
+    if (rencana('aula', s.situs, await buat(aulaArt, aturan), aula[s.situs]) !== ethers.getCreateAddress({ from: dompet.address, nonce: nonce - 1 })) throw new Error('urutan nonce aula kacau');
+    langkah[langkah.length - 1].aturan = aturan;
   }
 
   // ── perkiraan biaya ──
@@ -228,9 +231,20 @@ async function main() {
   const maxFee = (fee.maxFeePerGas ?? fee.gasPrice ?? 0n) * 2n;
   const prioritas = fee.maxPriorityFeePerGas ?? 1_000_000n;
   let total = 0n;
+  // a node dry-runs every step from the wallet's nonce of today, so in that dry run each later aula is created at the
+  // address of the step at today's nonce. When that address is one of its sibling aula, the constructor rightly refuses
+  // to list itself (17 Dec 2026: PengaturanTidakSah). The dry run then leaves that one sibling out and adds its cost back.
+  const nonceKini = await provider.getTransactionCount(dompet.address, 'pending');
+  const lahirUji = ethers.getCreateAddress({ from: dompet.address, nonce: nonceKini });
   for (const l of langkah) {
     // galeri dan aula diperkirakan sebelum Kas/kontrak lain ada: konstruktornya hanya menyimpan alamat, jadi hasilnya sama
-    l.gas = (await provider.estimateGas({ ...l.tx, from: dompet.address })) * 12n / 10n;
+    let uji = l.tx;
+    let tambah = 0n;
+    if (l.aturan && l.nonce !== nonceKini && l.aturan.koleksiAwal.includes(lahirUji)) {
+      uji = await buat(aulaArt, { ...l.aturan, koleksiAwal: l.aturan.koleksiAwal.filter((a) => a !== lahirUji) });
+      tambah = SATU_SAUDARA;
+    }
+    l.gas = ((await provider.estimateGas({ ...uji, from: dompet.address })) + tambah) * 12n / 10n;
     l.l1 = await biayaL1(provider, l.tx.data);
     total += l.gas * maxFee + l.l1;
   }
