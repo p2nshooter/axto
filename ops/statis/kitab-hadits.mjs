@@ -100,7 +100,7 @@ export async function jilidHadits(AKAR) {
       const tr = [ada.id && 'Indonesia', ada.en && 'Inggris'].filter(Boolean).join(' & ');
       const trEn = [ada.id && 'Indonesian', ada.en && 'English'].filter(Boolean).join(' and ');
       out.push({
-        id, key: k.key, slug: satu ? SLUG[k.key] : `${SLUG[k.key]}-${j + 1}`, jilid: j + 1, dari: kelompok.length, romawi: ROMAWI[j],
+        id, key: k.key, koleksi: SLUG[k.key], slug: satu ? SLUG[k.key] : `${SLUG[k.key]}-${j + 1}`, jilid: j + 1, dari: kelompok.length, romawi: ROMAWI[j],
         kitab: [k.nameId, namaEn], ar: k.nameAr, jilidAr: satu ? '' : `الجزء ${URUT_AR[j]}`, penyusun: k.author,
         nama: [judId, jud], i0, i1, n0, n1, jumlah: isi.length, nums, bab: babIsi, bahasa: ada, suasana: sx,
         desk: [
