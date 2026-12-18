@@ -30,6 +30,7 @@ test('withdrawn works get a plain, unindexed page; works on view keep theirs', a
     assert.match(baca('en/works/flagship-odyssey/21/index.html'), /Being Renewed/);
     assert.match(baca('works/flagship-odyssey/5/index.html'), /Sedang Diperbarui/);
     assert.match(baca('works/cosmos/46/index.html'), /Sedang Diperbarui/);
+    for (const id of [44, 48]) assert.match(baca(`works/cosmos/${id}/index.html`), /Sedang Diperbarui/, `cosmos #${id}`);
 
     assert.doesNotMatch(baca('works/cosmos/45/index.html'), /Sedang Diperbarui/);
     assert.match(baca('works/flagship-odyssey/1/index.html'), /Work 1/);
@@ -38,6 +39,7 @@ test('withdrawn works get a plain, unindexed page; works on view keep theirs', a
     const peta = baca('sitemap.xml');
     assert.ok(peta.includes('works/flagship-odyssey/1/'));
     assert.ok(!peta.includes('works/flagship-odyssey/21/') && !peta.includes('works/cosmos/46/'), 'placeholders stay out of the sitemap');
+    assert.ok(!peta.includes('works/cosmos/44/') && !peta.includes('works/cosmos/48/'), 'the audit additions stay out of the sitemap too');
   } finally {
     rmSync(KELUAR, { recursive: true, force: true });
   }
