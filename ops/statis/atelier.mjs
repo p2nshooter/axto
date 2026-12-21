@@ -1,10 +1,11 @@
 /**
- * The Founder's Atelier: the founder's own works (crayon album and portrait series), each a single page with a deep-zoom
- * viewer. Sources live in mahakarya/atelier/ (krayon/ and potret/<gallery>/), and every picture is enlarged twice
+ * The Founder's Atelier: the founder's own works (crayon album, portrait series and photo albums), each a single page with a
+ * deep-zoom viewer. Sources live in mahakarya/atelier/ (krayon/, potret/<gallery>/, and <slug>/ for every other <slug>.json:
+ * the founder's photographs, a video work being <berkas>.mp4 with its poster <berkas>.jpg), and every picture is enlarged twice
  * (Lanczos 3 + gentle sharpening) so it stays crisp under zoom. Finished pictures are kept in the build cache, so later runs only copy them.
  */
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
@@ -22,12 +23,18 @@ export async function siapkanAtelier({ AKAR, KELUAR, SIMPAN, tulisBerkas }) {
   const DIR = join(AKAR, 'mahakarya', 'atelier');
   const krayon = JSON.parse(readFileSync(join(DIR, 'krayon.json'), 'utf8'));
   const potret = JSON.parse(readFileSync(join(DIR, 'potret.json'), 'utf8'));
+  // every other album file is one gallery (listed right after the crayon album: the founder's own camera work) of the founder's photographs (and videos): mahakarya/atelier/<slug>.json + <slug>/
+  const foto = readdirSync(DIR).filter((f) => f.endsWith('.json') && f !== 'krayon.json' && f !== 'potret.json').sort()
+    .map((f) => JSON.parse(readFileSync(join(DIR, f), 'utf8')));
   const CACHE = join(SIMPAN, 'atelier');
   mkdirSync(CACHE, { recursive: true });
 
   const galeri = [
     { slug: krayon.slug, nama: krayon.nama, desk: krayon.desk, harga: krayon.harga, supply: krayon.supply, jenis: 'krayon',
       karya: krayon.karya.map((k, n) => ({ n: n + 1, judul: k.judul, narasi: k.narasi, catatan: null, sumber: { berkas: join(DIR, 'krayon', `${k.berkas}.jpg`) } })) },
+    ...foto.map((g) => ({ slug: g.slug, nama: g.nama, desk: g.desk, harga: g.harga, supply: g.supply, jenis: 'foto',
+      karya: g.karya.map((k, n) => ({ n: n + 1, judul: k.judul, narasi: k.narasi, catatan: null, durasi: k.video ? k.durasi : undefined, resolusi: k.video ? k.resolusi : undefined,
+        sumber: { berkas: join(DIR, g.slug, `${k.berkas}.jpg`), video: k.video ? join(DIR, g.slug, `${k.berkas}.mp4`) : null } })) })),
     ...potret.galeri.map((g) => ({ slug: g.slug, nama: g.nama, desk: g.desk, harga: g.harga ?? potret.harga, supply: g.supply ?? potret.supply, jenis: 'potret',
       karya: g.karya.map((k, n) => ({ n: n + 1, judul: k.judul, narasi: k.narasi, catatan: k.catatan, sumber: { berkas: join(DIR, 'potret', g.slug, `${k.berkas}.webp`) } })) })),
   ];
@@ -55,6 +62,8 @@ export async function siapkanAtelier({ AKAR, KELUAR, SIMPAN, tulisBerkas }) {
       tulisBerkas(`${dasar}-s.webp`, readFileSync(cs));
       tulisBerkas(`${dasar}-k.webp`, readFileSync(ck));
       Object.assign(k, { besar: `/${dasar}.webp`, sedang: `/${dasar}-s.webp`, kecil: `/${dasar}-k.webp`, lebar, tinggi });
+      // a video work: the film itself as it was filmed (no re-encoding), its picture being the poster above
+      if (k.sumber.video) { tulisBerkas(`${dasar}.mp4`, readFileSync(k.sumber.video)); k.video = `/${dasar}.mp4`; }
     } catch (e) {
       gagal += 1;
       console.log(`::warning::atelier ${g.slug} #${k.n}: ${String(e?.message || e).slice(0, 80)}`);
