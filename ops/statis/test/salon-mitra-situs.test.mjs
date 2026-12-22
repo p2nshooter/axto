@@ -107,7 +107,9 @@ test('the NFT Partner gallery: menu, four slots, own contracts, no purchase box,
     assert.doesNotMatch(galeri, />Partner III<\/h3>|"Partner I"/);
     const k41 = baca('salon/nft-partner/41/index.html');
     assert.ok(k41.includes(SLOT_MITRA[0].kontrak) || k41.includes(SLOT_MITRA[0].kontrak.slice(0, 6)), 'the work page names its contract');
-    assert.match(k41, /Disiapkan/);
+    assert.match(k41, /Kontrak sudah terbit di Base/);
+    assert.ok(k41.includes(`https://basescan.org/address/${SLOT_MITRA[0].kontrak}`), 'the deployed contract links to BaseScan');
+    assert.doesNotMatch(k41, /Disiapkan/);
     assert.match(k41, /Cetak di atas kanvas lukis/);
     assert.match(baca('en/salon/nft-partner/44/index.html'), /Its own NFT certificate/);
     assert.doesNotMatch(k41, /oil on canvas<\/b><\/div>.*Medium|>Medium</);
