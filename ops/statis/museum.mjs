@@ -238,6 +238,14 @@ cpSync(join(AKAR, 'ops', 'statis', 'aktivasi', 'index.html'), join(KELUAR, 'akti
   writeFileSync(join(KELUAR, 'aktivasi', 'kontrak.json'), JSON.stringify({ kas: nft.kas, kontrak: [...Object.entries(nft.galeri), ...Object.entries(nft.mitra).map(([n, a]) => [`NFT Partner ${n}`, a])] }));
 }
 await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'aktivasi-klien.mjs')], bundle: true, format: 'esm', platform: 'browser', minify: true, legalComments: 'none', outfile: join(KELUAR, 'aktivasi', 'aktivasi.js'), logLevel: 'warning' });
+{
+  // a visible version and a cache-busting script address, so a wallet browser that kept the old page loads the new one
+  const js = readFileSync(join(KELUAR, 'aktivasi', 'aktivasi.js'));
+  const hash = createHash('sha256').update(js).digest('hex').slice(0, 8);
+  const versi = `${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC · ${hash}`;
+  const f = join(KELUAR, 'aktivasi', 'index.html');
+  writeFileSync(f, readFileSync(f, 'utf8').replaceAll('__HASH__', hash).replaceAll('__VERSI__', versi));
+}
 await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'qr-klien.mjs')], bundle: true, format: 'iife', platform: 'browser', minify: true, legalComments: 'none', nodePaths: [join(AKAR, 'worker', 'node_modules')], outfile: join(KELUAR, 'qr.js'), logLevel: 'warning' });
 await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'klien.mjs')], bundle: true, format: 'esm', platform: 'browser', minify: true, legalComments: 'none', nodePaths: [join(AKAR, 'worker', 'node_modules')], outfile: join(KELUAR, 'axto.js'), logLevel: 'warning' });
 // token metadata, images and players of the on-chain collections: the only paths that run code (_routes.json)
