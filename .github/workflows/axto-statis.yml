@@ -128,6 +128,7 @@ jobs:
           PAGES_PROYEK: axto-my-id
           PAGES_ZONA: axto.my.id
           PAGES_R2: ANGGOTA=axto-portal
+          PAGES_SERVIS: CETAK=axto-cetak
         run: node ops/statis/pages.mjs proyek
       - name: Twin already published?
         id: kembar_sama

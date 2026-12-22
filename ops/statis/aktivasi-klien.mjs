@@ -7,10 +7,16 @@
  * The visitor connects any wallet; the page recognises which of the three it is and offers only that wallet's steps.
  * Every transaction is signed in the wallet itself. No key, seed or password is ever asked for or stored.
  */
-import { pilihDompet } from './dompet-klien.mjs';
+import { pilihDompet, APLIKASI } from './dompet-klien.mjs';
 import { BASE, RPC, baca, esc, pendek, tidur, rencana } from './aktivasi-inti.mjs';
 
 const $ = (s) => document.querySelector(s);
+/** The temporary one-wallet links (/aktivasi/owner/, /aktivasi/buyback/; owner, 22 Dec 2026: „pisahkan untuk sementara, klo
+ *  sudah di ttd hapus lg link2 ini“): the page serves that wallet only. null on the main /aktivasi/ page. */
+const SATU = document.body.dataset.peran || null;
+const NAMA = { OWNER: 'Owner', MUSEUM: 'Museum', BUYBACK: 'BuyBack' };
+/** the account to use among those the wallet shares: on a one-wallet link the wallet it is for, when shared */
+const pilih = (xs) => { const l = (xs || []).map((x) => String(x).toLowerCase()); return SATU && peran?.[SATU] && l.includes(peran[SATU]) ? peran[SATU] : l[0]; };
 
 let K = null; // { kas, kontrak: [[nama, alamat]] }
 let peran = null; // { OWNER, MUSEUM, BUYBACK } lower-case
@@ -29,11 +35,12 @@ function gambar(baris, izin) {
 <p>BuyBack: izin USDC ${ok(izin[0])} · izin WETH ${ok(izin[1])}</p>`;
   for (const p of ['OWNER', 'MUSEUM', 'BUYBACK']) {
     const el = $(`#peran-${p}`);
+    if (!el) continue;
     el.querySelector('.alamat').textContent = peran[p] ? pendek(peran[p]) : '…';
     el.querySelector('.sisa').textContent = langkah[p].length ? `${langkah[p].length} transaksi tersisa` : 'Selesai';
     el.classList.toggle('selesai', !langkah[p].length);
   }
-  const semua = !langkah.OWNER.length && !langkah.MUSEUM.length && !langkah.BUYBACK.length;
+  const semua = SATU ? !langkah[SATU].length : !langkah.OWNER.length && !langkah.MUSEUM.length && !langkah.BUYBACK.length;
   $('#selesai').hidden = !semua;
 }
 
@@ -62,8 +69,8 @@ let diawasi = false;
 function awasi() {
   if (diawasi) return;
   diawasi = true;
-  prov.on?.('accountsChanged', (a) => pakaiAkun(a?.[0]));
-  const cek = () => prov.request({ method: 'eth_accounts' }).then((a) => pakaiAkun(a?.[0])).catch(() => {});
+  prov.on?.('accountsChanged', (a) => pakaiAkun(pilih(a)));
+  const cek = () => prov.request({ method: 'eth_accounts' }).then((a) => pakaiAkun(pilih(a))).catch(() => {});
   document.addEventListener('visibilitychange', () => { if (!document.hidden) cek(); });
   setInterval(() => { if (!document.hidden) cek(); }, 3000);
 }
@@ -79,7 +86,7 @@ async function sambung(ganti = false) {
         pesan('Wallet ini tidak membuka pilihan akun dari halaman. Ganti akun aktif di aplikasi wallet (ketuk nama akun di bagian atas), lalu kembali ke sini. Halaman ini membaca akun baru dengan sendirinya.');
       }
     }
-    const [a] = await prov.request({ method: 'eth_requestAccounts' });
+    const a = pilih(await prov.request({ method: 'eth_requestAccounts' }));
     await keBase();
     awasi();
     akun = null;
@@ -91,7 +98,25 @@ async function sambung(ganti = false) {
 
 const GANTI = '<p><button type="button" id="ganti" class="tombol kedua">Ganti wallet / akun</button></p><p class="redup">Belum tersambung sebagai wallet yang dimaksud? Di aplikasi wallet, ketuk nama akun di bagian atas, pilih akun Owner atau BuyBack, lalu kembali ke halaman ini. Status di sini ikut berganti dengan sendirinya. Kalau akun itu tidak ada di aplikasi wallet ini, buka halaman ini dari aplikasi wallet yang menyimpannya.</p>';
 
+/** links that open this page in another wallet app, for a wallet kept in an app other than the one in use */
+const bukaDiAplikasi = () => `<p class="kecil">Buka link ini di aplikasi wallet lain:</p><p class="aplikasi">${APLIKASI.map((x) => `<a class="tombol kedua" href="${esc(x.buka(location.href))}" rel="noopener">${esc(x.n)}</a>`).join(' ')} <button type="button" id="salin" class="tombol kedua">Salin link</button></p>`;
+
+function tampilkanSatu(el) {
+  const nama = NAMA[SATU], tujuan = peran[SATU], n = langkah[SATU].length;
+  if (akun !== tujuan) {
+    const lain = Object.keys(peran).find((k) => peran[k] === akun);
+    el.innerHTML = `<p class="belum">Akun yang tersambung <code>${esc(pendek(akun))}</code>${lain ? ` adalah wallet ${NAMA[lain]}` : ''}, bukan wallet ${nama} <code>${esc(pendek(tujuan))}</code>.</p><ol class="kecil"><li>Ganti akun aktif di aplikasi wallet ke <code>${esc(pendek(tujuan))}</code>, lalu kembali ke halaman ini. Halaman membaca akun baru dengan sendirinya. Atau tekan <b>Pilih akun lain</b>.</li><li>Jika akun itu tidak ada di aplikasi ini, wallet ${nama} tersimpan di aplikasi wallet lain: buka link ini di aplikasi itu.</li></ol><p><button type="button" id="ganti" class="tombol kedua">Pilih akun lain</button></p>${bukaDiAplikasi()}`;
+    $('#ganti').addEventListener('click', () => sambung(true));
+    $('#salin').addEventListener('click', () => navigator.clipboard?.writeText(location.href).then(() => pesan('Link disalin.'), () => pesan(location.href)));
+    return;
+  }
+  el.innerHTML = `<p>Wallet tersambung: <b>${nama}</b> <code>${esc(pendek(akun))}</code> <b class="ok">✓</b></p>${n ? `<ol>${langkah[SATU].map((l) => `<li>${esc(l.judul)}</li>`).join('')}</ol><button type="button" id="jalan" class="tombol">Setujui ${n} transaksi di wallet</button>` : '<p class="ok">Semua langkah wallet ini sudah selesai. Link sementara ini akan dihapus.</p>'}`;
+  $('#jalan')?.addEventListener('click', () => jalankan(SATU));
+}
+
 function tampilkanAkun() {
+  if (!peran || !akun) return;
+  if (SATU) return tampilkanSatu($('#akun'));
   const p = Object.keys(peran).find((k) => peran[k] === akun);
   const el = $('#akun');
   if (!p) {
@@ -142,4 +167,4 @@ async function jalankan(p) {
 
 $('#sambung').addEventListener('click', () => sambung(akun !== null));
 $('#gantiAwal')?.addEventListener('click', () => sambung(true));
-muat().catch(() => { $('#status').textContent = 'Status belum terbaca dari jaringan Base. Muat ulang halaman ini sebentar lagi.'; });
+muat().then(() => tampilkanAkun()).catch(() => { $('#status').textContent = 'Status belum terbaca dari jaringan Base. Muat ulang halaman ini sebentar lagi.'; });
