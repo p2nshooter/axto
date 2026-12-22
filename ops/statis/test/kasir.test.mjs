@@ -68,5 +68,5 @@ test('the Cashier config ships closed and lists no wallet of the business', () =
   const k = JSON.parse(readFileSync(new URL('../kas.json', import.meta.url), 'utf8'));
   assert.ok(k.kas === null || sahAlamat(k.kas));
   assert.ok(Array.isArray(k.galeri) && k.galeri.every((g) => sahAlamat(g.alamat) && Array.isArray(g.nama)));
-  assert.deepEqual(Object.keys(k).sort(), ['_', 'blok', 'galeri', 'kas']);
+  assert.deepEqual(Object.keys(k).sort(), ['_', 'aktif', 'blok', 'galeri', 'kas']);
 });

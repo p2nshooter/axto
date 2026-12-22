@@ -1,6 +1,40 @@
 {
-  "_": "Buyback Cashier: the Kas contract on Base (null until it is deployed), the block it was deployed in, and the galleries it serves as { alamat, nama: [id, en], kunci? }; the hall marked kunci \"salon\" is the AXTO Salon contract, so every Salon work shows its contract and token number. The member portal reads this from katalog.json.",
-  "kas": null,
-  "blok": 0,
-  "galeri": []
+  "_": "Buyback Cashier: the Kas contract on Base (null until it is deployed), the block it was deployed in, and the galleries it serves as { alamat, nama: [id, en], kunci? }; the hall marked kunci \"salon\" is the AXTO Salon contract, so every Salon work shows its contract and token number. The member portal reads this from katalog.json. \"aktif\" stays false until the owner has registered the galleries in the Kas and the BuyBack wallet has approved it; until then the contracts are shown but the Cashier stays closed.",
+  "kas": "0x28EF28D982acA563a1939d02ed66e3226B8a548C",
+  "blok": 71565793,
+  "galeri": [
+    {
+      "alamat": "0xCc9B884C1988684D708f60f86e1462FD74df9a12",
+      "nama": [
+        "Atelier AXTO",
+        "AXTO Atelier"
+      ],
+      "kunci": "atelier"
+    },
+    {
+      "alamat": "0x7fD47f67DD799765dCB64B2d5145968d90B98ebe",
+      "nama": [
+        "Salon AXTO",
+        "AXTO Salon"
+      ],
+      "kunci": "salon"
+    },
+    {
+      "alamat": "0x415557451a30D5B7eafAAd341a911F71e1d9f42f",
+      "nama": [
+        "Kitab Hadits AXTO",
+        "AXTO Hadith Books"
+      ],
+      "kunci": "hadits"
+    },
+    {
+      "alamat": "0x7c26b6cdE17cDd40d0086905B1c2443FE822F705",
+      "nama": [
+        "Instrumen Suci AXTO",
+        "AXTO Sacred Instruments"
+      ],
+      "kunci": "instrumen"
+    }
+  ],
+  "aktif": false
 }

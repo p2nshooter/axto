@@ -42,7 +42,7 @@ export const MANFAAT_UTAMA = Object.freeze([['Sertifikat NFT tersendiri', 'Its o
 
 // the gallery opens with the Kas and each contract live; until then: "prepared", no purchase
 export const DIBUKA = false;
-export const TERBIT = Object.freeze({ 1: false, 2: false, 3: false, 4: false });
+export const TERBIT = Object.freeze({ 1: true, 2: true, 3: true, 4: true }); // all four on Base since 17 Dec 2026
 
 // a title that only repeats a slot's name is not a title (owner, 16 Dec 2026: two works came out named "Partner I" and
 // "Partner III"): such a work takes its slot's own title, drawn from the theme the work was painted from
