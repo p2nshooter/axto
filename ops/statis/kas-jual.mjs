@@ -94,8 +94,71 @@ export async function hargaEth(daftar = RPC, ambil = fetch, { sekarang = Date.no
   }
 }
 
+/** Multicall3 (the same address on every chain, Base included) */
+export const MULTICALL = '0xcA11bde05977b3631167028862bE2a173976CA11';
+const SEL_AGREGAT = '82ad56cb', SEL_ADA = 'cf23e1d4';
+
+/** calldata of Multicall3.aggregate3: `ada(nomor)` on the hall contract for each number, failures allowed */
+export function dataAdaBanyak(galeri, daftar) {
+  let s = `${SEL_AGREGAT}${kata(32)}${kata(daftar.length)}`;
+  daftar.forEach((_, i) => { s += kata(daftar.length * 32 + i * 192); });
+  for (const n of daftar) s += `${kataAlamat(galeri)}${kata(1)}${kata(96)}${kata(36)}${SEL_ADA}${kata(n)}${'0'.repeat(56)}`;
+  return `0x${s}`;
+}
+
+/** the answers of aggregate3 as booleans (true: the token exists); null when the answer is malformed or a call failed */
+export function bacaAdaBanyak(hasil, jumlah) {
+  const d = String(hasil || '').replace(/^0x/, '');
+  const di = (b) => { const w = d.slice(b * 2, b * 2 + 64); if (w.length !== 64) throw new Error('pendek'); return BigInt(`0x${w}`); };
+  try {
+    const awal = Number(di(0));
+    if (Number(di(awal)) !== jumlah) return null;
+    const dasar = awal + 32, out = [];
+    for (let i = 0; i < jumlah; i += 1) {
+      const t = dasar + Number(di(dasar + i * 32));
+      const isi = t + Number(di(t + 32));
+      if (di(t) !== 1n || Number(di(isi)) < 32) return null;
+      out.push(di(isi + 32) === 1n);
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+/** which of the tokens `daftar` exist in the hall contract `galeri`: one eth_call through Multicall3, every node asked at once */
+export async function adaBanyak(galeri, daftar, ambil = fetch, { simpul = RPC, batasMs = 5000 } = {}) {
+  const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to: MULTICALL, data: dataAdaBanyak(galeri, daftar) }, 'latest'] });
+  const satu = async (u) => {
+    const r = await ambil(u, { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': 'axto-kas/1' }, body, signal: AbortSignal.timeout(batasMs) });
+    const out = bacaAdaBanyak((await r.json())?.result, daftar.length);
+    if (!out) throw new Error('jawaban tidak sah');
+    return out;
+  };
+  try { return await Promise.any(simpul.map(satu)); } catch { return null; }
+}
+
+/**
+ * The edition to quote of an edition work whose tokens are dasar + 1 … dasar + edisi: the lowest one not yet minted, so the
+ * minted editions always run 1, 2, 3, … without gaps (only the Kas mints, and only quoted numbers). At most two reads: every
+ * ⌈edisi / 100⌉-th edition first, then the stretch before the first free one. 0 when every edition exists; null when the chain
+ * cannot be read.
+ */
+export async function edisiBebas(galeri, dasar, edisi, baca = adaBanyak) {
+  const deret = (a, b) => Array.from({ length: Math.max(0, b - a + 1) }, (_, i) => a + i);
+  const pertama = async (eds) => { const a = await baca(galeri, eds.map((e) => dasar + e)); if (!a) return null; const i = a.findIndex((x) => !x); return i < 0 ? 0 : eds[i]; };
+  const langkah = Math.ceil(edisi / 100);
+  if (langkah === 1) return pertama(deret(1, edisi));
+  const titik = deret(0, Math.ceil(edisi / langkah) - 1).map((i) => 1 + i * langkah);
+  const bebas = await pertama(titik);
+  if (bebas == null || bebas === 1) return bebas;
+  const j = bebas === 0 ? titik.length : titik.indexOf(bebas);
+  return pertama(deret(titik[j - 1] + 1, bebas === 0 ? edisi : bebas));
+}
+
 const bersihKode = (k) => String(k || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 32);
-export const KARYA_KAS = /^salon\/[a-z0-9-]{2,40}\/\d{1,8}$/;
+/** Salon and Atelier works (hall/gallery/number), Hadith volumes (kitab-hadits/volume) and Instrument styles (instrumen-suci/instrument/style) */
+export const KARYA_KAS = /^(?:(?:salon|atelier)\/[a-z0-9-]{2,40}\/\d{1,8}|kitab-hadits\/[a-z0-9-]{2,60}|instrumen-suci\/[a-z]{2,20}\/\d{1,3})$/;
 
 // a few quotes per visitor per minute (one isolate's memory; the Kas itself refuses any misuse)
 const jatah = new Map();
@@ -118,8 +181,9 @@ async function daftarKas(env, origin) {
 const jawab = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'private, no-store' } });
 
 /**
- * POST /api/kas/kutipan { karya: 'salon/<hall>/<n>', pembeli: '0x…', mata: 'eth' | 'usdc', voucher?: 'KODE' }
- * → { ok, kas, kutipan: { pembeli, galeri, nomor, harga, eth, g, v, gift, batas, nonce }, tanda, dibayar }
+ * POST /api/kas/kutipan { karya: 'salon/<hall>/<n>' | 'atelier/<gallery>/<n>' | 'kitab-hadits/<volume>' | 'instrumen-suci/<instrument>/<style>',
+ *   pembeli: '0x…', mata: 'eth' | 'usdc', voucher?: 'KODE' }
+ * → { ok, kas, kutipan: { pembeli, galeri, nomor, harga, eth, g, v, gift, batas, nonce }, tanda, dibayar, edisi?, dari? }
  */
 export async function kutipanKas(request, env, alat = {}) {
   if (!boleh(request.headers.get('cf-connecting-ip') || 'x')) return jawab({ ok: false, alasan: 'terlalu-sering' }, 429);
@@ -133,8 +197,16 @@ export async function kutipanKas(request, env, alat = {}) {
   const daftar = await daftarKas(env, new URL(request.url).origin);
   const item = daftar?.karya?.[karya];
   if (!item || !sahAlamat(daftar.kas)) return jawab({ ok: false, alasan: 'karya' }, 404);
-  const [galeri, nomor, hargaUsd] = item;
+  const [galeri, nomorAwal, hargaUsd, edisi = 1] = item;
   if (!sahAlamat(galeri) || !(Number(hargaUsd) > 0)) return jawab({ ok: false, alasan: 'karya' }, 404);
+  // an edition work: its lowest edition not yet minted
+  let nomor = BigInt(nomorAwal), keEdisi = 0;
+  if (Number(edisi) > 1) {
+    keEdisi = await (alat.edisiBebas ?? edisiBebas)(galeri, Number(nomorAwal), Number(edisi));
+    if (keEdisi == null) return jawab({ ok: false, alasan: 'rantai' }, 503);
+    if (keEdisi === 0) return jawab({ ok: false, alasan: 'habis' }, 409);
+    nomor += BigInt(keEdisi);
+  }
 
   const sekarang = alat.sekarang ?? Date.now();
   const eth = b?.mata === 'eth';
@@ -157,7 +229,7 @@ export async function kutipanKas(request, env, alat = {}) {
     v = Math.max(0, Math.min(v, BPS - g + FEE_BPS));
   }
   const nonce = BigInt(`0x${hex(crypto.getRandomValues(new Uint8Array(32)))}`);
-  const k = { pembeli: b.pembeli.toLowerCase(), galeri: galeri.toLowerCase(), nomor: BigInt(nomor), harga, eth, g, v, gift: false, batas: BigInt(Math.floor(sekarang / 1000) + BATAS_DETIK), nonce };
+  const k = { pembeli: b.pembeli.toLowerCase(), galeri: galeri.toLowerCase(), nomor, harga, eth, g, v, gift: false, batas: BigInt(Math.floor(sekarang / 1000) + BATAS_DETIK), nonce };
   const kripto = alat.kripto ?? (await kriptoBawaan());
   const tanda = tandaiKutipan(k, daftar.kas, kunci, kripto);
   const dibayar = (harga * BigInt(BPS - v)) / BigInt(BPS);
@@ -167,5 +239,6 @@ export async function kutipanKas(request, env, alat = {}) {
     kutipan: { ...k, nomor: String(k.nomor), harga: String(harga), batas: String(k.batas), nonce: String(nonce) },
     tanda,
     dibayar: String(dibayar),
+    ...(keEdisi ? { edisi: keEdisi, dari: Number(edisi) } : {}),
   });
 }

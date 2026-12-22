@@ -390,6 +390,22 @@ try { atelier = await (await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'a
 // the AXTO Salon: one-of-one works in three halls (empty halls still get their pages)
 let salon = { aula: [] };
 try { salon = await (await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'salon.mjs')).href)).siapkanSalon({ KELUAR, SIMPAN, tulisBerkas }); } catch (e) { console.log(`::warning::salon: ${String(e?.message || e).slice(0, 120)}`); }
+// the Kas catalogue: every work the site can quote (Salon, Atelier, Hadith Masterpieces, Sacred Instruments) in kas-jual.json,
+// with the token metadata of the Atelier and Hadith halls (ops/statis/kas-katalog.mjs); the Salon's own part survives any error
+{
+  const kasJson = JSON.parse(readFileSync(join(AKAR, 'ops', 'statis', 'kas.json'), 'utf8'));
+  let jual = { kas: kasJson.kas, karya: salon.jual || {} };
+  try {
+    const { katalogKas } = await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'kas-katalog.mjs')).href);
+    const kk = katalogKas({ salonJual: salon.jual, atelier, kitabHadits, kas: kasJson.kas, situs: SITUS });
+    for (const [rel, isi] of kk.berkas) tulisBerkas(rel, JSON.stringify(isi));
+    jual = kk.jual;
+    const h = kk.hitung;
+    console.log(`kas: ${Object.keys(jual.karya).length} work(s) buyable — salon ${h.salon}, atelier ${h.atelier}, hadith volumes ${h.hadits}, instrument styles ${h.instrumen} · ${kk.berkas.length} metadata file(s)`);
+    if (h.tanpaNomor.length) console.log(`::warning::kas: not sold until they have a token block in ops/statis/kas-nomor.mjs: ${h.tanpaNomor.join(', ')}`);
+  } catch (e) { console.log(`::warning::kas catalogue: ${String(e?.message || e).slice(0, 120)}`); }
+  tulisBerkas('kas-jual.json', JSON.stringify(jual));
+}
 // the living galleries' contracts, read on chain: name, first and last token, where token 1's metadata lives
 const kontrak = {};
 await paralel(KONTRAK, 3, async (k) => {
