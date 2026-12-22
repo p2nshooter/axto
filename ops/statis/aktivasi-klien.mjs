@@ -41,35 +41,69 @@ let prov = null;
 let akun = null;
 const pesan = (t) => { $('#pesan').textContent = t; };
 
-async function sambung() {
+async function keBase() {
+  if (String(await prov.request({ method: 'eth_chainId' })).toLowerCase() === BASE) return;
+  try { await prov.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: BASE }] }); } catch (e) {
+    if (e?.code !== 4902) throw e;
+    await prov.request({ method: 'wallet_addEthereumChain', params: [{ chainId: BASE, chainName: 'Base', nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 }, rpcUrls: [RPC[0]], blockExplorerUrls: ['https://basescan.org'] }] });
+  }
+}
+
+/** The account the wallet shows now. Wallets announce a switch with accountsChanged; some in-app browsers stay silent,
+ *  so the page also asks again when it comes back into view and every few seconds while connected. */
+function pakaiAkun(a) {
+  const baru = a?.toLowerCase() || null;
+  if (baru === akun) return;
+  akun = baru;
+  if (akun) tampilkanAkun();
+  else $('#akun').innerHTML = '<p>Wallet terputus. Tekan Sambungkan wallet.</p>';
+}
+let diawasi = false;
+function awasi() {
+  if (diawasi) return;
+  diawasi = true;
+  prov.on?.('accountsChanged', (a) => pakaiAkun(a?.[0]));
+  const cek = () => prov.request({ method: 'eth_accounts' }).then((a) => pakaiAkun(a?.[0])).catch(() => {});
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) cek(); });
+  setInterval(() => { if (!document.hidden) cek(); }, 3000);
+}
+
+/** ganti: ask the wallet for its account picker (wallet_requestPermissions), so another account can be chosen. */
+async function sambung(ganti = false) {
   pesan('');
   try {
-    prov = await pilihDompet('id');
-    [akun] = await prov.request({ method: 'eth_requestAccounts' });
-    akun = akun?.toLowerCase();
-    if (String(await prov.request({ method: 'eth_chainId' })).toLowerCase() !== BASE) {
-      try { await prov.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: BASE }] }); } catch (e) {
-        if (e?.code !== 4902) throw e;
-        await prov.request({ method: 'wallet_addEthereumChain', params: [{ chainId: BASE, chainName: 'Base', nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 }, rpcUrls: [RPC[0]], blockExplorerUrls: ['https://basescan.org'] }] });
+    if (!prov) prov = await pilihDompet('id');
+    if (ganti) {
+      try { await prov.request({ method: 'wallet_requestPermissions', params: [{ eth_accounts: {} }] }); } catch (e) {
+        if (e?.code === 4001) throw e;
+        pesan('Wallet ini tidak membuka pilihan akun dari halaman. Ganti akun aktif di aplikasi wallet (ketuk nama akun di bagian atas), lalu kembali ke sini. Halaman ini membaca akun baru dengan sendirinya.');
       }
     }
-    tampilkanAkun();
+    const [a] = await prov.request({ method: 'eth_requestAccounts' });
+    await keBase();
+    awasi();
+    akun = null;
+    pakaiAkun(a);
   } catch (e) {
     pesan(e?.code === 4001 ? 'Dibatalkan.' : 'Wallet belum tersambung. Coba lagi.');
   }
 }
 
+const GANTI = '<p><button type="button" id="ganti" class="tombol kedua">Ganti wallet / akun</button></p><p class="redup">Belum tersambung sebagai wallet yang dimaksud? Di aplikasi wallet, ketuk nama akun di bagian atas, pilih akun Owner atau BuyBack, lalu kembali ke halaman ini. Status di sini ikut berganti dengan sendirinya. Kalau akun itu tidak ada di aplikasi wallet ini, buka halaman ini dari aplikasi wallet yang menyimpannya.</p>';
+
 function tampilkanAkun() {
   const p = Object.keys(peran).find((k) => peran[k] === akun);
   const el = $('#akun');
   if (!p) {
-    el.innerHTML = `<p>Wallet tersambung: <code>${esc(pendek(akun))}</code>. Wallet ini bukan Owner, Museum, atau BuyBack Kas. Ganti akun di wallet Anda ke salah satu dari tiga alamat di atas, lalu sambungkan lagi.</p>`;
+    el.innerHTML = `<p>Wallet tersambung: <code>${esc(pendek(akun))}</code>. Wallet ini bukan Owner, Museum, atau BuyBack Kas. Pilih akun lain dengan tombol di bawah, atau ganti akun aktif di aplikasi wallet.</p>${GANTI}`;
+    $('#ganti').addEventListener('click', () => sambung(true));
     return;
   }
   const nama = { OWNER: 'Owner', MUSEUM: 'Museum', BUYBACK: 'BuyBack' }[p];
   const n = langkah[p].length;
-  el.innerHTML = `<p>Wallet tersambung: <b>${nama}</b> <code>${esc(pendek(akun))}</code></p>${n ? `<ol>${langkah[p].map((l) => `<li>${esc(l.judul)}</li>`).join('')}</ol><button type="button" id="jalan" class="tombol">Setujui ${n} transaksi di wallet</button>` : '<p class="ok">Semua langkah wallet ini sudah selesai.</p>'}`;
+  el.innerHTML = `<p>Wallet tersambung: <b>${nama}</b> <code>${esc(pendek(akun))}</code></p>${n ? `<ol>${langkah[p].map((l) => `<li>${esc(l.judul)}</li>`).join('')}</ol><button type="button" id="jalan" class="tombol">Setujui ${n} transaksi di wallet</button>` : '<p class="ok">Semua langkah wallet ini sudah selesai.</p>'}${GANTI}`;
   $('#jalan')?.addEventListener('click', () => jalankan(p));
+  $('#ganti').addEventListener('click', () => sambung(true));
 }
 
 async function tunggu(hash) {
@@ -106,5 +140,5 @@ async function jalankan(p) {
   }
 }
 
-$('#sambung').addEventListener('click', sambung);
+$('#sambung').addEventListener('click', () => sambung(akun !== null));
 muat().catch(() => { $('#status').textContent = 'Status belum terbaca dari jaringan Base. Muat ulang halaman ini sebentar lagi.'; });
