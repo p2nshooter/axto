@@ -12,7 +12,7 @@ import { DARAT, DARAT_N } from './bola-darat.mjs';
 import { ALAT_SUCI, INSTRUMEN, INSTRUMEN_KARYA, INSTRUMEN_NFT, gayaAlat, no3 } from './instrumen-suci.mjs';
 import { KONTRAK } from './kontrak.mjs';
 import { RANTAI_LAIN, alamatAula, rantaiGaleri } from './rantai.mjs';
-import { HADITS_EDISI, INSTRUMEN_EDISI, dasarHadits, dasarInstrumen, nomorAtelier } from './kas-nomor.mjs';
+import { HADITS_EDISI, INSTRUMEN_EDISI, SIMBOL_AULA, dasarHadits, dasarInstrumen, nomorAtelier } from './kas-nomor.mjs';
 import { DITARIK } from './ditarik.mjs';
 import { lengkapiLd } from './skema.mjs';
 import { ADSENSE_LOADER, ADSENSE_META, ADS_TXT } from './adsense.mjs';
@@ -658,6 +658,8 @@ ${isi}<footer><a class="logo logo-kaki" href="/${pre}" aria-label="AXTO Museum N
     // the Kas buy button (ops/statis/beli-kas-klien.mjs) on Atelier, Hadith and Instrument pages; `nomor` is the token whose
     // existence the page checks: the work itself, or an edition work's last edition (every edition taken = sold out)
     const tombolKas = (karya, kunci, nomor, edisi = 1) => { const galeri = alamatAula(kunci); return KASIR_BUKA && galeri && nomor > 0 ? `<div class="beli-kas" data-karya="${esc(karya)}" data-kas="${esc(KAS.kas)}" data-galeri="${esc(galeri)}" data-nomor="${nomor}"${edisi > 1 ? ` data-edisi="${edisi}"` : ''} data-lang="${b}"></div>` : ''; };
+    // the hall contract a Kas work is minted on and its token number (a range for editions); nothing until the hall contract exists
+    const rantaiKas = (kunci, dari, sampai = dari) => { const alamat = alamatAula(kunci); return alamat && dari > 0 ? { alamat, simbol: SIMBOL_AULA[kunci], ...(sampai > dari ? { idDari: dari, idSampai: sampai } : { id: dari }), status: L('Dicetak saat dibeli', 'Minted when bought') } : {}; };
     // ── the three panels OpenSea shows under every item, on every NFT page here too (owner, 8 Dec 2026: „Setiap NFT harusnya
     // ada seperti ini … Tolong munculkan juga di axto.io detailnya“): Traits with how common each one is, About the
     // collection, and Blockchain Data. A work not minted yet says so instead of showing an address. ──
@@ -675,6 +677,7 @@ ${isi}<footer><a class="logo logo-kaki" href="/${pre}" aria-label="AXTO Museum N
       const baris = [
         [L('Alamat kontrak', 'Contract address'), rantai.alamat ? `<a href="https://basescan.org/address/${rantai.alamat}" rel="noopener" title="${rantai.alamat}">${pendek(rantai.alamat)}</a>` : rantai.alamatSiap ? `<span title="${rantai.alamatSiap}"><code>${pendek(rantai.alamatSiap)}</code></span> <span class="redup">${L('(alamat pasti, terbit saat galeri dibuka)', '(fixed address, deployed when the gallery opens)')}</span>` : `<span class="redup">${L('Diumumkan saat kontraknya terbit', 'Announced when its contract is deployed')}</span>`],
         rantai.id != null && [L('ID token', 'Token ID'), rantai.alamat ? `<a href="https://basescan.org/token/${rantai.alamat}?a=${rantai.id}" rel="noopener">${esc(String(rantai.id))}</a>` : esc(String(rantai.id))],
+        rantai.idDari && [L('ID token', 'Token IDs'), `${rantai.idDari}–${rantai.idSampai}`],
         rantai.standar && [L('Standar token', 'Token standard'), esc(rantai.standar)],
         [L('Jaringan', 'Chain'), 'Base'],
         rantai.simbol && [L('Simbol', 'Symbol'), esc(rantai.simbol)],
@@ -892,7 +895,7 @@ ${narasi ? `<p>${esc(narasi)}</p>` : ''}${k.catatan ? `<figure class="catatan-se
 <p class="jejak atelier-nav">${sblm ? `<a href="${atelierU(g)}${sblm.n}/">← ${esc(sblm.judul[i])}</a>` : '<span></span>'}${ssdh ? `<a href="${atelierU(g)}${ssdh.n}/">${esc(ssdh.judul[i])} →</a>` : ''}</p></div></div>${rincian({
   sifat: [[L('Galeri', 'Gallery'), g.nama[i]], [L('Nomor', 'Number'), `Nº ${String(k.n).padStart(3, '0')} / ${A(g.karya.length)}`], [L('Edisi', 'Edition'), edisi(g)], [L('Medium', 'Medium'), medium(g, k)], [L('Resolusi', 'Resolution'), k.resolusi ? `${A(k.resolusi[0])} × ${A(k.resolusi[1])} px` : `${A(k.lebar)} × ${A(k.tinggi)} px`], ...(k.durasi ? [[L('Durasi', 'Duration'), `${A(k.durasi)} ${L('detik', 'seconds')}`]] : []), [L('Seniman', 'Artist'), L('Sang Pendiri AXTO', 'The founder of AXTO')]],
   tentang: { judul: L(`Tentang ${g.nama[i]}`, `About ${g.nama[i]}`), teks: g.desk[i], tautan: [[atelierU(g), L('Semua karya galeri ini', 'Every work in this gallery')], [`/${pre}atelier/`, 'Atelier']] },
-  rantai: { standar: 'ERC-721', edisi: edisi(g) },
+  rantai: { standar: 'ERC-721', edisi: edisi(g), ...(Number(g.supply ?? 1) === 1 ? rantaiKas('atelier', nomorAtelier(g.slug, k.n)) : {}) },
 })}
 ${lain.length ? `${kepala('', L('Karya lain di galeri ini', 'More from this gallery'), '')}<div class="grid tegak">${lain.map((x) => kartuKaryaAtelier(g, x)).join('')}</div>` : ''}</main>` }), 0.6);
         });
@@ -954,7 +957,7 @@ ${sayapSalon(g, 'kurator', L('Pilihan Kurator', 'Curator’s Selection'), L('Say
 <p class="jejak atelier-nav">${sblm ? `<a href="${salonU(g)}${sblm.n}/">← ${esc(sblm.judul[i])}</a>` : '<span></span>'}${ssdh ? `<a href="${salonU(g)}${ssdh.n}/">${esc(ssdh.judul[i])} →</a>` : ''}</p></div></div>${rincian({
   sifat: (k.sifat || []).map(([t, v]) => [b === 'id' ? SIFAT_ID[t] ?? t : t, b === 'id' ? NILAI_ID[v] ?? v : v]),
   tentang: { judul: L(`Tentang ${g.nama[i]}`, `About ${g.nama[i]}`), teks: `${g.tema[i]} ${L('Setiap karya Salon hanya ada satu, dengan fee kreator 2,5% pada setiap penjualan kembali.', 'Every Salon work exists once, with a 2.5% creator fee on every resale.')}`, tautan: [[salonU(g), L('Semua karya aula ini', 'Every work in this hall')], [`/${pre}salon/`, 'Salon'], [`/${pre}buyback/`, L('Jaminan buyback', 'Buyback guarantee')]] },
-  rantai: { standar: 'ERC-721', edisi: '1/1', ...(k.rantai?.kontrak ? { alamat: k.rantai.kontrak, id: k.rantai.id, status: L('Dicetak saat dibeli', 'Minted when bought') } : {}) },
+  rantai: { standar: 'ERC-721', edisi: '1/1', ...(k.rantai?.kontrak ? { alamat: k.rantai.kontrak, simbol: SIMBOL_AULA.salon, id: k.rantai.id, status: L('Dicetak saat dibeli', 'Minted when bought') } : {}) },
 })}
 ${lain.length ? `${kepala('', L('Karya lain di aula ini', 'More from this hall'), '')}<div class="grid tegak">${lain.map((x) => kartuSalon(g, x)).join('')}</div>` : ''}</main>` }), 0.6);
         });
@@ -1160,7 +1163,7 @@ ${pitaH}<div class="sampul-utama muncul">${sampulHadits(sampulUtama(hadits), b)}
           sifat: sifatH(j).map(([t, v]) => [t, v, umumH(t, v)]),
           tentang: { judul: L(`Tentang ${judulH}`, `About ${judulH}`), teks: L(`${A(HADITS_KANVAS)} kanvas hidup, satu untuk setiap jilid dari ${A(HADITS_KITAB)} kitab hadits induk — ${A(HADITS_JUMLAH)} hadits. Setiap jilid menjadi kitab beriluminasi: teks Arab di halaman kanan, terjemah manusia (Indonesia dan Inggris) di halaman kiri, dibacakan dengan penunjuk yang mengikuti kata demi kata. ${A(hadits.edisi)} eksemplar per jilid, ${U(hadits.harga)} per eksemplar, hanya di axto.io.`, `${A(HADITS_KANVAS)} living canvases, one for every volume of the ${A(HADITS_KITAB)} great hadith collections — ${A(HADITS_JUMLAH)} hadith. Every volume becomes an illuminated book: the Arabic on the right-hand page, the human translation (Indonesian and English) on the left, read aloud with a pointer that follows word by word. ${A(hadits.edisi)} editions per volume at ${U(hadits.harga)} each, only at axto.io.`),
             tautan: [[`/${pre}kitab-hadits/pengarang/${j.koleksi}/`, L('Semua jilid kitab ini', 'Every volume of this collection')], [`/${pre}kitab-hadits/`, L('Semua pengarang', 'Every compiler')], [`/kitab-hadits/kanvas/?j=${j.id}&ui=${b}`, L('Buka kanvas', 'Open the canvas')]] },
-          rantai: { simbol: 'HADITH', edisi: A(hadits.edisi) },
+          rantai: { standar: 'ERC-721', edisi: A(hadits.edisi), ...rantaiKas('hadits', dasarHadits(j.id) + 1, dasarHadits(j.id) + HADITS_EDISI) },
         });
         tulis(b, jalurJ, halaman({ b, jalur: jalurJ, judul: `${j.nama[i]} — ${judulH} — AXTO`, desk: j.desk[i], gambar: `/al-quran/kanvas/latar/${j.suasana.k + 1}.webp`,
           ld: { '@context': 'https://schema.org', '@graph': [{ '@type': 'VisualArtwork', name: j.nama[i], alternateName: `${j.ar}${j.jilidAr ? ` — ${j.jilidAr}` : ''}`, description: j.desk[i], artform: 'Digital art', creator: { '@id': `${SITUS}/#org` }, url: `${SITUS}/${pre}${jalurJ}`, inLanguage: ['ar', ...(j.bahasa.id ? ['id'] : []), ...(j.bahasa.en ? ['en'] : [])] }, remah(b, [['AXTO', ''], [L('NFT Muslim', 'Muslim NFTs'), 'muslim/'], [judulH, 'kitab-hadits/'], [j.kitab[i], `kitab-hadits/pengarang/${j.koleksi}/`], [j.nama[i], jalurJ]])] },
@@ -1219,7 +1222,7 @@ ${pitaAlat(INSTRUMEN.gaya, INSTRUMEN.gaya * INSTRUMEN.supply)}<p class="alat-lom
             sifat: [...sifatI(st).map(([t, v]) => [t, v, umumI(t, v)]), [L('Gaya', 'Style'), `${g} / ${INSTRUMEN.gaya}`]],
             tentang: { judul: L(`Tentang ${a.koleksi[i]}`, `About ${a.koleksi[i]}`), teks: `${a.desk[i]} ${L(`${A(INSTRUMEN.gaya)} gaya — tata letak, suasana, warna dan huruf yang berbeda — masing-masing ${A(INSTRUMEN.supply)} eksemplar.`, `${A(INSTRUMEN.gaya)} styles — each with its own layout, atmosphere, colours and typeface — ${A(INSTRUMEN.supply)} editions each.`)}`,
               tautan: [[isuU(a), L('Semua gaya', 'All styles')], [`/${pre}instrumen-suci/`, L('Instrumen Suci', 'Sacred Instruments')]] },
-            rantai: { edisi: A(INSTRUMEN.supply) },
+            rantai: { standar: 'ERC-721', edisi: A(INSTRUMEN.supply), ...rantaiKas('instrumen', dasarInstrumen(a.k, g) + 1, dasarInstrumen(a.k, g) + INSTRUMEN_EDISI) },
           });
           const kalimat = L(`Gaya ${g} dari 100: tata letak ${st.tata[0]}, suasana ${st.suasana[0]}, warna ${st.warna[0]}, huruf ${st.huruf[0]}.`, `Style ${g} of 100: the ${st.tata[1]} layout, the ${st.suasana[1]} atmosphere, ${st.warna[1]} colours and the ${st.huruf[1]} typeface.`);
           const desk = `${a.desk[i]} ${kalimat}`;
