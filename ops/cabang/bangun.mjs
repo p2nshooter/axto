@@ -1,10 +1,11 @@
 /**
  * The AXTO branch websites (.my.id) — owner, 17 Dec 2026: „link domain cabang aktifin, biar sekali klik langsung ke link
  * partner“. Every branch card in the network menu opens a live site with one click:
- *   - nfts.my.id: the NFT website (one AxtoAula contract: 1,000,000,000 numbers in 10 halls); 1th–9th.my.id moved to
- *     the th repository's own Worker (owner, 22 Dec 2026) and are only linked from here, never built or published;
+ *   - nfts.my.id and 1th–9th.my.id: the NFT websites (one AxtoAula contract each: 1,000,000,000 numbers in 10 halls);
  *   - auctions.my.id: the auction house (AxtoLelang, membership 100 AXTO);
  *   - sweep / repay / rebuy / acquisition.my.id: partner doors of the AXTO buyback Cashier.
+ * Since 22 Dec 2026 only repay and acquisition.my.id are still served from this account: the other zones moved to other
+ * Cloudflare accounts (1th–9th and rebuy to the th repository's own) — this repository only links them (PINDAH).
  * Plain static files, one Cloudflare Pages project per domain (free: no functions, no daily quota): the home in Indonesian
  * and English, the badge and icons, robots.txt, sitemap.xml and a 404 page. The menu is the same as on axto.io and
  * axto.my.id. An NFT website whose contract is live draws a few random numbers from it in the visitor's browser (one
@@ -12,7 +13,7 @@
  *
  *   node ops/cabang/bangun.mjs <keluar>   builds every site this repository publishes into <keluar>/<domain>/
  *   node ops/cabang/bangun.mjs --daftar   prints "<domain> <Pages project>" per line (for the workflow)
- *   node ops/cabang/bangun.mjs --pindah   the same for the websites that moved to th (their old projects are retired)
+ *   node ops/cabang/bangun.mjs --pindah   the same for the websites whose zones moved away (their old copies are retired)
  */
 import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -35,14 +36,14 @@ export const KASIR = ['sweep.my.id', 'repay.my.id', 'rebuy.my.id', 'acquisition.
 /** The only NFT website that takes AXTO for now (owner, 17 Dec 2026). */
 export const AULA_BUKA = 'nfts.my.id';
 /**
- * Branch websites that moved to the th repository's own Worker — owner, 22 Dec 2026: „Mangkanya pastikan migrasi berhasil
- * 100%, file lamanya hapus klo sudah d migrasi, cek lg aja“. This repository no longer builds, publishes or points them
- * (its domain step would take them back from the th Worker); the network menu still links them, and
- * ops/cabang/pensiun.mjs deletes their old Pages projects once each domain answers from the th Worker.
+ * The branch websites whose zones moved to other Cloudflare accounts — Cloudflare reports them "moved" on this account:
+ * 1th–9th.my.id and rebuy.my.id to the th repository's own account, nfts, auctions and sweep.my.id elsewhere. Owner,
+ * 22 Dec 2026: „Mangkanya pastikan migrasi berhasil 100%, file lamanya hapus klo sudah d migrasi, cek lg aja“ and „Yg sudah
+ * moved mah apus aja, berarti sweep udah pindah ke CF lain“. This repository no longer builds, publishes or points them;
+ * the network menu still links them, and ops/cabang/pensiun.mjs deletes their copies left on this account.
  */
-export const PINDAH_TH = CABANG.filter((d) => /^\dth\.my\.id$/.test(d));
-/** The branch websites this repository builds and publishes. */
-export const DIBANGUN = CABANG.filter((d) => !PINDAH_TH.includes(d));
+export const DIBANGUN = ['repay.my.id', 'acquisition.my.id'];
+export const PINDAH = CABANG.filter((d) => !DIBANGUN.includes(d));
 const NAMA_AULA = ['Dawn', 'Ocean', 'Forest', 'Dune', 'Crystal', 'Nebula', 'Ember', 'Frost', 'Aurum', 'Night'];
 const WARNA_AULA = [18, 200, 130, 36, 285, 255, 4, 190, 46, 228];
 const TINGKAT = [
@@ -272,7 +273,7 @@ export async function bangunSitus(domain, keluar, { sharp, kontrak = kontrakTerb
 
 async function utama() {
   if (process.argv[2] === '--daftar' || process.argv[2] === '--pindah') {
-    for (const d of process.argv[2] === '--daftar' ? DIBANGUN : PINDAH_TH) console.log(`${d} ${proyek(d)}`);
+    for (const d of process.argv[2] === '--daftar' ? DIBANGUN : PINDAH) console.log(`${d} ${proyek(d)}`);
     return;
   }
   const keluar = process.argv[2];

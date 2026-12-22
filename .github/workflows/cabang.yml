@@ -4,8 +4,9 @@ name: AXTO branch websites
 # langsung ke link partner“. ops/cabang/bangun.mjs builds each one as plain static files; each domain has its own free
 # Cloudflare Pages project (no functions, no quota) on the new axto account, and its zone is pointed at it. Once a site
 # answers, the network menu of axto.io and axto.my.id links its card (ops/statis/jaringan.mjs), so the museum is rebuilt
-# at the end. 1th–9th.my.id moved to the th repository's own Worker (owner, 22 Dec 2026): they are only linked from here,
-# never built, published or pointed, and their old Pages projects are retired (ops/cabang/pensiun.mjs).
+# at the end. Since 22 Dec 2026 only repay and acquisition.my.id are served from this account: the other zones moved to
+# other Cloudflare accounts (1th–9th and rebuy to the th repository's own); they are only linked from here, and their
+# copies left on this account are retired (ops/cabang/pensiun.mjs).
 on:
   push:
     branches: [ccr-9ef9a045-gmv4m2]
@@ -103,10 +104,10 @@ jobs:
             echo "::group::$d — $hasil"; cat "log-domain/$d.log"; echo "::endgroup::"
           done
           exit $gagal
-      # owner, 22 Dec 2026: „pastikan migrasi berhasil 100%, file lamanya hapus klo sudah d migrasi“ — 1th–9th.my.id are
-      # served by the th repository's Worker and left out of the steps above; their old Pages projects (the old files) are
-      # deleted, each only once its domain answers from that Worker, and www keeps redirecting without them
-      - name: Retire the websites that moved to th
+      # owner, 22 Dec 2026: „file lamanya hapus klo sudah d migrasi“ · „Yg sudah moved mah apus aja“ — the websites whose
+      # zones moved to other Cloudflare accounts are left out of the steps above; their old Pages projects (the old files) and
+      # their moved zones are deleted from this account, each only while Cloudflare reports the zone "moved"
+      - name: Retire the websites that moved to other accounts
         if: ${{ !cancelled() && steps.akun.outcome == 'success' }}
         env:
           LAMA: ${{ secrets.CF_LAMA_ACCOUNT_ID }}
