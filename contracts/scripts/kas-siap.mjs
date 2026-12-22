@@ -118,7 +118,7 @@ if (MODE !== 'kirim') {
 // ---- kirim: only the MUSEUM step, only with the gas wallet, only if that wallet is the Kas's MUSEUM
 if (!process.env.ETH_KUNCI) throw new Error('secret dompet gas tidak tersedia');
 const dompet = new ethers.Wallet(process.env.ETH_KUNCI, provider);
-if (dompet.address !== ethers.getAddress(MUSEUM)) throw new Error('dompet gas bukan MUSEUM Kas v3: tidak ada yang dikirim');
+if (dompet.address !== ethers.getAddress(MUSEUM)) throw new Error('kunci dompet gas di repo ini bukan kunci wallet Museum Kas v3, jadi tidak ada yang dikirim. Langkah Museum ditandatangani dari wallet Museum sendiri di https://axto.io/aktivasi/');
 if (!ringkasan.museum.saldoCukup) throw new Error('saldo dompet gas belum cukup: tidak ada yang dikirim');
 let nonce = await provider.getTransactionCount(dompet.address, 'pending');
 for (const l of langkah.museum) {

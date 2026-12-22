@@ -4,6 +4,7 @@
  * member are read straight from the chain in the member's own browser.
  */
 import { pasangKasir } from './kasir-klien.mjs';
+import { APLIKASI, ponsel } from './dompet-klien.mjs';
 
 const ID = document.documentElement.lang === 'id';
 const t = (id, en) => (ID ? id : en);
@@ -54,15 +55,11 @@ addEventListener('eip6963:announceProvider', (e) => { const d = e.detail; if (d?
 dispatchEvent(new Event('eip6963:requestProvider'));
 let pilihan = null; // the wallet the visitor picked (EIP-1193 provider)
 const penyedia = () => pilihan || dompet[0]?.provider || window.ethereum || null;
-// popular wallets: used directly when present in this browser, otherwise opened in their own app (phones) or installed
-const DOMPET = [
-  { k: 'metamask', n: 'MetaMask', rdns: 'io.metamask', ada: (p) => p.isMetaMask && !p.isTrust && !p.isCoinbaseWallet, buka: (u) => `https://metamask.app.link/dapp/${u.replace(/^https?:\/\//, '')}`, pasang: 'https://metamask.io/download/' },
-  { k: 'trust', n: 'Trust Wallet', rdns: 'com.trustwallet.app', ada: (p) => p.isTrust || p.isTrustWallet, buka: (u) => `https://link.trustwallet.com/open_url?coin_id=60&url=${encodeURIComponent(u)}`, pasang: 'https://trustwallet.com/download' },
-  { k: 'coinbase', n: 'Coinbase Wallet', rdns: 'com.coinbase.wallet', ada: (p) => p.isCoinbaseWallet, buka: (u) => `https://go.cb-w.com/dapp?cb_url=${encodeURIComponent(u)}`, pasang: 'https://www.coinbase.com/wallet/downloads' },
-  { k: 'okx', n: 'OKX Wallet', rdns: 'com.okex.wallet', ada: (p) => p.isOkxWallet || p.isOKExWallet, buka: (u) => `okx://wallet/dapp/url?dappUrl=${encodeURIComponent(u)}`, pasang: 'https://www.okx.com/web3' },
-];
-const ponsel = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-const IKON = { metamask: '🦊', trust: '🛡️', coinbase: '🔵', okx: '⬛' };
+// popular wallets: used directly when present in this browser, otherwise opened in their own app (phones) or installed.
+// Links come from the shared chooser (dompet-klien.mjs), so every buy and sign button offers the same wallets.
+const ADA = { metamask: (p) => p.isMetaMask && !p.isTrust && !p.isCoinbaseWallet && !p.isBitKeep && !p.isPhantom, trust: (p) => p.isTrust || p.isTrustWallet, coinbase: (p) => p.isCoinbaseWallet, okx: (p) => p.isOkxWallet || p.isOKExWallet, bitget: (p) => p.isBitKeep || p.isBitgetWallet, phantom: (p) => p.isPhantom };
+const DOMPET = APLIKASI.map((a) => ({ ...a, ada: ADA[a.k] || (() => false) }));
+const IKON = Object.fromEntries(APLIKASI.map((a) => [a.k, `<i style="background:${a.w};color:#fff;font-style:normal;font-weight:700;display:inline-flex;width:100%;height:100%;align-items:center;justify-content:center;border-radius:6px">${a.n[0]}</i>`]));
 function cariDompet(d) {
   const lewat6963 = dompet.find((x) => x.info?.rdns === d.rdns);
   if (lewat6963) return lewat6963.provider;

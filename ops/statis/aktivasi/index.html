@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Aktivasi Kas axto.io</title>
+<style>
+:root{--latar:#050a18;--kartu:#0b1430;--kartu2:#101c3d;--teks:#ece5d3;--redup:#9fb0cc;--garis:rgba(212,174,76,.24);--emas2:#ecd08a}
+body{margin:0;background:var(--latar);color:var(--teks);font:16px/1.5 Inter,system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:28px 18px 60px}h1{font:500 2rem Georgia,serif;color:var(--emas2);margin:0 0 6px}
+h2{font-size:.8rem;letter-spacing:.18em;text-transform:uppercase;color:var(--redup);margin:28px 0 10px}
+.redup,p.kecil{color:var(--redup)}.kecil{font-size:.85rem}
+.peran{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.peran article{background:var(--kartu);border:1px solid var(--garis);border-radius:12px;padding:14px}
+.peran article.selesai{border-color:#3d8a5a}.peran h3{margin:0 0 4px;font-size:1.05rem}.peran p{margin:2px 0;font-size:.88rem;color:var(--redup)}
+table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--garis)}th{color:var(--redup);font-weight:500}
+.ok{color:#7fd39b}.belum{color:#f0c27a}code{word-break:break-all}
+.tombol{display:inline-block;margin:10px 0;padding:13px 22px;border:0;border-radius:999px;background:linear-gradient(135deg,#f3d98b,#b8912f);color:#1a1405;font:600 .95rem inherit;cursor:pointer}
+.tombol:disabled{opacity:.5;cursor:default}#akun{background:var(--kartu2);border-radius:12px;padding:4px 16px;margin:12px 0}#akun:empty{display:none}
+#pesan{min-height:1.5em;color:var(--emas2)}#selesai{background:#0f2a1c;border:1px solid #3d8a5a;border-radius:12px;padding:14px;margin-top:16px}
+</style></head><body><main>
+<h1>Aktivasi Kas axto.io</h1>
+<p class="redup">Halaman ini menyalakan Kas v3 dari wallet Anda sendiri. Setiap transaksi Anda setujui di wallet, dan tidak ada kunci atau kata sandi yang diminta.</p>
+<h2>Tiga wallet</h2>
+<div class="peran">
+<article id="peran-OWNER"><h3>1. Owner</h3><p>Alamat <code class="alamat">…</code></p><p>Mendaftarkan galeri di Kas</p><p class="sisa">…</p></article>
+<article id="peran-MUSEUM"><h3>2. Museum</h3><p>Alamat <code class="alamat">…</code></p><p>Mengizinkan Kas menjual karya galeri</p><p class="sisa">…</p></article>
+<article id="peran-BUYBACK"><h3>3. BuyBack</h3><p>Alamat <code class="alamat">…</code></p><p>Memberi izin pakai USDC dan WETH. Saldo tetap di wallet BuyBack, tidak dikunci, dan izinnya bisa dicabut kapan saja.</p><p class="sisa">…</p></article>
+</div>
+<p class="kecil">Sambungkan satu wallet, setujui langkahnya, lalu ganti akun di wallet Anda ke wallet berikutnya dan tekan Sambungkan lagi. Urutannya bebas. Biaya jaringan dibayar wallet yang menandatangani, sekitar 0,00001 ETH per transaksi.</p>
+<button type="button" id="sambung" class="tombol">Sambungkan wallet</button>
+<div id="akun"></div>
+<p id="pesan" role="status" aria-live="polite"></p>
+<h2>Tentang saldo BuyBack</h2>
+<p class="kecil">Langkah BuyBack hanya <i>approve</i> (izin pakai), bukan setoran. Tidak ada dana yang dipindahkan ke Kas, dan Kas v3 tidak punya fungsi untuk menyimpan atau mengunci saldo. Saldo USDC dan WETH tetap di wallet BuyBack dan bisa Anda pakai atau pindahkan kapan saja. Kas hanya menarik jumlah cadangan satu karya pada saat buyback karya itu terjadi (langsung ke pemilik karya), atau saat hak buyback gugur di pemilik ke-4 (ke wallet Owner). Jika saldo sedang kurang saat itu, buyback tertunda sampai saldo terisi lagi. Izin bisa dicabut dengan approve 0, misalnya lewat revoke.cash.</p>
+<h2>Status di jaringan Base</h2>
+<div id="status" class="redup">Membaca status dari jaringan Base…</div>
+<div id="selesai" hidden><b class="ok">Kas siap.</b> Ketiga wallet sudah menyelesaikan langkahnya.</div>
+</main><script type="module" src="/aktivasi/aktivasi.js"></script></body></html>

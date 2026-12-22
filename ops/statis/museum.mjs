@@ -230,6 +230,15 @@ const esbuild = createRequire(join(AKAR, 'worker', 'package.json'))('esbuild');
 await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'surat-klien.mjs')], bundle: true, format: 'esm', platform: 'browser', minify: true, legalComments: 'none', nodePaths: [join(AKAR, 'worker', 'node_modules')], outfile: join(KELUAR, 'surat.js'), logLevel: 'warning' });
 await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'suara-karya.mjs')], bundle: true, format: 'iife', platform: 'browser', minify: true, legalComments: 'none', outfile: join(KELUAR, 'suara-karya.js'), logLevel: 'warning' });
 await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'penampil.mjs')], bundle: true, format: 'esm', platform: 'browser', minify: true, legalComments: 'none', outfile: join(KELUAR, 'penampil.js'), logLevel: 'warning' });
+// /aktivasi/: the owner switches on the Kas v3 from her own wallets (noindex; contract addresses only)
+mkdirSync(join(KELUAR, 'aktivasi'), { recursive: true });
+cpSync(join(AKAR, 'ops', 'statis', 'aktivasi', 'index.html'), join(KELUAR, 'aktivasi', 'index.html'));
+{
+  const nft = JSON.parse(readFileSync(join(AKAR, 'contracts', 'terbit', 'nft.json'), 'utf8'));
+  writeFileSync(join(KELUAR, 'aktivasi', 'kontrak.json'), JSON.stringify({ kas: nft.kas, kontrak: [...Object.entries(nft.galeri), ...Object.entries(nft.mitra).map(([n, a]) => [`NFT Partner ${n}`, a])] }));
+}
+await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'aktivasi-klien.mjs')], bundle: true, format: 'esm', platform: 'browser', minify: true, legalComments: 'none', outfile: join(KELUAR, 'aktivasi', 'aktivasi.js'), logLevel: 'warning' });
+await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'qr-klien.mjs')], bundle: true, format: 'iife', platform: 'browser', minify: true, legalComments: 'none', nodePaths: [join(AKAR, 'worker', 'node_modules')], outfile: join(KELUAR, 'qr.js'), logLevel: 'warning' });
 await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'klien.mjs')], bundle: true, format: 'esm', platform: 'browser', minify: true, legalComments: 'none', nodePaths: [join(AKAR, 'worker', 'node_modules')], outfile: join(KELUAR, 'axto.js'), logLevel: 'warning' });
 // token metadata, images and players of the on-chain collections: the only paths that run code (_routes.json)
 await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'fungsi.mjs')], bundle: true, format: 'esm', platform: 'neutral', mainFields: ['module', 'main'], minify: true, legalComments: 'none', nodePaths: [join(AKAR, 'worker', 'node_modules')], outfile: join(KELUAR, '_worker.js'), logLevel: 'warning' });
