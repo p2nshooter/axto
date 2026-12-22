@@ -56,6 +56,8 @@ export async function gambarTampil(besar) {
 }
 
 const bernilai = (k) => Number(k.harga) >= HARGA_MANFAAT;
+/** canvas claims: a work of this price or more gives its owner one unframed painting canvas (owner, 22 Dec 2026) */
+export const KANVAS_MIN = 100_000;
 
 export async function siapkanSalon({ KELUAR, SIMPAN, tulisBerkas, galeriKas }) {
   const CACHE = join(SIMPAN, 'salon');
@@ -135,6 +137,12 @@ export async function siapkanSalon({ KELUAR, SIMPAN, tulisBerkas, galeriKas }) {
       image: k ? `${SITUS}${k.kecil}` : `${SITUS}/logo-512.png`, external_link: `${SITUS}/en/salon/${AULA_MITRA.slug}/`, seller_fee_basis_points: 250,
     }));
   }
+  // canvas claims (owner, 22 Dec 2026: „harga $100k ke atas dan yg berbentuk foto bukan video atau bukan yg beranimasi“): every
+  // Salon work is a still picture; one priced at $100k or more, on a contract that exists, gives its owner one unframed painting
+  // canvas, claimed in the member portal (ops/statis/akun.mjs reads this list; the hall masterpieces are animated, so not here)
+  const kanvas = siap.filter((k) => Number(k.harga) >= KANVAS_MIN && k.rantai?.kontrak && (!k.mitra || k.rantai.terbit))
+    .map((k) => ({ karya: `salon/${k.aula}/${k.n}`, judul: k.judul, harga: Number(k.harga), kecil: k.kecil, besar: k.besar, kontrak: k.rantai.kontrak, id: k.rantai.id }));
+  tulisBerkas('kanvas.json', JSON.stringify({ min: KANVAS_MIN, karya: kanvas }));
   const aula = AULA.map((a) => ({ ...a, karya: siap.filter((k) => k.aula === a.slug).sort((p, q) => q.n - p.n) }));
   const mitra = { ...AULA_MITRA, slot: SLOT_MITRA, dibuka: DIBUKA, karya: mitraKarya };
   const tanpaKontrak = siap.filter((k) => !k.mitra && !k.rantai).length;

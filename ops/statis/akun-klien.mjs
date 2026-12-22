@@ -40,6 +40,16 @@ const PESAN = {
   batal: t('Dibatalkan di dompet.', 'Cancelled in the wallet.'),
   tertunda: t('Ada permintaan yang masih menunggu di aplikasi wallet. Buka wallet, selesaikan dulu, lalu coba lagi.', 'A request is still waiting in your wallet. Open the wallet, finish it, then try again.'),
 };
+Object.assign(PESAN, {
+  'alamat-kirim': t('Lengkapi alamat pengiriman: nama, jalan, kode pos, kota, negara, telepon dan email.', 'Complete the shipping address: name, street, postcode, city, country, phone and e-mail.'),
+  'bukan-pemilik': t('NFT ini tidak ada di dompet yang tertaut ke akun Anda.', 'This NFT is not in a wallet linked to your account.'),
+  'di-bawah-minimum': t('Klaim kanvas berlaku untuk NFT seharga $100.000 ke atas.', 'Canvas claims are for NFTs priced at $100,000 or more.'),
+  'kanvas-ada': t('Kanvas untuk karya ini sudah diklaim.', 'The canvas for this work has already been claimed.'),
+  'perlu-dompet': t('Tautkan dulu dompet tempat NFT Anda berada.', 'First link the wallet that holds your NFT.'),
+  rantai: t('Jaringan Base sedang sibuk. Coba lagi sebentar lagi.', 'The Base network is busy. Please try again shortly.'),
+  tautan: t('Tautan pelacakan harus diawali https://', 'The tracking link must start with https://'),
+});
+PESAN.karya ??= t('Karya ini tidak termasuk klaim kanvas.', 'This work is not part of the canvas claims.');
 const pesan = (a) => PESAN[a] || t('Terjadi kendala. Silakan coba lagi.', 'Something went wrong. Please try again.');
 
 async function api(jalur, { method = 'GET', body } = {}) {
@@ -131,6 +141,61 @@ async function karyaMilik(alamatList) {
   return hasil;
 }
 
+// ── canvas claims (owner, 22 Dec 2026): a still work of $100k or more in one of the member's wallets gives one unframed
+// painting canvas, printed and sent from Indonesia; the address entered is where it goes, the tracking shows here ─────────
+const STATUS_KANVAS = ['diminta', 'dicetak', 'dikirim', 'diterima', 'batal'];
+const NAMA_STATUS_KANVAS = { diminta: t('Diminta', 'Requested'), dicetak: t('Sedang dicetak', 'Being printed'), dikirim: t('Dikirim', 'Shipped'), diterima: t('Diterima', 'Delivered'), batal: t('Dibatalkan', 'Cancelled') };
+const judulKarya = (w) => esc(Array.isArray(w.judul) ? (ID ? w.judul[0] : w.judul[1]) || w.judul[1] || w.judul[0] : w.judul || w.karya);
+const tautanLacak = (c) => c.tautan || (c.resi ? `https://t.17track.net/en#nums=${encodeURIComponent(c.resi)}` : '');
+const kepalaKanvas = (w, lain = '') => `<div class="kanvas-kepala"><img loading="lazy" src="${esc(w.kecil)}" alt=""><div><a href="${awal}/${esc(w.karya)}/"><b>${judulKarya(w)}</b></a><p class="kecil">${usd(w.harga)} · NFT #${esc(w.id)}${lain}</p></div></div>`;
+async function bacaKanvas() { try { return await (await fetch('/kanvas.json')).json(); } catch { return { karya: [] }; } }
+function kartuKanvas(w, c) {
+  if (c) {
+    const lacak = tautanLacak(c);
+    return `<article class="kanvas-kartu">${kepalaKanvas(w)}<p><span class="lencana">${esc(NAMA_STATUS_KANVAS[c.status] || c.status)}</span> <span class="kecil">${new Date(Number(c.waktu)).toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' })}</span></p>${c.resi ? `<p class="kecil">${t('Pelacakan', 'Tracking')}: ${esc(c.kurir)} <code>${esc(c.resi)}</code>${lacak ? ` <a href="${esc(lacak)}" target="_blank" rel="noopener">${t('Lacak kiriman', 'Track the parcel')} ↗</a>` : ''}</p>` : ''}</article>`;
+  }
+  const isian = (n, label, opsi) => `<label>${label}<input name="${n}" ${opsi}></label>`;
+  return `<article class="kanvas-kartu">${kepalaKanvas(w)}<details><summary class="tombol">${t('Klaim kanvas gratis', 'Claim the free canvas')}</summary><form data-kanvas="${esc(w.karya)}" class="form-kanvas">
+${isian('nama', t('Nama penerima', 'Recipient name'), 'required maxlength="80" autocomplete="name"')}${isian('jalan', t('Alamat (jalan, nomor)', 'Street and number'), 'required maxlength="120" autocomplete="address-line1"')}${isian('tambahan', t('Keterangan alamat (opsional)', 'Address line 2 (optional)'), 'maxlength="120" autocomplete="address-line2"')}${isian('kodepos', t('Kode pos', 'Postcode'), 'required maxlength="16" autocomplete="postal-code"')}${isian('kota', t('Kota', 'City'), 'required maxlength="60" autocomplete="address-level2"')}${isian('wilayah', t('Provinsi / negara bagian (opsional)', 'Region / state (optional)'), 'maxlength="60" autocomplete="address-level1"')}${isian('negara', t('Negara', 'Country'), 'required maxlength="60" autocomplete="country-name"')}${isian('telepon', t('Telepon (untuk kurir)', 'Phone (for the courier)'), 'required type="tel" maxlength="30" autocomplete="tel"')}${isian('email', 'Email', 'required type="email" maxlength="120" autocomplete="email"')}
+<p class="kecil">${t('Satu kanvas per karya, tanpa bingkai, dicetak dan dikirim dari Indonesia. Ongkos kirim gratis ke seluruh dunia, dengan nomor pelacakan; PPN dan bea masuk di negara Anda ditanggung pembeli.', 'One canvas per work, unframed, printed and sent from Indonesia. Shipping is free worldwide, with tracking; VAT and import duties of your country are paid by the buyer.')}</p><button class="tombol" type="submit">${t('Kirim klaim', 'Send the claim')}</button><p class="kecil kanvas-status" role="status"></p></form></details></article>`;
+}
+async function kanvasMember(wadah, alamatList) {
+  const daftar = await bacaKanvas();
+  const milik = new Set(alamatList.map((a) => a.toLowerCase()));
+  const klaim = new Map(((await api('kanvas').catch(() => ({}))).kanvas || []).map((k) => [k.karya, k]));
+  const punya = [];
+  const semua = Array.isArray(daftar.karya) ? daftar.karya : [];
+  if (milik.size) {
+    for (let i = 0; i < semua.length; i += 40) {
+      const potong = semua.slice(i, i + 40);
+      const body = potong.map((w, n) => ({ jsonrpc: '2.0', id: n, method: 'eth_call', params: [{ to: w.kontrak, data: '0x6352211e' + BigInt(w.id).toString(16).padStart(64, '0') }, 'latest'] }));
+      for (const url of RPC) {
+        try {
+          const j = await (await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })).json();
+          for (const r of j) if (r?.result && milik.has(`0x${r.result.slice(-40)}`.toLowerCase())) punya.push(potong[r.id]);
+          break;
+        } catch {}
+      }
+    }
+  }
+  // a claim already made stays in view, even once the work has left the wallet
+  for (const k of klaim.keys()) { const w = semua.find((x) => x.karya === k); if (w && !punya.includes(w)) punya.push(w); }
+  if (!punya.length) {
+    wadah.innerHTML = `<p class="kecil kosong">${milik.size ? t('Belum ada NFT yang memenuhi syarat di dompet Anda.', 'No qualifying NFT in your wallets yet.') : t('Tautkan dompet Anda untuk melihat NFT yang bisa diklaim kanvasnya.', 'Link your wallet to see the NFTs whose canvas you can claim.')}</p>`;
+    return;
+  }
+  wadah.innerHTML = punya.map((w) => kartuKanvas(w, klaim.get(w.karya))).join('');
+  $$('form[data-kanvas]', wadah).forEach((f) => (f.onsubmit = async (e) => {
+    e.preventDefault();
+    const tombol = $('button[type=submit]', f), st = $('.kanvas-status', f);
+    tombol.disabled = true; st.textContent = t('Memproses…', 'Working…');
+    const j = await api('kanvas', { method: 'POST', body: { karya: f.dataset.kanvas, ...Object.fromEntries(new FormData(f)) } });
+    if (!j.ok) { st.textContent = pesan(j.alasan); tombol.disabled = false; return; }
+    st.textContent = t('Klaim terkirim. Nomor resi akan tampil di sini setelah kanvas dikirim.', 'Claim sent. The tracking number will show here once the canvas is shipped.');
+    setTimeout(() => kanvasMember(wadah, alamatList).catch(() => {}), 1500);
+  }));
+}
+
 // ── the member portal page (/akun/) ───────────────────────────────────────────────────────────────────────────────
 function pasangPortal(root) {
   const status = $('.portal-status', root);
@@ -203,6 +268,8 @@ async function dasbor(root) {
     kp.innerHTML = xs.length ? `<div class="tabel-gulir"><table class="tabel"><thead><tr><th>${t('Karya', 'Work')}</th><th>${t('Waktu', 'Time')}</th><th>Status</th><th></th></tr></thead><tbody>${xs.map((x) => `<tr><td><a href="${awal}/${esc(x.karya)}/">${esc(x.judul || x.karya)}</a></td><td>${new Date(Number(x.waktu)).toLocaleDateString(LOC)}</td><td><span class="lencana">${esc(STATUS[x.status] || x.status)}</span></td><td>${x.status === 'menunggu' ? `<button type="button" class="tombol kecil-t" data-batal="${esc(x.karya)}">${t('Batalkan', 'Cancel')}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : `<p class="kecil">${t('Belum ada reservasi.', 'No reservations yet.')} <a href="${awal}/atelier/">${t('Jelajahi Atelier →', 'Explore the Atelier →')}</a></p>`;
     $$('[data-batal]', kp).forEach((b) => (b.onclick = async () => { if (confirm(t('Batalkan reservasi ini?', 'Cancel this reservation?'))) { await api('pesan', { method: 'DELETE', body: { karya: b.dataset.batal } }); dasbor(root); } }));
   }
+  const kv = $('.d-kanvas', d);
+  if (kv && kv.dataset.dompet !== p.dompet.join()) { kv.dataset.dompet = p.dompet.join(); kanvasMember(kv, p.dompet).catch(() => {}); }
   const wadah = $('.d-karya', d);
   wadah.innerHTML = `<p class="kecil">${t('Membaca kepemilikan di jaringan Base…', 'Reading ownership on Base…')}</p>`;
   const milik = await karyaMilik(p.dompet).catch(() => []);
@@ -256,9 +323,31 @@ async function pasangMeja(root) {
     $$('select[data-karya]', tb).forEach((sel) => (sel.onchange = async () => { sel.disabled = true; const r = await api('admin/pesanan', { method: 'POST', body: { anggota: sel.dataset.anggota, karya: sel.dataset.karya, status: sel.value } }); sel.disabled = false; if (!r.ok) alert(pesan(r.alasan)); }));
     const m = $('#lebih-pesan', root); m.hidden = !j.lanjut; m.onclick = () => isiPesan(j.lanjut, true);
   };
+  // canvas claims: address, contact, the print file (enlarged and sharp while it downloads) and the courier + tracking number
+  const isiKanvas = async () => {
+    const wadah = $('.d-kanvas-admin', root);
+    if (!wadah) return;
+    const j = await api('admin/kanvas');
+    const xs = j.kanvas || [];
+    $('.jml-kanvas', root).textContent = String(xs.length);
+    wadah.innerHTML = xs.length ? xs.map((c) => {
+      const a = c.alamat || {};
+      const unduh = `/api/akun/admin/kanvas/unduh?karya=${encodeURIComponent(c.karya)}`;
+      return `<article class="kanvas-kartu">${kepalaKanvas(c, ` · ${new Date(Number(c.waktu)).toLocaleString(LOC)}`)}
+<div class="kanvas-rinci"><p><b>${t('Alamat pengiriman', 'Shipping address')}</b><br>${[a.nama, a.jalan, a.tambahan, [a.kodepos, a.kota].filter(Boolean).join(' '), a.wilayah, a.negara].filter(Boolean).map(esc).join('<br>')}</p><p><b>${t('Kontak', 'Contact')}</b><br>${esc(a.telepon)}<br>${esc(a.email)}</p><p><b>${t('Dompet pemilik', 'Owner wallet')}</b><br><code>${esc(c.dompet)}</code></p></div>
+<p><a class="tombol" href="${unduh}">${t('Unduh file cetak (besar & tajam)', 'Download the print file (large & sharp)')}</a> <a class="kecil" href="${unduh}&ringan=1">${t('file asli (kecil)', 'stored file (small)')}</a></p>
+<form class="form-baris" data-kanvas-admin="${esc(c.karya)}"><label>Status<select name="status">${STATUS_KANVAS.map((x) => `<option value="${x}"${x === c.status ? ' selected' : ''}>${esc(NAMA_STATUS_KANVAS[x])}</option>`).join('')}</select></label><label>${t('Jasa kirim', 'Courier')}<input name="kurir" value="${esc(c.kurir || '')}" maxlength="60" placeholder="DHL Express / Pos Indonesia EMS"></label><label>${t('Nomor resi', 'Tracking number')}<input name="resi" value="${esc(c.resi || '')}" maxlength="80"></label><label>${t('Tautan pelacakan (opsional)', 'Tracking link (optional)')}<input name="tautan" type="url" value="${esc(c.tautan || '')}" placeholder="https://"></label><button class="tombol" type="submit">${t('Simpan', 'Save')}</button><span class="kecil kanvas-status" role="status"></span></form></article>`;
+    }).join('') : `<p class="kecil kosong">${t('Belum ada klaim.', 'No claims yet.')}</p>`;
+    $$('form[data-kanvas-admin]', wadah).forEach((f) => (f.onsubmit = async (e) => {
+      e.preventDefault();
+      const st = $('.kanvas-status', f);
+      const r = await api('admin/kanvas', { method: 'POST', body: { karya: f.dataset.kanvasAdmin, ...Object.fromEntries(new FormData(f)) } });
+      st.textContent = r.ok ? t('Tersimpan — pembeli melihatnya di portal member.', 'Saved — the buyer sees it in the member portal.') : pesan(r.alasan);
+    }));
+  };
   root.hidden = false;
   $('.meja-isi', root).hidden = false;
-  isiAnggota(); isiVoucher(); isiPesan();
+  isiAnggota(); isiVoucher(); isiPesan(); isiKanvas();
 }
 
 // ── the hidden admin door: five taps on the logo ──────────────────────────────────────────────────────────────────
