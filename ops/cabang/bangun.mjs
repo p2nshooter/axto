@@ -4,13 +4,16 @@
  *   - nfts.my.id and 1th–9th.my.id: the NFT websites (one AxtoAula contract each: 1,000,000,000 numbers in 10 halls);
  *   - auctions.my.id: the auction house (AxtoLelang, membership 100 AXTO);
  *   - sweep / repay / rebuy / acquisition.my.id: partner doors of the AXTO buyback Cashier.
+ * Since 22 Dec 2026 only repay and acquisition.my.id are still served from this account: the other zones moved to other
+ * Cloudflare accounts (1th–9th and rebuy to the th repository's own) — this repository only links them (PINDAH).
  * Plain static files, one Cloudflare Pages project per domain (free: no functions, no daily quota): the home in Indonesian
  * and English, the badge and icons, robots.txt, sitemap.xml and a 404 page. The menu is the same as on axto.io and
  * axto.my.id. An NFT website whose contract is live draws a few random numbers from it in the visitor's browser (one
  * batched call to the public Base RPC), so the load stays with the visitor and no two visits show the same works.
  *
- *   node ops/cabang/bangun.mjs <keluar>   builds every site into <keluar>/<domain>/
+ *   node ops/cabang/bangun.mjs <keluar>   builds every site this repository publishes into <keluar>/<domain>/
  *   node ops/cabang/bangun.mjs --daftar   prints "<domain> <Pages project>" per line (for the workflow)
+ *   node ops/cabang/bangun.mjs --pindah   the same for the websites whose zones moved away (their old copies are retired)
  */
 import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -32,6 +35,15 @@ export const AULA = CABANG.filter((d) => d === 'nfts.my.id' || /^\dth\.my\.id$/.
 export const KASIR = ['sweep.my.id', 'repay.my.id', 'rebuy.my.id', 'acquisition.my.id'];
 /** The only NFT website that takes AXTO for now (owner, 17 Dec 2026). */
 export const AULA_BUKA = 'nfts.my.id';
+/**
+ * The branch websites whose zones moved to other Cloudflare accounts — Cloudflare reports them "moved" on this account:
+ * 1th–9th.my.id and rebuy.my.id to the th repository's own account, nfts, auctions and sweep.my.id elsewhere. Owner,
+ * 22 Dec 2026: „Mangkanya pastikan migrasi berhasil 100%, file lamanya hapus klo sudah d migrasi, cek lg aja“ and „Yg sudah
+ * moved mah apus aja, berarti sweep udah pindah ke CF lain“. This repository no longer builds, publishes or points them;
+ * the network menu still links them, and ops/cabang/pensiun.mjs deletes their copies left on this account.
+ */
+export const DIBANGUN = ['repay.my.id', 'acquisition.my.id'];
+export const PINDAH = CABANG.filter((d) => !DIBANGUN.includes(d));
 const NAMA_AULA = ['Dawn', 'Ocean', 'Forest', 'Dune', 'Crystal', 'Nebula', 'Ember', 'Frost', 'Aurum', 'Night'];
 const WARNA_AULA = [18, 200, 130, 36, 285, 255, 4, 190, 46, 228];
 const TINGKAT = [
@@ -260,16 +272,16 @@ export async function bangunSitus(domain, keluar, { sharp, kontrak = kontrakTerb
 }
 
 async function utama() {
-  if (process.argv[2] === '--daftar') {
-    for (const d of CABANG) console.log(`${d} ${proyek(d)}`);
+  if (process.argv[2] === '--daftar' || process.argv[2] === '--pindah') {
+    for (const d of process.argv[2] === '--daftar' ? DIBANGUN : PINDAH) console.log(`${d} ${proyek(d)}`);
     return;
   }
   const keluar = process.argv[2];
-  if (!keluar) throw new Error('pemakaian: node ops/cabang/bangun.mjs <keluar> | --daftar');
+  if (!keluar) throw new Error('pemakaian: node ops/cabang/bangun.mjs <keluar> | --daftar | --pindah');
   const sharp = createRequire(join(AKAR, 'worker', 'package.json'))('sharp');
   const kontrak = kontrakTerbit();
   console.log(`kontrak terbit: ${Object.keys(kontrak.aula).length} situs NFT · lelang ${kontrak.lelang ? 'ya' : 'belum'} · Kasir ${kontrak.kas ? 'ya' : 'belum'}`);
-  for (const d of CABANG) console.log(`${d}: ${await bangunSitus(d, join(keluar, d), { sharp, kontrak })}`);
+  for (const d of DIBANGUN) console.log(`${d}: ${await bangunSitus(d, join(keluar, d), { sharp, kontrak })}`);
   if (!INDUK.includes('axto.io')) throw new Error('jaringan tanpa axto.io');
 }
 

@@ -8,7 +8,8 @@
 import { pilihDompet } from './dompet-klien.mjs';
 
 const BASE_ID = '0x2105';
-const RPC = ['https://mainnet.base.org', 'https://base-rpc.publicnode.com', 'https://base.llamarpc.com'];
+// free public Base nodes that answer a browser (CORS); tried in turn
+const RPC = ['https://mainnet.base.org', 'https://base-rpc.publicnode.com', 'https://base.drpc.org', 'https://base-mainnet.public.blastapi.io'];
 export const USDC = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913';
 export const SEL = { beli: 'e238f58d', ada: 'cf23e1d4', galeri: 'a0535b6c', MUSEUM: '422fdbea', ownerOf: '6352211e', allowance: 'dd62ed3e', approve: '095ea7b3' };
 /** the Kas's errors (and the token's) as plain reasons */
@@ -73,7 +74,7 @@ async function rpc(panggilan) {
   for (const u of RPC) {
     try {
       const body = panggilan.map(([to, data], id) => ({ jsonrpc: '2.0', id, method: 'eth_call', params: [{ to, data }, 'latest'] }));
-      const j = await (await fetch(u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })).json();
+      const j = await (await fetch(u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) })).json();
       if (!Array.isArray(j)) continue;
       const m = new Map(j.map((x) => [x.id, x.result ?? null]));
       return panggilan.map((_, i) => m.get(i) ?? null);

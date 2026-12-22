@@ -4,7 +4,9 @@ name: AXTO branch websites
 # langsung ke link partner“. ops/cabang/bangun.mjs builds each one as plain static files; each domain has its own free
 # Cloudflare Pages project (no functions, no quota) on the new axto account, and its zone is pointed at it. Once a site
 # answers, the network menu of axto.io and axto.my.id links its card (ops/statis/jaringan.mjs), so the museum is rebuilt
-# at the end.
+# at the end. Since 22 Dec 2026 only repay and acquisition.my.id are served from this account: the other zones moved to
+# other Cloudflare accounts (1th–9th and rebuy to the th repository's own); they are only linked from here, and their
+# copies left on this account are retired (ops/cabang/pensiun.mjs).
 on:
   push:
     branches: [ccr-9ef9a045-gmv4m2]
@@ -35,6 +37,7 @@ jobs:
     steps:
       # owner, 8 Dec 2026: axto and coinaxto both use CLOUDFLARE_* (the new axto account); never the old account
       - name: New Cloudflare account only
+        id: akun
         env:
           LAMA: ${{ secrets.CF_LAMA_ACCOUNT_ID }}
         run: |
@@ -101,6 +104,14 @@ jobs:
             echo "::group::$d — $hasil"; cat "log-domain/$d.log"; echo "::endgroup::"
           done
           exit $gagal
+      # owner, 22 Dec 2026: „file lamanya hapus klo sudah d migrasi“ · „Yg sudah moved mah apus aja“ — the websites whose
+      # zones moved to other Cloudflare accounts are left out of the steps above; their old Pages projects (the old files) and
+      # their moved zones are deleted from this account, each only while Cloudflare reports the zone "moved"
+      - name: Retire the websites that moved to other accounts
+        if: ${{ !cancelled() && steps.akun.outcome == 'success' }}
+        env:
+          LAMA: ${{ secrets.CF_LAMA_ACCOUNT_ID }}
+        run: node ops/cabang/pensiun.mjs
       - name: Live check
         if: always()
         run: |

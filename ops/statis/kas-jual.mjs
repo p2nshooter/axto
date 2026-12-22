@@ -14,7 +14,8 @@ let _kripto;
 const kriptoBawaan = () => (_kripto ||= Promise.all([import('@noble/curves/secp256k1'), import('@noble/hashes/sha3')]).then(([c, h]) => ({ secp256k1: c.secp256k1, keccak_256: h.keccak_256 })));
 
 export const CHAIN_ID = 8453n;
-export const RPC = ['https://mainnet.base.org', 'https://base-rpc.publicnode.com', 'https://base.llamarpc.com'];
+// free public Base nodes; a Worker's address is often refused by one of them for a while, so they are asked together
+export const RPC = ['https://mainnet.base.org', 'https://base-rpc.publicnode.com', 'https://base.drpc.org', 'https://base-mainnet.public.blastapi.io', 'https://base-pokt.nodies.app'];
 /** Chainlink ETH / USD on Base (8 decimals) */
 export const FEED_ETH_USD = '0x71041dddad3595F9CEd3DcCFBe3D1F4b0a16Bb70';
 export const BPS = 10_000;
@@ -66,19 +67,31 @@ export const kunciPenanda = (kunciPenerbit, { keccak_256 }) => {
   return `0x${hex(keccak_256(c))}`;
 };
 
-/** ETH/USD from Chainlink on Base: [price × 1e8, updatedAt seconds]; null when no node answers */
-export async function hargaEth(daftar = RPC, ambil = fetch) {
-  for (const u of daftar) {
-    try {
-      const r = await ambil(u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to: FEED_ETH_USD, data: '0xfeaf968c' }, 'latest'] }) });
-      const j = await r.json();
-      const d = String(j?.result || '').replace(/^0x/, '');
-      if (d.length < 320) continue;
-      const harga = BigInt(`0x${d.slice(64, 128)}`), waktu = Number(BigInt(`0x${d.slice(192, 256)}`));
-      if (harga > 0n) return [harga, waktu];
-    } catch { /* next node */ }
+/**
+ * ETH/USD from Chainlink on Base: [price × 1e8, updatedAt seconds]; null when no node answers. Every node is asked at once
+ * and the first sound answer wins (a node that refuses or hangs costs nothing); the answer is kept for a minute per list,
+ * so a burst of quotes asks the nodes once. The feed itself moves at most every 20 minutes.
+ */
+const hargaTersimpan = new WeakMap();
+export async function hargaEth(daftar = RPC, ambil = fetch, { sekarang = Date.now(), umurMs = 60_000, batasMs = 4000 } = {}) {
+  const ada = hargaTersimpan.get(daftar);
+  if (ada && sekarang - ada.pada < umurMs) return ada.harga;
+  const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to: FEED_ETH_USD, data: '0xfeaf968c' }, 'latest'] });
+  const satu = async (u) => {
+    const r = await ambil(u, { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': 'axto-kas/1' }, body, signal: AbortSignal.timeout(batasMs) });
+    const d = String((await r.json())?.result || '').replace(/^0x/, '');
+    if (d.length < 320) throw new Error('jawaban kosong');
+    const harga = BigInt(`0x${d.slice(64, 128)}`), waktu = Number(BigInt(`0x${d.slice(192, 256)}`));
+    if (harga <= 0n) throw new Error('harga nol');
+    return [harga, waktu];
+  };
+  try {
+    const harga = await Promise.any(daftar.map(satu));
+    hargaTersimpan.set(daftar, { harga, pada: sekarang });
+    return harga;
+  } catch {
+    return null;
   }
-  return null;
 }
 
 const bersihKode = (k) => String(k || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 32);

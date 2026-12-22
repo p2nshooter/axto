@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { intisari, tandaiKutipan, alamatKunci, kunciPenanda, kutipanKas, persenBuyback } from '../kas-jual.mjs';
+import { intisari, tandaiKutipan, alamatKunci, kunciPenanda, kutipanKas, persenBuyback, hargaEth, RPC } from '../kas-jual.mjs';
 import { dataBeli, dataApprove, alasanGalat, jumlah } from '../beli-kas-klien.mjs';
 
 const muat = createRequire(new URL('../../../worker/package.json', import.meta.url));
@@ -128,4 +128,32 @@ test('wiring: works listed at build, the route, the button on Salon pages, the s
   const w = baca('../../.github/workflows/axto-statis.yml');
   assert.equal((w.match(/GAS_WALLET_PRIVATE_KEY: \$\{\{ secrets\.GAS_WALLET_PRIVATE_KEY \}\}/g) || []).length, 2);
   assert.equal(JSON.parse(baca('kas.json')).aktif, true);
+});
+
+test('ETH price: every node asked at once, the first sound answer wins, kept for a minute per list; a hanging node is cut off', async () => {
+  const kata = (n) => BigInt(n).toString(16).padStart(64, '0');
+  const jawaban = (harga, waktu) => ({ json: async () => ({ result: `0x${kata(1)}${kata(harga)}${kata(0)}${kata(waktu)}${kata(1)}` }) });
+  const harga = 3100n * 10n ** 8n;
+  const daftar = ['https://a.test', 'https://b.test', 'https://c.test'];
+  let n = 0;
+  const ambil = async (u, init) => {
+    n += 1;
+    assert.ok(init.signal, 'every call has a time limit');
+    if (u === 'https://a.test') throw new Error('ditolak');
+    if (u === 'https://b.test') return { json: async () => ({ error: { message: 'batas' } }) };
+    return jawaban(harga, 1_800_000_000);
+  };
+  assert.deepEqual(await hargaEth(daftar, ambil, { sekarang: 1_000 }), [harga, 1_800_000_000]);
+  assert.equal(n, 3, 'all nodes asked together');
+  assert.deepEqual(await hargaEth(daftar, ambil, { sekarang: 31_000 }), [harga, 1_800_000_000]);
+  assert.equal(n, 3, 'kept for a minute');
+  await hargaEth(daftar, ambil, { sekarang: 62_000 });
+  assert.equal(n, 6, 'asked again after a minute');
+  assert.equal(await hargaEth(['https://a.test', 'https://b.test'], ambil), null, 'no sound answer: null');
+  const macet = (u, init) => new Promise((_, gagal) => init.signal.addEventListener('abort', () => gagal(new Error('habis'))));
+  const mulai = Date.now();
+  const jaga = setInterval(() => {}, 20); // AbortSignal.timeout does not keep Node's event loop alive on its own
+  try { assert.equal(await hargaEth(['https://x.test'], macet, { batasMs: 50 }), null); } finally { clearInterval(jaga); }
+  assert.ok(Date.now() - mulai < 2_000);
+  assert.ok(RPC.length >= 4 && RPC.every((u) => u.startsWith('https://')), 'several free public nodes');
 });
