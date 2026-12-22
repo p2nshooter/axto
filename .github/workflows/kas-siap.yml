@@ -1,0 +1,51 @@
+name: axto.io — persetujuan Museum di Kas v3 (dompet gas)
+
+# Owner, 21 Dec 2026: what the Kas v3 still needs before it can sell and buy back, and what each step costs. Runs only by hand.
+#  - simulasi (default): read only. Checks the eight gallery and partner contracts, estimates gas and fees for the
+#    owner's steps, the Museum's step and the buyback wallet's step. Uses no secret and sends nothing.
+#  - kirim: sends only the Museum's setApprovalForAll(Kas) with the gas wallet, and only if that wallet is the Kas's MUSEUM.
+#    The owner's and the buyback wallet's steps are never signed here.
+# Logs show counts, gas and ETH amounts only: no wallet address, balance or transaction hash is printed.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: simulasi atau kirim
+        type: choice
+        options: [simulasi, kirim]
+        default: simulasi
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kas-siap
+  cancel-in-progress: false
+
+jobs:
+  kas:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: contracts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: contracts/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Kas v3
+        env:
+          MODE: ${{ inputs.mode }}
+          ETH_KUNCI: ${{ inputs.mode == 'kirim' && secrets.GAS_WALLET_PRIVATE_KEY || '' }}
+        run: node scripts/kas-siap.mjs
+      - name: Simpan ringkasan
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kas-siap
+          path: contracts/out/kas-siap.json
+          if-no-files-found: ignore
