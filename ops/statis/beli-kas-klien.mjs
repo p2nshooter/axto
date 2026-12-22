@@ -3,7 +3,9 @@
  * axto.io dan axto.my.id, tombol belinya langsung muncul“). The site signs a price quote (/api/kas/kutipan); the buyer pays
  * the Kas contract from their own wallet on Base, in ETH or USDC, and the Kas mints the work straight to the buyer's wallet.
  * No account, no custody: the money goes from the buyer to the two final wallets in the same transaction.
- * Markup: <div class="beli-kas" data-karya="salon/<hall>/<n>" data-kas="0x…" data-galeri="0x…" data-nomor="N" data-lang="id"></div>
+ * Markup: <div class="beli-kas" data-karya="salon/<hall>/<n>" data-kas="0x…" data-galeri="0x…" data-nomor="N" data-lang="id"></div>;
+ * an edition work (Hadith volume, Instrument style) adds data-edisi="<editions>" and names its last edition in data-nomor:
+ * the site quotes the lowest edition still free, and the work is sold out once its last edition exists.
  */
 import { pilihDompet } from './dompet-klien.mjs';
 
@@ -30,6 +32,8 @@ const T = {
     'kas-tutup': 'Pembelian karya ini dibuka sebentar lagi.', 'harga-eth': 'Harga ETH belum terbaca. Coba lagi sebentar, atau bayar dengan USDC.',
     terlalu: 'Terlalu sering — tunggu sebentar.', lain: 'Belum bisa menyiapkan pembelian. Coba lagi sebentar lagi.', harga: 'Harga',
     catatan: 'Dibayar langsung ke kontrak Kas di jaringan Base. Buyback kembali dalam mata uang yang sama.',
+    habis: 'Habis — semua edisi karya ini sudah dimiliki kolektor.', edisiLaku: 'Edisi itu baru saja terjual. Tekan tombol beli sekali lagi untuk edisi berikutnya.',
+    edisi: 'Edisi', rantai: 'Jaringan Base belum terbaca. Coba lagi sebentar lagi.',
   },
   en: {
     cek: 'Checking availability on Base…', eth: 'Buy with ETH', usdc: 'Buy with USDC', voucher: 'Have a voucher code?', kode: 'Voucher code',
@@ -43,6 +47,8 @@ const T = {
     'kas-tutup': 'Purchases of this work open shortly.', 'harga-eth': 'The ETH price could not be read. Try again shortly, or pay with USDC.',
     terlalu: 'Too many requests — please wait a moment.', lain: 'Could not prepare the purchase. Please try again shortly.', harga: 'Price',
     catatan: 'Paid straight to the Kas contract on Base. Your buyback returns in the same currency.',
+    habis: 'Sold out — every edition of this work belongs to a collector.', edisiLaku: 'That edition has just been sold. Press the buy button once more for the next one.',
+    edisi: 'Edition', rantai: 'Base could not be read just now. Please try again shortly.',
   },
 };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -83,12 +89,13 @@ async function rpc(panggilan) {
   return panggilan.map(() => null);
 }
 
-/** 'buka' | 'terjual' | 'belum-buka' | null (unknown) */
+/** 'buka' | 'terjual' | 'habis' | 'belum-buka' | null (unknown) */
 export async function keadaan(el) {
   const { kas, galeri, nomor } = el.dataset;
   const [terdaftar, ada, museum] = await rpc([[kas, `0x${SEL.galeri}${kataAlamat(galeri)}`], [galeri, `0x${SEL.ada}${kata(nomor)}`], [kas, `0x${SEL.MUSEUM}`]]);
   if (terdaftar == null || ada == null) return null;
   if (BigInt(terdaftar) !== 1n) return 'belum-buka';
+  if (el.dataset.edisi) return BigInt(ada) === 1n ? 'habis' : 'buka';
   if (BigInt(ada) !== 1n) return 'buka';
   // a work bought back by the Kas is held by the museum wallet and can be bought again
   const [pemilik] = await rpc([[galeri, `0x${SEL.ownerOf}${kata(nomor)}`]]);
@@ -114,7 +121,7 @@ export function pasang(el) {
   let sibuk = false;
 
   const tampil = (k) => {
-    if (k === 'terjual' || k === 'belum-buka') { el.innerHTML = `<p class="kecil beli-status">${esc(t[k])}</p>`; return; }
+    if (k === 'terjual' || k === 'habis' || k === 'belum-buka') { el.innerHTML = `<p class="kecil beli-status">${esc(t[k])}</p>`; return; }
     el.innerHTML = `<div class="beli-kas-tombol"><button type="button" class="tombol isi" data-mata="eth">${esc(t.eth)}</button><button type="button" class="tombol" data-mata="usdc">${esc(t.usdc)}</button></div>
 <details class="beli-voucher"><summary class="kecil">${esc(t.voucher)}</summary><input type="text" inputmode="text" autocomplete="off" maxlength="32" placeholder="${esc(t.kode)}" aria-label="${esc(t.kode)}"></details>
 <p class="kecil redup">${esc(t.catatan)}</p><p class="kecil beli-status" role="status" aria-live="polite"></p>`;
@@ -144,9 +151,9 @@ export function pasang(el) {
       const voucher = el.querySelector('.beli-voucher input')?.value.trim() || undefined;
       const r = await fetch('/api/kas/kutipan', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ karya: el.dataset.karya, pembeli: akun, mata, voucher }) });
       const j = await r.json().catch(() => ({}));
-      if (!j.ok) { status(r.status === 429 ? t.terlalu : j.alasan === 'voucher' ? t.voucherSalah : t[j.alasan] ?? t.lain); return; }
+      if (!j.ok) { if (j.alasan === 'habis') { tampil('habis'); return; } status(r.status === 429 ? t.terlalu : j.alasan === 'voucher' ? t.voucherSalah : t[j.alasan] ?? t.lain); return; }
       const k = j.kutipan, eth = mata === 'eth';
-      const harga = `${t.harga}: ${jumlah(j.dibayar, eth)}`;
+      const harga = `${t.harga}: ${jumlah(j.dibayar, eth)}${j.edisi ? ` · ${t.edisi} ${Number(j.edisi).toLocaleString(el.dataset.lang === 'id' ? 'id-ID' : 'en-US')} / ${Number(j.dari).toLocaleString(el.dataset.lang === 'id' ? 'id-ID' : 'en-US')}` : ''}`;
       if (!eth) {
         // USDC: the Kas draws exactly the price from the buyer, so the wallet first allows that amount
         const [izin] = await rpc([[USDC, `0x${SEL.allowance}${kataAlamat(akun)}${kataAlamat(j.kas)}`]]);
@@ -162,6 +169,8 @@ export function pasang(el) {
       // dry run first, so a refused quote shows its reason instead of a failed transaction
       try { await prov.request({ method: 'eth_call', params: [{ from: akun, to: j.kas, data, value }, 'latest'] }); } catch (e) {
         const a = alasanGalat(e);
+        // an edition taken by someone else meanwhile: the next press quotes the next edition
+        if (a === 'terjual' && el.dataset.edisi) { status(t.edisiLaku); return; }
         if (a) { status(t[a] ?? t.lain); if (a === 'terjual') tampil('terjual'); return; }
         if (/insufficient funds|exceeds balance/i.test(String(e?.message || ''))) { status(t.saldo); return; }
       }

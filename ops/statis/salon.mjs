@@ -143,16 +143,13 @@ export async function siapkanSalon({ KELUAR, SIMPAN, tulisBerkas, galeriKas }) {
   const kanvas = siap.filter((k) => Number(k.harga) >= KANVAS_MIN && k.rantai?.kontrak && (!k.mitra || k.rantai.terbit))
     .map((k) => ({ karya: `salon/${k.aula}/${k.n}`, judul: k.judul, harga: Number(k.harga), kecil: k.kecil, besar: k.besar, kontrak: k.rantai.kontrak, id: k.rantai.id }));
   tulisBerkas('kanvas.json', JSON.stringify({ min: KANVAS_MIN, karya: kanvas }));
-  // the works the site can quote for the Kas (owner, 22 Dec 2026: every work buyable on axto.io and axto.my.id): the hall
-  // contract, the token number and the first price in USD; NFT Partner works stay out until their contracts join the Kas
-  const kasJson = JSON.parse(readFileSync(new URL('./kas.json', import.meta.url), 'utf8'));
-  tulisBerkas('kas-jual.json', JSON.stringify({
-    kas: kasJson.kas,
-    karya: Object.fromEntries(siap.filter((k) => !k.mitra && k.rantai?.kontrak && Number(k.harga) > 0).map((k) => [`salon/${k.aula}/${k.n}`, [k.rantai.kontrak, k.rantai.id, Number(k.harga)]])),
-  }));
+  // the Salon's part of the Kas catalogue (owner, 22 Dec 2026: every work buyable on axto.io and axto.my.id): the hall
+  // contract, the token number and the first price in USD; NFT Partner works stay out until their contracts join the Kas.
+  // ops/statis/kas-katalog.mjs joins it with the other halls into kas-jual.json
+  const jual = Object.fromEntries(siap.filter((k) => !k.mitra && k.rantai?.kontrak && Number(k.harga) > 0).map((k) => [`salon/${k.aula}/${k.n}`, [k.rantai.kontrak, k.rantai.id, Number(k.harga)]]));
   const aula = AULA.map((a) => ({ ...a, karya: siap.filter((k) => k.aula === a.slug).sort((p, q) => q.n - p.n) }));
   const mitra = { ...AULA_MITRA, slot: SLOT_MITRA, dibuka: DIBUKA, karya: mitraKarya };
   const tanpaKontrak = siap.filter((k) => !k.mitra && !k.rantai).length;
   console.log(`salon: ${siap.length - mitraKarya.length} work(s) exhibited · NFT Partner ${mitraKarya.length} of ${SLOT_MITRA.length}${baru ? `, ${baru} new picture(s)` : ''}${tanpaKontrak ? ` · ${tanpaKontrak} without a contract yet` : siap.length ? ' · every work has its contract and token number' : ''}`);
-  return { aula, mitra, baru };
+  return { aula, mitra, baru, jual };
 }

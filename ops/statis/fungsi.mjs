@@ -14,6 +14,7 @@ import { indexOfNumber } from '../../engine/src/catalog/hadith.js';
 import { MODELS } from '../../engine/src/catalog/model.js';
 import { siapkanBeli } from './beli-os.mjs';
 import { kutipanKas } from './kas-jual.mjs';
+import { bacaToken, metaEdisi, metaInstrumen, posterInstrumen, HADITS_EDISI } from './kas-nomor.mjs';
 import { akun } from './akun.mjs';
 import { suratMasuk } from './surat.mjs';
 
@@ -113,10 +114,26 @@ export async function jawab(request, env) {
     if (!info) return tidakAda();
     return json(OSX.tokenMetadata(info, metadata(info.base, info.work, BASE), BASE, null));
   }
-  // Salon (one-of-one works): metadata written by the static build, served here as JSON
-  if ((m = /^\/api\/salon\/(\d{1,7}|contract)$/.exec(p))) {
-    const r = await env.ASSETS.fetch(new Request(`${o}/api/salon/${m[1]}.json`));
+  // the Kas halls (tokenURI = https://axto.io/api/<hall>/<token>, ops/statis/kas-nomor.mjs): Salon and Atelier works (one of
+  // one) as the static build wrote them; a Hadith edition reads its volume; a Sacred Instrument edition is computed
+  if ((m = /^\/api\/(salon|atelier)\/(\d{1,7}|contract)$/.exec(p))) {
+    const r = await env.ASSETS.fetch(new Request(`${o}/api/${m[1]}/${m[2]}.json`));
     return r.ok ? json(await r.json(), 200, HARI) : tidakAda();
+  }
+  if ((m = /^\/api\/kitab-hadits\/(\d{1,7}|contract)$/.exec(p))) {
+    const t = m[1] === 'contract' ? null : bacaToken('hadits', Number(m[1]));
+    if (m[1] !== 'contract' && !t) return tidakAda();
+    const r = await env.ASSETS.fetch(new Request(`${o}/api/kitab-hadits/${t ? `jilid/${t.jilid}` : 'contract'}.json`));
+    return r.ok ? json(t ? metaEdisi(await r.json(), t.edisi, HADITS_EDISI) : await r.json(), 200, HARI) : tidakAda();
+  }
+  if (p === '/api/instrumen-suci/contract') {
+    const r = await env.ASSETS.fetch(new Request(`${o}/api/instrumen-suci/contract.json`));
+    return r.ok ? json(await r.json(), 200, HARI) : tidakAda();
+  }
+  if ((m = /^\/api\/instrumen-suci\/(\d{1,7})$/.exec(p))) { const mt = metaInstrumen(Number(m[1]), BASE); return mt ? json(mt, 200, HARI) : tidakAda(); }
+  if ((m = /^\/api\/instrumen-suci\/poster\/([a-z]{2,20})-(\d{1,3})\.svg$/.exec(p))) {
+    const svg = posterInstrumen(m[1], Number(m[2]));
+    return svg ? new Response(svg, { headers: { 'content-type': 'image/svg+xml; charset=utf-8', 'cache-control': HARI } }) : tidakAda();
   }
   // NFT Partner: each work's own contract reads /api/nft-partner/<slot>/1 and /api/nft-partner/<slot>/contract (fixed inside it)
   if ((m = /^\/api\/nft-partner\/([1-4])\/(1|contract)$/.exec(p))) {
