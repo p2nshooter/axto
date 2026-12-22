@@ -1,0 +1,42 @@
+name: th — terbit 9 kontrak (satu transaksi)
+
+# Owner, 22 Dec 2026: deploy the nine th website contracts at once, paid by the gas wallet. Runs only by hand.
+#  - simulasi (default): reads the plan from the th repository, recomputes every address, estimates gas. Sends nothing.
+#  - terbit: sends that one transaction and reads the nine contracts back.
+# Logs show contract addresses, gas and ETH amounts only: no wallet address, balance or transaction hash is printed.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: simulasi atau terbit
+        type: choice
+        options: [simulasi, terbit]
+        default: simulasi
+
+permissions:
+  contents: read
+
+concurrency:
+  group: th-terbit
+  cancel-in-progress: false
+
+jobs:
+  terbit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: contracts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: contracts/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Terbit
+        env:
+          MODE: ${{ inputs.mode }}
+          ETH_KUNCI: ${{ secrets.GAS_WALLET_PRIVATE_KEY }}
+        run: node scripts/terbit-th.mjs
