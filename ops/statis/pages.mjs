@@ -85,7 +85,7 @@ async function ikatanServis() {
  */
 async function penandaKas() {
   const mentah = String(process.env.GAS_WALLET_PRIVATE_KEY || '').trim().replace(/^0x/, '');
-  if (!/^[0-9a-fA-F]{64}$/.test(mentah)) return null;
+  if (!/^[0-9a-fA-F]{64}$/.test(mentah)) { console.log('penanda kutipan Kas: kunci penerbit tidak tersedia — tidak diubah'); return null; }
   try {
     const muat = createRequire(new URL('../../worker/package.json', import.meta.url));
     const kripto = { secp256k1: muat('@noble/curves/secp256k1').secp256k1, keccak_256: muat('@noble/hashes/sha3').keccak_256 };
