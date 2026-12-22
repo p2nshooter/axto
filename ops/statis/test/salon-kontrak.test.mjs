@@ -29,10 +29,10 @@ function siapkanKatalog() {
   return dir;
 }
 
-test('the shipped config has no Salon contract yet, and then a work has none to show', () => {
-  assert.equal(KAS.galeri.some((g) => g.kunci === 'salon'), false);
-  assert.equal(alamatAula('salon'), null);
-  assert.equal(rantaiSalon(7), null);
+test('the shipped config carries the Salon contract deployed on Base, so every Salon work shows it', () => {
+  assert.equal(alamatAula('salon'), '0x7fD47f67DD799765dCB64B2d5145968d90B98ebe');
+  assert.deepEqual(rantaiSalon(7), { kontrak: '0x7fD47f67DD799765dCB64B2d5145968d90B98ebe', id: 7 });
+  assert.equal(alamatAula('salon', []), null);
 });
 
 test('with the Salon contract set, every exhibited work gets it and its own number as the token', async () => {

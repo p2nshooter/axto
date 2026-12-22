@@ -19,7 +19,7 @@ import { benefitsFor } from '../studio/mitra.mjs';
 import { barisJaringan, kartuJaringan } from './jaringan.mjs';
 // the Buyback Cashier (ops/statis/kas.json): open once the Kas contract and its galleries are set
 const KAS = JSON.parse(readFileSync(new URL('./kas.json', import.meta.url), 'utf8'));
-const KASIR_BUKA = /^0x[0-9a-fA-F]{40}$/.test(KAS.kas || '') && (KAS.galeri || []).length > 0;
+const KASIR_BUKA = KAS.aktif === true && /^0x[0-9a-fA-F]{40}$/.test(KAS.kas || '') && (KAS.galeri || []).length > 0;
 
 const BAHASA = ['id', 'en'];
 const awalan = (b) => (b === 'id' ? '' : 'en/');
@@ -893,7 +893,7 @@ ${lain.length ? `${kepala('', L('Karya lain di galeri ini', 'More from this gall
 
     // ── NFT Partner helpers (the gallery pages are written after the Salon's) ──
     const mitraU = mitra ? `/${pre}salon/${mitra.slug}/` : '';
-    const statusMitra = (k) => (k?.rantai?.terbit ? L('Kontrak aktif di jaringan Base', 'Contract live on Base') : L('Disiapkan — kontraknya terbit saat galeri dibuka', 'Prepared — its contract is deployed when the gallery opens'));
+    const statusMitra = (k) => (k?.rantai?.terbit ? (mitra.dibuka ? L('Kontrak aktif di jaringan Base', 'Contract live on Base') : L('Kontrak sudah terbit di Base · dijual setelah perjanjiannya final', 'Contract deployed on Base · on sale once its agreement is final')) : L('Disiapkan — kontraknya terbit saat galeri dibuka', 'Prepared — its contract is deployed when the gallery opens'));
     const kartuMitra = (s2) => {
       const k = mitra.karya.find((x) => x.slot === s2.slot);
       return `<a class="kartu muncul${s2.utama ? ' mitra-utama' : ''}" href="${k ? `${mitraU}${k.n}/` : mitraU}" data-harga="${s2.harga}"><span class="nomor">${esc(s2.nama[i])}</span><div class="bingkai">${k ? `<img loading="lazy" decoding="async" src="${esc(k.kecil)}" alt="${esc(k.judul[i])}">` : '<span class="permata"></span>'}</div><div class="i"><h3>${esc(k ? k.judul[i] : s2.nama[i])}</h3><p class="kecil ringkas">${esc(k ? k.desk[i] : L('Karya ini sedang disiapkan.', 'This work is being prepared.'))}</p><div class="baris"><span class="harga">${U(s2.harga)}</span><span class="lencana">1/1</span></div></div></a>`;
@@ -1322,7 +1322,7 @@ ${kepala(L('Koleksi Anda', 'Your Collection'), L('Mahakarya di Dompet Anda', 'Ma
   }
 
   // ── site files ──
-  katalog.kasir = { kas: KAS.kas, blok: KAS.blok, galeri: KAS.galeri };
+  katalog.kasir = KASIR_BUKA ? { kas: KAS.kas, blok: KAS.blok, galeri: KAS.galeri } : { kas: null, blok: 0, galeri: [] };
   katalog.generatif = { total: TOTAL_KARYA, supply: TOTAL_SUPPLY, koleksi: GAL.map(({ key, symbol, max, grup, nama, karya, supply, harga: h }) => ({ key, symbol, max, grup, nama: nama[1], karya, supply, harga: h })) };
   writeFileSync(join(KELUAR, 'katalog.json'), JSON.stringify(katalog));
   writeFileSync(join(KELUAR, 'axto.css'), CSS + CSS_TAMBAH);

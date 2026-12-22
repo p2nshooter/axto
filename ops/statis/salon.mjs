@@ -97,7 +97,7 @@ export async function siapkanSalon({ KELUAR, SIMPAN, tulisBerkas, galeriKas }) {
     const dasar = { ...k, sifat, besar, sedang: `/media/salon/${k.n}-sedang.webp`, kecil: `/media/salon/${k.n}-kecil.webp`, manfaat: Boolean(mitra || tampil) };
     if (mitra) {
       // an NFT Partner work: its own contract (address fixed in advance), one token, live only when the contract is deployed
-      siap.push({ ...dasar, judul: judulMitra(k), slot: mitra.slot, mitra, rantai: { kontrak: mitra.kontrak, id: NOMOR_TOKEN, simbol: mitra.simbol, terbit: Boolean(DIBUKA && TERBIT[mitra.slot]) } });
+      siap.push({ ...dasar, judul: judulMitra(k), slot: mitra.slot, mitra, rantai: { kontrak: mitra.kontrak, id: NOMOR_TOKEN, simbol: mitra.simbol, terbit: Boolean(TERBIT[mitra.slot]) } });
     } else {
       // every work carries its contract and token number from the day it is exhibited (the hall contract, token = work number)
       siap.push({ ...dasar, rantai: rantaiSalon(k.n, galeriKas) });
