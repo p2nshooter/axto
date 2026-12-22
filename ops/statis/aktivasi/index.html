@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<html lang="id"><head><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <title>Aktivasi Kas axto.io</title>
 <style>
 :root{--latar:#050a18;--kartu:#0b1430;--kartu2:#101c3d;--teks:#ece5d3;--redup:#9fb0cc;--garis:rgba(212,174,76,.24);--emas2:#ecd08a}
@@ -24,8 +24,8 @@ table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{text-align:left;
 <article id="peran-MUSEUM"><h3>2. Museum</h3><p>Alamat <code class="alamat">…</code></p><p>Mengizinkan Kas menjual karya galeri</p><p class="sisa">…</p></article>
 <article id="peran-BUYBACK"><h3>3. BuyBack</h3><p>Alamat <code class="alamat">…</code></p><p>Memberi izin pakai USDC dan WETH. Saldo tetap di wallet BuyBack, tidak dikunci, dan izinnya bisa dicabut kapan saja.</p><p class="sisa">…</p></article>
 </div>
-<p class="kecil">Sambungkan satu wallet, setujui langkahnya, lalu ganti akun di wallet Anda ke wallet berikutnya dan tekan Sambungkan lagi. Urutannya bebas. Biaya jaringan dibayar wallet yang menandatangani, sekitar 0,00001 ETH per transaksi.</p>
-<button type="button" id="sambung" class="tombol">Sambungkan wallet</button>
+<p class="kecil">Sambungkan satu wallet dan setujui langkahnya. Untuk wallet berikutnya, tekan Ganti wallet / akun dan pilih akunnya, atau ganti akun aktif di aplikasi wallet lalu kembali ke halaman ini. Urutannya bebas. Biaya jaringan dibayar wallet yang menandatangani, sekitar 0,00001 ETH per transaksi.</p>
+<button type="button" id="sambung" class="tombol">Sambungkan wallet</button> <button type="button" id="gantiAwal" class="tombol kedua">Ganti wallet / akun</button>
 <div id="akun"></div>
 <p id="pesan" role="status" aria-live="polite"></p>
 <h2>Tentang saldo BuyBack</h2>
@@ -33,4 +33,4 @@ table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{text-align:left;
 <h2>Status di jaringan Base</h2>
 <div id="status" class="redup">Membaca status dari jaringan Base…</div>
 <div id="selesai" hidden><b class="ok">Kas siap.</b> Ketiga wallet sudah menyelesaikan langkahnya.</div>
-</main><script type="module" src="/aktivasi/aktivasi.js"></script></body></html>
+<p class="kecil redup" id="versi">Versi halaman: __VERSI__</p></main><script type="module" src="/aktivasi/aktivasi.js?v=__HASH__"></script></body></html>

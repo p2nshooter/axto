@@ -141,4 +141,5 @@ async function jalankan(p) {
 }
 
 $('#sambung').addEventListener('click', () => sambung(akun !== null));
+$('#gantiAwal')?.addEventListener('click', () => sambung(true));
 muat().catch(() => { $('#status').textContent = 'Status belum terbaca dari jaringan Base. Muat ulang halaman ini sebentar lagi.'; });
