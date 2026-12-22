@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import {
   BLOK_ATELIER, BLOK_INSTRUMEN, HADITS_EDISI, INSTRUMEN_EDISI, INSTRUMEN_GAYA, MAKS, PER_BLOK,
-  bacaToken, dasarHadits, dasarInstrumen, metaEdisi, metaInstrumen, nomorAtelier, posterInstrumen,
+  SIMBOL_AULA, bacaToken, dasarHadits, dasarInstrumen, metaEdisi, metaInstrumen, nomorAtelier, posterInstrumen,
 } from '../kas-nomor.mjs';
 import { katalogKas } from '../kas-katalog.mjs';
 import { ALAT_SUCI, INSTRUMEN } from '../instrumen-suci.mjs';
@@ -188,7 +188,21 @@ test('the pages carry the buy button: an Atelier work, a Hadith volume (10,000 e
     assert.deepEqual(tombol(lihat('kitab-hadits/sahih-al-bukhari-2/index.html')), [{ karya: 'kitab-hadits/sahih-al-bukhari-2', kas: kas.kas, galeri: aula('hadits'), nomor: '20000', edisi: '10000', lang: 'id' }]);
     assert.deepEqual(tombol(lihat('en/instrumen-suci/kiblat/7/index.html')), [{ karya: 'instrumen-suci/kiblat/7', kas: kas.kas, galeri: aula('instrumen'), nomor: String(dasarInstrumen('kiblat', 7) + 10), edisi: '10', lang: 'en' }]);
     assert.equal(tombol(lihat('instrumen-suci/tasbih/100/index.html'))[0].nomor, '6000');
+    // Data Blockchain: the hall contract with its symbol and the token number, a range for editions
+    const ada = (rel, ...isi) => { const h = lihat(rel); for (const x of isi) assert.ok(h.includes(x), `${rel}: ${x}`); return h; };
+    ada('atelier/senja-di-pematang/2/index.html', `href="https://basescan.org/address/${aula('atelier')}"`, `href="https://basescan.org/token/${aula('atelier')}?a=2002"`, 'AXATELIER', 'Dicetak saat dibeli');
+    const tanpa = ada('atelier/galeri-tanpa-blok/1/index.html', 'Diumumkan saat kontraknya terbit');
+    assert.ok(!tanpa.includes('basescan.org/address/'));
+    ada('kitab-hadits/sahih-al-bukhari-2/index.html', `href="https://basescan.org/address/${aula('hadits')}"`, '10001–20000', 'AXHADITS');
+    const d = dasarInstrumen('kiblat', 7);
+    ada('en/instrumen-suci/kiblat/7/index.html', `href="https://basescan.org/address/${aula('instrumen')}"`, `${d + 1}–${d + 10}`, 'AXINSTRUMEN', 'Minted when bought');
   } finally {
     rmSync(KELUAR, { recursive: true, force: true });
   }
+});
+
+test('every Kas hall has the symbol its contract reads on Base', () => {
+  const kas = JSON.parse(baca('kas.json'));
+  assert.deepEqual(kas.galeri.map((g) => g.kunci).sort(), Object.keys(SIMBOL_AULA).sort());
+  for (const s of Object.values(SIMBOL_AULA)) assert.match(s, /^AX[A-Z]+$/);
 });

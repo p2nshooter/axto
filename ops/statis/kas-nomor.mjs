@@ -24,6 +24,8 @@ export const HADITS_EDISI = 10_000;
 export const HADITS_JILID_MAKS = MAKS / HADITS_EDISI;
 export const INSTRUMEN_EDISI = INSTRUMEN.supply;
 export const INSTRUMEN_GAYA = INSTRUMEN.gaya;
+/** The token symbols of the four hall contracts, as their symbol() reads on Base. */
+export const SIMBOL_AULA = { salon: 'AXSALON', atelier: 'AXATELIER', hadits: 'AXHADITS', instrumen: 'AXINSTRUMEN' };
 
 const bulat = (x, a, b) => Number.isInteger(x) && x >= a && x <= b;
 const SLUG_ATELIER = Object.fromEntries(Object.entries(BLOK_ATELIER).map(([s, b]) => [b, s]));
