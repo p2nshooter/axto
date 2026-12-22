@@ -13,6 +13,7 @@ import * as HR from '../../engine/src/heroes.js';
 import { indexOfNumber } from '../../engine/src/catalog/hadith.js';
 import { MODELS } from '../../engine/src/catalog/model.js';
 import { siapkanBeli } from './beli-os.mjs';
+import { kutipanKas } from './kas-jual.mjs';
 import { akun } from './akun.mjs';
 import { suratMasuk } from './surat.mjs';
 
@@ -167,6 +168,8 @@ export default {
     const url = new URL(request.url);
     if (url.hostname === 'www.axto.io') return Response.redirect(`${BASE}${url.pathname}${url.search}`, 301);
     if (request.method === 'POST' && url.pathname === '/api/beli/os') return beliOs(request, env);
+    // a signed price quote for a Kas work (the buyer pays the Kas from their own wallet; the site holds no funds)
+    if (request.method === 'POST' && url.pathname === '/api/kas/kutipan') { try { return await kutipanKas(request, env); } catch { return new Response('{"ok":false,"alasan":"galat"}', { status: 503, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'private, no-store' } }); } }
     // incoming mail and delivery events for the admin mail desk (signed by the mail service)
     if (url.pathname.toLowerCase() === '/resend/webhook') { if (request.method !== 'POST') return new Response('POST only', { status: 405 }); try { return await suratMasuk(request, env); } catch { return new Response('{"ok":false}', { status: 503, headers: { 'content-type': 'application/json' } }); } }
     // member and admin portal: never cached, any method
