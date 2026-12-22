@@ -54,7 +54,7 @@ export function bacaToken(aula, nomor) {
 /** one edition of a work: its own name and an Edition trait on top of the work's metadata */
 export const metaEdisi = (dasar, edisi, dari) => ({
   ...dasar,
-  name: `${dasar.name} · Edition ${edisi} of ${dari.toLocaleString('en-US')}`,
+  name: `${dasar.name} · Edition ${edisi.toLocaleString('en-US')} of ${dari.toLocaleString('en-US')}`,
   attributes: [...(dasar.attributes || []).filter((a) => a.trait_type !== 'Edition'), { trait_type: 'Edition', display_type: 'number', value: edisi, max_value: dari }],
 });
 

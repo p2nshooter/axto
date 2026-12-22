@@ -100,6 +100,7 @@ test('token metadata: an Instrument edition computed with its poster, a Hadith e
   assert.equal(posterInstrumen('<x>', 1), null);
   const v = metaEdisi({ name: 'Sahih Muslim II', attributes: [{ trait_type: 'Hall', value: 'The Hadith Masterpieces' }] }, 7, HADITS_EDISI);
   assert.equal(v.name, 'Sahih Muslim II · Edition 7 of 10,000');
+  assert.equal(metaEdisi({ name: 'Forty Hadith' }, 10000, HADITS_EDISI).name, 'Forty Hadith · Edition 10,000 of 10,000');
   assert.deepEqual(v.attributes.map((x) => x.trait_type), ['Hall', 'Edition']);
 });
 
