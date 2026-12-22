@@ -245,24 +245,6 @@ await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'aktivasi-klien.
   const versi = `${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC · ${hash}`;
   const f = join(KELUAR, 'aktivasi', 'index.html');
   writeFileSync(f, readFileSync(f, 'utf8').replaceAll('__HASH__', hash).replaceAll('__VERSI__', versi));
-  // temporary one-wallet links /aktivasi/owner/ and /aktivasi/buyback/ (owner, 22 Dec 2026: „pisahkan untuk sementara, klo
-  // sudah di ttd hapus lg link2 ini“). A link is no longer built once its wallet's steps read as done on Base; when the
-  // chain cannot be read, the link is built.
-  const satu = readFileSync(join(AKAR, 'ops', 'statis', 'aktivasi', 'satu.html'), 'utf8');
-  const catatanBB = readFileSync(f, 'utf8').match(/<h2>Tentang saldo BuyBack<\/h2>\n<p class="kecil">[\s\S]*?<\/p>/)?.[0] ?? '';
-  let sisa = null;
-  try {
-    const { rencana, baca } = await import('./aktivasi-inti.mjs');
-    sisa = (await rencana(baca, JSON.parse(readFileSync(join(KELUAR, 'aktivasi', 'kontrak.json'), 'utf8')))).langkah;
-  } catch { sisa = null; }
-  for (const [peran, jalur, nama, tugas, catatan] of [
-    ['OWNER', 'owner', 'Owner', 'Mendaftarkan galeri di Kas', ''],
-    ['BUYBACK', 'buyback', 'BuyBack', 'Memberi izin pakai USDC dan WETH. Saldo tetap di wallet BuyBack, tidak dikunci, dan izinnya bisa dicabut kapan saja.', catatanBB],
-  ]) {
-    if (sisa && Array.isArray(sisa[peran]) && !sisa[peran].length) { console.log(`aktivasi/${jalur}: langkah selesai, link sementara tidak dibuat`); continue; }
-    mkdirSync(join(KELUAR, 'aktivasi', jalur), { recursive: true });
-    writeFileSync(join(KELUAR, 'aktivasi', jalur, 'index.html'), satu.replaceAll('__PERAN__', peran).replaceAll('__NAMA__', nama).replaceAll('__TUGAS__', tugas).replaceAll('__CATATAN__', catatan).replaceAll('__HASH__', hash).replaceAll('__VERSI__', versi));
-  }
 }
 await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'qr-klien.mjs')], bundle: true, format: 'iife', platform: 'browser', minify: true, legalComments: 'none', nodePaths: [join(AKAR, 'worker', 'node_modules')], outfile: join(KELUAR, 'qr.js'), logLevel: 'warning' });
 await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'klien.mjs')], bundle: true, format: 'esm', platform: 'browser', minify: true, legalComments: 'none', nodePaths: [join(AKAR, 'worker', 'node_modules')], outfile: join(KELUAR, 'axto.js'), logLevel: 'warning' });

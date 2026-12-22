@@ -53,21 +53,3 @@ test('the /aktivasi/ page is built with the shared chooser and the Kas contract 
   assert.equal(r.peran.OWNER, '0x' + '1'.repeat(40));
   assert.ok(r.baris[1].tunda);
 });
-
-test('the temporary one-wallet links /aktivasi/owner/ and /aktivasi/buyback/ are built from satu.html and leave once done', () => {
-  const m = baca('museum.mjs');
-  assert.match(m, /aktivasi', 'satu\.html'/);
-  assert.match(m, /\['OWNER', 'owner'/);
-  assert.match(m, /\['BUYBACK', 'buyback'/);
-  assert.match(m, /link sementara tidak dibuat/);
-  const h = baca('aktivasi/satu.html');
-  assert.match(h, /noindex/);
-  assert.match(h, /data-peran="__PERAN__"/);
-  assert.match(h, /aktivasi\.js\?v=__HASH__/);
-  assert.doesNotMatch(h, /0x[0-9a-fA-F]{40}/);
-  const k = baca('aktivasi-klien.mjs');
-  assert.match(k, /document\.body\.dataset\.peran/);
-  assert.match(k, /APLIKASI\.map/);
-  assert.match(baca('aktivasi/index.html'), /href="\/aktivasi\/owner\/"[^]*href="\/aktivasi\/buyback\/"/);
-});
-

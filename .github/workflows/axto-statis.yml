@@ -77,6 +77,9 @@ jobs:
       - name: Structured data check
         run: node ops/statis/skema.mjs dist-museum
       - name: Pages project
+        env:
+          # only to derive the Kas quote signer (checked against the Kas; never printed)
+          GAS_WALLET_PRIVATE_KEY: ${{ secrets.GAS_WALLET_PRIVATE_KEY }}
         run: node ops/statis/pages.mjs proyek
       - name: Already published?
         id: sama
@@ -129,6 +132,7 @@ jobs:
           PAGES_ZONA: axto.my.id
           PAGES_R2: ANGGOTA=axto-portal
           PAGES_SERVIS: CETAK=axto-cetak
+          GAS_WALLET_PRIVATE_KEY: ${{ secrets.GAS_WALLET_PRIVATE_KEY }}
         run: node ops/statis/pages.mjs proyek
       - name: Twin already published?
         id: kembar_sama
