@@ -659,7 +659,9 @@ ${isi}<footer><a class="logo logo-kaki" href="/${pre}" aria-label="AXTO Museum N
     // existence the page checks: the work itself, or an edition work's last edition (every edition taken = sold out)
     const tombolKas = (karya, kunci, nomor, edisi = 1) => { const galeri = alamatAula(kunci); return KASIR_BUKA && galeri && nomor > 0 ? `<div class="beli-kas" data-karya="${esc(karya)}" data-kas="${esc(KAS.kas)}" data-galeri="${esc(galeri)}" data-nomor="${nomor}"${edisi > 1 ? ` data-edisi="${edisi}"` : ''} data-lang="${b}"></div>` : ''; };
     // the hall contract a Kas work is minted on and its token number (a range for editions); nothing until the hall contract exists
-    const rantaiKas = (kunci, dari, sampai = dari) => { const alamat = alamatAula(kunci); return alamat && dari > 0 ? { alamat, simbol: SIMBOL_AULA[kunci], ...(sampai > dari ? { idDari: dari, idSampai: sampai } : { id: dari }), status: L('Dicetak saat dibeli', 'Minted when bought') } : {}; };
+    // one-of-one works are minted to the museum ahead of their sale (contracts/scripts/kas-cetak.mjs); editions when bought
+    const TERCETAK = L('Tercetak di Base · pindah ke kolektor saat dibeli', 'Minted on Base · passes to the collector when bought');
+    const rantaiKas = (kunci, dari, sampai = dari) => { const alamat = alamatAula(kunci); return alamat && dari > 0 ? { alamat, simbol: SIMBOL_AULA[kunci], ...(sampai > dari ? { idDari: dari, idSampai: sampai } : { id: dari }), status: sampai > dari ? L('Dicetak saat dibeli', 'Minted when bought') : TERCETAK } : {}; };
     // ── the three panels OpenSea shows under every item, on every NFT page here too (owner, 8 Dec 2026: „Setiap NFT harusnya
     // ada seperti ini … Tolong munculkan juga di axto.io detailnya“): Traits with how common each one is, About the
     // collection, and Blockchain Data. A work not minted yet says so instead of showing an address. ──
@@ -957,7 +959,7 @@ ${sayapSalon(g, 'kurator', L('Pilihan Kurator', 'Curator’s Selection'), L('Say
 <p class="jejak atelier-nav">${sblm ? `<a href="${salonU(g)}${sblm.n}/">← ${esc(sblm.judul[i])}</a>` : '<span></span>'}${ssdh ? `<a href="${salonU(g)}${ssdh.n}/">${esc(ssdh.judul[i])} →</a>` : ''}</p></div></div>${rincian({
   sifat: (k.sifat || []).map(([t, v]) => [b === 'id' ? SIFAT_ID[t] ?? t : t, b === 'id' ? NILAI_ID[v] ?? v : v]),
   tentang: { judul: L(`Tentang ${g.nama[i]}`, `About ${g.nama[i]}`), teks: `${g.tema[i]} ${L('Setiap karya Salon hanya ada satu, dengan fee kreator 2,5% pada setiap penjualan kembali.', 'Every Salon work exists once, with a 2.5% creator fee on every resale.')}`, tautan: [[salonU(g), L('Semua karya aula ini', 'Every work in this hall')], [`/${pre}salon/`, 'Salon'], [`/${pre}buyback/`, L('Jaminan buyback', 'Buyback guarantee')]] },
-  rantai: { standar: 'ERC-721', edisi: '1/1', ...(k.rantai?.kontrak ? { alamat: k.rantai.kontrak, simbol: SIMBOL_AULA.salon, id: k.rantai.id, status: L('Dicetak saat dibeli', 'Minted when bought') } : {}) },
+  rantai: { standar: 'ERC-721', edisi: '1/1', ...(k.rantai?.kontrak ? { alamat: k.rantai.kontrak, simbol: SIMBOL_AULA.salon, id: k.rantai.id, status: L('Tercetak di Base · pindah ke kolektor saat dibeli', 'Minted on Base · passes to the collector when bought') } : {}) },
 })}
 ${lain.length ? `${kepala('', L('Karya lain di aula ini', 'More from this hall'), '')}<div class="grid tegak">${lain.map((x) => kartuSalon(g, x)).join('')}</div>` : ''}</main>` }), 0.6);
         });

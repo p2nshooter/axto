@@ -1,0 +1,58 @@
+name: axto.io — karya 1/1 tercetak di Base (dompet gas)
+
+# Owner, 22–23 Dec 2026: „Skrg tampilin aja semua, ga usah nunggu di beli“ · „Iya cetak“ · „pastiin NFT yg masuk berikutnya
+# smart contract nya sudah ada“. Every Salon and Atelier work (one of one) is minted on Base to the Kas's museum wallet and
+# stays buyable there; a work added later is minted after the next site build (contracts/scripts/kas-cetak.mjs).
+#  - simulasi: reads the chain, counts the works still missing, estimates gas. Uses no secret and sends nothing.
+#  - kirim: mints the missing works with the gas wallet and moves them to the museum wallet, then reads every one back.
+#    One run never spends more than 0.01 ETH on gas.
+# Logs show counts, gas and ETH amounts only: no wallet address, balance or transaction hash is printed.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: simulasi atau kirim
+        type: choice
+        options: [simulasi, kirim]
+        default: simulasi
+  workflow_run:
+    workflows: ['axto.io static site']
+    types: [completed]
+  schedule:
+    - cron: '23 4 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kas-cetak
+  cancel-in-progress: false
+
+jobs:
+  cetak:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: contracts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: contracts/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Karya 1/1 ke dompet Museum
+        env:
+          MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'kirim' }}
+          ETH_KUNCI: ${{ (github.event_name != 'workflow_dispatch' || inputs.mode == 'kirim') && secrets.GAS_WALLET_PRIVATE_KEY || '' }}
+        run: node scripts/kas-cetak.mjs
+      - name: Simpan ringkasan
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kas-cetak
+          path: contracts/out/kas-cetak.json
+          if-no-files-found: ignore
