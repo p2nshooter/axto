@@ -2,6 +2,9 @@
  * The AXTO network on every page (owner, 16 Dec 2026): both homes and every branch website are listed and linked from
  * the menu and the footer of each site, as small cards that all fit on a phone.
  *
+ * Owner, 22 Dec 2026: the branch websites leave the museum's menu („situs cabang yg ada di menu axto tolong di hapus“);
+ * axto.io and axto.my.id now show only the two homes (`daftar: []`). The branch builder (ops/cabang) still uses CABANG.
+ *
  * A branch website is linked only once it answers; until then its card is dimmed ("dalam persiapan", in preparation)
  * and links nowhere, so a visitor never meets a dead page and no page promises anything "soon". The build asks each
  * domain for a few seconds at most (all at once), and the museum is rebuilt every six hours, so a new site shows up as a
@@ -36,19 +39,21 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
  * The cards of the network. `situs` is this site's own domain — a home or a branch — marked as the current one; `aktif` the answer of
  * periksaJaringan, `L(id, en)` the page's language.
  */
-export function kartuJaringan({ situs = INDUK[0], aktif = {}, L = (id) => id } = {}) {
+export function kartuJaringan({ situs = INDUK[0], aktif = {}, L = (id) => id, daftar = CABANG } = {}) {
   const induk = INDUK.map((d) => `<a class="j-induk" href="https://${esc(d)}/"${d === situs ? ' aria-current="page"' : ''}>${esc(d)}</a>`).join('');
-  const cabang = CABANG.map((d) => (aktif[d]
+  if (!daftar.length) return `<div class="jaringan" aria-label="${esc(L('Jaringan AXTO', 'AXTO network'))}"><b>${esc(L('Dua situs induk, isi sama', 'Two homes, one museum'))}</b>${induk}</div>`;
+  const cabang = daftar.map((d) => (aktif[d]
     ? `<a href="https://${esc(d)}/"${d === situs ? ' aria-current="page"' : ' rel="noopener"'}>${esc(d.replace(/\.my\.id$/, ''))}<small>.my.id</small></a>`
     : `<span class="persiapan" title="${esc(L('dalam persiapan', 'in preparation'))}">${esc(d.replace(/\.my\.id$/, ''))}<small>.my.id</small></span>`)).join('');
   return `<div class="jaringan" aria-label="${esc(L('Jaringan AXTO', 'AXTO network'))}"><b>${esc(L('Dua situs induk, isi sama', 'Two homes, one museum'))}</b>${induk}<b>${esc(L('Situs cabang', 'Branch websites'))}</b>${cabang}</div>`;
 }
 
 /** Two lines for the footer: the homes, then the branch websites — the live ones linked, the others in preparation. */
-export function barisJaringan({ situs = INDUK[0], aktif = {}, L = (id) => id } = {}) {
+export function barisJaringan({ situs = INDUK[0], aktif = {}, L = (id) => id, daftar = CABANG } = {}) {
   const induk = INDUK.map((d) => (d === situs ? `<b>${esc(d)}</b>` : `<a href="https://${esc(d)}/">${esc(d)}</a>`)).join(' · ');
-  const hidupSaja = CABANG.filter((d) => aktif[d]);
-  const persiapan = CABANG.filter((d) => !aktif[d]);
+  if (!daftar.length) return `<p class="induk">${esc(L('Dua situs induk, isi sama', 'Two homes, one museum'))}: ${induk}</p>`;
+  const hidupSaja = daftar.filter((d) => aktif[d]);
+  const persiapan = daftar.filter((d) => !aktif[d]);
   const cabang = [
     ...hidupSaja.map((d) => (d === situs ? `<b>${esc(d)}</b>` : `<a href="https://${esc(d)}/" rel="noopener">${esc(d)}</a>`)),
     ...(persiapan.length ? [`<span class="persiapan">${esc(persiapan.join(' · '))} — ${esc(L('dalam persiapan', 'in preparation'))}</span>`] : []),

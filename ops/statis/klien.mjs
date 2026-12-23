@@ -1,6 +1,7 @@
 // Browser script for axto.io (bundled to /axto.js). Generative works are drawn on demand by /penampil.js.
 import { pasangSemua } from './beli-klien.mjs';
 import { pasangSemuaKas } from './beli-kas-klien.mjs';
+import { pasangSemuaDunia } from './dunia-klien.mjs';
 import { pasangAkun } from './akun-klien.mjs';
 import { pasangPesan, pasangZoom } from './zoom-klien.mjs';
 import { pasangBola, pasangSayap } from './bola-klien.mjs';
@@ -314,6 +315,7 @@ if (cb) {
 // ── On OpenSea: "buy on axto.io" buttons and more listed works ─────────────────────────────────────────────────────
 pasangSemua();
 pasangSemuaKas();
+pasangSemuaDunia();
 const daftarOs = $('#os-daftar');
 const lagiOs = $('#os-lagi');
 if (daftarOs && lagiOs) {

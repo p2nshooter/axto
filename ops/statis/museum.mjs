@@ -420,7 +420,10 @@ await paralel(KONTRAK, 3, async (k) => {
 const { periksaJaringan } = await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'jaringan.mjs')).href);
 const jaringan = process.env.JARINGAN_LEWATI ? {} : await periksaJaringan();
 console.log(`network: ${Object.values(jaringan).filter(Boolean).length} of ${Object.keys(jaringan).length} branch websites live`);
-const hasil = await bangun({ katalog, gen: daftar(), GALERI, KELUAR, SITUS, tulisBerkas, meta, harga, CSS, pasar, mushaf, kitabHadits, atelier, salon, kontrak, jaringan });
+// the Pavilion of Nine Worlds: the works of the former th websites (ops/statis/dunia.mjs)
+const { muatDunia } = await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'dunia.mjs')).href);
+const dunia = await muatDunia({ KELUAR, SIMPAN, SITUS }).catch((e) => { console.log(`::warning::Paviliun Sembilan Dunia: ${String(e.message).slice(0, 120)}`); return null; });
+const hasil = await bangun({ katalog, gen: daftar(), GALERI, KELUAR, SITUS, tulisBerkas, meta, harga, CSS, pasar, mushaf, kitabHadits, atelier, salon, kontrak, jaringan, dunia });
 // the museum emblem: the round badge in the sizes the pages use, the favicon and the app icons
 try {
   const { buatIkon } = await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'lambang.mjs')).href);
