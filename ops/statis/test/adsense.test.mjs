@@ -87,6 +87,16 @@ test('the policy pages AdSense asks for, linked from every footer, with the Goog
       }
       assert.match(baca(`${pre}contact/index.html`), /mailto:salam@axto\.dev/);
       assert.match(baca(`${pre}terms/index.html`), new RegExp(`href="/${pre}buyback/"`));
+      // the AXTO commitment (owner, 23 Dec 2026): smart contracts, buyback funds, the 24-hour cashier, 2036 and 100 years
+      for (const p of ['index.html', 'about/index.html']) {
+        const h = baca(`${pre}${p}`);
+        assert.match(h, pre ? /The AXTO Commitment/ : /Komitmen AXTO/, `${pre}${p}: commitment`);
+        assert.match(h, pre ? /executed entirely by smart contracts on the Base network/ : /dijalankan sepenuhnya oleh smart contract di jaringan Base/);
+        assert.match(h, pre ? /in real time/ : /secara real time/);
+        assert.match(h, pre ? /24 hours a day/ : /24 jam sehari/);
+        assert.match(h, /2036/);
+        assert.match(h, pre ? /100 years/ : /100 tahun/);
+      }
     }
     const peta = readdirSync(KELUAR).filter((f) => /^sitemap.*\.xml$/.test(f)).map((f) => baca(f)).join('\n');
     for (const j of ['contact/', 'terms/', 'cookies/', 'disclaimer/']) assert.ok(peta.includes(`https://axto.io/${j}`), `sitemap: ${j}`);
