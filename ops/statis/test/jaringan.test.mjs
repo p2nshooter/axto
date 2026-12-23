@@ -45,7 +45,7 @@ test('every domain is listed; only live branch websites are links', () => {
   assert.match(kembar, /Two homes, one museum: <b>axto\.my\.id<\/b> · <a href="https:\/\/axto\.io\/">axto\.io<\/a>/);
 });
 
-test('the phone menu and the footer of every page carry the network', async () => {
+test('the museum menu and footer carry the two homes and no branch website (owner, 22 Dec 2026)', async () => {
   const KELUAR = mkdtempSync(join(tmpdir(), 'axto-jaringan-'));
   try {
     const tulisBerkas = (rel, buf) => { const f = join(KELUAR, rel); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, buf); };
@@ -57,10 +57,10 @@ test('the phone menu and the footer of every page carry the network', async () =
       const html = readFileSync(join(KELUAR, halaman), 'utf8');
       const nav = /<header>[\s\S]*?<nav>([\s\S]*?)<\/nav>/.exec(html)[1];
       assert.match(nav, /<div class="jaringan"[^>]*>.*href="https:\/\/axto\.my\.id\/"/s, `${halaman}: both homes in the phone menu`);
-      assert.match(nav, /href="https:\/\/nfts\.my\.id\/"/, `${halaman}: a live branch website is a link`);
+      for (const d of CABANG) assert.ok(!nav.includes(d), `${halaman}: ${d} is not in the menu`);
       const kaki = /<footer>([\s\S]*?)<\/footer>/.exec(html)[1];
       assert.match(kaki, /<p class="induk">.*axto\.my\.id/s, `${halaman}: the footer names the second home`);
-      assert.match(kaki, /acquisition\.my\.id/, `${halaman}: and every branch website`);
+      for (const d of CABANG) assert.ok(!kaki.includes(d), `${halaman}: ${d} is not in the footer`);
     }
     const css = readFileSync(join(KELUAR, 'axto.css'), 'utf8');
     assert.equal(css.split('{').length, css.split('}').length, 'the stylesheet has balanced braces');

@@ -18,6 +18,7 @@ import { lengkapiLd } from './skema.mjs';
 import { ADSENSE_LOADER, ADSENSE_META, ADS_TXT } from './adsense.mjs';
 import { benefitsFor } from '../studio/mitra.mjs';
 import { barisJaringan, kartuJaringan } from './jaringan.mjs';
+import { tulisPaviliun } from './paviliun.mjs';
 // the Buyback Cashier (ops/statis/kas.json): open once the Kas contract and its galleries are set
 const KAS = JSON.parse(readFileSync(new URL('./kas.json', import.meta.url), 'utf8'));
 const KASIR_BUKA = KAS.aktif === true && /^0x[0-9a-fA-F]{40}$/.test(KAS.kas || '') && (KAS.galeri || []).length > 0;
@@ -607,7 +608,7 @@ export async function bangun(ctx) {
     const L = (id, en) => (b === 'id' ? id : en);
     const pre = awalan(b);
     const url = (bb) => `${SITUS}/${awalan(bb)}${jalur}`;
-    const MENU = [['collections/', L('Mahakarya', 'Masterpieces')], ...(atelier.length ? [['atelier/', 'Atelier']] : []), ...(salon.length ? [['salon/', 'Salon']] : []), ...(mitra ? [[`salon/${mitra.slug}/`, 'NFT Partner']] : []), ['opensea/', L('Di OpenSea', 'On OpenSea')], ['galleries/', L('Galeri axto.io', 'axto.io Galleries')], ['muslim/', L('NFT Muslim', 'Muslim NFTs')], ['instrumen-suci/', L('Instrumen Suci', 'Sacred Instruments')], ['buyback/', 'Buyback'], ['kasir/', L('Kasir', 'Cashier')], ['guide/', L('Panduan', 'Guide')], ['about/', L('Museum', 'The Museum')]]
+    const MENU = [['collections/', L('Mahakarya', 'Masterpieces')], ...(atelier.length ? [['atelier/', 'Atelier']] : []), ...(salon.length ? [['salon/', 'Salon']] : []), ...(mitra ? [[`salon/${mitra.slug}/`, 'NFT Partner']] : []), ...(ctx.dunia?.dunia?.length ? [['paviliun/', L('Paviliun Dunia', 'Pavilion of Worlds')]] : []), ['opensea/', L('Di OpenSea', 'On OpenSea')], ['galleries/', L('Galeri axto.io', 'axto.io Galleries')], ['muslim/', L('NFT Muslim', 'Muslim NFTs')], ['instrumen-suci/', L('Instrumen Suci', 'Sacred Instruments')], ['buyback/', 'Buyback'], ['kasir/', L('Kasir', 'Cashier')], ['guide/', L('Panduan', 'Guide')], ['about/', L('Museum', 'The Museum')]]
       .map(([p, n]) => `<a href="/${pre}${p}">${n}</a>`).join('');
     const lain = b === 'id' ? 'en' : 'id';
     if (!noindex) gambar ||= '/brand/banner.jpg'; // every indexed page has a picture for its share card: the work's own, else the brand banner
@@ -628,9 +629,9 @@ ${gambar ? `<meta property="og:image" content="${esc(SITUS + gambar)}"><meta nam
 <meta name="theme-color" content="#050a18">${ADSENSE_META}${noindex ? '' : ADSENSE_LOADER}<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/favicon.ico?v=${VERSI}" sizes="48x48"><link rel="icon" href="/favicon-32.png?v=${VERSI}" sizes="32x32" type="image/png"><link rel="icon" href="/favicon.svg?v=${VERSI}" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=${VERSI}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@300;400;500&family=Amiri:wght@700&display=swap">
 <link rel="stylesheet" href="/axto.css?v=${VERSI}">${ld ? `<script type="application/ld+json">${json(lengkapiLd(ld))}</script>` : ''}</head><body>${ISTANA}
-${BISMILLAH}<header><div class="m"><a class="logo" href="/${pre}" aria-label="AXTO Museum NFT">${lambang('h')}<span class="kata"><b class="foil">AXTO</b><small>Museum NFT</small></span></a><nav>${MENU}${tukar}${kartuJaringan({ situs: DOMAIN, aktif: AKTIF, L })}</nav><button id="menu-buka" aria-label="${L('Menu', 'Menu')}">☰</button></div></header>
+${BISMILLAH}<header><div class="m"><a class="logo" href="/${pre}" aria-label="AXTO Museum NFT">${lambang('h')}<span class="kata"><b class="foil">AXTO</b><small>Museum NFT</small></span></a><nav>${MENU}${tukar}${kartuJaringan({ situs: DOMAIN, aktif: AKTIF, L, daftar: [] })}</nav><button id="menu-buka" aria-label="${L('Menu', 'Menu')}">☰</button></div></header>
 ${isi}<footer><a class="logo logo-kaki" href="/${pre}" aria-label="AXTO Museum NFT">${lambang('f')}<span class="kata"><b class="foil">AXTO</b><small>Museum NFT</small></span></a><p class="ornamen">Digital · Education · Forever</p><nav>${MENU}<a href="/${pre}contracts/">${L('Kontrak NFT', 'NFT contracts')}</a>${tukar}</nav>
-<p>${L('Museum NFT hidup di jaringan Base. Kepemilikan dan asal-usul setiap karya tercatat publik dan dapat diperiksa siapa saja.', 'A living NFT museum on Base. The ownership and provenance of every work are public and verifiable by anyone.')}</p><p class="penafian" style="margin-top:8px">${esc(L(PENAFIAN[0], PENAFIAN[1]))}</p><p>© ${new Date().getUTCFullYear()} axto.io · <a href="/${pre}privacy/">${L('Kebijakan Privasi', 'Privacy Policy')}</a></p>${barisJaringan({ situs: DOMAIN, aktif: AKTIF, L })}</footer>
+<p>${L('Museum NFT hidup di jaringan Base. Kepemilikan dan asal-usul setiap karya tercatat publik dan dapat diperiksa siapa saja.', 'A living NFT museum on Base. The ownership and provenance of every work are public and verifiable by anyone.')}</p><p class="penafian" style="margin-top:8px">${esc(L(PENAFIAN[0], PENAFIAN[1]))}</p><p>© ${new Date().getUTCFullYear()} axto.io · <a href="/${pre}privacy/">${L('Kebijakan Privasi', 'Privacy Policy')}</a></p>${barisJaringan({ situs: DOMAIN, aktif: AKTIF, L, daftar: [] })}</footer>
 <div id="cb"><div class="p"><b class="serif foil" style="font-size:1.3rem">${L('Pramuniaga', 'Concierge')}</b><div class="log"><p>${L('Selamat datang di AXTO. Tanyakan tentang karya, harga, cara membeli, atau jaminan buyback.', 'Welcome to AXTO. Ask about a work, a price, how to acquire, or the buyback guarantee.')}</p></div><input placeholder="${L('Ketik lalu tekan Enter…', 'Type and press Enter…')}" aria-label="${L('Tanya pramuniaga', 'Ask the concierge')}"></div><button class="b" aria-label="${L('Pramuniaga', 'Concierge')}">✦</button></div>
 <script type="module" src="/axto.js?v=${VERSI}"></script></body></html>`;
   };
@@ -776,7 +777,7 @@ ${isi}<footer><a class="logo logo-kaki" href="/${pre}" aria-label="AXTO Museum N
       for (const k of calon) { if (sel % 12 === 0) break; sayap[k].lebar = true; sel += 1; }
     }
     // "One museum. The whole world." — the globe with the museum's halls floating around it
-    const SAYAP_DUNIA = [['collections/', '✦', L('Mahakarya', 'Masterpieces'), '#f3d98b'], ['galleries/', '▦', L('Galeri', 'Galleries'), '#8cc5ff'], ['atelier/', '✎', 'Atelier', '#e7a6c8'], ['salon/', '❖', 'Salon', '#f1c6a0'], ['al-quran/', '۞', "Al-Qur'an", '#ecd08a'], ['instrumen-suci/', '☾', L('Instrumen Suci', 'Sacred Instruments'), '#9fd3ff'], ['kasir/', '◈', L('Kasir', 'Cashier'), '#f0c27a'], ['buyback/', '↺', 'Buyback', '#b9a4ff'], ['opensea/', '≋', 'OpenSea', '#6fb6ff']].filter(([u]) => (u !== 'atelier/' || atelier.length) && (u !== 'salon/' || salon.length));
+    const SAYAP_DUNIA = [['collections/', '✦', L('Mahakarya', 'Masterpieces'), '#f3d98b'], ['galleries/', '▦', L('Galeri', 'Galleries'), '#8cc5ff'], ['atelier/', '✎', 'Atelier', '#e7a6c8'], ['salon/', '❖', 'Salon', '#f1c6a0'], ['paviliun/', '✺', L('Paviliun Dunia', 'Pavilion of Worlds'), '#c9a24a'], ['al-quran/', '۞', "Al-Qur'an", '#ecd08a'], ['instrumen-suci/', '☾', L('Instrumen Suci', 'Sacred Instruments'), '#9fd3ff'], ['kasir/', '◈', L('Kasir', 'Cashier'), '#f0c27a'], ['buyback/', '↺', 'Buyback', '#b9a4ff'], ['opensea/', '≋', 'OpenSea', '#6fb6ff']].filter(([u]) => (u !== 'atelier/' || atelier.length) && (u !== 'salon/' || salon.length) && (u !== 'paviliun/' || ctx.dunia?.dunia?.length));
     const duniaPilar = [L('Harga tetap, langsung ke dompet Anda', 'A fixed price, straight to your wallet'), L('Bayar dengan USDC atau ETH di Base', 'Pay with USDC or ETH on Base'), L('Jaminan buyback 46,5% bersih', 'A 46.5% net buyback guarantee'), L('Kasir buyback siang dan malam', 'A buyback cashier, day and night'), L('16 bahasa, mengikuti kota Anda', '16 languages, following your city'), L('Tercatat abadi di blockchain', 'Recorded forever on the blockchain')];
     // works beside the globe: three on each side, picked at random (a masterpiece or a living work); the page then keeps
     // changing them one card at a time (bola-klien.mjs)
@@ -1003,6 +1004,9 @@ ${lain.length ? `${kepala('', L('Karya lain di aula ini', 'More from this hall')
 ${lain.length ? `${kepala('', L('Karya lain di galeri ini', 'More from this gallery'), '')}<div class="grid tegak">${lain.map((x) => kartuMitra(x.mitra)).join('')}</div>` : ''}</main>` }), 0.7);
       });
     }
+
+    // ── the Pavilion of Nine Worlds (paviliun.mjs; the works of the former th websites, owner 23 Dec 2026) ──
+    tulisPaviliun({ b, i, L, pre: awalan(b), A, U, esc, halaman, tulis, kepala, remah, rincian, SITUS, dunia: ctx.dunia?.dunia ?? [] });
 
     // ── galleries ──
     tulis(b, 'galleries/', halaman({ b, jalur: 'galleries/', judul: L(`${A(GAL.length)} Galeri NFT Hidup — ${A(TOTAL_KARYA)} Karya — AXTO`, `${A(GAL.length)} Living NFT Galleries — ${A(TOTAL_KARYA)} Works — AXTO`), desk: L(`Seluruh NFT AXTO: ${A(TOTAL_KARYA)} karya dan ${A(TOTAL_SUPPLY)} eksemplar di ${A(GAL.length)} galeri — jam hidup, prangko, kaligrafi, potret, dan Heroes.`, `Every AXTO NFT: ${A(TOTAL_KARYA)} works and ${A(TOTAL_SUPPLY)} NFTs in supply across ${A(GAL.length)} galleries — living timepieces, stamps, calligraphy, portraits and Heroes.`),
