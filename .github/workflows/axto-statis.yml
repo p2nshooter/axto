@@ -58,10 +58,21 @@ jobs:
       - name: Model portraits (private bucket → static files, never committed)
         continue-on-error: true
         run: node ops/statis/pages.mjs potret .potret
+      # the Pavilion of Nine Worlds: its archive is kept in this account too, so the pages never depend on another site
+      - name: Pavilion archive
+        continue-on-error: true
+        run: |
+          mkdir -p .cache
+          if curl -sfL --max-time 180 -o .cache/dunia.tar.gz "https://github.com/p2nshooter/th/releases/download/koleksi-th/koleksi-th.tar.gz" && tar -tzf .cache/dunia.tar.gz koleksi.json > /dev/null 2>&1; then
+            npx --yes wrangler@4.156.1 r2 object put axto-assets/museum/dunia.tar.gz --file .cache/dunia.tar.gz --content-type application/gzip --remote > /dev/null && echo "arsip: terbaru, salinan disimpan"
+          else
+            npx --yes wrangler@4.156.1 r2 object get axto-assets/museum/dunia.tar.gz --file .cache/dunia.tar.gz --remote > /dev/null && echo "arsip: salinan tersimpan"
+          fi
       - name: Build site
         id: bangun
         run: node ops/statis/museum.mjs
         env:
+          DUNIA_ARSIP: .cache/dunia.tar.gz
           KELUAR: dist-museum
           POTRET: .potret
           SIMPAN: .cache/museum
