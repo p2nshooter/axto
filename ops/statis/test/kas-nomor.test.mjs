@@ -190,10 +190,10 @@ test('the pages carry the buy button: an Atelier work, a Hadith volume (10,000 e
     assert.equal(tombol(lihat('instrumen-suci/tasbih/100/index.html'))[0].nomor, '6000');
     // Data Blockchain: the hall contract with its symbol and the token number, a range for editions
     const ada = (rel, ...isi) => { const h = lihat(rel); for (const x of isi) assert.ok(h.includes(x), `${rel}: ${x}`); return h; };
-    ada('atelier/senja-di-pematang/2/index.html', `href="https://basescan.org/address/${aula('atelier')}"`, `href="https://basescan.org/token/${aula('atelier')}?a=2002"`, 'AXATELIER', 'Dicetak saat dibeli');
+    ada('atelier/senja-di-pematang/2/index.html', `href="https://basescan.org/address/${aula('atelier')}"`, `href="https://basescan.org/token/${aula('atelier')}?a=2002"`, 'AXATELIER', 'Tercetak di Base · pindah ke kolektor saat dibeli');
     const tanpa = ada('atelier/galeri-tanpa-blok/1/index.html', 'Diumumkan saat kontraknya terbit');
     assert.ok(!tanpa.includes('basescan.org/address/'));
-    ada('kitab-hadits/sahih-al-bukhari-2/index.html', `href="https://basescan.org/address/${aula('hadits')}"`, '10001–20000', 'AXHADITS');
+    ada('kitab-hadits/sahih-al-bukhari-2/index.html', `href="https://basescan.org/address/${aula('hadits')}"`, '10001–20000', 'AXHADITS', 'Dicetak saat dibeli');
     const d = dasarInstrumen('kiblat', 7);
     ada('en/instrumen-suci/kiblat/7/index.html', `href="https://basescan.org/address/${aula('instrumen')}"`, `${d + 1}–${d + 10}`, 'AXINSTRUMEN', 'Minted when bought');
   } finally {

@@ -64,11 +64,11 @@ test('a Salon work page shows the hall contract, the token number and when it is
     const en = readFileSync(join(KELUAR, 'en/salon/conceptual-art/7/index.html'), 'utf8');
     assert.match(en, new RegExp(`basescan\\.org/address/${SALON}`));
     assert.match(en, new RegExp(`basescan\\.org/token/${SALON}\\?a=7"[^>]*>7<`), 'token number = the work number');
-    assert.match(en, /Minted when bought/);
+    assert.match(en, /Minted on Base · passes to the collector when bought/);
     assert.doesNotMatch(en, /Announced when its contract is deployed/);
     const id = readFileSync(join(KELUAR, 'salon/fine-art-klasik/3/index.html'), 'utf8');
     assert.match(id, new RegExp(`token/${SALON}\\?a=3"`));
-    assert.match(id, /Dicetak saat dibeli/);
+    assert.match(id, /Tercetak di Base · pindah ke kolektor saat dibeli/);
 
     rmSync(join(KELUAR, 'en/salon'), { recursive: true, force: true });
     await bangun({ ...ctx, salon: salonBelum });
