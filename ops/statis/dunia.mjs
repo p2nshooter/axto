@@ -13,7 +13,7 @@ import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-export const ARSIP = process.env.DUNIA_ARSIP ?? 'https://github.com/p2nshooter/th/releases/download/koleksi-th/koleksi-th.tar.gz';
+export const ARSIP = process.env.DUNIA_ARSIP || 'https://github.com/p2nshooter/th/releases/download/koleksi-th/koleksi-th.tar.gz';
 export const slugDunia = (brand) => String(brand).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const ALAMAT = /^0x[0-9a-fA-F]{40}$/;
 
