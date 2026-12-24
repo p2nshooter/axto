@@ -1006,7 +1006,7 @@ ${lain.length ? `${kepala('', L('Karya lain di galeri ini', 'More from this gall
     }
 
     // ── the Pavilion of Nine Worlds (paviliun.mjs; the works of the former th websites, owner 23 Dec 2026) ──
-    tulisPaviliun({ b, i, L, pre: awalan(b), A, U, esc, halaman, tulis, kepala, remah, rincian, SITUS, dunia: ctx.dunia?.dunia ?? [] });
+    tulisPaviliun({ b, i, L, pre: awalan(b), A, U, P, esc, halaman, tulis, kepala, remah, rincian, saring, tombolKas, rantaiKas, bersih, SITUS, dunia: ctx.dunia?.dunia ?? [] });
 
     // ── galleries ──
     tulis(b, 'galleries/', halaman({ b, jalur: 'galleries/', judul: L(`${A(GAL.length)} Galeri NFT Hidup — ${A(TOTAL_KARYA)} Karya — AXTO`, `${A(GAL.length)} Living NFT Galleries — ${A(TOTAL_KARYA)} Works — AXTO`), desk: L(`Seluruh NFT AXTO: ${A(TOTAL_KARYA)} karya dan ${A(TOTAL_SUPPLY)} eksemplar di ${A(GAL.length)} galeri — jam hidup, prangko, kaligrafi, potret, dan Heroes.`, `Every AXTO NFT: ${A(TOTAL_KARYA)} works and ${A(TOTAL_SUPPLY)} NFTs in supply across ${A(GAL.length)} galleries — living timepieces, stamps, calligraphy, portraits and Heroes.`),

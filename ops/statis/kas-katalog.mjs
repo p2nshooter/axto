@@ -8,15 +8,16 @@
 import { alamatAula } from './rantai.mjs';
 import { ALAT_SUCI, INSTRUMEN, no3 } from './instrumen-suci.mjs';
 import { HADITS_EDISI, INSTRUMEN_EDISI, INSTRUMEN_GAYA, dasarHadits, dasarInstrumen, nomorAtelier } from './kas-nomor.mjs';
+import { HARGA_DUNIA, metadataKarya } from './dunia.mjs';
 
 const kontrakAula = (judul, deskripsi, jalur, situs) => ({
   name: judul, description: deskripsi, image: `${situs}/logo-512.png`, external_link: `${situs}/en/${jalur}/`, seller_fee_basis_points: 250,
 });
 
 /** { jual, berkas: [[path, object]], hitung } — `salonJual` is the Salon's own part (ops/statis/salon.mjs) */
-export function katalogKas({ salonJual = {}, atelier = { galeri: [] }, kitabHadits = { karya: [] }, kas, situs = 'https://axto.io', galeri } = {}) {
+export function katalogKas({ salonJual = {}, atelier = { galeri: [] }, kitabHadits = { karya: [] }, dunia = [], kas, situs = 'https://axto.io', galeri } = {}) {
   const alamat = (k) => alamatAula(k, galeri);
-  const karya = { ...salonJual }, berkas = [], hitung = { salon: Object.keys(salonJual).length, atelier: 0, hadits: 0, instrumen: 0, tanpaNomor: [] };
+  const karya = { ...salonJual }, berkas = [], hitung = { salon: Object.keys(salonJual).length, atelier: 0, paviliun: 0, hadits: 0, instrumen: 0, tanpaNomor: [] };
 
   // the founder's Atelier: one-of-one works, a token each
   const aAtelier = alamat('atelier');
@@ -31,6 +32,14 @@ export function katalogKas({ salonJual = {}, atelier = { galeri: [] }, kitabHadi
         attributes: [{ trait_type: 'Hall', value: 'Atelier' }, { trait_type: 'Gallery', value: g.nama[1] }, { trait_type: 'Work', display_type: 'number', value: k.n }, { trait_type: 'Edition', value: '1/1' }],
       }]);
       if (aAtelier && Number(g.harga) > 0) { karya[`atelier/${g.slug}/${k.n}`] = [aAtelier, nomor, Number(g.harga)]; hitung.atelier += 1; }
+    }
+  }
+  // the Pavilion of Nine Worlds (owner, 24 Dec 2026): sold through the Kas on the Atelier contract at $50,000 each
+  for (const s of dunia || []) {
+    for (const k of s.karya || []) {
+      if (!(k.token > 0)) continue;
+      berkas.push([`api/atelier/${k.token}.json`, metadataKarya(s, k, situs)]);
+      if (aAtelier) { karya[`paviliun/${s.slug}/${k.n}`] = [aAtelier, k.token, HARGA_DUNIA]; hitung.paviliun += 1; }
     }
   }
   berkas.push(['api/atelier/contract.json', kontrakAula('AXTO Atelier', "The founder's own works at the AXTO museum — the crayon album, the portrait series and the photographs — each existing once, with a 2.5% creator fee on every resale.", 'atelier', situs)]);
