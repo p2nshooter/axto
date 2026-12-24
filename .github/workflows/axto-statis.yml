@@ -63,7 +63,7 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p .cache
-          if curl -sfL --max-time 180 -o .cache/dunia.tar.gz "https://github.com/p2nshooter/th/releases/download/koleksi-th/koleksi-th.tar.gz" && tar -tzf .cache/dunia.tar.gz koleksi.json > /dev/null 2>&1; then
+          if curl -sfL --max-time 180 -o .cache/dunia.tar.gz "https://github.com/p2nshooter/th/releases/download/koleksi-th/koleksi-th.tar.gz" && tar -tzf .cache/dunia.tar.gz 2>/dev/null | grep -qxE "(\./)?koleksi\.json"; then
             npx --yes wrangler@4.156.1 r2 object put axto-assets/museum/dunia.tar.gz --file .cache/dunia.tar.gz --content-type application/gzip --remote > /dev/null && echo "arsip: terbaru, salinan disimpan"
           else
             npx --yes wrangler@4.156.1 r2 object get axto-assets/museum/dunia.tar.gz --file .cache/dunia.tar.gz --remote > /dev/null && echo "arsip: salinan tersimpan"
