@@ -608,7 +608,7 @@ export async function bangun(ctx) {
     const L = (id, en) => (b === 'id' ? id : en);
     const pre = awalan(b);
     const url = (bb) => `${SITUS}/${awalan(bb)}${jalur}`;
-    const MENU = [['collections/', L('Mahakarya', 'Masterpieces')], ...(atelier.length ? [['atelier/', 'Atelier']] : []), ...(salon.length ? [['salon/', 'Salon']] : []), ...(mitra ? [[`salon/${mitra.slug}/`, 'NFT Partner']] : []), ...(ctx.dunia?.dunia?.length ? [['paviliun/', L('Paviliun Dunia', 'Pavilion of Worlds')]] : []), ['opensea/', L('Di OpenSea', 'On OpenSea')], ['galleries/', L('Galeri axto.io', 'axto.io Galleries')], ['muslim/', L('NFT Muslim', 'Muslim NFTs')], ['instrumen-suci/', L('Instrumen Suci', 'Sacred Instruments')], ['buyback/', 'Buyback'], ['kasir/', L('Kasir', 'Cashier')], ['guide/', L('Panduan', 'Guide')], ['about/', L('Museum', 'The Museum')]]
+    const MENU = [['collections/', L('Mahakarya', 'Masterpieces')], ...(atelier.length ? [['atelier/', 'Atelier']] : []), ...(salon.length ? [['salon/', 'Salon']] : []), ...(mitra ? [[`salon/${mitra.slug}/`, 'NFT Partner']] : []), ...(ctx.dunia?.dunia?.length ? [['paviliun/', L('Paviliun Dunia', 'Pavilion of Worlds')]] : []), ['opensea/', L('Di OpenSea', 'On OpenSea')], ['galleries/', L('Galeri axto.io', 'axto.io Galleries')], ['muslim/', L('NFT Muslim', 'Muslim NFTs')], ['instrumen-suci/', L('Instrumen Suci', 'Sacred Instruments')], ['buyback/', 'Buyback'], ['kasir/', L('Kasir', 'Cashier')], ['guide/', L('Panduan', 'Guide')], ['about/', L('Museum', 'The Museum')], ['cari/', `⌕ ${L('Cari NFT', 'Search NFTs')}`]]
       .map(([p, n]) => `<a href="/${pre}${p}">${n}</a>`).join('');
     const lain = b === 'id' ? 'en' : 'id';
     if (!noindex) gambar ||= '/brand/banner.jpg'; // every indexed page has a picture for its share card: the work's own, else the brand banner
@@ -635,7 +635,17 @@ ${isi}<footer><a class="logo logo-kaki" href="/${pre}" aria-label="AXTO Museum N
 <div id="cb"><div class="p"><b class="serif foil" style="font-size:1.3rem">${L('Pramuniaga', 'Concierge')}</b><div class="log"><p>${L('Selamat datang di AXTO. Tanyakan tentang karya, harga, cara membeli, atau jaminan buyback.', 'Welcome to AXTO. Ask about a work, a price, how to acquire, or the buyback guarantee.')}</p></div><input placeholder="${L('Ketik lalu tekan Enter…', 'Type and press Enter…')}" aria-label="${L('Tanya pramuniaga', 'Ask the concierge')}"></div><button class="b" aria-label="${L('Pramuniaga', 'Concierge')}">✦</button></div>
 <script type="module" src="/axto.js?v=${VERSI}"></script></body></html>`;
   };
-  const tulis = (b, jalur, html, prio = 0.6) => { tulisBerkas(join(awalan(b) + jalur, 'index.html'), html); if (b === 'id') peta.push([jalur, prio]); };
+  // the site-wide NFT search (cari-klien.mjs, owner 24 Dec 2026): every indexed work page, written to /cari-<lang>.json
+  const indeksCari = { id: [], en: [] };
+  const lepasEntitas = (x) => x.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  const catatCari = (b, jalur, html) => {
+    if (!html.includes('"VisualArtwork"') || html.includes('content="noindex')) return;
+    const ambil = (re) => lepasEntitas(html.match(re)?.[1] ?? '');
+    const j = ambil(/<title>([^<]*)<\/title>/).replace(/\s+—\s+(Salon |NFT Partner )?AXTO$/, '');
+    const g = ambil(/<meta property="og:image" content="([^"]*)"/).replace(SITUS, '');
+    indeksCari[b].push({ j, d: ambil(/<meta name="description" content="([^"]*)"/).slice(0, 140), g: g === '/brand/banner.jpg' ? '' : g, u: `/${awalan(b)}${jalur}` });
+  };
+  const tulis = (b, jalur, html, prio = 0.6) => { tulisBerkas(join(awalan(b) + jalur, 'index.html'), html); if (b === 'id') peta.push([jalur, prio]); catatCari(b, jalur, html); };
   const kepala = (kicker, judul, sub, h = 'h2') => `<div class="kepala muncul"><p class="ornamen">${kicker}</p><${h} class="foil">${judul}</${h}>${sub ? `<p>${sub}</p>` : ''}</div>`;
   const remah = (b, xs) => ({ '@type': 'BreadcrumbList', itemListElement: xs.map(([n, p], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: `${SITUS}/${awalan(b)}${p}` })) });
   const namaAula = (b, c) => (b === 'id' ? AULA_ID[c.slug] || c.judul : c.judul);
@@ -1338,6 +1348,15 @@ ${kepala(L('Koleksi Anda', 'Your Collection'), L('Mahakarya di Dompet Anda', 'Ma
 <section class="portal-kartu" id="meja-kanvas"><h3>${L('Klaim kanvas NFT', 'NFT canvas claims')} · <span class="jml-kanvas">0</span></h3><p class="kecil">${L('Unduh file cetak — diperbesar dan tajam saat diunduh, file asli tetap kecil — kirim kanvas dari Indonesia (gratis ongkir ke seluruh dunia; PPN dan bea masuk ditanggung pembeli), lalu isi jasa kirim dan nomor resi: pembeli melihatnya di portal member.', 'Download the print file — enlarged and sharp while it downloads, the stored file stays small — send the canvas from Indonesia (free shipping worldwide; VAT and import duties are paid by the buyer), then enter the courier and tracking number: the buyer sees them in the member portal.')}</p><div class="d-kanvas-admin"></div></section>
 <section class="portal-kartu"><h3>Voucher & Promo</h3><form id="f-voucher-baru" class="form-baris"><label>${L('Kode', 'Code')}<input name="kode" required maxlength="32"></label><label>${L('Diskon %', 'Discount %')}<input name="persen" type="number" min="0" max="100" step="0.1"></label><label>${L('Potongan $', 'Amount off $')}<input name="potongan" type="number" min="0" step="1"></label><label>${L('Berlaku sampai', 'Valid until')}<input name="sampai" type="date"></label><label>${L('Catatan', 'Note')}<input name="catatan" maxlength="140"></label><label class="cek"><input name="aktif" type="checkbox" checked> ${L('Aktif', 'Active')}</label><button class="tombol isi" type="submit">${L('Simpan voucher', 'Save the voucher')}</button></form><p class="kecil voucher-baru-status" role="status"></p>
 <div class="tabel-gulir"><table class="tabel" id="t-voucher"><thead><tr><th>${L('Kode', 'Code')}</th><th>${L('Nilai', 'Value')}</th><th>${L('Sampai', 'Until')}</th><th>Status</th><th>${L('Catatan', 'Note')}</th><th></th></tr></thead><tbody></tbody></table></div></section><section class="portal-kartu" id="meja-surat" hidden></section><script type="module" src="/surat.js?v=${VERSI}"></script></div></div></main>` }), 0.1);
+  }
+
+  // ── NFT search page and its index ──
+  for (const b of ['id', 'en']) {
+    const L = (id, en) => (b === 'id' ? id : en);
+    tulis(b, 'cari/', halaman({ b, jalur: 'cari/', judul: L('Cari NFT — Seluruh Karya Museum AXTO', 'Search NFTs — Every Work in the AXTO Museum'),
+      desk: L(`Cari di antara ${angka(b, indeksCari[b].length)} karya NFT AXTO menurut judul, tema, galeri atau gaya.`, `Search ${angka(b, indeksCari[b].length)} AXTO NFT works by title, theme, gallery or style.`),
+      isi: `<main>${kepala(L('Pencarian', 'Search'), L('Cari NFT', 'Search NFTs'), L(`${angka(b, indeksCari[b].length)} karya dari seluruh aula dan galeri museum.`, `${angka(b, indeksCari[b].length)} works from every hall and gallery of the museum.`), 'h1')}<section class="cari" data-cari="/cari-${b}.json"><form role="search" class="saring"><input type="search" name="q" placeholder="${L('Judul, tema, galeri, gaya…', 'Title, theme, gallery, style…')}" aria-label="${L('Cari NFT', 'Search NFTs')}" autocomplete="off"><span class="hitung cari-hitung" aria-live="polite"></span></form><div class="grid cari-hasil"></div></section></main>` }), 0.4);
+    writeFileSync(join(KELUAR, `cari-${b}.json`), JSON.stringify(indeksCari[b]));
   }
 
   // ── site files ──
