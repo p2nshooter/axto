@@ -644,7 +644,13 @@ ${isi}<footer><a class="logo logo-kaki" href="/${pre}" aria-label="AXTO Museum N
     const j = ambil(/<title>([^<]*)<\/title>/).replace(/\s+—\s+(Salon |NFT Partner )?AXTO$/, '');
     const g = ambil(/<meta property="og:image" content="([^"]*)"/).replace(SITUS, '');
     indeksCari[b].push({ j, d: ambil(/<meta name="description" content="([^"]*)"/).slice(0, 140), g: g === '/brand/banner.jpg' ? '' : g, u: `/${awalan(b)}${jalur}` });
+    // the owner-only download (akun.mjs /api/akun/unduh): the work's token and its largest picture, read from the page
+    if (b !== 'id') return;
+    const besar = html.match(/data-zoom="(\/media\/[^"]+)"/)?.[1];
+    const t = html.match(/data-kontrak="(0x[0-9a-fA-F]{40})"[^>]*?data-(?:id|nomor)="(\d+)"/) || html.match(/data-galeri="(0x[0-9a-fA-F]{40})"[^>]*?data-nomor="(\d+)"/);
+    if (besar && t) indeksUnduh[`/${jalur}`] = { k: t[1], n: t[2], g: lepasEntitas(besar) };
   };
+  const indeksUnduh = {};
   const tulis = (b, jalur, html, prio = 0.6) => { tulisBerkas(join(awalan(b) + jalur, 'index.html'), html); if (b === 'id') peta.push([jalur, prio]); catatCari(b, jalur, html); };
   const kepala = (kicker, judul, sub, h = 'h2') => `<div class="kepala muncul"><p class="ornamen">${kicker}</p><${h} class="foil">${judul}</${h}>${sub ? `<p>${sub}</p>` : ''}</div>`;
   const remah = (b, xs) => ({ '@type': 'BreadcrumbList', itemListElement: xs.map(([n, p], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: `${SITUS}/${awalan(b)}${p}` })) });
@@ -1358,6 +1364,7 @@ ${kepala(L('Koleksi Anda', 'Your Collection'), L('Mahakarya di Dompet Anda', 'Ma
       isi: `<main>${kepala(L('Pencarian', 'Search'), L('Cari NFT', 'Search NFTs'), L(`${angka(b, indeksCari[b].length)} karya dari seluruh aula dan galeri museum.`, `${angka(b, indeksCari[b].length)} works from every hall and gallery of the museum.`), 'h1')}<section class="cari" data-cari="/cari-${b}.json"><form role="search" class="saring"><input type="search" name="q" placeholder="${L('Judul, tema, galeri, gaya…', 'Title, theme, gallery, style…')}" aria-label="${L('Cari NFT', 'Search NFTs')}" autocomplete="off"><span class="hitung cari-hitung" aria-live="polite"></span></form><div class="grid cari-hasil"></div></section></main>` }), 0.4);
     writeFileSync(join(KELUAR, `cari-${b}.json`), JSON.stringify(indeksCari[b]));
   }
+  writeFileSync(join(KELUAR, 'unduh.json'), JSON.stringify(indeksUnduh));
 
   // ── site files ──
   katalog.kasir = KASIR_BUKA ? { kas: KAS.kas, blok: KAS.blok, galeri: KAS.galeri } : { kas: null, blok: 0, galeri: [] };

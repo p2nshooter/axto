@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path';
 import { bangun } from '../situs.mjs';
 import { daftar, meta, harga } from '../penampil.mjs';
 import { cocokkan, rata } from '../cari-klien.mjs';
-import { hargaHalaman, namaBerkas, ukuranUnduh } from '../unduh-klien.mjs';
+import { namaBerkas } from '../unduh-klien.mjs';
 
 const GALERI = JSON.parse(readFileSync(new URL('../galeri.json', import.meta.url), 'utf8'));
 const KONTRAK = '0xd43CEa9A11003C35c1231658dC076395fC781991';
@@ -31,17 +31,9 @@ test('search matches every word in title or description, ignoring case and accen
   assert.deepEqual(cocokkan(d, '   '), []);
 });
 
-test('download size: small pictures are enlarged to 2,400 px, large ones kept; a clean file name', () => {
-  assert.deepEqual(ukuranUnduh(1200, 800), { w: 2400, h: 1600, besar: true });
-  assert.deepEqual(ukuranUnduh(4000, 3000), { w: 4000, h: 3000, besar: false });
+test('a clean file name for a download', () => {
   assert.equal(namaBerkas('Senja di Istana Émas', 'jpg'), 'Senja-di-Istana-Emas-AXTO.jpg');
   assert.equal(namaBerkas('', 'webp'), 'axto-AXTO.webp');
-});
-
-test('the price of a work is read from its structured data, so a $10M work gets no download button', () => {
-  const doc = (ld) => ({ querySelectorAll: () => [{ textContent: JSON.stringify(ld) }] });
-  assert.equal(hargaHalaman(doc({ '@graph': [{ '@type': 'VisualArtwork', offers: { '@type': 'Offer', price: 25000000 } }] })), 25000000);
-  assert.equal(hargaHalaman(doc({ '@type': 'WebPage' })), null);
 });
 
 test('the search page, its menu link and the index of every work page in both languages', async () => {
@@ -72,6 +64,8 @@ test('the search page, its menu link and the index of every work page in both la
     assert.ok(en.some((w) => w.u === '/en/paviliun/aurelith/5/' && /Dusk at the Golden Palace/.test(w.j)));
     assert.ok(id.every((w) => w.u && w.j), 'every entry has a title and an address');
     assert.ok(!id.some((w) => w.u === '/cari/' || w.u === '/paviliun/'), 'only work pages are indexed');
+    const unduh = JSON.parse(readFileSync(join(KELUAR, 'unduh.json'), 'utf8'));
+    assert.deepEqual(unduh['/paviliun/aurelith/5/'], { k: KONTRAK, n: '5', g: '/media/dunia/aurelith/5.webp' }, 'the owner-only download knows the token and the picture');
   } finally {
     rmSync(KELUAR, { recursive: true, force: true });
     rmSync(SIMPAN, { recursive: true, force: true });
