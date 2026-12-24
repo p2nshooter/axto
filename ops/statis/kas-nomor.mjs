@@ -31,6 +31,26 @@ const bulat = (x, a, b) => Number.isInteger(x) && x >= a && x <= b;
 const SLUG_ATELIER = Object.fromEntries(Object.entries(BLOK_ATELIER).map(([s, b]) => [b, s]));
 const KUNCI_INSTRUMEN = Object.fromEntries(Object.entries(BLOK_INSTRUMEN).map(([k, b]) => [b, k]));
 
+/**
+ * The Pavilion of Nine Worlds is sold through the Kas on the Atelier contract (owner, 24 Dec 2026: price $50,000 with buyback
+ * following the axto.io contract). Its tokens take the Atelier blocks 50–958, fixed by place so they never change:
+ * world w (0–8, in the order 1th…9th) has 101 blocks from 50 + 101·w — one per hall (index 0–99), then one for its
+ * Masterpieces. token = block × 1000 + (the work's number within its hall + 1), or + Masterpiece number (1–100).
+ * A work whose number within its hall is above 998 has no token (it is shown, not sold). Atelier galleries never take
+ * a block in this range (checked in the tests).
+ */
+export const PAVILIUN_BLOK_AWAL = 50;
+export const PAVILIUN_BLOK_DUNIA = 101;
+export const PAVILIUN_BLOK_AKHIR = PAVILIUN_BLOK_AWAL + 9 * PAVILIUN_BLOK_DUNIA - 1;
+export function nomorPaviliun(w, n) {
+  if (!bulat(w, 0, 8) || !Number.isSafeInteger(n) || n < 0) return 0;
+  const dasar = PAVILIUN_BLOK_AWAL + w * PAVILIUN_BLOK_DUNIA;
+  if (n > 1_000_000_000) return n <= 1_000_000_100 ? (dasar + 100) * PER_BLOK + (n - 1_000_000_000) : 0;
+  if (n >= 1_000_000_000) return 0;
+  const aula = Math.floor(n / 10_000_000), urut = n % 10_000_000;
+  return urut <= PER_BLOK - 2 ? (dasar + aula) * PER_BLOK + urut + 1 : 0;
+}
+
 /** an Atelier work's token; 0 when its gallery has no block yet (then it is not sold) */
 export const nomorAtelier = (slug, n) => (BLOK_ATELIER[slug] && bulat(n, 1, PER_BLOK - 1) ? BLOK_ATELIER[slug] * PER_BLOK + n : 0);
 /** the token before a volume's first edition (its tokens are dasar + 1 … dasar + 10,000); −1 for no such volume */

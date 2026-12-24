@@ -390,6 +390,9 @@ try { atelier = await (await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'a
 // the AXTO Salon: one-of-one works in three halls (empty halls still get their pages)
 let salon = { aula: [] };
 try { salon = await (await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'salon.mjs')).href)).siapkanSalon({ KELUAR, SIMPAN, tulisBerkas }); } catch (e) { console.log(`::warning::salon: ${String(e?.message || e).slice(0, 120)}`); }
+// the Pavilion of Nine Worlds (ops/statis/dunia.mjs), read before the Kas catalogue, which sells its works
+const { muatDunia } = await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'dunia.mjs')).href);
+const dunia = await muatDunia({ KELUAR, SIMPAN, SITUS }).catch((e) => { console.log(`::warning::Paviliun Sembilan Dunia: ${String(e.message).slice(0, 120)}`); return null; });
 // the Kas catalogue: every work the site can quote (Salon, Atelier, Hadith Masterpieces, Sacred Instruments) in kas-jual.json,
 // with the token metadata of the Atelier and Hadith halls (ops/statis/kas-katalog.mjs); the Salon's own part survives any error
 {
@@ -397,11 +400,11 @@ try { salon = await (await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'sal
   let jual = { kas: kasJson.kas, karya: salon.jual || {} };
   try {
     const { katalogKas } = await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'kas-katalog.mjs')).href);
-    const kk = katalogKas({ salonJual: salon.jual, atelier, kitabHadits, kas: kasJson.kas, situs: SITUS });
+    const kk = katalogKas({ salonJual: salon.jual, atelier, kitabHadits, dunia: dunia?.dunia ?? [], kas: kasJson.kas, situs: SITUS });
     for (const [rel, isi] of kk.berkas) tulisBerkas(rel, JSON.stringify(isi));
     jual = kk.jual;
     const h = kk.hitung;
-    console.log(`kas: ${Object.keys(jual.karya).length} work(s) buyable — salon ${h.salon}, atelier ${h.atelier}, hadith volumes ${h.hadits}, instrument styles ${h.instrumen} · ${kk.berkas.length} metadata file(s)`);
+    console.log(`kas: ${Object.keys(jual.karya).length} work(s) buyable — salon ${h.salon}, atelier ${h.atelier}, pavilion ${h.paviliun}, hadith volumes ${h.hadits}, instrument styles ${h.instrumen} · ${kk.berkas.length} metadata file(s)`);
     if (h.tanpaNomor.length) console.log(`::warning::kas: not sold until they have a token block in ops/statis/kas-nomor.mjs: ${h.tanpaNomor.join(', ')}`);
   } catch (e) { console.log(`::warning::kas catalogue: ${String(e?.message || e).slice(0, 120)}`); }
   tulisBerkas('kas-jual.json', JSON.stringify(jual));
@@ -421,8 +424,6 @@ const { periksaJaringan } = await import(pathToFileURL(join(AKAR, 'ops', 'statis
 const jaringan = process.env.JARINGAN_LEWATI ? {} : await periksaJaringan();
 console.log(`network: ${Object.values(jaringan).filter(Boolean).length} of ${Object.keys(jaringan).length} branch websites live`);
 // the Pavilion of Nine Worlds: the works of the former th websites (ops/statis/dunia.mjs)
-const { muatDunia } = await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'dunia.mjs')).href);
-const dunia = await muatDunia({ KELUAR, SIMPAN, SITUS }).catch((e) => { console.log(`::warning::Paviliun Sembilan Dunia: ${String(e.message).slice(0, 120)}`); return null; });
 const hasil = await bangun({ katalog, gen: daftar(), GALERI, KELUAR, SITUS, tulisBerkas, meta, harga, CSS, pasar, mushaf, kitabHadits, atelier, salon, kontrak, jaringan, dunia });
 // the museum emblem: the round badge in the sizes the pages use, the favicon and the app icons
 try {
