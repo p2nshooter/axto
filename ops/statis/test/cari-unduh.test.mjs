@@ -65,7 +65,10 @@ test('the search page, its menu link and the index of every work page in both la
     assert.ok(id.every((w) => w.u && w.j), 'every entry has a title and an address');
     assert.ok(!id.some((w) => w.u === '/cari/' || w.u === '/paviliun/'), 'only work pages are indexed');
     const unduh = JSON.parse(readFileSync(join(KELUAR, 'unduh.json'), 'utf8'));
-    assert.deepEqual(unduh['/paviliun/aurelith/5/'], { k: KONTRAK, n: '5', g: '/media/dunia/aurelith/5.webp' }, 'the owner-only download knows the token and the picture');
+    const u5 = unduh['/paviliun/aurelith/5/'];
+    assert.equal(u5.g, '/media/dunia/aurelith/5.webp', 'the owner-only download knows the picture');
+    assert.match(u5.k, /^0x[0-9a-fA-F]{40}$/);
+    assert.match(readFileSync(join(KELUAR, 'paviliun/aurelith/5/index.html'), 'utf8'), new RegExp(`data-galeri="${u5.k}"[^>]*?data-nomor="${u5.n}"`), 'and the token the buyer receives through the Kas');
   } finally {
     rmSync(KELUAR, { recursive: true, force: true });
     rmSync(SIMPAN, { recursive: true, force: true });

@@ -651,7 +651,8 @@ ${isi}<footer><a class="logo logo-kaki" href="/${pre}" aria-label="AXTO Museum N
     // the owner-only download (akun.mjs /api/akun/unduh): the work's token and its largest picture, read from the page
     if (b !== 'id') return;
     const besar = html.match(/data-zoom="(\/media\/[^"]+)"/)?.[1];
-    const t = html.match(/data-kontrak="(0x[0-9a-fA-F]{40})"[^>]*?data-(?:id|nomor)="(\d+)"/) || html.match(/data-galeri="(0x[0-9a-fA-F]{40})"[^>]*?data-nomor="(\d+)"/);
+    // the token a buyer receives: the Kas sale (hall contract and number) first, else the work's own contract and number
+    const t = html.match(/data-galeri="(0x[0-9a-fA-F]{40})"[^>]*?data-nomor="(\d+)"/) || html.match(/data-kontrak="(0x[0-9a-fA-F]{40})"[^>]*?data-(?:id|nomor)="(\d+)"/);
     if (besar && t) indeksUnduh[`/${jalur}`] = { k: t[1], n: t[2], g: lepasEntitas(besar) };
   };
   const indeksUnduh = {};
