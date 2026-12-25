@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { HARGA_DUNIA, metadataKarya, rapikan, sayapDunia, sifatKarya, slugDunia } from '../dunia.mjs';
+import { HARGA_DUNIA, metadataKarya, rapikan, sayapDunia, sifatKarya, slugDunia, warnaHue } from '../dunia.mjs';
 import { nomorPaviliun, BLOK_ATELIER, PAVILIUN_BLOK_AWAL, PAVILIUN_BLOK_AKHIR, MAKS } from '../kas-nomor.mjs';
 import { katalogKas } from '../kas-katalog.mjs';
 import { KARYA_KAS } from '../kas-jual.mjs';
@@ -37,6 +37,16 @@ test('Pavilion tokens on the Atelier contract: fixed by place, inside the contra
   const semua = new Set();
   for (let w = 0; w < 9; w++) for (const n of [0, 998, 10_000_000, 990_000_998, 1_000_000_001, 1_000_000_100]) { const t = nomorPaviliun(w, n); assert.ok(!semua.has(t)); semua.add(t); }
   assert.match('paviliun/aurelith/1000000001', KARYA_KAS);
+});
+
+test('colours are named by hue, as a painter would', () => {
+  const n = (r, g, b) => warnaHue(r, g, b)[1];
+  assert.equal(n(96, 50, 140), 'Purple');
+  assert.equal(n(20, 30, 90), 'Navy');
+  assert.equal(n(200, 160, 60), 'Gold');
+  assert.equal(n(110, 60, 30), 'Brown');
+  assert.equal(n(180, 30, 30), 'Red');
+  assert.equal(n(40, 150, 60), 'Green');
 });
 
 test('each world is one gallery of ten wings; its Masterpieces a room of their own; traits from the painting', () => {
@@ -98,7 +108,7 @@ test('the pavilion, the world, the hall and the work pages; menu link; no class 
     assert.match(dun, /AURELITH IMPERIAL COLLECTION/);
     assert.match(baca('paviliun/aurelith/orlunea'), /Senja di Istana Emas/);
     assert.match(baca('paviliun/aurelith/orlunea'), /Aula 01/);
-    assert.match(dun, /Denah galeri/);
+    assert.match(dun, /<section class="denah-blok"><div class="grup-kepala muncul"><div><h2 class="foil">Denah galeri/, 'the floor plan stays visible under the filter');
     assert.match(dun, /Sayap Orlunea/);
     assert.match(dun, /\$50,000|\$50\.000/);
     const k = baca('paviliun/aurelith/5');
