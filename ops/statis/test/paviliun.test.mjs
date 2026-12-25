@@ -98,7 +98,7 @@ test('the pavilion, the world, the hall and the work pages; menu link; no class 
     assert.match(dun, /AURELITH IMPERIAL COLLECTION/);
     assert.match(baca('paviliun/aurelith/orlunea'), /Senja di Istana Emas/);
     assert.match(baca('paviliun/aurelith/orlunea'), /Aula 01/);
-    assert.match(dun, /Denah galeri/);
+    assert.match(dun, /<section class="denah-blok"><div class="grup-kepala muncul"><div><h2 class="foil">Denah galeri/, 'the floor plan stays visible under the filter');
     assert.match(dun, /Sayap Orlunea/);
     assert.match(dun, /\$50,000|\$50\.000/);
     const k = baca('paviliun/aurelith/5');
