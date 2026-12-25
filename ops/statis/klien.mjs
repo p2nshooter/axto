@@ -6,6 +6,8 @@ import { pasangAkun } from './akun-klien.mjs';
 import { pasangPesan, pasangZoom } from './zoom-klien.mjs';
 import { pasangBola, pasangSayap } from './bola-klien.mjs';
 import { pasangIsiPenuh } from './isi-penuh.mjs';
+import { pasangUnduh } from './unduh-klien.mjs';
+import { pasangCari } from './cari-klien.mjs';
 const ID = document.documentElement.lang === 'id';
 const t = (id, en) => (ID ? id : en);
 const LOC = ID ? 'id-ID' : 'en-US';
@@ -156,6 +158,8 @@ if (g) {
 pasangAkun();
 pasangZoom();
 pasangPesan();
+pasangUnduh();
+pasangCari();
 
 // ── gallery filter: search, group chips, order ─────────────────────────────────────────────────────────────────────
 $$('[data-saring]').forEach((bar) => {

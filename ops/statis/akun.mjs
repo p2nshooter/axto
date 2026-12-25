@@ -402,6 +402,43 @@ export async function akun(request, env) {
       return jawabJson({ ok: true, kanvas: metaKanvas(d) });
     }
 
+    // ── high-resolution download of a work: only for the museum (admin) and for the wallet that owns the work's token
+    //    (owner, 24 Dec 2026: "Tombol unduh hanya untuk pemilik dan yg berhasil membeli"). The works are listed by the build
+    //    (/unduh.json, situs.mjs: page → contract, token number, picture); ownership is read on chain at every request. The
+    //    file is enlarged by the print Worker while it downloads, so no high-resolution copy is stored on the site.
+    if (jalur === 'unduh' && request.method === 'GET') {
+      if (!s) return tolak('perlu-masuk', 401);
+      const hal = String(url.searchParams.get('jalur') || '').replace(/^\/en\//, '/');
+      if (!/^\/[a-z0-9-]+(\/[a-z0-9-]+){0,4}\/$/.test(hal)) return tolak('masukan');
+      const ru = await env.ASSETS.fetch(new Request(`${url.origin}/unduh.json`));
+      const w = ru.ok ? (await ru.json().catch(() => ({})))[hal] : null;
+      if (!w || !ALAMAT.test(String(w.k || '')) || !/^\d{1,20}$/.test(String(w.n ?? '')) || !/^\/media\/[0-9a-z/_-]+\.(webp|jpg|png)$/.test(String(w.g || '')) || String(w.g).includes('..')) return tolak('tidak-ada', 404);
+      if (s.r !== 'admin') {
+        if (!boleh(`unduh:${s.i}`, 30)) return tolak('terlalu-sering', 429);
+        const a = (await baca(B, `anggota/${s.i}.json`))?.data;
+        const milik = new Set((a?.dompet || []).map((x) => String(x).toLowerCase()));
+        if (!milik.size) return tolak('perlu-dompet', 403);
+        const pemilik = await pemilikToken(w.k, w.n);
+        if (!pemilik || !milik.has(pemilik)) return tolak('bukan-pemilik', 403);
+      }
+      if (url.searchParams.get('cek') === '1') return jawabJson({ ok: true, boleh: true });
+      const sumber = () => env.ASSETS.fetch(new Request(`${url.origin}${w.g}`));
+      const nama = `axto-${hal.replace(/^\/|\/$/g, '').replace(/[^a-z0-9]+/gi, '-')}`;
+      const kepala = (jenis, berkas, cara) => ({ 'content-type': jenis, 'content-disposition': `attachment; filename="${berkas}"`, 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'x-cetak': cara });
+      if (env.CETAK) {
+        try {
+          const asli = await sumber();
+          if (asli.ok) {
+            const r = await env.CETAK.fetch(new Request('https://cetak.axto/?panjang=4800', { method: 'POST', body: await asli.arrayBuffer(), headers: { 'content-type': asli.headers.get('content-type') || 'image/webp' } }));
+            if (r.ok && r.body) return new Response(r.body, { headers: kepala('image/jpeg', `${nama}.jpg`, r.headers.get('x-cetak') || 'besar') });
+          }
+        } catch {}
+      }
+      const asli = await sumber();
+      if (!asli.ok) return tolak('tidak-ada', 404);
+      return new Response(asli.body, { headers: kepala(asli.headers.get('content-type') || 'image/webp', `${nama}.${(w.g.split('.').pop())}`, 'asli') });
+    }
+
     // ── admin ──
     if (jalur === 'admin/masuk' && POST) {
       if (!boleh(`admin:${ip}`, 5)) return tolak('terlalu-sering', 429);
