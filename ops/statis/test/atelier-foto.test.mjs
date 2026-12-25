@@ -37,8 +37,8 @@ test('every photo album is complete: files present, two languages, unique texts,
     assert.deepEqual(readdirSync(join(DIR, a.slug)).filter((x) => !ada.has(x)), [], `${f}: no stray file in ${a.slug}/`);
   }
   const senja = JSON.parse(readFileSync(join(DIR, 'senja-di-pematang.json'), 'utf8'));
-  assert.equal(senja.karya.length, 39);
-  assert.equal(senja.karya.filter((k) => k.video).length, 2);
+  assert.equal(senja.karya.length, 50);
+  assert.equal(senja.karya.filter((k) => k.video).length, 4);
   assert.equal(senja.harga, 20000);
   assert.equal(senja.supply, 1);
 });
