@@ -158,7 +158,7 @@ export async function edisiBebas(galeri, dasar, edisi, baca = adaBanyak) {
 
 const bersihKode = (k) => String(k || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 32);
 /** Salon and Atelier works (hall/gallery/number), Hadith volumes (kitab-hadits/volume) and Instrument styles (instrumen-suci/instrument/style) */
-export const KARYA_KAS = /^(?:(?:salon|atelier)\/[a-z0-9-]{2,40}\/\d{1,8}|kitab-hadits\/[a-z0-9-]{2,60}|instrumen-suci\/[a-z]{2,20}\/\d{1,3})$/;
+export const KARYA_KAS = /^(?:(?:salon|atelier)\/[a-z0-9-]{2,40}\/\d{1,8}|paviliun\/[a-z0-9-]{2,40}\/\d{1,10}|kitab-hadits\/[a-z0-9-]{2,60}|instrumen-suci\/[a-z]{2,20}\/\d{1,3})$/;
 
 // a few quotes per visitor per minute (one isolate's memory; the Kas itself refuses any misuse)
 const jatah = new Map();

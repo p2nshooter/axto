@@ -121,7 +121,7 @@ test('wiring: works listed at build, the route, the button on Salon pages, the s
   // the build joins every hall into kas-jual.json, and the Salon's part is written even if the other halls fail
   const m = baca('museum.mjs');
   assert.match(m, /let jual = \{ kas: kasJson\.kas, karya: salon\.jual \|\| \{\} \};/);
-  assert.match(m, /katalogKas\(\{ salonJual: salon\.jual, atelier, kitabHadits, kas: kasJson\.kas, situs: SITUS \}\)/);
+  assert.match(m, /katalogKas\(\{ salonJual: salon\.jual, atelier, kitabHadits, dunia: dunia\?\.dunia \?\? \[\], kas: kasJson\.kas, situs: SITUS \}\)/);
   assert.match(m, /\} catch \(e\) \{ console\.log\(`::warning::kas catalogue: [^\n]*\n  tulisBerkas\('kas-jual\.json', JSON\.stringify\(jual\)\);/);
   assert.match(baca('fungsi.mjs'), /url\.pathname === '\/api\/kas\/kutipan'\) \{ try \{ return await kutipanKas\(request, env\)/);
   const situs = baca('situs.mjs');
