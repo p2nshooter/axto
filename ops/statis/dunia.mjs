@@ -60,6 +60,23 @@ const WARNA_HIDUP = WARNA.filter((w) => !['Putih', 'Abu-abu', 'Arang', 'Hitam'].
 const namaWarna = (rgb, daftar = WARNA) => daftar.reduce((t, w) => (jarak(rgb, w[2]) < jarak(rgb, t[2]) ? w : t), daftar[0]);
 const tingkat = (x, batas, nama) => nama[batas.findIndex((b) => x < b) === -1 ? nama.length - 1 : batas.findIndex((b) => x < b)];
 
+// a coloured pixel is named by its hue (as a painter would), then by how light and how strong it is
+const W = Object.fromEntries(WARNA.map((w) => [w[1], w]));
+export function warnaHue(r, g, b) {
+  const mx = Math.max(r, g, b) / 255, mn = Math.min(r, g, b) / 255, d = mx - mn, v = mx, sat = mx ? d / mx : 0;
+  let h = 0;
+  if (d) h = mx === r / 255 ? 60 * (((g - b) / 255 / d) % 6) : mx === g / 255 ? 60 * ((b - r) / 255 / d + 2) : 60 * ((r - g) / 255 / d + 4);
+  if (h < 0) h += 360;
+  if (h >= 345 || h < 15) return v < 0.45 ? W.Maroon : sat < 0.45 && v > 0.75 ? W.Pink : W.Red;
+  if (h < 32) return v < 0.55 ? W.Brown : sat < 0.35 ? W.Cream : W.Orange;
+  if (h < 65) return v < 0.35 ? W.Brown : sat < 0.3 ? W.Cream : sat < 0.6 || v < 0.85 ? W.Gold : W.Yellow;
+  if (h < 160) return h < 95 && v < 0.6 ? W.Olive : W.Green;
+  if (h < 195) return W.Teal;
+  if (h < 250) return v < 0.45 ? W.Navy : sat < 0.5 && v > 0.7 ? W['Sky blue'] : W.Blue;
+  if (h < 290) return v > 0.7 && sat < 0.55 ? W.Violet : W.Purple;
+  return v > 0.65 ? W.Pink : W.Purple;
+}
+
 /** traits of one picture from its pixels: { latar, warna: [{ nama: [id, en], bagian }], suhu, terang, kontras, pekat, rasa, getar } */
 export async function ciriLukisan(berkas, sharp) {
   const { data, info } = await sharp(berkas).resize(64, 64, { fit: 'cover' }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -73,7 +90,7 @@ export async function ciriLukisan(berkas, sharp) {
     jl += l; jl2 += l * l;
     // the colours of a painting are read from its coloured pixels; near-black, near-white and grey ones are its ground
     if (mx > 40 && sat > 0.18) {
-      const w = namaWarna([r, g, b], WARNA_HIDUP);
+      const w = warnaHue(r, g, b);
       warnaan.set(w, (warnaan.get(w) ?? 0) + 1);
       js += sat; hangat += (r - b) / 255; nW++;
     } else {
