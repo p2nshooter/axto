@@ -1,0 +1,32 @@
+# Imports the founder's videos listed in ops/statis/impor/ into the atelier album and commits them to this branch.
+name: Atelier impor video
+on:
+  push:
+    branches: [claude/atelier-senja-video]
+    paths: ['ops/statis/impor/**', '.github/workflows/atelier-impor.yml']
+permissions:
+  contents: write
+jobs:
+  impor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: python3 ops/statis/impor/impor_video.py
+      - name: Uji atelier dan kasir
+        run: |
+          npm ci --prefix worker --no-audit --no-fund
+          npm i --prefix /tmp/sharp sharp@0.33.5 --no-audit --no-fund --silent
+          SHARP_DIR=/tmp/sharp node --test ops/statis/test/atelier*.test.mjs ops/statis/test/kas*.test.mjs
+      - name: Commit ke cabang
+        run: |
+          git config user.name axto-atelier
+          git config user.email actions@users.noreply.github.com
+          git add mahakarya/atelier ops/statis/test/atelier-foto.test.mjs
+          git commit -qm "Atelier: video Senja di Pematang, karya 1/1 US\$50.000 (dari Drive pendiri)"
+          git pull -q --rebase origin claude/atelier-senja-video
+          git push -q origin HEAD:claude/atelier-senja-video

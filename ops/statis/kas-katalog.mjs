@@ -31,7 +31,8 @@ export function katalogKas({ salonJual = {}, atelier = { galeri: [] }, kitabHadi
         external_url: `${situs}/en/atelier/${g.slug}/${k.n}/`, created_by: 'AXTO',
         attributes: [{ trait_type: 'Hall', value: 'Atelier' }, { trait_type: 'Gallery', value: g.nama[1] }, { trait_type: 'Work', display_type: 'number', value: k.n }, { trait_type: 'Edition', value: '1/1' }],
       }]);
-      if (aAtelier && Number(g.harga) > 0) { karya[`atelier/${g.slug}/${k.n}`] = [aAtelier, nomor, Number(g.harga)]; hitung.atelier += 1; }
+      const harga = Number(k.harga ?? g.harga); // a work may carry its own price (video works)
+      if (aAtelier && harga > 0) { karya[`atelier/${g.slug}/${k.n}`] = [aAtelier, nomor, harga]; hitung.atelier += 1; }
     }
   }
   // the Pavilion of Nine Worlds (owner, 24 Dec 2026): sold through the Kas on the Atelier contract at $50,000 each
