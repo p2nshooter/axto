@@ -42,6 +42,12 @@ test('every photo album is complete: files present, two languages, unique texts,
   assert.equal(senja.karya.filter((k) => k.video).length, 4);
   assert.equal(senja.harga, 20000);
   assert.equal(senja.supply, 1);
+  const foto = JSON.parse(readFileSync(join(DIR, 'sawah-desa-foto.json'), 'utf8'));
+  const video = JSON.parse(readFileSync(join(DIR, 'sawah-desa-video.json'), 'utf8'));
+  assert.equal(foto.karya.length, 31);
+  assert.ok(foto.karya.every((k) => !k.video), 'the photo gallery holds photographs only');
+  assert.equal(video.karya.length, 65);
+  assert.ok(video.karya.every((k) => k.video && k.unggah), 'the video gallery holds films only, each with its upload date');
 });
 
 test('a photo work gets the zoomable picture, a video work the film with its poster, length and schema', async () => {

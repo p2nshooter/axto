@@ -1,0 +1,357 @@
+{
+  "slug": "sawah-desa-foto",
+  "jenis": "foto",
+  "nama": [
+    "Sawah & Desa — Foto",
+    "Rice Fields & Village — Photographs"
+  ],
+  "desk": [
+    "31 foto sawah dan kehidupan desa dari berbagai waktu: pagi berkabut dengan gunung biru di cakrawala, siang berawan, senja yang menyala di atas air sawah, hingga pohon durian yang sarat buah. Semuanya dipotret sendiri oleh sang pendiri AXTO. Satu-satunya: satu karya, satu edisi.",
+    "31 photographs of rice fields and village life at many hours: misty mornings with blue mountains on the horizon, cloudy afternoons, dusk blazing over the paddy water, and a durian tree heavy with fruit. Every one was photographed by AXTO’s founder. One of one: a single edition of each work."
+  ],
+  "harga": 20000,
+  "supply": 1,
+  "karya": [
+    {
+      "berkas": "503b288f",
+      "judul": [
+        "Durian Menjelang Pagi",
+        "Durians Before Morning"
+      ],
+      "narasi": [
+        "Pohon durian tua penuh buah di bawah langit pucat menjelang pagi. Buah-buahnya diikat tali satu per satu agar tak jatuh sebelum matang, tanda kebun yang dijaga dengan sabar.",
+        "An old durian tree heavy with fruit under the pale sky just before morning. Each fruit is tied with string so it won't fall before it ripens, the mark of an orchard tended with patience."
+      ]
+    },
+    {
+      "berkas": "cff5a149",
+      "judul": [
+        "Langit Terbakar di Atas Sawah",
+        "A Sky Ablaze over the Paddies"
+      ],
+      "narasi": [
+        "Awan berlapis merah, jingga, dan biru tua menutup senja di atas sawah yang baru digenangi. Dua menara berdiri kecil di cakrawala, dan pohon di kanan menjadi siluet hitam yang membingkai semuanya.",
+        "Layers of red, orange and deep blue cloud close the evening over freshly flooded paddies. Two masts stand small on the horizon, and the tree on the right turns into a black silhouette framing it all."
+      ]
+    },
+    {
+      "berkas": "5fae8980",
+      "judul": [
+        "Ranting Senja dan Bibit Berkilau",
+        "Dusk Twigs and Glinting Seedlings"
+      ],
+      "narasi": [
+        "Ranting berdaun halus menjuntai di depan langit merah jingga, sementara barisan bibit padi di air memantulkan sisa cahaya seperti serpihan emas.",
+        "Fine-leaved twigs hang before a red and orange sky, while rows of rice seedlings in the water catch the last light like flakes of gold."
+      ]
+    },
+    {
+      "berkas": "8b746d95",
+      "judul": [
+        "Gunung Samar di Bawah Langit Lebar",
+        "A Faint Mountain under a Wide Sky"
+      ],
+      "narasi": [
+        "Langit kelabu kebiruan memenuhi hampir seluruh bingkai, dan di bawahnya gunung samar membentang di balik atap merah dan pohon kelapa kecil. Sunyi yang lapang di ujung hari.",
+        "A grey-blue sky fills almost the whole frame, and beneath it a faint mountain stretches behind red roofs and small coconut palms. A wide quiet at the end of the day."
+      ]
+    },
+    {
+      "berkas": "d0f17654",
+      "judul": [
+        "Petak-Petak Air dan Gunung Biru",
+        "Water Plots and a Blue Mountain"
+      ],
+      "narasi": [
+        "Petak sawah yang tergenang tersusun rapi dan berkilau seperti cermin, berselang dengan padi muda yang hijau. Di belakangnya rumah genteng merah, pohon di pematang, dan gunung biru yang samar.",
+        "Flooded paddy plots lie in neat rows, shining like mirrors between patches of green young rice. Behind them stand red-tiled houses, a tree on the dyke and a faint blue mountain."
+      ]
+    },
+    {
+      "berkas": "a8c15d28",
+      "judul": [
+        "Celah Jingga di Balik Kelapa",
+        "An Orange Gap behind the Palms"
+      ],
+      "narasi": [
+        "Awan bergelombang menutup langit senja, menyisakan celah jingga di cakrawala. Pohon kelapa dan pisang berdiri sebagai siluet di atas atap genteng kampung.",
+        "Rippling clouds cover the evening sky, leaving an orange gap on the horizon. Coconut and banana trees stand in silhouette above the village's tiled roofs."
+      ]
+    },
+    {
+      "berkas": "9d72ae1a",
+      "judul": [
+        "Awan Kelabu di Atas Atap Kampung",
+        "Grey Clouds over Village Roofs"
+      ],
+      "narasi": [
+        "Langit berawan abu-abu yang berlapis-lapis, dengan cahaya senja yang lembut di sisi kiri. Pepohonan menghitam dan atap genteng tua menutup bagian bawah bingkai.",
+        "A sky of layered grey cloud, with soft evening light on the left side. The trees darken and old tiled roofs close the bottom of the frame."
+      ]
+    },
+    {
+      "berkas": "c3b12868",
+      "judul": [
+        "Dua Pohon Membingkai Senja",
+        "Two Trees Framing the Dusk"
+      ],
+      "narasi": [
+        "Dua pohon membentuk bingkai alami bagi matahari yang tenggelam. Sawah berbibit di depan memantulkan langit jingga, dengan pagar bambu dan dua menara di kejauhan.",
+        "Two trees form a natural frame for the setting sun. The seedling field in front mirrors the orange sky, with a bamboo fence and two masts in the distance."
+      ]
+    },
+    {
+      "berkas": "536f9cb3",
+      "judul": [
+        "Matahari Putih di Kabut Merah Muda",
+        "A White Sun in Pink Mist"
+      ],
+      "narasi": [
+        "Matahari pagi bulat dan pucat menggantung di balik kabut merah muda. Pohon-pohon menjadi siluet samar, dan padi hijau di bawahnya masih basah oleh embun.",
+        "A round, pale morning sun hangs behind pink mist. The trees become faint silhouettes, and the green rice below is still wet with dew."
+      ]
+    },
+    {
+      "berkas": "0026f76f",
+      "judul": [
+        "Tiang Kayu dan Jaring di Sawah",
+        "A Wooden Post and Net in the Field"
+      ],
+      "narasi": [
+        "Tiang kayu dan jaring di latar depan, lalu sawah tergenang berpadi muda, padi yang mulai menguning, dan pegunungan biru di cakrawala pagi.",
+        "A wooden post and a net in the foreground, then a flooded field of young rice, rice beginning to turn gold, and blue mountains on the morning horizon."
+      ]
+    },
+    {
+      "berkas": "4f921e51",
+      "judul": [
+        "Deret Puncak Biru",
+        "A Row of Blue Peaks"
+      ],
+      "narasi": [
+        "Barisan puncak gunung biru yang bergerigi berdiri di belakang tembok panjang. Di depannya padi menguning bertemu sawah tergenang yang baru ditanami.",
+        "A jagged row of blue mountain peaks stands behind a long wall. In front, ripening rice meets a newly planted flooded field."
+      ]
+    },
+    {
+      "berkas": "0871c757",
+      "judul": [
+        "Rumah Oranye di Kaki Gunung",
+        "An Orange House below the Mountains"
+      ],
+      "narasi": [
+        "Pagi berawan di kaki pegunungan: rumah-rumah genteng merah, satu rumah oranye bertingkat, tiang kayu, dan padi muda yang berdiri di air tenang.",
+        "A cloudy morning at the foot of the mountains: red-tiled houses, one orange two-storey house, a wooden pole and young rice standing in still water."
+      ]
+    },
+    {
+      "berkas": "8faf3a4b",
+      "judul": [
+        "Bunga Buah Naga Menyambut Pagi",
+        "A Dragon Fruit Flower Greets the Morning"
+      ],
+      "narasi": [
+        "Bunga buah naga putih mekar lebar tepat saat matahari terbit di kiri bingkai. Di belakangnya sawah berkilau, daun pepaya, dan sangkar bambu di halaman.",
+        "A white dragon fruit flower opens wide just as the sun rises at the left of the frame. Behind it glint the paddies, papaya leaves and a bamboo cage in the yard."
+      ]
+    },
+    {
+      "berkas": "c0bf23e2",
+      "judul": [
+        "Bibit Berbaris di Pagi Berkabut",
+        "Seedlings in Rows on a Hazy Morning"
+      ],
+      "narasi": [
+        "Matahari berkabut menerangi sawah yang baru ditanami, bibitnya berbaris rapi di lumpur yang berkilau. Kubah masjid kecil dan menara tampak di kejauhan.",
+        "A hazy sun lights a newly planted field, its seedlings in tidy rows across glinting mud. A small mosque dome and masts appear in the distance."
+      ]
+    },
+    {
+      "berkas": "90e9b2e3",
+      "judul": [
+        "Padi Siap Panen dan Gunung Berkabut",
+        "Rice Ready for Harvest, Misty Mountains"
+      ],
+      "narasi": [
+        "Daun pepaya membuka bingkai pagi ini. Di belakangnya padi menguning siap dipanen, tembok kampung, rumah genteng merah, dan gunung samar di langit merah muda pucat.",
+        "Papaya leaves open this morning frame. Behind them, golden rice ready for harvest, a village wall, red-tiled houses and a faint mountain under a pale pink sky."
+      ]
+    },
+    {
+      "berkas": "fba0e1c6",
+      "judul": [
+        "Matahari di Balik Kelapa",
+        "The Sun behind the Coconut Palm"
+      ],
+      "narasi": [
+        "Matahari menyala di balik pohon kelapa, memantul jingga di air sawah. Padi hijau dan eceng gondok mengisi bagian depan bingkai.",
+        "The sun blazes behind a coconut palm, reflected orange in the paddy water. Green rice and water hyacinth fill the front of the frame."
+      ]
+    },
+    {
+      "berkas": "fc8687f5",
+      "judul": [
+        "Batu di Tepi Saluran",
+        "A Stone by the Channel"
+      ],
+      "narasi": [
+        "Pohon muda di kanan dan matahari yang menyentuh cakrawala. Di bawah, padi tergenang bercampur eceng, dan sebongkah batu besar duduk di tembok saluran air.",
+        "A young tree on the right and the sun touching the horizon. Below, flooded rice mixed with water hyacinth, and a large stone sitting on the channel wall."
+      ]
+    },
+    {
+      "berkas": "2c221bc9",
+      "judul": [
+        "Air Berkilau Jingga",
+        "Water Glittering Orange"
+      ],
+      "narasi": [
+        "Matahari tenggelam di balik pepohonan, langit berubah jingga, dan permukaan air di antara padi hijau berkilau seperti tembaga.",
+        "The sun sinks behind the trees, the sky turns orange, and the water between the green rice glitters like copper."
+      ]
+    },
+    {
+      "berkas": "c4b69ca0",
+      "judul": [
+        "Patok Kayu dan Saluran Beton",
+        "A Wooden Stake and a Concrete Channel"
+      ],
+      "narasi": [
+        "Dua pohon besar membingkai matahari yang rendah. Di depannya sawah tergenang dengan eceng, patok kayu, dan saluran beton yang mengalirkan air ke petak-petak.",
+        "Two big trees frame the low sun. In front lies a flooded field with water hyacinth, a wooden stake and the concrete channel that feeds water to the plots."
+      ]
+    },
+    {
+      "berkas": "2714a38a",
+      "judul": [
+        "Matahari Bulat di Langit Emas",
+        "A Round Sun in a Golden Sky"
+      ],
+      "narasi": [
+        "Matahari bulat yang lembut menggantung di langit keemasan, siluet pohon kelapa di sampingnya, dan pantulannya jatuh di antara bibit padi di air.",
+        "A soft round sun hangs in a golden sky beside a silhouetted coconut palm, its reflection falling among the rice seedlings in the water."
+      ]
+    },
+    {
+      "berkas": "bc15d9b1",
+      "judul": [
+        "Gunung Dua Puncak di Waktu Subuh",
+        "A Twin-Peaked Mountain at Daybreak"
+      ],
+      "narasi": [
+        "Di waktu Subuh, gunung biru berpuncak dua berdiri di atas garis merah muda. Di bawahnya rumah genteng merah, rumah oranye bertingkat, dan sawah bertunggul yang tergenang.",
+        "At daybreak a blue twin-peaked mountain stands above a pink line. Below are red-tiled houses, an orange two-storey house and a flooded field of stubble."
+      ]
+    },
+    {
+      "berkas": "edd4d41d",
+      "judul": [
+        "Matahari Terbit di Balik Awan",
+        "Sunrise behind the Clouds"
+      ],
+      "narasi": [
+        "Matahari pagi menyala dari balik awan dan menyalakan tepiannya. Pepohonan menjadi siluet, dan sawah di bawahnya mulai terang.",
+        "The morning sun blazes from behind the clouds and lights their edges. The trees turn to silhouettes, and the field below begins to brighten."
+      ]
+    },
+    {
+      "berkas": "956d926b",
+      "judul": [
+        "Awan Menjulang Bertepi Emas",
+        "Towering Clouds Edged in Gold"
+      ],
+      "narasi": [
+        "Awan kumulus menjulang tinggi dengan tepi keemasan, sementara matahari kecil turun di cakrawala kanan. Sawah yang baru dibajak tergenang di bawahnya.",
+        "Cumulus clouds tower high with golden edges as a small sun sets on the right horizon. A freshly ploughed, flooded field lies beneath."
+      ]
+    },
+    {
+      "berkas": "8e64a684",
+      "judul": [
+        "Pepaya Muda dan Sawah Merah Muda",
+        "Young Papaya and a Pink Field"
+      ],
+      "narasi": [
+        "Pohon pepaya muda berdiri di kanan, matahari tenggelam di balik pepohonan, dan sawah yang baru dibajak memantulkan langit merah muda.",
+        "A young papaya tree stands on the right, the sun sets behind the trees, and the freshly ploughed field mirrors a pink sky."
+      ]
+    },
+    {
+      "berkas": "92e6b18d",
+      "judul": [
+        "Daun Ketapang dan Awan Kelabu",
+        "Almond Leaves and Grey Clouds"
+      ],
+      "narasi": [
+        "Gumpalan awan kelabu bertepi emas menutup langit, daun ketapang menjorok dari kanan, dan di bawahnya langit masih menyimpan warna jingga.",
+        "Grey cloud masses edged in gold cover the sky, almond leaves reach in from the right, and below them the sky still holds its orange."
+      ]
+    },
+    {
+      "berkas": "40e7fd96",
+      "judul": [
+        "Seberkas Jingga Terakhir",
+        "The Last Sliver of Orange"
+      ],
+      "narasi": [
+        "Langit biru kelabu sudah hampir gelap, tinggal seberkas jingga kecil di cakrawala. Ranting di kanan dan lampu kampung yang mulai menyala menutup hari.",
+        "The blue-grey sky is almost dark, with only a small sliver of orange left on the horizon. A branch on the right and the first village lamps close the day."
+      ]
+    },
+    {
+      "berkas": "d6f1090f",
+      "judul": [
+        "Pita Jingga di Bawah Awan Ungu",
+        "An Orange Ribbon under Violet Clouds"
+      ],
+      "narasi": [
+        "Awan ungu yang gelap menekan langit, menyisakan pita jingga di cakrawala. Daun di kiri, menara di kejauhan, dan sawah yang memantulkan cahaya terakhir.",
+        "Dark violet clouds press down on the sky, leaving an orange ribbon on the horizon. Leaves on the left, a mast in the distance and a field mirroring the last light."
+      ]
+    },
+    {
+      "berkas": "88eef6f2",
+      "judul": [
+        "Daun di Atas, Lampu Kampung di Bawah",
+        "Leaves Above, Village Lamps Below"
+      ],
+      "narasi": [
+        "Daun dekat menggantung di atas bingkai, awan ungu tebal di tengah, garis jingga di cakrawala, dan sawah tergenang yang memantulkan merah serta lampu kampung.",
+        "Close leaves hang across the top, thick violet clouds in the middle, an orange line on the horizon, and a flooded field reflecting red and the village lamps."
+      ]
+    },
+    {
+      "berkas": "9215473a",
+      "judul": [
+        "Sawah dalam Warna Lembut",
+        "The Field in Soft Colour"
+      ],
+      "narasi": [
+        "Tempat yang sama dalam warna yang lebih lembut: daun di kiri, awan biru kehijauan, jingga yang tenang, dan pantulan oranye di air sawah.",
+        "The same place in softer colour: leaves on the left, blue-green clouds, a calm orange and an orange reflection in the paddy water."
+      ]
+    },
+    {
+      "berkas": "2debb016",
+      "judul": [
+        "Sawah Merah di Bawah Langit Ungu",
+        "A Red Field under a Violet Sky"
+      ],
+      "narasi": [
+        "Warna yang diolah kuat mengubah sawah menjadi lukisan: langit ungu dan biru, garis merah jingga di cakrawala, air yang memantulkan merah, dan lampu desa di kejauhan.",
+        "Boldly worked colour turns the field into a painting: a violet and blue sky, a red-orange line on the horizon, water reflecting red and village lamps far away."
+      ]
+    },
+    {
+      "berkas": "4a4b3d81",
+      "judul": [
+        "Langit Menyala dalam Warna Diolah",
+        "A Glowing Sky in Worked Colour"
+      ],
+      "narasi": [
+        "Warna yang diolah menyalakan langit menjadi ungu, merah muda, dan kuning. Daun di kiri, menara kecil, dan sawah tergenang yang ikut memerah.",
+        "Worked colour sets the sky glowing violet, pink and yellow. Leaves on the left, a small mast and a flooded field that turns red as well."
+      ]
+    }
+  ]
+}
