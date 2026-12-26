@@ -33,7 +33,7 @@ export async function siapkanAtelier({ AKAR, KELUAR, SIMPAN, tulisBerkas }) {
     { slug: krayon.slug, nama: krayon.nama, desk: krayon.desk, harga: krayon.harga, supply: krayon.supply, jenis: 'krayon',
       karya: krayon.karya.map((k, n) => ({ n: n + 1, judul: k.judul, narasi: k.narasi, catatan: null, sumber: { berkas: join(DIR, 'krayon', `${k.berkas}.jpg`) } })) },
     ...foto.map((g) => ({ slug: g.slug, nama: g.nama, desk: g.desk, harga: g.harga, supply: g.supply, jenis: 'foto',
-      karya: g.karya.map((k, n) => ({ n: n + 1, judul: k.judul, narasi: k.narasi, catatan: null, durasi: k.video ? k.durasi : undefined, resolusi: k.video ? k.resolusi : undefined,
+      karya: g.karya.map((k, n) => ({ n: n + 1, judul: k.judul, narasi: k.narasi, catatan: null, durasi: k.video ? k.durasi : undefined, resolusi: k.video ? k.resolusi : undefined, unggah: k.video ? k.unggah : undefined,
         sumber: { berkas: join(DIR, g.slug, `${k.berkas}.jpg`), video: k.video ? join(DIR, g.slug, `${k.berkas}.mp4`) : null } })) })),
     ...potret.galeri.map((g) => ({ slug: g.slug, nama: g.nama, desk: g.desk, harga: g.harga ?? potret.harga, supply: g.supply ?? potret.supply, jenis: 'potret',
       karya: g.karya.map((k, n) => ({ n: n + 1, judul: k.judul, narasi: k.narasi, catatan: k.catatan, sumber: { berkas: join(DIR, 'potret', g.slug, `${k.berkas}.webp`) } })) })),
