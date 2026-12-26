@@ -6,8 +6,8 @@
     "Dusk on the Paddy Dykes — Photographs & Video"
   ],
   "desk": [
-    "Empat puluh enam foto dan empat video dari senja di tepi sawah yang baru digenangi: langit biru tua yang merendah, garis jingga terakhir di cakrawala, lampu rumah kampung yang menyala satu per satu, pematang yang membelah air seperti jalan menuju cahaya, hingga lembayung yang menutup hari. Semuanya dipotret dan direkam sendiri oleh sang pendiri AXTO. Satu-satunya: satu karya, satu edisi.",
-    "Forty-six photographs and four videos of dusk beside freshly flooded rice fields: a deep blue sky leaning low, the last orange line on the horizon, village lamps coming on one by one, paddy dykes cutting the water like paths toward the light, and the lilac that closes the day. Every one was photographed and filmed by AXTO’s founder. One of one: a single edition of each work."
+    "Empat puluh enam foto dan 69 video dari senja di tepi sawah yang baru digenangi: langit biru tua yang merendah, garis jingga terakhir di cakrawala, lampu rumah kampung yang menyala satu per satu, pematang yang membelah air seperti jalan menuju cahaya, hingga lembayung yang menutup hari. Semuanya dipotret dan direkam sendiri oleh sang pendiri AXTO. Satu-satunya: satu karya, satu edisi.",
+    "Forty-six photographs and 69 videos of dusk beside freshly flooded rice fields: a deep blue sky leaning low, the last orange line on the horizon, village lamps coming on one by one, paddy dykes cutting the water like paths toward the light, and the lilac that closes the day. Every one was photographed and filmed by AXTO’s founder. One of one: a single edition of each work."
   ],
   "harga": 20000,
   "supply": 1,
@@ -170,7 +170,8 @@
       "narasi": [
         "Empat puluh delapan detik kamera berputar perlahan dari sawah terbuka, pematang, dan menara di kejauhan menuju pepohonan dan rumah-rumah yang lampunya baru menyala. Satu senja utuh dalam satu tarikan napas.",
         "Forty-eight seconds of the camera turning slowly from the open paddy, the dyke and the distant tower toward the trees and the houses whose lamps have just come on. A whole dusk in a single breath."
-      ]
+      ],
+      "harga": 50000
     },
     {
       "berkas": "138235cf",
@@ -297,7 +298,8 @@
       "narasi": [
         "Dua puluh tujuh detik dalam bingkai tegak: kamera bergerak dari pematang dan air yang berkilau menuju pepohonan dan lampu-lampu rumah. Seperti menoleh pulang setelah memandang senja terlalu lama.",
         "Twenty-seven seconds in a tall frame: the camera moves from the dyke and the glittering water toward the trees and the house lamps. Like turning toward home after watching the dusk for too long."
-      ]
+      ],
+      "harga": 50000
     },
     {
       "berkas": "f56c9fb7",
@@ -512,7 +514,8 @@
       "narasi": [
         "Sembilan belas detik yang dimulai dari gelap rumput di kaki. Kamera lalu terangkat ke pepohonan, nyiur, dan lampu rumah yang memantul di air, hingga menengadah ke langit biru yang masih disapu awan merah muda.",
         "Nineteen seconds that begin in the darkness of the grass underfoot. The camera then rises to the trees, a coconut palm and the house lamps mirrored in the water, until it looks up into a blue sky still brushed with pink cloud."
-      ]
+      ],
+      "harga": 50000
     },
     {
       "berkas": "5e3ad15e",
@@ -584,6 +587,1177 @@
       "narasi": [
         "Dua puluh tujuh detik: kamera bergerak dari rumput dan semak di tepi pematang ke hamparan padi, berhenti pada celah jingga di balik awan, lalu menengadah ke langit biru yang berawan.",
         "Twenty-seven seconds: the camera moves from the grass and shrubs at the dyke’s edge across the rice, pauses on an orange gap behind the clouds, then looks up into a cloudy blue sky."
+      ],
+      "harga": 50000
+    },
+    {
+      "berkas": "ee68caf4",
+      "video": true,
+      "durasi": 31,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Daun dan Sawah di Waktu Senja",
+        "Leaves and Paddy at Dusk"
+      ],
+      "narasi": [
+        "Daun dan Sawah di Waktu Senja. Film sepanjang 31 detik tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "Leaves and Paddy at Dusk. A 31-second film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "47aed7fd",
+      "video": true,
+      "durasi": 31,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Senja Emas di Sawah Desa",
+        "Golden Dusk over the Village Paddy"
+      ],
+      "narasi": [
+        "Senja Emas di Sawah Desa. Film sepanjang 31 detik tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "Golden Dusk over the Village Paddy. A 31-second film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "dc569503",
+      "video": true,
+      "durasi": 31,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Rumput Liar di Pinggir Sawah",
+        "Wild Grass at the Paddy's Edge"
+      ],
+      "narasi": [
+        "Rumput Liar di Pinggir Sawah. Film sepanjang 31 detik tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "Wild Grass at the Paddy's Edge. A 31-second film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "500a0429",
+      "video": true,
+      "durasi": 31,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Sawah Luas di Bawah Langit Tenang",
+        "Wide Paddy under a Quiet Sky"
+      ],
+      "narasi": [
+        "Sawah Luas di Bawah Langit Tenang. Film sepanjang 31 detik tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "Wide Paddy under a Quiet Sky. A 31-second film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "5758297c",
+      "video": true,
+      "durasi": 31,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Refleksi Langit Senja di Sawah",
+        "Dusk Sky Mirrored in the Paddy"
+      ],
+      "narasi": [
+        "Refleksi Langit Senja di Sawah. Film sepanjang 31 detik tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "Dusk Sky Mirrored in the Paddy. A 31-second film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "0cccca57",
+      "video": true,
+      "durasi": 7,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Tiang Sunyi di Tengah Sawah Senja",
+        "A Silent Pole in the Dusk Paddy"
+      ],
+      "narasi": [
+        "Tiang Sunyi di Tengah Sawah Senja. Film sepanjang 7 detik tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "A Silent Pole in the Dusk Paddy. A 7-second film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "19fad959",
+      "video": true,
+      "durasi": 7,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Sawah Tergenang Setelah Hujan",
+        "Flooded Paddy after the Rain"
+      ],
+      "narasi": [
+        "Sawah Tergenang Setelah Hujan. Film sepanjang 7 detik tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "Flooded Paddy after the Rain. A 7-second film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "1a1b4f4c",
+      "video": true,
+      "durasi": 31,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Pantulan Langit Pink di Sawah",
+        "Pink Sky Reflected in the Paddy"
+      ],
+      "narasi": [
+        "Pantulan Langit Pink di Sawah. Film sepanjang 31 detik tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "Pink Sky Reflected in the Paddy. A 31-second film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "f9972647",
+      "video": true,
+      "durasi": 31,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Daun Gelap di Langit Senja",
+        "Dark Leaves against the Dusk"
+      ],
+      "narasi": [
+        "Daun Gelap di Langit Senja. Film sepanjang 31 detik tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "Dark Leaves against the Dusk. A 31-second film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "7c54dc64",
+      "video": true,
+      "durasi": 31,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Sawah Tenang Menjelang Malam",
+        "Still Paddy before Nightfall"
+      ],
+      "narasi": [
+        "Sawah Tenang Menjelang Malam. Film sepanjang 31 detik tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "Still Paddy before Nightfall. A 31-second film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "a16159bd",
+      "video": true,
+      "durasi": 31,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Langit Senja Berawan di Pedesaan",
+        "Cloudy Evening Sky in the Countryside"
+      ],
+      "narasi": [
+        "Langit Senja Berawan di Pedesaan. Film sepanjang 31 detik tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "Cloudy Evening Sky in the Countryside. A 31-second film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "0ae62d81",
+      "video": true,
+      "durasi": 32,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Daun dan Langit Sore Hari",
+        "Leaves and the Afternoon Sky"
+      ],
+      "narasi": [
+        "Daun dan Langit Sore Hari. Film sepanjang 32 detik tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "Leaves and the Afternoon Sky. A 32-second film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "3bb675bb",
+      "video": true,
+      "durasi": 8,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Kehidupan Petani di Sawah Tergenang",
+        "Farm Life in the Flooded Paddy"
+      ],
+      "narasi": [
+        "Kehidupan Petani di Sawah Tergenang. Film sepanjang 8 detik tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "Farm Life in the Flooded Paddy. A 8-second film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "b0717d44",
+      "video": true,
+      "durasi": 11,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Langit Tenang di Atas Sawah",
+        "Calm Sky above the Paddy"
+      ],
+      "narasi": [
+        "Langit Tenang di Atas Sawah. Film sepanjang 11 detik tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "Calm Sky above the Paddy. A 11-second film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "d687dc14",
+      "video": true,
+      "durasi": 11,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Hamparan Sawah",
+        "Open Rice Field"
+      ],
+      "narasi": [
+        "Hamparan Sawah. Film sepanjang 11 detik tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "Open Rice Field. A 11-second film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "ca73bfd7",
+      "video": true,
+      "durasi": 10,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Pedesaan Apa Adanya",
+        "The Countryside as It Is"
+      ],
+      "narasi": [
+        "Pedesaan Apa Adanya. Film sepanjang 10 detik tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "The Countryside as It Is. A 10-second film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "3b0a7d01",
+      "video": true,
+      "durasi": 9,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Ladang Desa yang Asli",
+        "A True Village Farm"
+      ],
+      "narasi": [
+        "Ladang Desa yang Asli. Film sepanjang 9 detik tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "A True Village Farm. A 9-second film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "0da717de",
+      "video": true,
+      "durasi": 11,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Pedesaan Apa Adanya II",
+        "The Countryside as It Is II"
+      ],
+      "narasi": [
+        "Pedesaan Apa Adanya II. Film sepanjang 11 detik tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "The Countryside as It Is II. A 11-second film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "1b011b6e",
+      "video": true,
+      "durasi": 33,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Pedesaan Apa Adanya IV",
+        "The Countryside as It Is IV"
+      ],
+      "narasi": [
+        "Pedesaan Apa Adanya IV. Film sepanjang 33 detik tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "The Countryside as It Is IV. A 33-second film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "1c5e39cf",
+      "video": true,
+      "durasi": 17,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Ladang dan Sawah Pedesaan",
+        "Rural Farmland and Rice Fields"
+      ],
+      "narasi": [
+        "Ladang dan Sawah Pedesaan. Film sepanjang 17 detik tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "Rural Farmland and Rice Fields. A 17-second film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "1c1176fb",
+      "video": true,
+      "durasi": 16,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Hujan di Atas Sawah Tergenang",
+        "Rain over Flooded Rice Fields"
+      ],
+      "narasi": [
+        "Hujan di Atas Sawah Tergenang. Film sepanjang 16 detik tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "Rain over Flooded Rice Fields. A 16-second film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "d563f1e4",
+      "video": true,
+      "durasi": 10,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Hujan di Hutan Desa yang Sunyi",
+        "Rain in a Quiet Rural Forest"
+      ],
+      "narasi": [
+        "Hujan di Hutan Desa yang Sunyi. Film sepanjang 10 detik tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "Rain in a Quiet Rural Forest. A 10-second film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "e97e3beb",
+      "video": true,
+      "durasi": 27,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Setelah Hujan di Ladang",
+        "After the Rain on the Farmland"
+      ],
+      "narasi": [
+        "Setelah Hujan di Ladang. Film sepanjang 27 detik tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "After the Rain on the Farmland. A 27-second film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "ecce5027",
+      "video": true,
+      "durasi": 16,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Hujan Menyapu Sawah",
+        "Rain Sweeping the Rice Fields"
+      ],
+      "narasi": [
+        "Hujan Menyapu Sawah. Film sepanjang 16 detik tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "Rain Sweeping the Rice Fields. A 16-second film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "0c975504",
+      "video": true,
+      "durasi": 19,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Pertanian Desa yang Nyata",
+        "Real Rural Farmland"
+      ],
+      "narasi": [
+        "Pertanian Desa yang Nyata. Film sepanjang 19 detik tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "Real Rural Farmland. A 19-second film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "dcd3376e",
+      "video": true,
+      "durasi": 11,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Sawah dan Ladang Kampung",
+        "Paddy and Village Farmland"
+      ],
+      "narasi": [
+        "Sawah dan Ladang Kampung. Film sepanjang 11 detik tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "Paddy and Village Farmland. A 11-second film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "e9e911cd",
+      "video": true,
+      "durasi": 16,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Sawah dan Ladang Kampung II",
+        "Paddy and Village Farmland II"
+      ],
+      "narasi": [
+        "Sawah dan Ladang Kampung II. Film sepanjang 16 detik tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "Paddy and Village Farmland II. A 16-second film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "9596bc3c",
+      "video": true,
+      "durasi": 11,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Sawah Sunyi di Pedesaan",
+        "Quiet Rural Rice Fields"
+      ],
+      "narasi": [
+        "Sawah Sunyi di Pedesaan. Film sepanjang 11 detik tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "Quiet Rural Rice Fields. A 11-second film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "74297e66",
+      "video": true,
+      "durasi": 37,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Sawah Tenang dan Air Mengalir",
+        "Calm Rice Fields and Natural Water"
+      ],
+      "narasi": [
+        "Sawah Tenang dan Air Mengalir. Film sepanjang 37 detik tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "Calm Rice Fields and Natural Water. A 37-second film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "3a4ce02a",
+      "video": true,
+      "durasi": 11,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Sawah dan Ladang Kampung III",
+        "Paddy and Village Farmland III"
+      ],
+      "narasi": [
+        "Sawah dan Ladang Kampung III. Film sepanjang 11 detik tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "Paddy and Village Farmland III. A 11-second film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "732c80e5",
+      "video": true,
+      "durasi": 180,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Tiga Menit di Sawah Kampung",
+        "Three Minutes in the Village Rice Fields"
+      ],
+      "narasi": [
+        "Tiga Menit di Sawah Kampung. Film sepanjang 3 menit tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "Three Minutes in the Village Rice Fields. A 3-minute film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "911a6399",
+      "video": true,
+      "durasi": 11,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Sawah dan Ladang Kampung IV",
+        "Paddy and Village Farmland IV"
+      ],
+      "narasi": [
+        "Sawah dan Ladang Kampung IV. Film sepanjang 11 detik tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "Paddy and Village Farmland IV. A 11-second film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "6ec4ff52",
+      "video": true,
+      "durasi": 180,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Malam Damai Sehabis Hujan Lebat",
+        "A Peaceful Night after Heavy Rain"
+      ],
+      "narasi": [
+        "Malam Damai Sehabis Hujan Lebat. Film sepanjang 3 menit tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "A Peaceful Night after Heavy Rain. A 3-minute film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "0cf8ecd0",
+      "video": true,
+      "durasi": 15,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Pemandangan dari Tengah Sawah",
+        "View from the Rice Field"
+      ],
+      "narasi": [
+        "Pemandangan dari Tengah Sawah. Film sepanjang 15 detik tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "View from the Rice Field. A 15-second film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "7bbe032a",
+      "video": true,
+      "durasi": 9,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Hijau Sawah Tanpa Ujung",
+        "Endless Green Rice Fields"
+      ],
+      "narasi": [
+        "Hijau Sawah Tanpa Ujung. Film sepanjang 9 detik tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "Endless Green Rice Fields. A 9-second film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "7cf7bbf6",
+      "video": true,
+      "durasi": 18,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Kekuatan Air di Sawah Tergenang",
+        "The Force of Water in the Flooded Paddy"
+      ],
+      "narasi": [
+        "Kekuatan Air di Sawah Tergenang. Film sepanjang 18 detik tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "The Force of Water in the Flooded Paddy. A 18-second film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "aa70acc6",
+      "video": true,
+      "durasi": 15,
+      "resolusi": [
+        474,
+        854
+      ],
+      "harga": 50000,
+      "judul": [
+        "Air Naik Menutup Sawah",
+        "Rising Water over the Rice Fields"
+      ],
+      "narasi": [
+        "Air Naik Menutup Sawah. Film sepanjang 15 detik tentang sawah dan alam pedesaan, format tegak 474×854. Satu karya, satu edisi.",
+        "Rising Water over the Rice Fields. A 15-second film of rice fields and the countryside, vertical 474×854. One of one."
+      ]
+    },
+    {
+      "berkas": "9d2b4227",
+      "video": true,
+      "durasi": 15,
+      "resolusi": [
+        474,
+        854
+      ],
+      "harga": 50000,
+      "judul": [
+        "Arus Deras Membanjiri Sawah",
+        "Strong Current Flooding the Paddy"
+      ],
+      "narasi": [
+        "Arus Deras Membanjiri Sawah. Film sepanjang 15 detik tentang sawah dan alam pedesaan, format tegak 474×854. Satu karya, satu edisi.",
+        "Strong Current Flooding the Paddy. A 15-second film of rice fields and the countryside, vertical 474×854. One of one."
+      ]
+    },
+    {
+      "berkas": "242bdc84",
+      "video": true,
+      "durasi": 15,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Ketika Air Mengambil Alih Sawah",
+        "When Water Takes Over the Rice Fields"
+      ],
+      "narasi": [
+        "Ketika Air Mengambil Alih Sawah. Film sepanjang 15 detik tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "When Water Takes Over the Rice Fields. A 15-second film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "ca19fc9d",
+      "video": true,
+      "durasi": 16,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Sawah Terendam Sehabis Hujan Lebat",
+        "Fields Drowned after Heavy Rain"
+      ],
+      "narasi": [
+        "Sawah Terendam Sehabis Hujan Lebat. Film sepanjang 16 detik tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "Fields Drowned after Heavy Rain. A 16-second film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "db1d4b7e",
+      "video": true,
+      "durasi": 16,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Alam Cepat Berubah",
+        "Nature Changes Fast"
+      ],
+      "narasi": [
+        "Alam Cepat Berubah. Film sepanjang 16 detik tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "Nature Changes Fast. A 16-second film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "37a95398",
+      "video": true,
+      "durasi": 31,
+      "resolusi": [
+        1280,
+        720
+      ],
+      "harga": 50000,
+      "judul": [
+        "Sawah 2 Februari 2026 · I",
+        "Rice Fields, 2 February 2026 · I"
+      ],
+      "narasi": [
+        "Sawah 2 Februari 2026 · I. Film sepanjang 31 detik tentang sawah dan alam pedesaan, format mendatar 1280×720. Satu karya, satu edisi.",
+        "Rice Fields, 2 February 2026 · I. A 31-second film of rice fields and the countryside, horizontal 1280×720. One of one."
+      ]
+    },
+    {
+      "berkas": "1f21888f",
+      "video": true,
+      "durasi": 11,
+      "resolusi": [
+        1280,
+        720
+      ],
+      "harga": 50000,
+      "judul": [
+        "Sawah 2 Februari 2026 · II",
+        "Rice Fields, 2 February 2026 · II"
+      ],
+      "narasi": [
+        "Sawah 2 Februari 2026 · II. Film sepanjang 11 detik tentang sawah dan alam pedesaan, format mendatar 1280×720. Satu karya, satu edisi.",
+        "Rice Fields, 2 February 2026 · II. A 11-second film of rice fields and the countryside, horizontal 1280×720. One of one."
+      ]
+    },
+    {
+      "berkas": "3db6b8e6",
+      "video": true,
+      "durasi": 31,
+      "resolusi": [
+        1280,
+        720
+      ],
+      "harga": 50000,
+      "judul": [
+        "Sawah 2 Februari 2026 · III",
+        "Rice Fields, 2 February 2026 · III"
+      ],
+      "narasi": [
+        "Sawah 2 Februari 2026 · III. Film sepanjang 31 detik tentang sawah dan alam pedesaan, format mendatar 1280×720. Satu karya, satu edisi.",
+        "Rice Fields, 2 February 2026 · III. A 31-second film of rice fields and the countryside, horizontal 1280×720. One of one."
+      ]
+    },
+    {
+      "berkas": "8a311a82",
+      "video": true,
+      "durasi": 31,
+      "resolusi": [
+        1280,
+        720
+      ],
+      "harga": 50000,
+      "judul": [
+        "Sawah 2 Februari 2026 · IV",
+        "Rice Fields, 2 February 2026 · IV"
+      ],
+      "narasi": [
+        "Sawah 2 Februari 2026 · IV. Film sepanjang 31 detik tentang sawah dan alam pedesaan, format mendatar 1280×720. Satu karya, satu edisi.",
+        "Rice Fields, 2 February 2026 · IV. A 31-second film of rice fields and the countryside, horizontal 1280×720. One of one."
+      ]
+    },
+    {
+      "berkas": "50b05c21",
+      "video": true,
+      "durasi": 31,
+      "resolusi": [
+        1280,
+        720
+      ],
+      "harga": 50000,
+      "judul": [
+        "Sawah 2 Februari 2026 · V",
+        "Rice Fields, 2 February 2026 · V"
+      ],
+      "narasi": [
+        "Sawah 2 Februari 2026 · V. Film sepanjang 31 detik tentang sawah dan alam pedesaan, format mendatar 1280×720. Satu karya, satu edisi.",
+        "Rice Fields, 2 February 2026 · V. A 31-second film of rice fields and the countryside, horizontal 1280×720. One of one."
+      ]
+    },
+    {
+      "berkas": "ecbc9e01",
+      "video": true,
+      "durasi": 7,
+      "resolusi": [
+        1280,
+        720
+      ],
+      "harga": 50000,
+      "judul": [
+        "Sawah 2 Februari 2026 · VI",
+        "Rice Fields, 2 February 2026 · VI"
+      ],
+      "narasi": [
+        "Sawah 2 Februari 2026 · VI. Film sepanjang 7 detik tentang sawah dan alam pedesaan, format mendatar 1280×720. Satu karya, satu edisi.",
+        "Rice Fields, 2 February 2026 · VI. A 7-second film of rice fields and the countryside, horizontal 1280×720. One of one."
+      ]
+    },
+    {
+      "berkas": "b42faa57",
+      "video": true,
+      "durasi": 31,
+      "resolusi": [
+        1280,
+        720
+      ],
+      "harga": 50000,
+      "judul": [
+        "Sawah 2 Februari 2026 · VII",
+        "Rice Fields, 2 February 2026 · VII"
+      ],
+      "narasi": [
+        "Sawah 2 Februari 2026 · VII. Film sepanjang 31 detik tentang sawah dan alam pedesaan, format mendatar 1280×720. Satu karya, satu edisi.",
+        "Rice Fields, 2 February 2026 · VII. A 31-second film of rice fields and the countryside, horizontal 1280×720. One of one."
+      ]
+    },
+    {
+      "berkas": "e3ec0de2",
+      "video": true,
+      "durasi": 7,
+      "resolusi": [
+        1280,
+        720
+      ],
+      "harga": 50000,
+      "judul": [
+        "Sawah 2 Februari 2026 · VIII",
+        "Rice Fields, 2 February 2026 · VIII"
+      ],
+      "narasi": [
+        "Sawah 2 Februari 2026 · VIII. Film sepanjang 7 detik tentang sawah dan alam pedesaan, format mendatar 1280×720. Satu karya, satu edisi.",
+        "Rice Fields, 2 February 2026 · VIII. A 7-second film of rice fields and the countryside, horizontal 1280×720. One of one."
+      ]
+    },
+    {
+      "berkas": "399c7f8f",
+      "video": true,
+      "durasi": 31,
+      "resolusi": [
+        1280,
+        720
+      ],
+      "harga": 50000,
+      "judul": [
+        "Sawah 2 Februari 2026 · IX",
+        "Rice Fields, 2 February 2026 · IX"
+      ],
+      "narasi": [
+        "Sawah 2 Februari 2026 · IX. Film sepanjang 31 detik tentang sawah dan alam pedesaan, format mendatar 1280×720. Satu karya, satu edisi.",
+        "Rice Fields, 2 February 2026 · IX. A 31-second film of rice fields and the countryside, horizontal 1280×720. One of one."
+      ]
+    },
+    {
+      "berkas": "4637498e",
+      "video": true,
+      "durasi": 31,
+      "resolusi": [
+        1280,
+        720
+      ],
+      "harga": 50000,
+      "judul": [
+        "Sawah 2 Februari 2026 · X",
+        "Rice Fields, 2 February 2026 · X"
+      ],
+      "narasi": [
+        "Sawah 2 Februari 2026 · X. Film sepanjang 31 detik tentang sawah dan alam pedesaan, format mendatar 1280×720. Satu karya, satu edisi.",
+        "Rice Fields, 2 February 2026 · X. A 31-second film of rice fields and the countryside, horizontal 1280×720. One of one."
+      ]
+    },
+    {
+      "berkas": "abec34c9",
+      "video": true,
+      "durasi": 31,
+      "resolusi": [
+        1280,
+        720
+      ],
+      "harga": 50000,
+      "judul": [
+        "Sawah 2 Februari 2026 · XI",
+        "Rice Fields, 2 February 2026 · XI"
+      ],
+      "narasi": [
+        "Sawah 2 Februari 2026 · XI. Film sepanjang 31 detik tentang sawah dan alam pedesaan, format mendatar 1280×720. Satu karya, satu edisi.",
+        "Rice Fields, 2 February 2026 · XI. A 31-second film of rice fields and the countryside, horizontal 1280×720. One of one."
+      ]
+    },
+    {
+      "berkas": "252da444",
+      "video": true,
+      "durasi": 31,
+      "resolusi": [
+        1280,
+        720
+      ],
+      "harga": 50000,
+      "judul": [
+        "Sawah 2 Februari 2026 · XII",
+        "Rice Fields, 2 February 2026 · XII"
+      ],
+      "narasi": [
+        "Sawah 2 Februari 2026 · XII. Film sepanjang 31 detik tentang sawah dan alam pedesaan, format mendatar 1280×720. Satu karya, satu edisi.",
+        "Rice Fields, 2 February 2026 · XII. A 31-second film of rice fields and the countryside, horizontal 1280×720. One of one."
+      ]
+    },
+    {
+      "berkas": "bc99b7e1",
+      "video": true,
+      "durasi": 7,
+      "resolusi": [
+        1280,
+        720
+      ],
+      "harga": 50000,
+      "judul": [
+        "Sawah 2 Februari 2026 · XIII",
+        "Rice Fields, 2 February 2026 · XIII"
+      ],
+      "narasi": [
+        "Sawah 2 Februari 2026 · XIII. Film sepanjang 7 detik tentang sawah dan alam pedesaan, format mendatar 1280×720. Satu karya, satu edisi.",
+        "Rice Fields, 2 February 2026 · XIII. A 7-second film of rice fields and the countryside, horizontal 1280×720. One of one."
+      ]
+    },
+    {
+      "berkas": "e7282152",
+      "video": true,
+      "durasi": 32,
+      "resolusi": [
+        1280,
+        720
+      ],
+      "harga": 50000,
+      "judul": [
+        "Sawah 2 Februari 2026 · XIV",
+        "Rice Fields, 2 February 2026 · XIV"
+      ],
+      "narasi": [
+        "Sawah 2 Februari 2026 · XIV. Film sepanjang 32 detik tentang sawah dan alam pedesaan, format mendatar 1280×720. Satu karya, satu edisi.",
+        "Rice Fields, 2 February 2026 · XIV. A 32-second film of rice fields and the countryside, horizontal 1280×720. One of one."
+      ]
+    },
+    {
+      "berkas": "789aa867",
+      "video": true,
+      "durasi": 11,
+      "resolusi": [
+        1280,
+        720
+      ],
+      "harga": 50000,
+      "judul": [
+        "Petak Sawah Desa",
+        "Village Rice Plot"
+      ],
+      "narasi": [
+        "Petak Sawah Desa. Film sepanjang 11 detik tentang sawah dan alam pedesaan, format mendatar 1280×720. Satu karya, satu edisi.",
+        "Village Rice Plot. A 11-second film of rice fields and the countryside, horizontal 1280×720. One of one."
+      ]
+    },
+    {
+      "berkas": "b016a044",
+      "video": true,
+      "durasi": 11,
+      "resolusi": [
+        1280,
+        720
+      ],
+      "harga": 50000,
+      "judul": [
+        "Petak Sawah",
+        "Rice Field Plot"
+      ],
+      "narasi": [
+        "Petak Sawah. Film sepanjang 11 detik tentang sawah dan alam pedesaan, format mendatar 1280×720. Satu karya, satu edisi.",
+        "Rice Field Plot. A 11-second film of rice fields and the countryside, horizontal 1280×720. One of one."
+      ]
+    },
+    {
+      "berkas": "f6684998",
+      "video": true,
+      "durasi": 20,
+      "resolusi": [
+        1280,
+        720
+      ],
+      "harga": 50000,
+      "judul": [
+        "Petak Sawah Desa II",
+        "Village Rice Plot II"
+      ],
+      "narasi": [
+        "Petak Sawah Desa II. Film sepanjang 20 detik tentang sawah dan alam pedesaan, format mendatar 1280×720. Satu karya, satu edisi.",
+        "Village Rice Plot II. A 20-second film of rice fields and the countryside, horizontal 1280×720. One of one."
+      ]
+    },
+    {
+      "berkas": "2097368c",
+      "video": true,
+      "durasi": 16,
+      "resolusi": [
+        1280,
+        720
+      ],
+      "harga": 50000,
+      "judul": [
+        "Ladang Padi Kampung",
+        "Village Rice Farm"
+      ],
+      "narasi": [
+        "Ladang Padi Kampung. Film sepanjang 16 detik tentang sawah dan alam pedesaan, format mendatar 1280×720. Satu karya, satu edisi.",
+        "Village Rice Farm. A 16-second film of rice fields and the countryside, horizontal 1280×720. One of one."
+      ]
+    },
+    {
+      "berkas": "4ed70a04",
+      "video": true,
+      "durasi": 14,
+      "resolusi": [
+        1280,
+        720
+      ],
+      "harga": 50000,
+      "judul": [
+        "Ladang Desa yang Asli II",
+        "A True Village Farm II"
+      ],
+      "narasi": [
+        "Ladang Desa yang Asli II. Film sepanjang 14 detik tentang sawah dan alam pedesaan, format mendatar 1280×720. Satu karya, satu edisi.",
+        "A True Village Farm II. A 14-second film of rice fields and the countryside, horizontal 1280×720. One of one."
+      ]
+    },
+    {
+      "berkas": "4bf0861c",
+      "video": true,
+      "durasi": 22,
+      "resolusi": [
+        1280,
+        720
+      ],
+      "harga": 50000,
+      "judul": [
+        "Petak Sawah Desa III",
+        "Village Rice Plot III"
+      ],
+      "narasi": [
+        "Petak Sawah Desa III. Film sepanjang 22 detik tentang sawah dan alam pedesaan, format mendatar 1280×720. Satu karya, satu edisi.",
+        "Village Rice Plot III. A 22-second film of rice fields and the countryside, horizontal 1280×720. One of one."
+      ]
+    },
+    {
+      "berkas": "6c88d223",
+      "video": true,
+      "durasi": 11,
+      "resolusi": [
+        1280,
+        720
+      ],
+      "harga": 50000,
+      "judul": [
+        "Ladang Desa yang Asli III",
+        "A True Village Farm III"
+      ],
+      "narasi": [
+        "Ladang Desa yang Asli III. Film sepanjang 11 detik tentang sawah dan alam pedesaan, format mendatar 1280×720. Satu karya, satu edisi.",
+        "A True Village Farm III. A 11-second film of rice fields and the countryside, horizontal 1280×720. One of one."
+      ]
+    },
+    {
+      "berkas": "a6f3a851",
+      "video": true,
+      "durasi": 502,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Delapan Menit di Hamparan Sawah",
+        "Eight Minutes across the Rice Fields"
+      ],
+      "narasi": [
+        "Delapan Menit di Hamparan Sawah. Film sepanjang 8 menit tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "Eight Minutes across the Rice Fields. A 8-minute film of rice fields and the countryside, vertical 720×1280. One of one."
+      ]
+    },
+    {
+      "berkas": "27ff2e96",
+      "video": true,
+      "durasi": 421,
+      "resolusi": [
+        1280,
+        720
+      ],
+      "harga": 50000,
+      "judul": [
+        "Suara Serangga dan Katak di Malam Sawah",
+        "Insects and Frogs on a Night in the Rice Fields"
+      ],
+      "narasi": [
+        "Suara Serangga dan Katak di Malam Sawah. Film sepanjang 7 menit tentang sawah dan alam pedesaan, format mendatar 1280×720. Satu karya, satu edisi.",
+        "Insects and Frogs on a Night in the Rice Fields. A 7-minute film of rice fields and the countryside, horizontal 1280×720. One of one."
+      ]
+    },
+    {
+      "berkas": "e808a157",
+      "video": true,
+      "durasi": 272,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "harga": 50000,
+      "judul": [
+        "Satwa Malam di Sawah Desa",
+        "Night Creatures of the Village Paddy"
+      ],
+      "narasi": [
+        "Satwa Malam di Sawah Desa. Film sepanjang 5 menit tentang sawah dan alam pedesaan, format tegak 720×1280. Satu karya, satu edisi.",
+        "Night Creatures of the Village Paddy. A 5-minute film of rice fields and the countryside, vertical 720×1280. One of one."
       ]
     }
   ]
