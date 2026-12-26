@@ -31,6 +31,7 @@ test('every photo album is complete: files present, two languages, unique texts,
       if (k.video) {
         assert.ok(existsSync(join(DIR, a.slug, `${k.berkas}.mp4`)), `${f}: ${k.berkas}.mp4`);
         assert.ok(k.durasi > 0 && k.resolusi?.length === 2, `${f}: ${k.berkas} carries its length and size`);
+        if (k.unggah) assert.match(k.unggah, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d$/, `${f}: ${k.berkas} upload date with its time zone`);
       } else assert.ok(!existsSync(join(DIR, a.slug, `${k.berkas}.mp4`)), `${f}: ${k.berkas} is a photo, not a film`);
     }
     const ada = new Set(a.karya.flatMap((k) => [`${k.berkas}.jpg`, ...(k.video ? [`${k.berkas}.mp4`] : [])]));
@@ -67,6 +68,7 @@ test('a photo work gets the zoomable picture, a video work the film with its pos
       assert.match(v, /<source src="\/media\/atelier\/senja\/002\.mp4" type="video\/mp4">/, p);
       assert.ok(v.includes(medium) && v.includes(detik) && v.includes('1.120 × 624 px') !== v.includes('1,120 × 624 px'), `${p}: medium, length and the film's own size`);
       assert.match(v, /"@type":"VideoObject"[^}]*"contentUrl":"https:\/\/axto\.io\/media\/atelier\/senja\/002\.mp4"[^}]*"duration":"PT48S"/, p);
+      assert.match(v, /"uploadDate":"2026-12-21T00:00:00\+07:00"/, `${p}: the upload date carries its time zone`);
       assert.doesNotMatch(v, /data-zoom=/, `${p}: a film is not zoomed like a picture`);
     }
 
