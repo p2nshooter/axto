@@ -39,7 +39,7 @@ test('every Atelier gallery and every instrument has its own block; numbers fit 
   assert.equal(INSTRUMEN_GAYA, INSTRUMEN.gaya);
   // the numbers already in use never move (a token, once sold, must keep pointing at the same work)
   assert.equal(nomorAtelier('kidung-krayon', 1), 1001);
-  assert.equal(nomorAtelier('senja-di-pematang', 39), 2039);
+  assert.equal(nomorAtelier('subuh-di-pematang', 39), 2039);
   assert.equal(dasarHadits(1), 0);
   assert.equal(dasarHadits(52), 510000);
   assert.equal(dasarInstrumen('jam', 1), 0);
@@ -170,7 +170,7 @@ test('the pages carry the buy button: an Atelier work, a Hadith volume (10,000 e
     const m = (s, n) => `/media/atelier/${s}/${String(n).padStart(3, '0')}`;
     const karyaA = (s, n) => ({ n, judul: ['Judul', 'Title'], narasi: ['Cerita.', 'Story.'], catatan: null, besar: `${m(s, n)}.webp`, sedang: `${m(s, n)}-s.webp`, kecil: `${m(s, n)}-k.webp`, lebar: 3840, tinggi: 2880 });
     const atelier = { galeri: [
-      { slug: 'senja-di-pematang', jenis: 'foto', harga: 20000, supply: 1, nama: ['Senja di Pematang', 'Dusk on the Dyke'], desk: ['Galeri.', 'Gallery.'], karya: [karyaA('senja-di-pematang', 1), karyaA('senja-di-pematang', 2)] },
+      { slug: 'subuh-di-pematang', jenis: 'foto', harga: 20000, supply: 1, nama: ['Senja di Pematang', 'Dusk on the Dyke'], desk: ['Galeri.', 'Gallery.'], karya: [karyaA('subuh-di-pematang', 1), karyaA('subuh-di-pematang', 2)] },
       { slug: 'galeri-tanpa-blok', jenis: 'foto', harga: 20000, supply: 1, nama: ['Baru', 'New'], desk: ['Galeri.', 'Gallery.'], karya: [karyaA('galeri-tanpa-blok', 1)] },
     ] };
     const jilid = { id: 2, key: 'bukhari', koleksi: 'sahih-al-bukhari', slug: 'sahih-al-bukhari-2', jilid: 2, dari: 2, romawi: 'II', kitab: ['Shahih Bukhari', 'Sahih al-Bukhari'], ar: 'صحيح البخاري', jilidAr: 'الجزء الثاني', penyusun: 'Imam Al-Bukhari',
@@ -181,8 +181,8 @@ test('the pages carry the buy button: an Atelier work, a Hadith volume (10,000 e
     const lihat = (rel) => readFileSync(join(KELUAR, rel), 'utf8');
     const kas = JSON.parse(baca('kas.json')), aula = (k) => kas.galeri.find((g) => g.kunci === k).alamat;
     const tombol = (html) => [...html.matchAll(/<div class="beli-kas"([^>]*)><\/div>/g)].map((x) => Object.fromEntries([...x[1].matchAll(/data-([a-z]+)="([^"]*)"/g)].map((y) => [y[1], y[2]])));
-    for (const [rel, b] of [['atelier/senja-di-pematang/2/index.html', 'id'], ['en/atelier/senja-di-pematang/2/index.html', 'en']]) {
-      assert.deepEqual(tombol(lihat(rel)), [{ karya: 'atelier/senja-di-pematang/2', kas: kas.kas, galeri: aula('atelier'), nomor: '2002', lang: b }], rel);
+    for (const [rel, b] of [['atelier/subuh-di-pematang/2/index.html', 'id'], ['en/atelier/subuh-di-pematang/2/index.html', 'en']]) {
+      assert.deepEqual(tombol(lihat(rel)), [{ karya: 'atelier/subuh-di-pematang/2', kas: kas.kas, galeri: aula('atelier'), nomor: '2002', lang: b }], rel);
     }
     assert.deepEqual(tombol(lihat('atelier/galeri-tanpa-blok/1/index.html')), []);
     assert.deepEqual(tombol(lihat('kitab-hadits/sahih-al-bukhari-2/index.html')), [{ karya: 'kitab-hadits/sahih-al-bukhari-2', kas: kas.kas, galeri: aula('hadits'), nomor: '20000', edisi: '10000', lang: 'id' }]);
@@ -190,7 +190,7 @@ test('the pages carry the buy button: an Atelier work, a Hadith volume (10,000 e
     assert.equal(tombol(lihat('instrumen-suci/tasbih/100/index.html'))[0].nomor, '6000');
     // Data Blockchain: the hall contract with its symbol and the token number, a range for editions
     const ada = (rel, ...isi) => { const h = lihat(rel); for (const x of isi) assert.ok(h.includes(x), `${rel}: ${x}`); return h; };
-    ada('atelier/senja-di-pematang/2/index.html', `href="https://basescan.org/address/${aula('atelier')}"`, `href="https://basescan.org/token/${aula('atelier')}?a=2002"`, 'AXATELIER', 'Tercetak di Base · pindah ke kolektor saat dibeli');
+    ada('atelier/subuh-di-pematang/2/index.html', `href="https://basescan.org/address/${aula('atelier')}"`, `href="https://basescan.org/token/${aula('atelier')}?a=2002"`, 'AXATELIER', 'Tercetak di Base · pindah ke kolektor saat dibeli');
     const tanpa = ada('atelier/galeri-tanpa-blok/1/index.html', 'Diumumkan saat kontraknya terbit');
     assert.ok(!tanpa.includes('basescan.org/address/'));
     ada('kitab-hadits/sahih-al-bukhari-2/index.html', `href="https://basescan.org/address/${aula('hadits')}"`, '10001–20000', 'AXHADITS', 'Dicetak saat dibeli');

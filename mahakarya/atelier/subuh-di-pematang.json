@@ -1,13 +1,13 @@
 {
-  "slug": "senja-di-pematang",
+  "slug": "subuh-di-pematang",
   "jenis": "foto",
   "nama": [
-    "Senja di Pematang — Foto & Video",
-    "Dusk on the Paddy Dykes — Photographs & Video"
+    "Subuh di Pematang — Foto & Video",
+    "Dawn on the Paddy Dykes — Photographs & Video"
   ],
   "desk": [
-    "Empat puluh enam foto dan empat video dari senja di tepi sawah yang baru digenangi: langit biru tua yang merendah, garis jingga terakhir di cakrawala, lampu rumah kampung yang menyala satu per satu, pematang yang membelah air seperti jalan menuju cahaya, hingga lembayung yang menutup hari. Semuanya dipotret dan direkam sendiri oleh sang pendiri AXTO. Satu-satunya: satu karya, satu edisi.",
-    "Forty-six photographs and four videos of dusk beside freshly flooded rice fields: a deep blue sky leaning low, the last orange line on the horizon, village lamps coming on one by one, paddy dykes cutting the water like paths toward the light, and the lilac that closes the day. Every one was photographed and filmed by AXTO’s founder. One of one: a single edition of each work."
+    "Empat puluh enam foto dan empat video dari waktu Subuh di tepi sawah yang baru digenangi: langit biru tua yang pelan-pelan terangkat, garis jingga pertama di cakrawala, lampu rumah kampung yang masih menyala, pematang yang membelah air seperti jalan menuju cahaya, hingga lembayung yang membuka hari. Semuanya dipotret dan direkam sendiri oleh sang pendiri AXTO. Satu-satunya: satu karya, satu edisi.",
+    "Forty-six photographs and four videos of daybreak beside freshly flooded rice fields: a deep blue sky slowly lifting, the first orange line on the horizon, village lamps still glowing, paddy dykes cutting the water like paths toward the light, and the lilac that opens the day. Every one was photographed and filmed by AXTO’s founder. One of one: a single edition of each work."
   ],
   "harga": 20000,
   "supply": 1,
@@ -15,12 +15,12 @@
     {
       "berkas": "0b3b299d",
       "judul": [
-        "Pematang ke Arah Senja",
-        "A Dyke Toward the Dusk"
+        "Pematang ke Arah Fajar",
+        "A Dyke Toward the Dawn"
       ],
       "narasi": [
-        "Sebuah pematang lurus membelah sawah yang baru digenangi dan menuntun mata ke garis jingga di cakrawala. Di kiri, rumah-rumah kampung mulai menyalakan lampu, bayangannya jatuh utuh di permukaan air.",
-        "A straight dyke cuts through the freshly flooded paddy and leads the eye to the orange line on the horizon. On the left, village houses switch on their lamps, their reflections falling whole on the water."
+        "Sebuah pematang lurus membelah sawah yang baru digenangi dan menuntun mata ke garis jingga di cakrawala. Di kiri, lampu rumah-rumah kampung masih menyala menyambut Subuh, bayangannya jatuh utuh di permukaan air.",
+        "A straight dyke cuts through the freshly flooded paddy and leads the eye to the orange line on the horizon. On the left, the lamps of the village houses still glow at dawn, their reflections falling whole on the water."
       ]
     },
     {
@@ -37,19 +37,19 @@
     {
       "berkas": "3994d335",
       "judul": [
-        "Napas Senja",
-        "The Breath of Dusk"
+        "Napas Subuh",
+        "The Breath of Dawn"
       ],
       "narasi": [
-        "Cahaya mulai pamit dan bentuk-bentuk melunak: siluet pohon, titik-titik lampu, dan pantulan yang bergetar halus. Sebuah gambar tentang detik ketika siang benar-benar berganti malam.",
-        "The light is taking its leave and every shape softens: tree silhouettes, points of lamplight and a gently trembling reflection. A picture of the very second when day gives way to night."
+        "Cahaya mulai datang dan bentuk-bentuk masih lunak: siluet pohon, titik-titik lampu, dan pantulan yang bergetar halus. Sebuah gambar tentang detik ketika malam benar-benar berganti pagi.",
+        "The light is only just arriving and every shape is still soft: tree silhouettes, points of lamplight and a gently trembling reflection. A picture of the very second when night gives way to day."
       ]
     },
     {
       "berkas": "4582791e",
       "judul": [
-        "Seutas Kabel di Langit Senja",
-        "A Wire Across the Dusk Sky"
+        "Seutas Kabel di Langit Subuh",
+        "A Wire Across the Dawn Sky"
       ],
       "narasi": [
         "Ranting di sudut atas dan seutas kabel listrik membingkai langit yang merona ungu dan jingga. Di bawahnya, lampu rumah menyala di antara pohon dan memantul di air sawah.",
@@ -63,8 +63,8 @@
         "The Lowering Sky"
       ],
       "narasi": [
-        "Langit biru tua mengisi hampir seluruh bingkai, berat dan dekat, menekan garis jingga tipis di kaki cakrawala. Kampung kecil di sudut kiri terasa seperti tempat berteduh terakhir sebelum gelap.",
-        "A deep blue sky fills almost the whole frame, heavy and close, pressing down on a thin orange line at the foot of the horizon. The small village in the left corner feels like the last shelter before dark."
+        "Langit biru tua mengisi hampir seluruh bingkai, berat dan dekat, menekan garis jingga tipis di kaki cakrawala. Kampung kecil di sudut kiri terasa seperti masih berselimut, menunggu terang.",
+        "A deep blue sky fills almost the whole frame, heavy and close, pressing down on a thin orange line at the foot of the horizon. The small village in the left corner seems still wrapped in its blanket, waiting for the light."
       ]
     },
     {
@@ -74,8 +74,8 @@
         "Blue Above Orange"
       ],
       "narasi": [
-        "Dua warna bertemu tanpa bercampur: biru malam yang turun dari atas dan jingga sore yang bertahan di batas bumi. Sawah menangkap keduanya dalam satu cermin.",
-        "Two colours meet without mixing: the night blue coming down from above and the evening orange holding on at the edge of the land. The paddy catches both in a single mirror."
+        "Dua warna bertemu tanpa bercampur: biru malam yang belum beranjak di atas dan jingga fajar yang naik di batas bumi. Sawah menangkap keduanya dalam satu cermin.",
+        "Two colours meet without mixing: the night blue still lingering above and the dawn orange rising at the edge of the land. The paddy catches both in a single mirror."
       ]
     },
     {
@@ -96,8 +96,8 @@
         "Leaves at the Edge of the Frame"
       ],
       "narasi": [
-        "Daun-daun hijau masuk dari sisi kanan, dekat dan tajam, sementara sawah dan langit ungu terbentang jauh di belakangnya. Yang dekat dan yang jauh berbagi satu senja yang sama.",
-        "Green leaves reach in from the right, close and sharp, while the paddy and the violet sky stretch far behind them. Near and far share one and the same dusk."
+        "Daun-daun hijau masuk dari sisi kanan, dekat dan tajam, sementara sawah dan langit ungu terbentang jauh di belakangnya. Yang dekat dan yang jauh berbagi satu Subuh yang sama.",
+        "Green leaves reach in from the right, close and sharp, while the paddy and the violet sky stretch far behind them. Near and far share one and the same dawn."
       ]
     },
     {
@@ -107,8 +107,8 @@
         "A Branch Peering at the Paddy"
       ],
       "narasi": [
-        "Ketika langit makin gelap, dahan di tepi kanan tinggal siluet. Ia seperti ikut menonton cahaya terakhir yang tersisa di atas sawah.",
-        "As the sky darkens, the branch at the right edge turns into a silhouette, as though it too were watching the last light left above the paddy."
+        "Ketika langit belum terang, dahan di tepi kanan masih berupa siluet. Ia seperti ikut menunggu cahaya pertama muncul di atas sawah.",
+        "Before the sky grows light, the branch at the right edge is still a silhouette, as though it too were waiting for the first light to rise over the paddy."
       ]
     },
     {
@@ -129,30 +129,30 @@
         "The Tower at the Field’s End"
       ],
       "narasi": [
-        "Sebuah menara ramping menjulang di tengah garis desa, ditemani lampu-lampu kecil dan bangunan biru di kanan. Sawah di depannya masih menyimpan sisa terang dari langit.",
-        "A slender tower rises from the middle of the village line, kept company by small lights and a blue building on the right. The paddy in front still holds what is left of the sky’s light."
+        "Sebuah menara ramping menjulang di tengah garis desa, ditemani lampu-lampu kecil dan bangunan biru di kanan. Sawah di depannya mulai menangkap terang pertama dari langit.",
+        "A slender tower rises from the middle of the village line, kept company by small lights and a blue building on the right. The paddy in front is beginning to catch the sky’s first light."
       ]
     },
     {
       "berkas": "20c229ed",
       "judul": [
-        "Garis Jingga Terakhir",
-        "The Last Orange Line"
+        "Garis Jingga Pertama",
+        "The First Orange Line"
       ],
       "narasi": [
-        "Awan terbuka sejenak dan menyisakan garis jingga yang memanjang di atas bumi. Pantulannya membakar permukaan sawah sebelum semuanya tenggelam dalam biru.",
-        "The clouds part for a moment and leave a long orange line above the land. Its reflection sets the paddy alight before everything sinks into blue."
+        "Awan terbuka sejenak dan memberi jalan bagi garis jingga yang memanjang di atas bumi. Pantulannya menyalakan permukaan sawah yang baru saja keluar dari biru malam.",
+        "The clouds part for a moment and make way for a long orange line above the land. Its reflection sets alight a paddy only just emerging from the blue of night."
       ]
     },
     {
       "berkas": "78f75e8d",
       "judul": [
-        "Pohon Penjaga Senja",
-        "The Tree That Keeps the Dusk"
+        "Pohon Penjaga Subuh",
+        "The Tree That Keeps the Dawn"
       ],
       "narasi": [
-        "Sebatang pohon di sudut kiri berdiri seperti penjaga, menyaksikan cahaya terakhir memudar di atas sawah. Langit di atasnya luas dan tenang.",
-        "A single tree in the left corner stands like a guard, watching the last light fade over the paddy. The sky above it is wide and calm."
+        "Sebatang pohon di sudut kiri berdiri seperti penjaga, menyaksikan cahaya pertama merekah di atas sawah. Langit di atasnya luas dan tenang.",
+        "A single tree in the left corner stands like a guard, watching the first light break over the paddy. The sky above it is wide and calm."
       ]
     },
     {
@@ -168,30 +168,30 @@
         "Sweeping the Horizon"
       ],
       "narasi": [
-        "Empat puluh delapan detik kamera berputar perlahan dari sawah terbuka, pematang, dan menara di kejauhan menuju pepohonan dan rumah-rumah yang lampunya baru menyala. Satu senja utuh dalam satu tarikan napas.",
-        "Forty-eight seconds of the camera turning slowly from the open paddy, the dyke and the distant tower toward the trees and the houses whose lamps have just come on. A whole dusk in a single breath."
+        "Empat puluh delapan detik kamera berputar perlahan dari sawah terbuka, pematang, dan menara di kejauhan menuju pepohonan dan rumah-rumah yang lampunya masih menyala. Satu waktu Subuh utuh dalam satu tarikan napas.",
+        "Forty-eight seconds of the camera turning slowly from the open paddy, the dyke and the distant tower toward the trees and the houses whose lamps are still on. A whole daybreak in a single breath."
       ]
     },
     {
       "berkas": "138235cf",
       "judul": [
-        "Jalan Kampung Menjelang Magrib",
-        "The Village Lane Before Maghrib"
+        "Jalan Kampung di Waktu Subuh",
+        "The Village Lane at Daybreak"
       ],
       "narasi": [
-        "Jalan kampung berbelok di bawah pohon-pohon besar, lampu rumah menyala, dan langit merah muda bercermin di kolam. Saat orang-orang pulang dan azan magrib hampir terdengar.",
-        "A village lane curves beneath great trees, house lamps are lit and a pink sky mirrors itself in the pond. The hour when people head home and the call to the maghrib prayer is about to be heard."
+        "Jalan kampung berbelok di bawah pohon-pohon besar, lampu rumah masih menyala, dan langit merah muda bercermin di kolam. Saat azan Subuh menggema dan kampung mulai terjaga.",
+        "A village lane curves beneath great trees, house lamps are still lit and a pink sky mirrors itself in the pond. The hour of the call to the dawn prayer, as the village begins to wake."
       ]
     },
     {
       "berkas": "94898a28",
       "judul": [
-        "Rumah-Rumah Menyalakan Lampu",
-        "Houses Lighting Their Lamps"
+        "Rumah-Rumah yang Masih Berlampu",
+        "Houses Still Lit"
       ],
       "narasi": [
-        "Satu per satu jendela menyala di balik pepohonan, sementara cakrawala di kanan masih berwarna emas. Pertemuan cahaya rumah dan cahaya langit yang hanya berlangsung beberapa menit.",
-        "One by one the windows light up behind the trees while the horizon on the right is still gold. A meeting of house light and sky light that lasts only a few minutes."
+        "Jendela-jendela masih menyala di balik pepohonan, sementara cakrawala di kanan mulai berwarna emas. Pertemuan cahaya rumah dan cahaya langit yang hanya berlangsung beberapa menit.",
+        "The windows are still lit behind the trees while the horizon on the right begins to turn gold. A meeting of house light and sky light that lasts only a few minutes."
       ]
     },
     {
@@ -208,12 +208,12 @@
     {
       "berkas": "6cc3e867",
       "judul": [
-        "Biru yang Turun Perlahan",
-        "Blue Falling Slowly"
+        "Biru yang Terangkat Perlahan",
+        "Blue Lifting Slowly"
       ],
       "narasi": [
-        "Malam turun dari atas sebagai biru yang pekat, sementara di bawah, kampung dan sawah masih memegang sisa emas. Pematang di kanan mengarah ke sisa terang itu.",
-        "Night comes down from above as a dense blue while, below, the village and the paddy still hold the last of the gold. The dyke on the right points toward that remaining light."
+        "Malam belum pergi dari atas, masih berupa biru yang pekat, sementara di bawah, kampung dan sawah mulai disentuh emas. Pematang di kanan mengarah ke terang yang baru itu.",
+        "Night has not yet left the upper sky, still a dense blue, while below, the first gold touches the village and the paddy. The dyke on the right points toward that new light."
       ]
     },
     {
@@ -234,19 +234,19 @@
         "Blue Clouds over the Village"
       ],
       "narasi": [
-        "Awan bergulung pelan di atas kampung yang bersiap tidur. Di bawah, sisa cahaya senja tinggal sebaris tipis di balik pepohonan.",
-        "Clouds roll slowly over a village getting ready for sleep. Below, what remains of the dusk is a thin line behind the trees."
+        "Awan bergulung pelan di atas kampung yang baru terjaga. Di bawah, cahaya fajar muncul sebagai sebaris tipis di balik pepohonan.",
+        "Clouds roll slowly over a village just waking. Below, the first of the dawn shows as a thin line behind the trees."
       ]
     },
     {
       "berkas": "50fcb849",
       "judul": [
-        "Sisa Cahaya di Sudut Langit",
-        "The Last Light in a Corner of the Sky"
+        "Cahaya Pertama di Sudut Langit",
+        "First Light in a Corner of the Sky"
       ],
       "narasi": [
-        "Biru keabuan memenuhi langit, dan hanya di sudut kiri bawah cahaya senja masih bertahan. Menara dan atap-atap kampung menjadi siluet tipis di cakrawala.",
-        "Grey-blue fills the sky, and only in the lower left corner does the evening light hold on. The tower and the village roofs become thin silhouettes on the horizon."
+        "Biru keabuan memenuhi langit, dan baru di sudut kiri bawah cahaya fajar muncul. Menara dan atap-atap kampung menjadi siluet tipis di cakrawala.",
+        "Grey-blue fills the sky, and so far only in the lower left corner has the light of dawn appeared. The tower and the village roofs become thin silhouettes on the horizon."
       ]
     },
     {
@@ -278,8 +278,8 @@
         "A Faint Mountain Beyond the Village"
       ],
       "narasi": [
-        "Di balik garis kampung, bayangan gunung muncul samar di antara awan. Sawah yang penuh tunggul padi memantulkan langit biru yang mulai padam.",
-        "Beyond the village line the outline of a mountain appears faintly among the clouds. The paddy, full of rice stubble, reflects a blue sky that is starting to go out."
+        "Di balik garis kampung, bayangan gunung muncul samar di antara awan. Sawah yang penuh tunggul padi memantulkan langit biru yang mulai terang.",
+        "Beyond the village line the outline of a mountain appears faintly among the clouds. The paddy, full of rice stubble, reflects a blue sky that is beginning to brighten."
       ]
     },
     {
@@ -295,8 +295,8 @@
         "Turning Toward the Village"
       ],
       "narasi": [
-        "Dua puluh tujuh detik dalam bingkai tegak: kamera bergerak dari pematang dan air yang berkilau menuju pepohonan dan lampu-lampu rumah. Seperti menoleh pulang setelah memandang senja terlalu lama.",
-        "Twenty-seven seconds in a tall frame: the camera moves from the dyke and the glittering water toward the trees and the house lamps. Like turning toward home after watching the dusk for too long."
+        "Dua puluh tujuh detik dalam bingkai tegak: kamera bergerak dari pematang dan air yang berkilau menuju pepohonan dan lampu-lampu rumah. Seperti menoleh ke rumah setelah lama menunggu fajar.",
+        "Twenty-seven seconds in a tall frame: the camera moves from the dyke and the glittering water toward the trees and the house lamps. Like turning toward home after a long wait for the dawn."
       ]
     },
     {
@@ -317,8 +317,8 @@
         "The House Across the Flood"
       ],
       "narasi": [
-        "Rumah dua lantai di tepi sawah berdiri di antara pohon pisang dan pohon besar, bayangannya terbalik utuh di air yang tenang. Di ujung kiri sebuah lampu kecil sudah menyala, sementara langit di belakang pepohonan memerah jambu.",
-        "A two-storey house at the paddy’s edge stands between banana plants and a great tree, its reflection whole and upside down in the still water. At the far left a small lamp already glows, while the sky behind the trees blushes pink."
+        "Rumah dua lantai di tepi sawah berdiri di antara pohon pisang dan pohon besar, bayangannya terbalik utuh di air yang tenang. Di ujung kiri sebuah lampu kecil masih menyala, sementara langit di belakang pepohonan memerah jambu.",
+        "A two-storey house at the paddy’s edge stands between banana plants and a great tree, its reflection whole and upside down in the still water. At the far left a small lamp is still glowing, while the sky behind the trees blushes pink."
       ]
     },
     {
@@ -328,8 +328,8 @@
         "A Power Pole and a Young Tree"
       ],
       "narasi": [
-        "Dari tepi jalan, sebatang tiang listrik dan pohon muda membingkai kampung yang mulai gelap. Cahaya jingga kemerahan merembes di sela-sela pepohonan, dan titik-titik lampu rumah ikut terpantul di air.",
-        "From the roadside, a power pole and a young tree frame the darkening village. Reddish-orange light seeps between the trees, and the dots of house lamps are mirrored in the water."
+        "Dari tepi jalan, sebatang tiang listrik dan pohon muda membingkai kampung yang masih gelap. Cahaya jingga kemerahan mulai merembes di sela-sela pepohonan, dan titik-titik lampu rumah ikut terpantul di air.",
+        "From the roadside, a power pole and a young tree frame the still-dark village. Reddish-orange light begins to seep between the trees, and the dots of house lamps are mirrored in the water."
       ]
     },
     {
@@ -361,8 +361,8 @@
         "Wet Grass at the Foot of the Frame"
       ],
       "narasi": [
-        "Rumput hijau dan tunggul padi memenuhi bagian depan, basah dan berkilau oleh sisa cahaya. Sehelai daun masuk dari tepi kanan, sementara air yang tenang memantulkan awan dan pematang seperti kaca yang retak halus.",
-        "Green grass and rice stubble fill the foreground, wet and glinting with the last light. A leaf enters from the right edge, while the still water mirrors the clouds and the dyke like finely crazed glass."
+        "Rumput hijau dan tunggul padi memenuhi bagian depan, basah dan berkilau oleh cahaya pertama. Sehelai daun masuk dari tepi kanan, sementara air yang tenang memantulkan awan dan pematang seperti kaca yang retak halus.",
+        "Green grass and rice stubble fill the foreground, wet and glinting with the first light. A leaf enters from the right edge, while the still water mirrors the clouds and the dyke like finely crazed glass."
       ]
     },
     {
@@ -427,8 +427,8 @@
         "A Long Wall Behind the Rice"
       ],
       "narasi": [
-        "Setelah matahari hilang, warna berganti lembayung. Di seberang sawah, deretan pohon dan nyiur berdiri di balik tembok panjang berwarna merah muda dan kelabu, padi muda menghijau di depannya, dan air yang tenang memantulkan semuanya dengan lembut.",
-        "Once the sun has gone, the colours turn lilac. Across the paddy, a row of trees and coconut palms stands behind a long pink-and-grey wall, young rice greens in front of it, and the still water returns it all softly."
+        "Sebelum matahari terbit, warna langit lembayung. Di seberang sawah, deretan pohon dan nyiur berdiri di balik tembok panjang berwarna merah muda dan kelabu, padi muda menghijau di depannya, dan air yang tenang memantulkan semuanya dengan lembut.",
+        "Before the sun comes up, the colours are lilac. Across the paddy, a row of trees and coconut palms stands behind a long pink-and-grey wall, young rice greens in front of it, and the still water returns it all softly."
       ]
     },
     {
@@ -438,30 +438,30 @@
         "Rippling Lilac Clouds"
       ],
       "narasi": [
-        "Awan lembayung bergelombang seperti pasir di dasar sungai, membentang dari ujung ke ujung. Di bawahnya, sebatang pohon kecil berdiri sendiri di tengah padi muda, dan sawah yang tergenang memantulkan langit yang mulai pudar.",
-        "Lilac clouds ripple like sand on a riverbed, stretching from edge to edge. Below them a small tree stands alone amid young rice, and the flooded paddy mirrors a sky beginning to fade."
+        "Awan lembayung bergelombang seperti pasir di dasar sungai, membentang dari ujung ke ujung. Di bawahnya, sebatang pohon kecil berdiri sendiri di tengah padi muda, dan sawah yang tergenang memantulkan langit yang mulai terang.",
+        "Lilac clouds ripple like sand on a riverbed, stretching from edge to edge. Below them a small tree stands alone amid young rice, and the flooded paddy mirrors a sky beginning to brighten."
       ]
     },
     {
       "berkas": "7f4984b7",
       "judul": [
-        "Seekor Burung Pulang",
-        "A Bird Flying Home"
+        "Burung Pertama Pagi Itu",
+        "The First Bird of the Morning"
       ],
       "narasi": [
-        "Seekor burung melintas di tengah langit lembayung, terlalu cepat untuk tertangkap tajam, seolah bergegas pulang sebelum gelap. Di bawahnya, deretan pohon, menara di kanan, dan sawah yang mulai kehilangan warna menutup senja ini.",
-        "A bird crosses the lilac sky, too quick to be caught sharp, as if hurrying home before dark. Beneath it, the tree line, the tower on the right and a paddy losing its colour close this dusk."
+        "Seekor burung melintas di tengah langit lembayung, terlalu cepat untuk tertangkap tajam, seolah bergegas mencari makan sebelum hari terang. Di bawahnya, deretan pohon, menara di kanan, dan sawah yang mulai mendapatkan warnanya membuka Subuh ini.",
+        "A bird crosses the lilac sky, too quick to be caught sharp, as if hurrying out to feed before full light. Beneath it, the tree line, the tower on the right and a paddy just finding its colour open this dawn."
       ]
     },
     {
       "berkas": "a87706d0",
       "judul": [
-        "Tirai Hujan di Ujung Senja",
-        "A Veil of Rain at the End of Dusk"
+        "Tirai Hujan di Ujung Subuh",
+        "A Veil of Rain at Daybreak"
       ],
       "narasi": [
-        "Awan merah muda menjulur dari kanan seperti lidah api yang mulai mendingin, sementara di ujung kanan tirai hujan tipis turun ke sawah. Di bawahnya, lampu rumah kampung jatuh sebagai garis-garis putih di air yang tergenang.",
-        "A tongue of pink cloud reaches in from the right like a cooling flame, while at the far right a thin veil of rain falls onto the paddy. Below, the village lamps drop as white lines on the flooded water."
+        "Awan merah muda menjulur dari kanan seperti lidah api yang baru menyala, sementara di ujung kanan tirai hujan tipis turun ke sawah. Di bawahnya, lampu rumah kampung jatuh sebagai garis-garis putih di air yang tergenang.",
+        "A tongue of pink cloud reaches in from the right like a newly lit flame, while at the far right a thin veil of rain falls onto the paddy. Below, the village lamps drop as white lines on the flooded water."
       ]
     },
     {
@@ -471,8 +471,8 @@
         "Dark Canopy, Pink Cloud"
       ],
       "narasi": [
-        "Sebatang pohon besar merentangkan kanopinya yang gelap di sisi kiri, seutas kabel turun dari atas bingkai, dan awan merah muda bergulung di langit biru. Rumah-rumah di seberang genangan menyalakan lampu, dan setiap cahaya memanjang di permukaan air.",
-        "A great tree spreads its dark canopy on the left, a single wire drops from the top of the frame, and pink cloud rolls across the blue sky. Houses across the flood switch on their lamps, and every light stretches long on the water."
+        "Sebatang pohon besar merentangkan kanopinya yang gelap di sisi kiri, seutas kabel turun dari atas bingkai, dan awan merah muda bergulung di langit biru. Lampu rumah-rumah di seberang genangan masih menyala, dan setiap cahaya memanjang di permukaan air.",
+        "A great tree spreads its dark canopy on the left, a single wire drops from the top of the frame, and pink cloud rolls across the blue sky. The lamps of the houses across the flood are still on, and every light stretches long on the water."
       ]
     },
     {
@@ -482,8 +482,8 @@
         "Brushstrokes Across the Sky"
       ],
       "narasi": [
-        "Awan merah muda dan biru tersapu panjang seolah dilukis dengan kuas lebar dalam satu gerakan. Di bawahnya, siluet pepohonan berjajar dan sebuah rumah menyalakan lampu teras, kecil di bawah langit yang begitu luas.",
-        "Pink and blue cloud is swept out in long strokes, as if painted with a broad brush in a single movement. Beneath it, a row of tree silhouettes and one house with its porch lamp on, small under so wide a sky."
+        "Awan merah muda dan biru tersapu panjang seolah dilukis dengan kuas lebar dalam satu gerakan. Di bawahnya, siluet pepohonan berjajar dan sebuah rumah yang lampu terasnya masih menyala, kecil di bawah langit yang begitu luas.",
+        "Pink and blue cloud is swept out in long strokes, as if painted with a broad brush in a single movement. Beneath it, a row of tree silhouettes and one house with its porch lamp still on, small under so wide a sky."
       ]
     },
     {
@@ -517,8 +517,8 @@
     {
       "berkas": "5e3ad15e",
       "judul": [
-        "Nyiur di Cermin Senja",
-        "A Palm in the Dusk Mirror"
+        "Nyiur di Cermin Fajar",
+        "A Palm in the Dawn Mirror"
       ],
       "narasi": [
         "Sebatang nyiur dan rumpun pohon berdiri di tepi sawah yang tergenang, langitnya hijau toska bercampur merah muda. Air yang tenang memantulkan semuanya, lengkap dengan tangkai-tangkai tanaman air yang mencuat di depan.",
@@ -532,8 +532,8 @@
         "The Blue Hour"
       ],
       "narasi": [
-        "Langit biru pekat memenuhi hampir seluruh bingkai, hanya awan putih kemerahan yang tersisa rendah di cakrawala. Di bawahnya, deretan rumah kampung menyalakan lampu satu per satu, menandai jam ketika siang benar-benar selesai.",
-        "A deep blue sky fills almost the whole frame, with only low white-and-rose clouds left on the horizon. Beneath them a row of village houses switches on its lamps one by one, marking the hour when day is truly done."
+        "Langit biru pekat memenuhi hampir seluruh bingkai, hanya awan putih kemerahan yang menggantung rendah di cakrawala. Di bawahnya, lampu deretan rumah kampung masih menyala, menandai jam ketika malam sebentar lagi selesai.",
+        "A deep blue sky fills almost the whole frame, with only low white-and-rose clouds on the horizon. Beneath them a row of village houses still has its lamps on, marking the hour when the night is nearly done."
       ]
     },
     {
@@ -543,8 +543,8 @@
         "Embers at the Foot of the Sky"
       ],
       "narasi": [
-        "Seberkas jingga dan merah menyala di bawah awan yang gelap, seperti bara yang masih hidup di tungku. Sawah di depannya sudah hitam, hanya sebuah genangan kecil yang menangkap sisa api itu.",
-        "A band of orange and red glows beneath dark cloud, like embers still alive in a hearth. The paddy in front has already turned black, and only a small pool catches what is left of the fire."
+        "Seberkas jingga dan merah menyala di bawah awan yang gelap, seperti bara yang baru dinyalakan di tungku pagi. Sawah di depannya masih hitam, hanya sebuah genangan kecil yang menangkap nyala pertama itu.",
+        "A band of orange and red glows beneath dark cloud, like embers just stirred in a morning hearth. The paddy in front is still black, and only a small pool catches that first glow."
       ]
     },
     {
@@ -554,8 +554,8 @@
         "A Mackerel Sky"
       ],
       "narasi": [
-        "Awan kecil bersisik seperti sisik ikan menutupi langit biru pucat, dan seutas jingga terbentang tepat di atas cakrawala. Di bawahnya, sawah yang luas dan genangan kecil memantulkan warna terakhir hari itu.",
-        "Small clouds like fish scales cover a pale blue sky, and a single strip of orange lies just above the horizon. Below, the wide paddy and a small pool return the last colour of the day."
+        "Awan kecil bersisik seperti sisik ikan menutupi langit biru pucat, dan seutas jingga terbentang tepat di atas cakrawala. Di bawahnya, sawah yang luas dan genangan kecil memantulkan warna pertama hari itu.",
+        "Small clouds like fish scales cover a pale blue sky, and a single strip of orange lies just above the horizon. Below, the wide paddy and a small pool return the first colour of the day."
       ]
     },
     {
@@ -565,8 +565,8 @@
         "Layers of Glowing Red"
       ],
       "narasi": [
-        "Lapis demi lapis awan tipis menyala merah dan jingga, bertumpuk dari cakrawala sampai ke atas bingkai. Di bawahnya, garis pepohonan sudah menjadi siluet gelap, seolah langit sendirian menutup hari.",
-        "Layer upon layer of thin cloud glows red and orange, stacked from the horizon to the top of the frame. Below, the tree line has become a dark silhouette, as if the sky alone were closing the day."
+        "Lapis demi lapis awan tipis menyala merah dan jingga, bertumpuk dari cakrawala sampai ke atas bingkai. Di bawahnya, garis pepohonan masih berupa siluet gelap, seolah langit sendirian membuka hari.",
+        "Layer upon layer of thin cloud glows red and orange, stacked from the horizon to the top of the frame. Below, the tree line is still a dark silhouette, as if the sky alone were opening the day."
       ]
     },
     {
