@@ -13,7 +13,7 @@ const DIR = new URL('../../../mahakarya/atelier/', import.meta.url).pathname;
 const albums = readdirSync(DIR).filter((f) => f.endsWith('.json') && f !== 'krayon.json' && f !== 'potret.json');
 
 test('every photo album is complete: files present, two languages, unique texts, a price and an edition', () => {
-  assert.ok(albums.includes('senja-di-pematang.json'));
+  assert.ok(albums.includes('subuh-di-pematang.json'));
   for (const f of albums) {
     const a = JSON.parse(readFileSync(join(DIR, f), 'utf8'));
     assert.equal(`${a.slug}.json`, f, `${f}: slug matches the file name`);
@@ -36,7 +36,7 @@ test('every photo album is complete: files present, two languages, unique texts,
     const ada = new Set(a.karya.flatMap((k) => [`${k.berkas}.jpg`, ...(k.video ? [`${k.berkas}.mp4`] : [])]));
     assert.deepEqual(readdirSync(join(DIR, a.slug)).filter((x) => !ada.has(x)), [], `${f}: no stray file in ${a.slug}/`);
   }
-  const senja = JSON.parse(readFileSync(join(DIR, 'senja-di-pematang.json'), 'utf8'));
+  const senja = JSON.parse(readFileSync(join(DIR, 'subuh-di-pematang.json'), 'utf8'));
   assert.equal(senja.karya.length, 50);
   assert.equal(senja.karya.filter((k) => k.video).length, 4);
   assert.equal(senja.harga, 20000);

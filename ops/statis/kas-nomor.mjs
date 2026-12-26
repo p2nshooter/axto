@@ -16,7 +16,7 @@ import { ALAT_SUCI, INSTRUMEN, gayaAlat, no3 } from './instrumen-suci.mjs';
 export const MAKS = 1_000_000;
 export const PER_BLOK = 1000;
 export const BLOK_ATELIER = {
-  'kidung-krayon': 1, 'senja-di-pematang': 2, 'kerajaan-yaser': 3, 'kerajaan-besi': 4, 'mahkota-muda': 5, 'kronik-kerajaan': 6,
+  'kidung-krayon': 1, 'subuh-di-pematang': 2, 'kerajaan-yaser': 3, 'kerajaan-besi': 4, 'mahkota-muda': 5, 'kronik-kerajaan': 6,
   'sang-bijak-blockchain': 7, veilum: 8, 'seri-fantasi': 9, 'futurisme-nusantara': 10, 'bukti-keyakinan': 11, aurelion: 12, kemajemukan: 13,
 };
 export const BLOK_INSTRUMEN = { jam: 1, adzan: 2, ramadan: 3, kiblat: 4, radio: 5, tasbih: 6 };
