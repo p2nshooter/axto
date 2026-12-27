@@ -17,7 +17,7 @@ on:
         default: 'sawah-desa-video'
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: atelier-asli
@@ -51,14 +51,19 @@ jobs:
           DRIVE: ${{ inputs.drive }}
           GALERI: ${{ inputs.galeri }}
         run: node ops/statis/atelier-asli.mjs
+      # the copies that play on the site and their posters go to a branch of their own, for the album's next change
       - name: Films from Drive for the album
-        if: ${{ always() && inputs.drive != '' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: asli-baru
-          path: |
-            .cache/asli-baru/*.jpg
-            .cache/asli-baru/baru.json
-            .cache/asli-baru/????????.mp4
-          retention-days: 2
-          if-no-files-found: ignore
+        if: ${{ inputs.drive != '' }}
+        env:
+          GALERI: ${{ inputs.galeri }}
+        run: |
+          ls .cache/asli-baru/????????.mp4 > /dev/null 2>&1 || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cabang="asli-baru-${GITHUB_RUN_ID}"
+          git checkout -q -b "$cabang"
+          cp .cache/asli-baru/????????.mp4 .cache/asli-baru/????????.jpg "mahakarya/atelier/$GALERI/"
+          git add "mahakarya/atelier/$GALERI"
+          git commit -q -m "Atelier: film baru dari Drive untuk $GALERI" -m "$(cat .cache/asli-baru/baru.json)"
+          git push -q origin "$cabang"
+          echo "asli: film baru ada di cabang $cabang"
