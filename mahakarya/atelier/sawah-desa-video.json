@@ -6,8 +6,8 @@
     "Rice Fields & Village — Video"
   ],
   "desk": [
-    "65 video sawah dan desa: senja merah muda di atas air sawah, padi muda di bawah awan siang, hujan dan banjir yang menutup petak-petak, hingga malam yang penuh suara jangkrik dan katak. Ada rekaman tegak dan rekaman lebar. Semuanya direkam sendiri oleh sang pendiri AXTO. Satu-satunya: satu karya, satu edisi.",
-    "65 videos of rice fields and village: pink dusk over the paddy water, young rice under midday clouds, rain and floods covering the plots, and nights full of crickets and frogs. There are vertical and wide shots. Every one was filmed by AXTO’s founder. One of one: a single edition of each work."
+    "67 video sawah dan desa: senja merah muda di atas air sawah, padi muda di bawah awan siang, hujan dan banjir yang menutup petak-petak, hingga malam yang penuh suara jangkrik dan katak. Ada rekaman tegak dan rekaman lebar. Semuanya direkam sendiri oleh sang pendiri AXTO. Satu-satunya: satu karya, satu edisi.",
+    "67 videos of rice fields and village: pink dusk over the paddy water, young rice under midday clouds, rain and floods covering the plots, and nights full of crickets and frogs. There are vertical and wide shots. Every one was filmed by AXTO’s founder. One of one: a single edition of each work."
   ],
   "harga": 20000,
   "supply": 1,
@@ -1181,6 +1181,42 @@
         1280
       ],
       "unggah": "2026-12-26T19:30:00+07:00"
+    },
+    {
+      "berkas": "0baa9984",
+      "judul": [
+        "Bebek di Sawah yang Tergenang",
+        "Ducks in the Flooded Paddy"
+      ],
+      "narasi": [
+        "Tiga menit pagi di tepi sawah yang tergenang: pohon muda di depan, bebek berenang pelan di antara rumpun padi, dan atap merah kampung di cakrawala. Rekaman tegak.",
+        "Three minutes of morning beside a flooded paddy: a young tree in front, ducks paddling slowly between the rice clumps, and the village's red roofs on the horizon. Vertical footage."
+      ],
+      "video": true,
+      "durasi": 180,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "unggah": "2026-12-27T18:30:00+07:00"
+    },
+    {
+      "berkas": "3c6c174d",
+      "judul": [
+        "Pagi Panjang dari Teras Batu",
+        "A Long Morning from the Stone Terrace"
+      ],
+      "narasi": [
+        "Lebih dari delapan menit pagi yang diam dari balik tembok batu sebuah teras: pohon-pohon muda, sawah tergenang yang luas, dan langit kelabu yang nyaris tak bergerak. File aslinya diserahkan utuh kepada pemilik; di halaman ini diputar salinan yang lebih ringan. Rekaman tegak.",
+        "More than eight minutes of still morning seen over the stone wall of a terrace: young trees, a wide flooded paddy and a grey sky that barely moves. Its owner receives the original file whole; this page plays a lighter copy. Vertical footage."
+      ],
+      "video": true,
+      "durasi": 502,
+      "resolusi": [
+        720,
+        1280
+      ],
+      "unggah": "2026-12-27T18:30:00+07:00"
     }
   ]
 }

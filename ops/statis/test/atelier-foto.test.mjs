@@ -46,7 +46,7 @@ test('every photo album is complete: files present, two languages, unique texts,
   const video = JSON.parse(readFileSync(join(DIR, 'sawah-desa-video.json'), 'utf8'));
   assert.equal(foto.karya.length, 31);
   assert.ok(foto.karya.every((k) => !k.video), 'the photo gallery holds photographs only');
-  assert.equal(video.karya.length, 65);
+  assert.equal(video.karya.length, 67);
   assert.ok(video.karya.every((k) => k.video && k.unggah), 'the video gallery holds films only, each with its upload date');
 });
 
