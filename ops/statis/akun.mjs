@@ -412,7 +412,8 @@ export async function akun(request, env) {
       if (!/^\/[a-z0-9-]+(\/[a-z0-9-]+){0,4}\/$/.test(hal)) return tolak('masukan');
       const ru = await env.ASSETS.fetch(new Request(`${url.origin}/unduh.json`));
       const w = ru.ok ? (await ru.json().catch(() => ({})))[hal] : null;
-      if (!w || !ALAMAT.test(String(w.k || '')) || !/^\d{1,20}$/.test(String(w.n ?? '')) || !/^\/media\/[0-9a-z/_-]+\.(webp|jpg|png)$/.test(String(w.g || '')) || String(w.g).includes('..')) return tolak('tidak-ada', 404);
+      const film = /^[a-z0-9-]+\/[0-9a-f]{8}$/.test(String(w?.v || ''));
+      if (!w || !ALAMAT.test(String(w.k || '')) || !/^\d{1,20}$/.test(String(w.n ?? '')) || (!film && (!/^\/media\/[0-9a-z/_-]+\.(webp|jpg|png)$/.test(String(w.g || '')) || String(w.g).includes('..')))) return tolak('tidak-ada', 404);
       if (s.r !== 'admin') {
         if (!boleh(`unduh:${s.i}`, 30)) return tolak('terlalu-sering', 429);
         const a = (await baca(B, `anggota/${s.i}.json`))?.data;
@@ -422,9 +423,15 @@ export async function akun(request, env) {
         if (!pemilik || !milik.has(pemilik)) return tolak('bukan-pemilik', 403);
       }
       if (url.searchParams.get('cek') === '1') return jawabJson({ ok: true, boleh: true });
-      const sumber = () => env.ASSETS.fetch(new Request(`${url.origin}${w.g}`));
       const nama = `axto-${hal.replace(/^\/|\/$/g, '').replace(/[^a-z0-9]+/gi, '-')}`;
       const kepala = (jenis, berkas, cara) => ({ 'content-type': jenis, 'content-disposition': `attachment; filename="${berkas}"`, 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'x-cetak': cara });
+      // a film: its original file, whole, as it was filmed (owner, 27 Dec 2026: "agar bisa di buka dan di download pembeli")
+      if (film) {
+        const o = await B.get(`asli/atelier/${w.v}.mp4`);
+        if (!o) return tolak('belum-siap', 404);
+        return new Response(o.body, { headers: { ...kepala('video/mp4', `${nama}.mp4`, 'asli'), ...(o.size ? { 'content-length': String(o.size) } : {}) } });
+      }
+      const sumber = () => env.ASSETS.fetch(new Request(`${url.origin}${w.g}`));
       if (env.CETAK) {
         try {
           const asli = await sumber();

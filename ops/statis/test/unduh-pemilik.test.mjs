@@ -11,7 +11,7 @@ function r2() {
   let n = 0;
   return {
     m,
-    async get(k) { const o = m.get(k); return o ? { json: async () => JSON.parse(o.v), text: async () => o.v, etag: o.etag, customMetadata: o.meta } : null; },
+    async get(k) { const o = m.get(k); return o ? { json: async () => JSON.parse(o.v), text: async () => o.v, body: o.v, size: o.v.length, etag: o.etag, customMetadata: o.meta } : null; },
     async put(k, v, opt = {}) {
       const ada = m.get(k);
       if (opt.onlyIf?.etagDoesNotMatch === '*' && ada) return null;
@@ -39,7 +39,7 @@ function kodeTotp(rahasia, kini = Date.now()) {
 const KONTRAK = `0x${'7f'.repeat(20)}`;
 const DOMPET = `0x${'ab'.repeat(20)}`;
 const ORANG_LAIN = `0x${'cd'.repeat(20)}`;
-const UNDUH = { '/paviliun/aurelith/5/': { k: KONTRAK, n: '5', g: '/media/dunia/aurelith/5.webp' }, '/paviliun/aurelith/6/': { k: KONTRAK, n: '6', g: '/media/dunia/aurelith/6.webp' } };
+const UNDUH = { '/paviliun/aurelith/5/': { k: KONTRAK, n: '5', g: '/media/dunia/aurelith/5.webp' }, '/paviliun/aurelith/6/': { k: KONTRAK, n: '6', g: '/media/dunia/aurelith/6.webp' }, '/atelier/sawah/3/': { k: KONTRAK, n: '5', v: 'sawah/0123abcd' }, '/atelier/sawah/4/': { k: KONTRAK, n: '6', v: 'sawah/4567ef01' }, '/atelier/sawah/9/': { k: KONTRAK, n: '5', v: '../x/0123abcd' } };
 const B = r2();
 const dicetak = [];
 const env = {
@@ -88,4 +88,22 @@ test('the buyer downloads the work in their wallet, enlarged while it downloads,
   assert.equal((await unduh('/paviliun/aurelith/6/', kuki, true)).status, 403, 'a work in someone else’s wallet');
   assert.equal((await unduh('/paviliun/aurelith/7/', kuki, true)).status, 404, 'a page with no token');
   assert.equal((await unduh('/../media/x/', kuki, true)).status, 400, 'no path tricks');
+});
+
+test('the owner of a film downloads its original file, whole; nobody else does', async () => {
+  const r = await panggil('daftar', { method: 'POST', body: { nama: 'Kolektor', email: 'kolektor@contoh.test', sandi: 'sandi-rahasia-1' } });
+  const kuki = r.headers.get('set-cookie').split(';')[0];
+  const id = (await r.json()).profil.id;
+  const k = `anggota/${id}.json`;
+  B.m.set(k, { ...B.m.get(k), v: JSON.stringify({ ...JSON.parse(B.m.get(k).v), dompet: [DOMPET] }) });
+  assert.equal((await unduh('/atelier/sawah/3/', kuki)).status, 404, 'not stored yet');
+  B.m.set('asli/atelier/sawah/0123abcd.mp4', { v: 'FILM-ASLI', meta: {}, etag: 'f1' });
+  assert.deepEqual(await (await unduh('/atelier/sawah/3/', kuki, true)).json(), { ok: true, boleh: true });
+  const u = await unduh('/atelier/sawah/3/', kuki);
+  assert.equal(u.headers.get('content-type'), 'video/mp4');
+  assert.equal(u.headers.get('content-disposition'), 'attachment; filename="axto-atelier-sawah-3.mp4"');
+  assert.equal(u.headers.get('content-length'), '9');
+  assert.equal(await u.text(), 'FILM-ASLI');
+  assert.equal((await unduh('/atelier/sawah/4/', kuki, true)).status, 403, 'a film in someone else’s wallet');
+  assert.equal((await unduh('/atelier/sawah/9/', kuki, true)).status, 404, 'no path tricks in the film key');
 });

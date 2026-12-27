@@ -1,0 +1,64 @@
+name: Atelier original films
+
+# Keeps the original file of every Atelier film apart from the site, for its owner's download (owner, 27 Dec 2026:
+# "unduh semua video … agar bisa di buka dan di download pembeli nantinya"). Runs after a new film album is published, and
+# on demand with Drive file ids for films too large for the site. Prints counts only.
+on:
+  push:
+    branches: [ccr-9ef9a045-gmv4m2]
+    paths: ['mahakarya/atelier/**', 'ops/statis/atelier-asli.mjs', '.github/workflows/atelier-asli.yml']
+  workflow_dispatch:
+    inputs:
+      drive:
+        description: 'Drive file ids, comma separated (optional)'
+        default: ''
+      galeri:
+        description: 'Album for the Drive films'
+        default: 'sawah-desa-video'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: atelier-asli
+  cancel-in-progress: false
+
+jobs:
+  asli:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+      CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      PAGES_R2: ANGGOTA=axto-portal
+    steps:
+      - name: Hide the Drive ids
+        env:
+          DRIVE: ${{ inputs.drive }}
+        run: |
+          [ -n "$DRIVE" ] && echo "::add-mask::$DRIVE"
+          for i in ${DRIVE//,/ }; do echo "::add-mask::$i"; done
+          true
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Video tools
+        run: sudo apt-get update -qq > /dev/null && sudo apt-get install -y -qq ffmpeg > /dev/null
+      - name: Store the original films
+        env:
+          DRIVE: ${{ inputs.drive }}
+          GALERI: ${{ inputs.galeri }}
+        run: node ops/statis/atelier-asli.mjs
+      - name: Films from Drive for the album
+        if: ${{ always() && inputs.drive != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: asli-baru
+          path: |
+            .cache/asli-baru/*.jpg
+            .cache/asli-baru/baru.json
+            .cache/asli-baru/????????.mp4
+          retention-days: 2
+          if-no-files-found: ignore

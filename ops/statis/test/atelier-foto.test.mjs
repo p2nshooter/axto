@@ -58,7 +58,7 @@ test('a photo work gets the zoomable picture, a video work the film with its pos
     const galeri = [{ slug: 'senja', jenis: 'foto', harga: 20000, supply: 1, nama: ['Senja', 'Dusk'], desk: ['Deskripsi galeri senja.', 'A dusk gallery.'],
       karya: [
         { n: 1, judul: ['Pematang', 'Dyke'], narasi: ['Cerita foto.', 'A photo story.'], catatan: null, besar: `${m(1)}.webp`, sedang: `${m(1)}-s.webp`, kecil: `${m(1)}-k.webp`, lebar: 3840, tinggi: 2880 },
-        { n: 2, judul: ['Menyapu', 'Sweep'], narasi: ['Cerita video.', 'A video story.'], catatan: null, durasi: 48, resolusi: [1120, 624], video: `${m(2)}.mp4`, besar: `${m(2)}.webp`, sedang: `${m(2)}-s.webp`, kecil: `${m(2)}-k.webp`, lebar: 2240, tinggi: 1248 },
+        { n: 2, judul: ['Menyapu', 'Sweep'], narasi: ['Cerita video.', 'A video story.'], catatan: null, durasi: 48, resolusi: [1120, 624], asli: 'senja/0a1b2c3d', video: `${m(2)}.mp4`, besar: `${m(2)}.webp`, sedang: `${m(2)}-s.webp`, kecil: `${m(2)}-k.webp`, lebar: 2240, tinggi: 1248 },
       ] }];
     await bangun({ katalog: { koleksi: [] }, gen: daftar(), GALERI: JSON.parse(readFileSync(new URL('../galeri.json', import.meta.url), 'utf8')), KELUAR, SITUS: 'https://axto.io', tulisBerkas, meta, harga, CSS: '', pasar: { koleksi: [], item: [] }, mushaf: null, kitabHadits: null, atelier: { galeri }, salon: { aula: [] }, kontrak: {} });
     const baca = (p) => readFileSync(join(KELUAR, p), 'utf8');
@@ -76,6 +76,7 @@ test('a photo work gets the zoomable picture, a video work the film with its pos
       assert.match(v, /"@type":"VideoObject"[^}]*"contentUrl":"https:\/\/axto\.io\/media\/atelier\/senja\/002\.mp4"[^}]*"duration":"PT48S"/, p);
       assert.match(v, /"uploadDate":"2026-12-21T00:00:00\+07:00"/, `${p}: the upload date carries its time zone`);
       assert.doesNotMatch(v, /data-zoom=/, `${p}: a film is not zoomed like a picture`);
+      assert.match(v, /<div class="pigura-alat" data-unduh-video="senja\/0a1b2c3d"/, `${p}: the owner's download of the original film`);
     }
 
     const indeks = baca('atelier/senja/index.html');
