@@ -50,15 +50,16 @@ async function bolehUnduh() {
 }
 
 export async function pasangUnduh() {
-  const alat = [...document.querySelectorAll('.pigura-alat')].filter((x) => x.querySelector('[data-zoom]') && !x.querySelector('[data-unduh]'));
+  const alat = [...document.querySelectorAll('.pigura-alat')].filter((x) => (x.querySelector('[data-zoom]') || x.dataset.unduhVideo) && !x.querySelector('[data-unduh]'));
   if (!alat.length) return;
   const boleh = await bolehUnduh();
   for (const a of alat) {
-    const zoom = a.querySelector('[data-zoom]');
+    const film = Boolean(a.dataset.unduhVideo);
+    const judul = film ? a.dataset.judul : a.querySelector('[data-zoom]')?.dataset.judul;
     if (!boleh) {
       const p = document.createElement('p');
       p.className = 'kecil unduh-catatan';
-      p.textContent = t('Unduhan resolusi tinggi tersedia untuk pemilik karya ini setelah masuk dengan wallet.', 'The high-resolution download is available to the owner of this work after signing in with their wallet.');
+      p.textContent = film ? t('File video asli tersedia untuk pemilik karya ini setelah masuk dengan wallet.', 'The original video file is available to the owner of this work after signing in with their wallet.') : t('Unduhan resolusi tinggi tersedia untuk pemilik karya ini setelah masuk dengan wallet.', 'The high-resolution download is available to the owner of this work after signing in with their wallet.');
       a.appendChild(p);
       continue;
     }
@@ -66,8 +67,8 @@ export async function pasangUnduh() {
     b.type = 'button';
     b.className = 'tombol';
     b.dataset.unduh = '1';
-    b.textContent = `⤓ ${t('Unduh resolusi tinggi', 'Download in high resolution')}`;
-    b.addEventListener('click', () => unduh(zoom.dataset.judul, b));
+    b.textContent = film ? `⤓ ${t('Unduh video asli', 'Download the original video')}` : `⤓ ${t('Unduh resolusi tinggi', 'Download in high resolution')}`;
+    b.addEventListener('click', () => unduh(judul, b));
     a.appendChild(b);
   }
 }

@@ -170,7 +170,7 @@ test('the pages carry the buy button: an Atelier work, a Hadith volume (10,000 e
     const m = (s, n) => `/media/atelier/${s}/${String(n).padStart(3, '0')}`;
     const karyaA = (s, n) => ({ n, judul: ['Judul', 'Title'], narasi: ['Cerita.', 'Story.'], catatan: null, besar: `${m(s, n)}.webp`, sedang: `${m(s, n)}-s.webp`, kecil: `${m(s, n)}-k.webp`, lebar: 3840, tinggi: 2880 });
     const atelier = { galeri: [
-      { slug: 'subuh-di-pematang', jenis: 'foto', harga: 20000, supply: 1, nama: ['Senja di Pematang', 'Dusk on the Dyke'], desk: ['Galeri.', 'Gallery.'], karya: [karyaA('subuh-di-pematang', 1), karyaA('subuh-di-pematang', 2)] },
+      { slug: 'subuh-di-pematang', jenis: 'foto', harga: 20000, supply: 1, nama: ['Senja di Pematang', 'Dusk on the Dyke'], desk: ['Galeri.', 'Gallery.'], karya: [karyaA('subuh-di-pematang', 1), karyaA('subuh-di-pematang', 2), { ...karyaA('subuh-di-pematang', 3), video: `${m('subuh-di-pematang', 3)}.mp4`, durasi: 12, resolusi: [1280, 720], asli: 'subuh-di-pematang/0a1b2c3d' }] },
       { slug: 'galeri-tanpa-blok', jenis: 'foto', harga: 20000, supply: 1, nama: ['Baru', 'New'], desk: ['Galeri.', 'Gallery.'], karya: [karyaA('galeri-tanpa-blok', 1)] },
     ] };
     const jilid = { id: 2, key: 'bukhari', koleksi: 'sahih-al-bukhari', slug: 'sahih-al-bukhari-2', jilid: 2, dari: 2, romawi: 'II', kitab: ['Shahih Bukhari', 'Sahih al-Bukhari'], ar: 'صحيح البخاري', jilidAr: 'الجزء الثاني', penyusun: 'Imam Al-Bukhari',
@@ -185,6 +185,8 @@ test('the pages carry the buy button: an Atelier work, a Hadith volume (10,000 e
       assert.deepEqual(tombol(lihat(rel)), [{ karya: 'atelier/subuh-di-pematang/2', kas: kas.kas, galeri: aula('atelier'), nomor: '2002', lang: b }], rel);
     }
     assert.deepEqual(tombol(lihat('atelier/galeri-tanpa-blok/1/index.html')), []);
+    // the owner download of a film: its token and the key of its original file, never a picture
+    assert.deepEqual(JSON.parse(lihat('unduh.json'))['/atelier/subuh-di-pematang/3/'], { k: aula('atelier'), n: '2003', v: 'subuh-di-pematang/0a1b2c3d' });
     assert.deepEqual(tombol(lihat('kitab-hadits/sahih-al-bukhari-2/index.html')), [{ karya: 'kitab-hadits/sahih-al-bukhari-2', kas: kas.kas, galeri: aula('hadits'), nomor: '20000', edisi: '10000', lang: 'id' }]);
     assert.deepEqual(tombol(lihat('en/instrumen-suci/kiblat/7/index.html')), [{ karya: 'instrumen-suci/kiblat/7', kas: kas.kas, galeri: aula('instrumen'), nomor: String(dasarInstrumen('kiblat', 7) + 10), edisi: '10', lang: 'en' }]);
     assert.equal(tombol(lihat('instrumen-suci/tasbih/100/index.html'))[0].nomor, '6000');
