@@ -168,6 +168,16 @@ export function metadataKarya(s, k, SITUS = 'https://axto.io') {
   };
 }
 
+/** one publication holds a limited number of files: the oldest MAKS_DUNIA works stay on view, the later ones wait */
+export const MAKS_DUNIA = Number(process.env.MAKS_DUNIA || 1324);
+export function batasi(data, ada = () => true, maks = MAKS_DUNIA) {
+  const semua = (data?.situs ?? []).flatMap((s) => (s.karya ?? []).filter((k) => ada(s.domain, k.n)).map((k) => ({ kunci: `${s.domain}|${k.n}`, waktu: k.cerita?.dilukis ?? '' })));
+  semua.sort((a, b) => a.waktu.localeCompare(b.waktu) || a.kunci.localeCompare(b.kunci));
+  const pilih = new Set(semua.slice(0, maks).map((x) => x.kunci));
+  if (semua.length > pilih.size) console.log(`Paviliun Sembilan Dunia: ${pilih.size} dari ${semua.length} karya ditayangkan`);
+  return (d, n) => pilih.has(`${d}|${n}`);
+}
+
 export async function muatDunia({ KELUAR, SIMPAN, SITUS = 'https://axto.io', arsip = ARSIP }) {
   const tempat = join(SIMPAN, 'dunia');
   const berkas = join(SIMPAN, 'dunia.tar.gz');
@@ -186,7 +196,7 @@ export async function muatDunia({ KELUAR, SIMPAN, SITUS = 'https://axto.io', ars
   if (!existsSync(f)) return null;
   const data = JSON.parse(readFileSync(f, 'utf8'));
   const sumber = (domain, n, k = '') => join(tempat, 'karya', domain, `${n}${k}.webp`);
-  const dunia = rapikan(data, (d, n) => existsSync(sumber(d, n)));
+  const dunia = rapikan(data, batasi(data, (d, n) => existsSync(sumber(d, n))));
   const asal = new Map((data.situs ?? []).map((s) => [slugDunia(s.brand), s.domain]));
   let sharp = null;
   try { sharp = createRequire(new URL('../../worker/package.json', import.meta.url))('sharp'); } catch { sharp = null; }
