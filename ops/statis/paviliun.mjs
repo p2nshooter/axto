@@ -31,7 +31,7 @@ export function tulisPaviliun(x) {
   const gayaDunia = (s) => (s.palet?.utama ? ` style="--dunia:${esc(s.palet.utama)};--dunia-aksen:${esc(s.palet.aksen ?? s.palet.utama)}"` : '');
   // the floor plan is not a .kelompok: the filter bar (klien.mjs) hides every .kelompok without a visible card
   const jejak = (xs) => `<p class="jejak">${xs.map(([u, t]) => `<a href="${u}">${esc(t)}</a>`).join(' · ')}</p>`;
-  const BELI = L(`Harga perdana ${U(HARGA_DUNIA)} · buyback ${persen(BERSIH)} bersih lewat Kas AXTO · dicetak ke wallet Anda saat dibeli`, `First price ${U(HARGA_DUNIA)} · ${persen(BERSIH)} net buyback through the AXTO Kas · minted to your wallet when bought`);
+  const BELI = L(`Harga perdana ${U(HARGA_DUNIA)} · buyback ${persen(BERSIH)} bersih lewat Kas AXTO · masuk ke wallet Anda saat dibeli`, `First price ${U(HARGA_DUNIA)} · ${persen(BERSIH)} net buyback through the AXTO Kas · goes to your wallet when bought`);
   const KET = L('Sembilan dunia, sembilan galeri. Setiap dunia memiliki sepuluh sayap dengan sepuluh aula, ditambah ruang Masterpiece-nya. Setiap karya hanya ada satu, dengan lukisan, kisah dan sifatnya sendiri.', 'Nine worlds, nine galleries. Each world has ten wings of ten halls, plus its Masterpiece room. Every work exists once, with its own painting, story and traits.');
   // the floor plan of a world in figures: wings, halls and Masterpieces on view out of all there are
   const hitungDunia = (s) => {
@@ -98,7 +98,7 @@ ${narasi ? `<p>${esc(narasi)}</p>` : ''}
 <p class="jejak atelier-nav">${sblm ? `<a href="${karyaU(s, sblm)}">← ${esc(sblm.judulTampil[i])}</a>` : '<span></span>'}${ssdh ? `<a href="${karyaU(s, ssdh)}">${esc(ssdh.judulTampil[i])} →</a>` : ''}</p></div></div>${rincian({
   sifat,
   tentang: { judul: L(`Tentang ${s.brand}`, `About ${s.brand}`), teks: `${s.identitas} ${L('Setiap karya hanya ada satu, dijual lewat Kas AXTO dengan program buyback, dan fee kreator 2,5% pada setiap penjualan kembali.', 'Every work exists once, sold through the AXTO Kas with the buyback programme, and a 2.5% creator fee on every resale.')}`, tautan: [[sayapU(s, w), L(`Semua karya ${namaSayap(w)}`, `Every work in the ${namaSayap(w)}`)], [duniaU(s), s.brand], [P, L('Paviliun Sembilan Dunia', 'The Pavilion of Nine Worlds')]] },
-  rantai: { standar: 'ERC-721', edisi: '1/1', ...(k.token ? { ...rantaiKas('atelier', k.token), status: L('Dicetak saat dibeli', 'Minted when bought') } : {}) },
+  rantai: { standar: 'ERC-721', edisi: '1/1', ...(k.token ? rantaiKas('atelier', k.token) : {}) },
 })}
 ${lain.length ? `${kepala('', L(`Karya lain di ${namaSayap(w)}`, `More from the ${namaSayap(w)}`), '')}<div class="grid tegak">${lain.map((x) => kartuKarya(s, x)).join('')}</div>` : ''}</main>` }), 0.5);
     });

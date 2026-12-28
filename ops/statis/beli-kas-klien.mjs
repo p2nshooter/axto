@@ -193,4 +193,24 @@ export function pasang(el) {
 
   keadaan(el).then((k) => tampil(k ?? 'buka')).catch(() => tampil('buka'));
 }
-export const pasangSemuaKas = (r = document) => r.querySelectorAll('.beli-kas[data-karya][data-kas]').forEach(pasang);
+const STATUS = {
+  id: { tercetak: 'Tercetak di Base', museum: 'Tercetak di Base · pindah ke kolektor saat dibeli', kolektor: 'Tercetak di Base · milik kolektor', belum: 'Belum dicetak · dicetak saat dibeli, langsung ke wallet pembeli', gagal: 'Jaringan Base belum terbaca — muat ulang halaman' },
+  en: { tercetak: 'Minted on Base', museum: 'Minted on Base · passes to the collector when bought', kolektor: 'Minted on Base · held by a collector', belum: 'Not minted yet · minted straight to the buyer’s wallet when bought', gagal: 'Base could not be read — reload the page' },
+};
+
+/** the Status line of a one-of-one work, as the chain has it now */
+export async function statusRantai(el) {
+  const { kas, galeri, nomor, lang } = el.dataset;
+  const t = STATUS[lang] ?? STATUS.en;
+  const [ada, museum] = await rpc([[galeri, `0x${SEL.ada}${kata(nomor)}`], [kas, `0x${SEL.MUSEUM}`]]);
+  if (ada == null) { el.textContent = t.gagal; return; }
+  if (ada.length < 66 || BigInt(ada) !== 1n) { el.textContent = t.belum; return; }
+  const [pemilik] = await rpc([[galeri, `0x${SEL.ownerOf}${kata(nomor)}`]]);
+  if (!pemilik || !museum) { el.textContent = t.tercetak; return; }
+  el.textContent = pemilik.slice(-40).toLowerCase() === museum.slice(-40).toLowerCase() ? t.museum : t.kolektor;
+}
+
+export const pasangSemuaKas = (r = document) => {
+  r.querySelectorAll('.beli-kas[data-karya][data-kas]').forEach(pasang);
+  r.querySelectorAll('[data-status-rantai]').forEach((el) => statusRantai(el).catch(() => { el.textContent = (STATUS[el.dataset.lang] ?? STATUS.en).gagal; }));
+};
