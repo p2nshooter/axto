@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { HARGA_DUNIA, metadataKarya, rapikan, sayapDunia, sifatKarya, slugDunia, warnaHue } from '../dunia.mjs';
+import { HARGA_DUNIA, batasi, metadataKarya, rapikan, sayapDunia, sifatKarya, slugDunia, warnaHue } from '../dunia.mjs';
 import { nomorPaviliun, BLOK_ATELIER, PAVILIUN_BLOK_AWAL, PAVILIUN_BLOK_AKHIR, MAKS } from '../kas-nomor.mjs';
 import { katalogKas } from '../kas-katalog.mjs';
 import { KARYA_KAS } from '../kas-jual.mjs';
@@ -130,4 +130,11 @@ test('the pavilion, the world, the hall and the work pages; menu link; no class 
     rmSync(KELUAR, { recursive: true, force: true });
     rmSync(SIMPAN, { recursive: true, force: true });
   }
+});
+
+test('Pavilion cap: the oldest works stay on view, later ones wait', () => {
+  const data = { situs: [{ domain: '1th.my.id', karya: [{ n: 1, cerita: { dilukis: '2026-12-27T10:00:00Z' } }, { n: 2, cerita: { dilukis: null } }] }, { domain: '2th.my.id', karya: [{ n: 1, cerita: { dilukis: '2026-12-26T10:00:00Z' } }, { n: 3, cerita: {} }] }] };
+  const ada = batasi(data, () => true, 3);
+  assert.deepEqual([ada('1th.my.id', 2), ada('2th.my.id', 3), ada('2th.my.id', 1), ada('1th.my.id', 1)], [true, true, true, false]);
+  assert.equal(batasi(data, (d, n) => n !== 2, 3)('1th.my.id', 1), true, 'a work without its picture takes no place');
 });
