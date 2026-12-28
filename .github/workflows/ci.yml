@@ -33,8 +33,3 @@ jobs:
           npm ci --no-audit --no-fund
           node scripts/compile.mjs
           node --test test/*.test.mjs
-      - name: aisign
-        working-directory: aisign
-        run: |
-          node --test test/*.test.mjs
-          (cd web && node --test test/*.test.mjs)

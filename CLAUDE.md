@@ -33,3 +33,11 @@ Keys stay only in GitHub/Worker secrets. axto.io and AXTO Coin are separate busi
 
 Semua sesi AI melanjutkan dari cabang `claude/gabungan-pekerjaan-tertunda`. Peta cabang, sisa pekerjaan, cabang percobaan
 yang tidak boleh digabung, dan log kerja ada di `docs/SERAH-TERIMA-GABUNGAN.md`. Rincian bisnis tetap hanya di arsip privat.
+
+## Autopost lives only in the aisign repository (owner, 28 Dec 2026)
+
+Owner, 28 Dec 2026: „Hapus autopost di axto.dev dan semua yg punya autopost, central kan semuanya skrg melalui aisign,
+design aisign agar mampu memisahkan setiap bisnis di github/p2nshooter“. The X autopost engine (`aisign/mesin`, workflow
+`aisign-post.yml`) and the old aisign.my.id site deploy (`aisign-web.yml`) were removed from this repository; they are in
+its git history. Never add social posting, autopost or promotion jobs here: axto.io's posts are set up in
+`p2nshooter/aisign` under the business `axto-io`.
