@@ -79,6 +79,8 @@ test('a photo work gets the zoomable picture, a video work the film with its pos
       assert.match(v, /<div class="pigura-alat" data-unduh-video="senja\/0a1b2c3d"/, `${p}: the owner's download of the original film`);
     }
 
+    // the frame's mat (.pigura:before) covers anything not raised above it: the film must be raised like a picture
+    assert.match(baca('axto.css'), /\.atelier-video\{position:relative;z-index:1;/);
     const indeks = baca('atelier/senja/index.html');
     assert.match(indeks, /Nº 002 · ▶ Video 48 dtk/);
     assert.match(baca('atelier/index.html'), /data-g="foto"/);
