@@ -16,6 +16,7 @@ import { HADITS_EDISI, INSTRUMEN_EDISI, SIMBOL_AULA, dasarHadits, dasarInstrumen
 import { DITARIK } from './ditarik.mjs';
 import { lengkapiLd } from './skema.mjs';
 import { ADSENSE_LOADER, ADSENSE_META, ADS_TXT } from './adsense.mjs';
+import { GOOGLE_VERIFIKASI } from './verifikasi-google.mjs';
 import { benefitsFor } from '../studio/mitra.mjs';
 import { barisJaringan, kartuJaringan } from './jaringan.mjs';
 import { tulisPaviliun } from './paviliun.mjs';
@@ -630,7 +631,7 @@ export async function bangun(ctx) {
 <link rel="canonical" href="${url(b)}"><link rel="alternate" hreflang="id" href="${url('id')}"><link rel="alternate" hreflang="en" href="${url('en')}"><link rel="alternate" hreflang="x-default" href="${url('id')}">
 <meta property="og:title" content="${esc(judul)}"><meta property="og:description" content="${esc(isiDesk.slice(0, 200))}"><meta property="og:type" content="website"><meta property="og:site_name" content="AXTO"><meta property="og:url" content="${url(b)}"><meta property="og:locale" content="${L('id_ID', 'en_US')}"><meta property="og:locale:alternate" content="${L('en_US', 'id_ID')}">
 ${gambar ? `<meta property="og:image" content="${esc(SITUS + gambar)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${esc(SITUS + gambar)}">` : '<meta name="twitter:card" content="summary">'}<meta name="twitter:title" content="${esc(judul)}"><meta name="twitter:description" content="${esc(isiDesk.slice(0, 200))}">
-<meta name="theme-color" content="#050a18">${ADSENSE_META}${noindex ? '' : ADSENSE_LOADER}<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/favicon.ico?v=${VERSI}" sizes="48x48"><link rel="icon" href="/favicon-32.png?v=${VERSI}" sizes="32x32" type="image/png"><link rel="icon" href="/favicon.svg?v=${VERSI}" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=${VERSI}">
+<meta name="theme-color" content="#050a18">${jalur || noindex ? '' : GOOGLE_VERIFIKASI}${ADSENSE_META}${noindex ? '' : ADSENSE_LOADER}<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/favicon.ico?v=${VERSI}" sizes="48x48"><link rel="icon" href="/favicon-32.png?v=${VERSI}" sizes="32x32" type="image/png"><link rel="icon" href="/favicon.svg?v=${VERSI}" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=${VERSI}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@300;400;500&family=Amiri:wght@700&display=swap">
 <link rel="stylesheet" href="/axto.css?v=${VERSI}">${ld ? `<script type="application/ld+json">${json(lengkapiLd(ld))}</script>` : ''}</head><body>${ISTANA}
 ${BISMILLAH}<header><div class="m"><a class="logo" href="/${pre}" aria-label="AXTO Museum NFT">${lambang('h')}<span class="kata"><b class="foil">AXTO</b><small>Museum NFT</small></span></a><nav>${MENU}${tukar}${kartuJaringan({ situs: DOMAIN, aktif: AKTIF, L, daftar: [] })}</nav><button id="menu-buka" aria-label="${L('Menu', 'Menu')}">☰</button></div></header>
