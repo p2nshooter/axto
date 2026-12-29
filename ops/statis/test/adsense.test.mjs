@@ -40,6 +40,15 @@ test('the AdSense line, the meta tag on every page, the loader on indexed pages 
       assert.deepEqual([...new Set(h.match(/pub-\d{16}/g))], ['pub-5928074389292014'], `${p}: no other account`);
     }
 
+    // the store's Google verification tag (owner, 29 Dec 2026), exactly as given: in the <head> of both home pages, nowhere else
+    const TAG = '<meta name="google-site-verification" content="7lSU5ANu8WVa4ciYnQccqnYqQX634Qqi-6PasrXMQ-A" />';
+    for (const p of ['index.html', 'en/index.html']) {
+      const h = baca(p);
+      assert.equal(h.split(TAG).length - 1, 1, `${p}: one verification tag`);
+      assert.ok(h.indexOf(TAG) > h.indexOf('<head>') && h.indexOf(TAG) < h.indexOf('</head>'), `${p}: the tag is in <head>`);
+    }
+    for (const p of ['404.html', 'collections/index.html']) assert.ok(!baca(p).includes('google-site-verification'), `${p}: no verification tag`);
+
     // pages kept out of the index carry the meta tag but never the loader (ads never sit on error or placeholder pages)
     for (const p of ['404.html', 'works/flagship-odyssey/21/index.html', 'en/works/flagship-odyssey/21/index.html']) {
       const h = baca(p);
