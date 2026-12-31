@@ -66,6 +66,12 @@ export async function siapkanSalon({ KELUAR, SIMPAN, tulisBerkas, galeriKas }) {
   let karya = [];
   try { karya = mentah ? JSON.parse(mentah.toString('utf8')).karya ?? [] : []; } catch { karya = []; }
   karya = karya.filter((k) => k.status === 'pajang');
+  // halls the studio does not paint: { aula: [...], karya: [...] } in storage, same shape as the catalogue
+  let lain = {};
+  try { lain = JSON.parse((await ambil('aula-lain.json'))?.toString('utf8') || '{}'); } catch {}
+  const SEMUA_AULA = [...AULA, ...(lain.aula ?? [])];
+  // `luar`: no contract of the Salon sells them; they are shown until their own contract is published
+  karya.push(...(lain.karya ?? []).filter((k) => k.status === 'pajang').map((k) => ({ ...k, luar: true })));
   let baru = 0;
   const siap = [];
   for (const k of karya) {
@@ -102,14 +108,14 @@ export async function siapkanSalon({ KELUAR, SIMPAN, tulisBerkas, galeriKas }) {
       siap.push({ ...dasar, judul: judulMitra(k), slot: mitra.slot, mitra, rantai: { kontrak: mitra.kontrak, id: NOMOR_TOKEN, simbol: mitra.simbol, terbit: Boolean(TERBIT[mitra.slot]) } });
     } else {
       // every work carries its contract and token number from the day it is exhibited (the hall contract, token = work number)
-      siap.push({ ...dasar, rantai: rantaiSalon(k.n, galeriKas) });
+      siap.push({ ...dasar, rantai: k.luar ? null : rantaiSalon(k.n, galeriKas) });
     }
   }
   const SITUS = 'https://axto.io';
   const atribut = (k, aulaNama) => [...k.sifat.map(([trait_type, value]) => ({ trait_type, value })), { trait_type: 'Hall', value: aulaNama }].filter((x, i, xs) => xs.findIndex((y) => y.trait_type === x.trait_type && (x.trait_type !== 'Benefit' || y.value === x.value)) === i);
   // token metadata for the Salon gallery contract (tokenURI = https://axto.io/api/salon/<n>, served by fungsi.mjs)
-  for (const k of siap.filter((x) => !x.mitra)) {
-    const aula = AULA.find((a) => a.slug === k.aula);
+  for (const k of siap.filter((x) => !x.mitra && !x.luar)) {
+    const aula = SEMUA_AULA.find((a) => a.slug === k.aula);
     tulisBerkas(`api/salon/${k.n}.json`, JSON.stringify({
       name: k.judul[1], description: `${k.desk[1]}\n\n${k.narasi[1]}`, image: `${SITUS}${k.besar}`,
       external_url: `${SITUS}/en/salon/${k.aula}/${k.n}/`, created_by: 'AXTO',
@@ -147,7 +153,7 @@ export async function siapkanSalon({ KELUAR, SIMPAN, tulisBerkas, galeriKas }) {
   // contract, the token number and the first price in USD; NFT Partner works stay out until their contracts join the Kas.
   // ops/statis/kas-katalog.mjs joins it with the other halls into kas-jual.json
   const jual = Object.fromEntries(siap.filter((k) => !k.mitra && k.rantai?.kontrak && Number(k.harga) > 0).map((k) => [`salon/${k.aula}/${k.n}`, [k.rantai.kontrak, k.rantai.id, Number(k.harga)]]));
-  const aula = AULA.map((a) => ({ ...a, karya: siap.filter((k) => k.aula === a.slug).sort((p, q) => q.n - p.n) }));
+  const aula = SEMUA_AULA.map((a) => ({ ...a, karya: siap.filter((k) => k.aula === a.slug).sort((p, q) => q.n - p.n) }));
   const mitra = { ...AULA_MITRA, slot: SLOT_MITRA, dibuka: DIBUKA, karya: mitraKarya };
   const tanpaKontrak = siap.filter((k) => !k.mitra && !k.rantai).length;
   console.log(`salon: ${siap.length - mitraKarya.length} work(s) exhibited · NFT Partner ${mitraKarya.length} of ${SLOT_MITRA.length}${baru ? `, ${baru} new picture(s)` : ''}${tanpaKontrak ? ` · ${tanpaKontrak} without a contract yet` : siap.length ? ' · every work has its contract and token number' : ''}`);
