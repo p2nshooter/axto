@@ -1,0 +1,29 @@
+name: Salon hall import
+on:
+  workflow_dispatch:
+    inputs:
+      sumber: { description: Gallery site, required: true }
+      harga: { description: "id:price list", required: true }
+concurrency: { group: aula-impor, cancel-in-progress: false }
+jobs:
+  impor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            ops/studio
+            ops/statis
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --prefix /tmp/sharp --no-save sharp@0.33.5
+      - env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+          CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+          SHARP_DIR: /tmp/sharp/node_modules
+        run: |
+          export SUMBER="$(jq -r .inputs.sumber "$GITHUB_EVENT_PATH")" HARGA="$(jq -r .inputs.harga "$GITHUB_EVENT_PATH")"
+          echo "::add-mask::$SUMBER"
+          node ops/statis/impor-aula.mjs
