@@ -21,6 +21,8 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { dirname, join } from 'node:path';
 import { CRAWLER, JALUR_DINAMIS } from './crawler.mjs';
 import { ADS_BARIS } from './adsense.mjs';
+import { createRequire } from 'node:module';
+import { kunciPenanda, alamatKunci } from './kas-jual.mjs';
 
 // another static site reuses this script with PAGES_PROYEK / PAGES_ZONA / PAGES_WAJIB
 const PROYEK = process.env.PAGES_PROYEK || 'axto-io';
@@ -64,10 +66,53 @@ async function cekUrl(url, harap = 200, coba = 1) {
 // portal member & admin axto.io (/api/akun/*): satu bucket R2 privat di akun yang sama (paket gratis), binding ANGGOTA
 const R2_PORTAL = PROYEK === 'axto-io' ? (process.env.PAGES_R2 ?? 'ANGGOTA=axto-portal') : (process.env.PAGES_R2 ?? '');
 const ikatanR2 = () => Object.fromEntries(R2_PORTAL.split(',').filter(Boolean).map((x) => x.split('=')).map(([b, n]) => [b, { name: n }]));
-function konfig(buat = false) {
+// file cetak (ops/cetak): Worker yang memperbesar karya saat meja admin mengunduhnya untuk kanvas, terikat sebagai CETAK
+// begitu Worker itu ada (workflow cetak.yml); kembaran axto.my.id memakai PAGES_SERVIS yang sama
+const SERVIS = PROYEK === 'axto-io' ? (process.env.PAGES_SERVIS ?? 'CETAK=axto-cetak') : (process.env.PAGES_SERVIS ?? '');
+async function ikatanServis() {
+  const out = {};
+  for (const [b, nama] of SERVIS.split(',').filter(Boolean).map((x) => x.split('='))) {
+    const g = await baru(`/accounts/${BARU.acc}/workers/scripts/${nama}/settings`);
+    if (g.success) out[b] = { service: nama, environment: 'production' };
+    else console.log(`layanan ${nama}: belum ada — binding ${b} menyusul pada pembangunan berikutnya`);
+  }
+  return out;
+}
+/**
+ * The Kas quote signer (owner, 22 Dec 2026: every work buyable on axto.io and axto.my.id): derived from the deployer key the
+ * Kas was deployed with (contracts/scripts/terbit-nft.mjs `kunciPenanda`) and kept only when it is the signer the Kas itself
+ * names. It becomes the secret KAS_PENANDA of the Pages project; it holds no funds and is never printed.
+ */
+async function penandaKas() {
+  const mentah = String(process.env.GAS_WALLET_PRIVATE_KEY || '').trim().replace(/^0x/, '');
+  if (!/^[0-9a-fA-F]{64}$/.test(mentah)) { console.log('penanda kutipan Kas: kunci penerbit tidak tersedia — tidak diubah'); return null; }
+  try {
+    const muat = createRequire(new URL('../../worker/package.json', import.meta.url));
+    const kripto = { secp256k1: muat('@noble/curves/secp256k1').secp256k1, keccak_256: muat('@noble/hashes/sha3').keccak_256 };
+    const kunci = kunciPenanda(`0x${mentah}`, kripto);
+    const kas = JSON.parse(readFileSync(new URL('./kas.json', import.meta.url), 'utf8')).kas;
+    let tercatat = null;
+    for (const u of ['https://mainnet.base.org', 'https://base-rpc.publicnode.com']) {
+      try {
+        const j = await (await fetch(u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to: kas, data: '0x89e00e75' }, 'latest'] }) })).json();
+        if (/^0x[0-9a-f]{64}$/i.test(j?.result || '')) { tercatat = `0x${j.result.slice(-40)}`.toLowerCase(); break; }
+      } catch { /* next node */ }
+    }
+    const cocok = tercatat && tercatat === alamatKunci(kunci, kripto).toLowerCase();
+    console.log(`penanda kutipan Kas: ${cocok ? 'cocok dengan Kas, disimpan sebagai secret proyek' : tercatat ? 'TIDAK cocok dengan Kas — pembelian tetap tertutup' : 'Kas belum terbaca — tidak diubah'}`);
+    return cocok ? kunci : null;
+  } catch {
+    console.log('penanda kutipan Kas: tidak bisa diturunkan — tidak diubah');
+    return null;
+  }
+}
+
+function konfig(buat = false, servis = {}, penanda = null) {
   // museum statis: tanpa variabel; ASAL lama (akun lama) dihapus dari proyek; hanya bucket portal yang terikat.
   // Proyek baru (kembaran axto.my.id) dibuat tanpa penghapusan variabel — tidak ada yang perlu dihapus.
-  const c = { compatibility_date: '2025-09-01', fail_open: true, ...(buat ? {} : { env_vars: { ASAL: null } }), r2_buckets: ikatanR2() };
+  const kas = penanda ? { KAS_PENANDA: { type: 'secret_text', value: penanda } } : {};
+  const vars = buat ? kas : { ASAL: null, ...kas };
+  const c = { compatibility_date: '2025-09-01', fail_open: true, ...(Object.keys(vars).length ? { env_vars: vars } : {}), r2_buckets: ikatanR2(), ...(Object.keys(servis).length ? { services: servis } : {}) };
   return { production: c, preview: c };
 }
 async function bucketPortal() {
@@ -81,18 +126,20 @@ async function bucketPortal() {
 
 async function proyek() {
   await bucketPortal();
+  const servis = await ikatanServis();
+  const penanda = await penandaKas();
   let g = await baru(`/accounts/${BARU.acc}/pages/projects/${PROYEK}`);
   if (!g.success) {
-    const c = await baru(`/accounts/${BARU.acc}/pages/projects`, { method: 'POST', body: JSON.stringify({ name: PROYEK, production_branch: 'main', deployment_configs: konfig(true) }) });
+    const c = await baru(`/accounts/${BARU.acc}/pages/projects`, { method: 'POST', body: JSON.stringify({ name: PROYEK, production_branch: 'main', deployment_configs: konfig(true, servis, penanda) }) });
     console.log(`buat proyek Pages ${PROYEK}: ${c.success ? 'ok' : `GAGAL ${c.http} ${galat(c)}`}`);
     if (!c.success) throw new Error('proyek Pages tidak bisa dibuat');
   } else {
-    const p = await baru(`/accounts/${BARU.acc}/pages/projects/${PROYEK}`, { method: 'PATCH', body: JSON.stringify({ deployment_configs: konfig() }) });
+    const p = await baru(`/accounts/${BARU.acc}/pages/projects/${PROYEK}`, { method: 'PATCH', body: JSON.stringify({ deployment_configs: konfig(false, servis, penanda) }) });
     console.log(`perbarui konfigurasi proyek ${PROYEK}: ${p.success ? 'ok' : `GAGAL ${p.http} ${galat(p)}`}`);
   }
   g = await baru(`/accounts/${BARU.acc}/pages/projects/${PROYEK}`);
   const pc = g.result?.deployment_configs?.production ?? {};
-  console.log(`proyek: ${g.result?.subdomain} · cabang produksi ${g.result?.production_branch} · env ${Object.keys(pc.env_vars ?? {}).join(',') || '-'} · R2 ${Object.keys(pc.r2_buckets ?? {}).join(',') || '-'} · fail_open ${pc.fail_open} · kompatibilitas ${pc.compatibility_date}`);
+  console.log(`proyek: ${g.result?.subdomain} · cabang produksi ${g.result?.production_branch} · env ${Object.keys(pc.env_vars ?? {}).join(',') || '-'} · R2 ${Object.keys(pc.r2_buckets ?? {}).join(',') || '-'} · layanan ${Object.keys(pc.services ?? {}).join(',') || '-'} · fail_open ${pc.fail_open} · kompatibilitas ${pc.compatibility_date}`);
   console.log(`domain proyek: ${(g.result?.domains ?? []).join(', ') || '-'}`);
 }
 

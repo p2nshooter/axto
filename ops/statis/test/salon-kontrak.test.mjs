@@ -29,10 +29,10 @@ function siapkanKatalog() {
   return dir;
 }
 
-test('the shipped config has no Salon contract yet, and then a work has none to show', () => {
-  assert.equal(KAS.galeri.some((g) => g.kunci === 'salon'), false);
-  assert.equal(alamatAula('salon'), null);
-  assert.equal(rantaiSalon(7), null);
+test('the shipped config carries the Salon contract deployed on Base, so every Salon work shows it', () => {
+  assert.equal(alamatAula('salon'), '0x7fD47f67DD799765dCB64B2d5145968d90B98ebe');
+  assert.deepEqual(rantaiSalon(7), { kontrak: '0x7fD47f67DD799765dCB64B2d5145968d90B98ebe', id: 7 });
+  assert.equal(alamatAula('salon', []), null);
 });
 
 test('with the Salon contract set, every exhibited work gets it and its own number as the token', async () => {
@@ -64,11 +64,11 @@ test('a Salon work page shows the hall contract, the token number and when it is
     const en = readFileSync(join(KELUAR, 'en/salon/conceptual-art/7/index.html'), 'utf8');
     assert.match(en, new RegExp(`basescan\\.org/address/${SALON}`));
     assert.match(en, new RegExp(`basescan\\.org/token/${SALON}\\?a=7"[^>]*>7<`), 'token number = the work number');
-    assert.match(en, /Minted when bought/);
+    assert.match(en, new RegExp(`data-status-rantai[^>]*data-galeri="${SALON}" data-nomor="7"`), 'status is read from the chain');
     assert.doesNotMatch(en, /Announced when its contract is deployed/);
     const id = readFileSync(join(KELUAR, 'salon/fine-art-klasik/3/index.html'), 'utf8');
     assert.match(id, new RegExp(`token/${SALON}\\?a=3"`));
-    assert.match(id, /Dicetak saat dibeli/);
+    assert.match(id, new RegExp(`data-status-rantai[^>]*data-galeri="${SALON}" data-nomor="3"`));
 
     rmSync(join(KELUAR, 'en/salon'), { recursive: true, force: true });
     await bangun({ ...ctx, salon: salonBelum });

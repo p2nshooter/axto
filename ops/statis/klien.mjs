@@ -1,9 +1,13 @@
 // Browser script for axto.io (bundled to /axto.js). Generative works are drawn on demand by /penampil.js.
 import { pasangSemua } from './beli-klien.mjs';
+import { pasangSemuaKas } from './beli-kas-klien.mjs';
+import { pasangSemuaDunia } from './dunia-klien.mjs';
 import { pasangAkun } from './akun-klien.mjs';
 import { pasangPesan, pasangZoom } from './zoom-klien.mjs';
 import { pasangBola, pasangSayap } from './bola-klien.mjs';
 import { pasangIsiPenuh } from './isi-penuh.mjs';
+import { pasangUnduh } from './unduh-klien.mjs';
+import { pasangCari } from './cari-klien.mjs';
 const ID = document.documentElement.lang === 'id';
 const t = (id, en) => (ID ? id : en);
 const LOC = ID ? 'id-ID' : 'en-US';
@@ -154,6 +158,8 @@ if (g) {
 pasangAkun();
 pasangZoom();
 pasangPesan();
+pasangUnduh();
+pasangCari();
 
 // ── gallery filter: search, group chips, order ─────────────────────────────────────────────────────────────────────
 $$('[data-saring]').forEach((bar) => {
@@ -312,6 +318,8 @@ if (cb) {
 
 // ── On OpenSea: "buy on axto.io" buttons and more listed works ─────────────────────────────────────────────────────
 pasangSemua();
+pasangSemuaKas();
+pasangSemuaDunia();
 const daftarOs = $('#os-daftar');
 const lagiOs = $('#os-lagi');
 if (daftarOs && lagiOs) {

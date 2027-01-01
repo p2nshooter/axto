@@ -1,0 +1,52 @@
+name: axto.io print files
+
+# Deploys ops/cetak — the Worker that enlarges a work only while the admin desk downloads it for a canvas print (owner,
+# 22 Dec 2026) — to the new axto Cloudflare account. It has no public address: the axto.io and axto.my.id Pages projects reach
+# it through their service binding CETAK (ops/statis/pages.mjs). Cloudflare Images free allocation only.
+on:
+  push:
+    branches: [ccr-9ef9a045-gmv4m2]
+    paths: ['ops/cetak/**', '.github/workflows/cetak.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: axto-cetak
+  cancel-in-progress: false
+
+jobs:
+  cetak:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+      CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      # owner, 8 Dec 2026: axto and coinaxto both use CLOUDFLARE_* (the new axto account); never the old account
+      - name: New Cloudflare account only
+        env:
+          LAMA: ${{ secrets.CF_LAMA_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$CLOUDFLARE_API_KEY" ] || [ -z "$CLOUDFLARE_EMAIL" ]; then
+            echo "::error::CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_KEY and CLOUDFLARE_EMAIL must all be set (repository secrets)"; exit 1
+          fi
+          if [ -n "$LAMA" ] && [ "$CLOUDFLARE_ACCOUNT_ID" = "$LAMA" ]; then
+            echo "::error::CLOUDFLARE_ACCOUNT_ID is the old account — set it to the new axto account"; exit 1
+          fi
+          echo "Cloudflare: new axto account"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Deploy the print Worker
+        working-directory: ops/cetak
+        run: npx --yes wrangler@4 deploy 2>&1 | grep -vE '0x[0-9a-fA-F]{40}|[0-9a-f]{32}' || true
+      - name: Deployed?
+        run: |
+          r=$(curl -s -o /dev/null -w '%{http_code}' -X GET "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/axto-cetak/settings" -H "X-Auth-Email: $CLOUDFLARE_EMAIL" -H "X-Auth-Key: $CLOUDFLARE_API_KEY")
+          echo "axto-cetak: HTTP $r"
+          [ "$r" = "200" ]

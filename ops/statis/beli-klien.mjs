@@ -2,8 +2,11 @@
  * "Buy on axto.io" for works listed on OpenSea (bundled into /axto.js). The site's function prepares the Seaport
  * transaction from the official listing (/api/beli/os); the buyer signs and pays in their own wallet on Base and the NFT
  * goes straight to the buyer's wallet. No account, no custody, no storage.
+ * The wallet comes from the shared chooser (dompet-klien.mjs): every wallet in the browser, wallet-app links, a QR code.
  * Markup: <div class="beli-os" data-kontrak="0x…" data-id="123" data-lang="id"></div>
  */
+import { pilihDompet } from './dompet-klien.mjs';
+
 const BASE_ID = '0x2105';
 const T = {
   id: {
@@ -11,7 +14,7 @@ const T = {
     tanda: 'Konfirmasi pembayaran di wallet Anda…', kirim: 'Transaksi terkirim, menunggu konfirmasi jaringan Base…',
     berhasil: 'Berhasil! NFT sudah masuk wallet Anda.', lihat: 'Lihat transaksi', batal: 'Dibatalkan di wallet.',
     saldo: 'Saldo ETH di jaringan Base tidak cukup untuk harga + gas.', gagal: 'Transaksi gagal di rantai — tidak ada yang dibayar selain gas.',
-    tanpaDompet: 'Buka halaman ini di aplikasi wallet untuk membeli:', pilih: 'Pilih wallet:', harga: 'Harga', satu: '1 eksemplar',
+    harga: 'Harga', satu: '1 eksemplar',
     'belum-dilisting': 'Listing karya ini baru saja berakhir atau sudah terjual. Silakan pilih karya lain.', 'mata-uang': 'Listing ini dibayar dengan mata uang lain — silakan beli langsung di OpenSea.',
     'belum-terbaca': 'Karya ini sedang diperbarui di OpenSea. Coba lagi sebentar lagi atau pilih karya lain.',
     lain: 'Belum bisa menyiapkan pesanan. Coba lagi sebentar lagi.', terlalu: 'Terlalu sering — tunggu sebentar.',
@@ -21,19 +24,12 @@ const T = {
     tanda: 'Confirm the payment in your wallet…', kirim: 'Transaction sent, waiting for Base confirmation…',
     berhasil: 'Done! The NFT is in your wallet.', lihat: 'View transaction', batal: 'Cancelled in the wallet.',
     saldo: 'Not enough ETH on Base for the price + gas.', gagal: 'The transaction failed on-chain — nothing was paid except gas.',
-    tanpaDompet: 'Open this page in a wallet app to buy:', pilih: 'Choose a wallet:', harga: 'Price', satu: '1 edition',
+    harga: 'Price', satu: '1 edition',
     'belum-dilisting': 'This listing has just ended or the work was sold. Please choose another work.', 'mata-uang': 'This listing is paid in another currency — please buy it directly on OpenSea.',
     'belum-terbaca': 'This work is being refreshed on OpenSea. Try again shortly or choose another work.',
     lain: 'Could not prepare the order. Please try again shortly.', terlalu: 'Too many requests — please wait a moment.',
   },
 };
-const wallets = [];
-window.addEventListener('eip6963:announceProvider', (e) => {
-  const d = e.detail;
-  if (d?.provider && !wallets.some((w) => w.info?.uuid === d.info?.uuid)) wallets.push(d);
-});
-window.dispatchEvent(new Event('eip6963:requestProvider'));
-const semua = () => (wallets.length ? wallets : window.ethereum ? [{ info: { name: 'Wallet' }, provider: window.ethereum }] : []);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const eth = (hex) => { const v = BigInt(hex || '0x0'); const s = (Number(v / 10n ** 12n) / 1e6).toFixed(6).replace(/\.?0+$/, ''); return `${s} ETH`; };
 const tidur = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -42,10 +38,9 @@ export function pasang(el) {
   if (el.dataset.siap) return;
   el.dataset.siap = '1';
   const t = T[el.dataset.lang] ?? T.en;
-  el.innerHTML = `<button type="button" class="tombol isi">${esc(t.beli)}</button><p class="kecil beli-status" role="status" aria-live="polite"></p><div class="beli-pilih" hidden></div>`;
+  el.innerHTML = `<button type="button" class="tombol isi">${esc(t.beli)}</button><p class="kecil beli-status" role="status" aria-live="polite"></p>`;
   const tombol = el.querySelector('button');
   const status = (s, html = false) => { const p = el.querySelector('.beli-status'); if (html) p.innerHTML = s; else p.textContent = s; };
-  const pilihBox = el.querySelector('.beli-pilih');
   let sibuk = false;
 
   async function jalan(prov) {
@@ -86,19 +81,11 @@ export function pasang(el) {
     }
   }
 
-  tombol.addEventListener('click', () => {
+  tombol.addEventListener('click', async () => {
     if (sibuk) return;
-    const ws = semua();
-    if (!ws.length) {
-      const hal = location.href.split('#')[0];
-      pilihBox.hidden = false;
-      pilihBox.innerHTML = `<p class="kecil">${esc(t.tanpaDompet)}</p><p><a class="tombol" href="https://metamask.app.link/dapp/${esc(hal.replace(/^https?:\/\//, ''))}" rel="noopener">MetaMask</a> <a class="tombol" href="https://link.trustwallet.com/open_url?coin_id=8453&amp;url=${encodeURIComponent(hal)}" rel="noopener">Trust Wallet</a> <a class="tombol" href="https://go.cb-w.com/dapp?cb_url=${encodeURIComponent(hal)}" rel="noopener">Coinbase Wallet</a></p>`;
-      return;
-    }
-    if (ws.length === 1) { jalan(ws[0].provider); return; }
-    pilihBox.hidden = false;
-    pilihBox.innerHTML = `<p class="kecil">${esc(t.pilih)}</p><p>${ws.map((w, i) => `<button type="button" class="tombol" data-w="${i}">${esc(w.info?.name ?? 'Wallet')}</button>`).join(' ')}</p>`;
-    pilihBox.querySelectorAll('[data-w]').forEach((b) => { b.onclick = () => { pilihBox.hidden = true; jalan(ws[Number(b.dataset.w)].provider); }; });
+    let prov;
+    try { prov = await pilihDompet(el.dataset.lang); } catch { return; }
+    jalan(prov);
   });
 }
 export const pasangSemua = (r = document) => r.querySelectorAll('.beli-os[data-kontrak][data-id]').forEach(pasang);

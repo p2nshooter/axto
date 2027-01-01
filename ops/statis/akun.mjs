@@ -222,6 +222,43 @@ const STATUS_PESAN = ['menunggu', 'dihubungi', 'lunas', 'batal'];
 const metaPesan = (d) => ({ karya: d.karya, judul: d.judul ?? '', waktu: String(d.waktu), status: d.status });
 const bersihKode = (k) => String(k || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 32);
 
+// ── canvas claims (owner, 22 Dec 2026: „Itu claim di portal member, alamat yg d input buat kirim canvas, tracking jasa
+// kirim“). The owner of a still work (a picture, never an animation or a video) priced at $100k or more claims one unframed
+// painting canvas, printed and sent from Indonesia: free shipping worldwide with tracking; VAT and import duties are the
+// buyer's. The address entered is where it goes; the courier and tracking number entered in the admin desk show in the member
+// portal. The works that qualify are listed by the build (/kanvas.json, ops/statis/salon.mjs); ownership is read on chain.
+const KANVAS_MIN = 100_000;
+export const STATUS_KANVAS = ['diminta', 'dicetak', 'dikirim', 'diterima', 'batal'];
+const KARYA_KANVAS = /^salon\/[a-z0-9-]{2,40}\/\d{1,8}$/;
+const kunciKanvas = (karya) => `kanvas/${karya.replace(/\//g, '~')}.json`;
+const judulInggris = (j) => String(Array.isArray(j) ? j[1] ?? j[0] ?? '' : j ?? '').slice(0, 120);
+const metaKanvas = (d) => ({ karya: d.karya, judul: judulInggris(d.judul), anggota: d.anggota, status: d.status, waktu: String(d.waktu), kurir: d.kurir ?? '', resi: d.resi ?? '', tautan: d.tautan ?? '' });
+const teks = (v, n) => String(v ?? '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+async function daftarKanvas(env, origin) {
+  const r = await env.ASSETS.fetch(new Request(`${origin}/kanvas.json`));
+  if (!r.ok) return { min: KANVAS_MIN, karya: [] };
+  const j = await r.json().catch(() => ({}));
+  return { min: Math.max(KANVAS_MIN, Number(j.min) || 0), karya: Array.isArray(j.karya) ? j.karya : [] };
+}
+/** ownerOf(id) of an ERC-721 contract on Base, lower case; null when the token does not exist (yet) */
+async function pemilikToken(kontrak, id) {
+  const data = '0x6352211e' + BigInt(id).toString(16).padStart(64, '0');
+  for (const u of RPC) {
+    try {
+      const j = await (await fetch(u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to: kontrak, data }, 'latest'] }) })).json();
+      if (j.error) { if (/revert|nonexistent|invalid token/i.test(String(j.error.message))) return null; continue; }
+      return typeof j.result === 'string' && j.result.length >= 66 ? `0x${j.result.slice(-40)}`.toLowerCase() : null;
+    } catch {}
+  }
+  throw new Error('rantai');
+}
+/** the shipping address: name, street, postcode, city, country, phone and e-mail are required */
+function alamatKirim(b) {
+  const a = { nama: teks(b.nama, 80), jalan: teks(b.jalan, 120), tambahan: teks(b.tambahan, 120), kodepos: teks(b.kodepos, 16), kota: teks(b.kota, 60), wilayah: teks(b.wilayah, 60), negara: teks(b.negara, 60), telepon: teks(b.telepon, 30), email: teks(b.email, 120).toLowerCase() };
+  if (a.nama.length < 2 || a.jalan.length < 3 || !a.kodepos || a.kota.length < 2 || a.negara.length < 2 || !/^\+?[0-9 ()./-]{6,30}$/.test(a.telepon) || !EMAIL.test(a.email)) return null;
+  return a;
+}
+
 /** Handles /api/akun/*; returns null for any other path. */
 export async function akun(request, env) {
   const url = new URL(request.url);
@@ -337,6 +374,78 @@ export async function akun(request, env) {
       return jawabJson({ ok: true, baru, pesanan: baru ? metaPesan(d) : (await baca(B, k))?.data ?? d });
     }
 
+    // ── canvas claims: the member's own, and a new one for a work held in one of the member's wallets ──
+    if (jalur === 'kanvas') {
+      if (s?.r !== 'anggota') return tolak('perlu-masuk', 401);
+      if (request.method === 'GET') {
+        const l = await B.list({ prefix: 'kanvas/', limit: 1000, include: ['customMetadata'] });
+        return jawabJson({ ok: true, kanvas: l.objects.map((o) => o.customMetadata || {}).filter((m) => m.anggota === s.i) });
+      }
+      if (request.method !== 'POST') return tolak('tidak-ada', 404);
+      if (!boleh(`kanvas:${s.i}`, 10)) return tolak('terlalu-sering', 429);
+      const karya = String(b.karya || '');
+      if (!KARYA_KANVAS.test(karya)) return tolak('karya');
+      const daftarK = await daftarKanvas(env, url.origin);
+      const w = daftarK.karya.find((x) => x.karya === karya);
+      if (!w) return tolak('karya');
+      if (!(Number(w.harga) >= daftarK.min)) return tolak('di-bawah-minimum');
+      const kirim = alamatKirim(b);
+      if (!kirim) return tolak('alamat-kirim');
+      const a = (await baca(B, `anggota/${s.i}.json`))?.data;
+      const milik = new Set((a?.dompet || []).map((x) => String(x).toLowerCase()));
+      if (!milik.size) return tolak('perlu-dompet');
+      const pemilik = await pemilikToken(w.kontrak, w.id);
+      if (!pemilik || !milik.has(pemilik)) return tolak('bukan-pemilik', 403);
+      const kini = Date.now();
+      const d = { karya, judul: w.judul, harga: Number(w.harga), kontrak: w.kontrak, id: w.id, besar: w.besar, kecil: w.kecil, dompet: pemilik, anggota: s.i, alamat: kirim, status: 'diminta', waktu: kini, riwayat: [{ status: 'diminta', waktu: kini }] };
+      if (!(await buatSekali(B, kunciKanvas(karya), d, metaKanvas(d)))) return tolak('kanvas-ada', 409);
+      return jawabJson({ ok: true, kanvas: metaKanvas(d) });
+    }
+
+    // ── high-resolution download of a work: only for the museum (admin) and for the wallet that owns the work's token
+    //    (owner, 24 Dec 2026: "Tombol unduh hanya untuk pemilik dan yg berhasil membeli"). The works are listed by the build
+    //    (/unduh.json, situs.mjs: page → contract, token number, picture); ownership is read on chain at every request. The
+    //    file is enlarged by the print Worker while it downloads, so no high-resolution copy is stored on the site.
+    if (jalur === 'unduh' && request.method === 'GET') {
+      if (!s) return tolak('perlu-masuk', 401);
+      const hal = String(url.searchParams.get('jalur') || '').replace(/^\/en\//, '/');
+      if (!/^\/[a-z0-9-]+(\/[a-z0-9-]+){0,4}\/$/.test(hal)) return tolak('masukan');
+      const ru = await env.ASSETS.fetch(new Request(`${url.origin}/unduh.json`));
+      const w = ru.ok ? (await ru.json().catch(() => ({})))[hal] : null;
+      const film = /^[a-z0-9-]+\/[0-9a-f]{8}$/.test(String(w?.v || ''));
+      if (!w || !ALAMAT.test(String(w.k || '')) || !/^\d{1,20}$/.test(String(w.n ?? '')) || (!film && (!/^\/media\/[0-9a-z/_-]+\.(webp|jpg|png)$/.test(String(w.g || '')) || String(w.g).includes('..')))) return tolak('tidak-ada', 404);
+      if (s.r !== 'admin') {
+        if (!boleh(`unduh:${s.i}`, 30)) return tolak('terlalu-sering', 429);
+        const a = (await baca(B, `anggota/${s.i}.json`))?.data;
+        const milik = new Set((a?.dompet || []).map((x) => String(x).toLowerCase()));
+        if (!milik.size) return tolak('perlu-dompet', 403);
+        const pemilik = await pemilikToken(w.k, w.n);
+        if (!pemilik || !milik.has(pemilik)) return tolak('bukan-pemilik', 403);
+      }
+      if (url.searchParams.get('cek') === '1') return jawabJson({ ok: true, boleh: true });
+      const nama = `axto-${hal.replace(/^\/|\/$/g, '').replace(/[^a-z0-9]+/gi, '-')}`;
+      const kepala = (jenis, berkas, cara) => ({ 'content-type': jenis, 'content-disposition': `attachment; filename="${berkas}"`, 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'x-cetak': cara });
+      // a film: its original file, whole, as it was filmed (owner, 27 Dec 2026: "agar bisa di buka dan di download pembeli")
+      if (film) {
+        const o = await B.get(`asli/atelier/${w.v}.mp4`);
+        if (!o) return tolak('belum-siap', 404);
+        return new Response(o.body, { headers: { ...kepala('video/mp4', `${nama}.mp4`, 'asli'), ...(o.size ? { 'content-length': String(o.size) } : {}) } });
+      }
+      const sumber = () => env.ASSETS.fetch(new Request(`${url.origin}${w.g}`));
+      if (env.CETAK) {
+        try {
+          const asli = await sumber();
+          if (asli.ok) {
+            const r = await env.CETAK.fetch(new Request('https://cetak.axto/?panjang=4800', { method: 'POST', body: await asli.arrayBuffer(), headers: { 'content-type': asli.headers.get('content-type') || 'image/webp' } }));
+            if (r.ok && r.body) return new Response(r.body, { headers: kepala('image/jpeg', `${nama}.jpg`, r.headers.get('x-cetak') || 'besar') });
+          }
+        } catch {}
+      }
+      const asli = await sumber();
+      if (!asli.ok) return tolak('tidak-ada', 404);
+      return new Response(asli.body, { headers: kepala(asli.headers.get('content-type') || 'image/webp', `${nama}.${(w.g.split('.').pop())}`, 'asli') });
+    }
+
     // ── admin ──
     if (jalur === 'admin/masuk' && POST) {
       if (!boleh(`admin:${ip}`, 5)) return tolak('terlalu-sering', 429);
@@ -410,6 +519,46 @@ export async function akun(request, env) {
         if (!KARYA_PESAN.test(karya) || !/^[a-z0-9]{8,40}$/i.test(anggota) || !STATUS_PESAN.includes(b.status)) return tolak('masukan');
         const d = await perbarui(B, `pesanan/${anggota}/${karya.replace(/\//g, '~')}.json`, (x) => (x.status === b.status ? null : { ...x, status: b.status, diubah: Date.now(), oleh: s.i }), metaPesan);
         return d ? jawabJson({ ok: true, pesanan: metaPesan(d) }) : tolak('tidak-ada', 404);
+      }
+      // canvas claims: every claim with its address, the print file (enlarged only while it is downloaded) and the tracking
+      if (jalur === 'admin/kanvas' && request.method === 'GET') {
+        const l = await B.list({ prefix: 'kanvas/', limit: 500 });
+        const semua = (await Promise.all(l.objects.map((o) => baca(B, o.key)))).filter(Boolean).map((x) => x.data).sort((p, q) => q.waktu - p.waktu);
+        return jawabJson({ ok: true, kanvas: semua });
+      }
+      if (jalur === 'admin/kanvas' && request.method === 'POST') {
+        const karya = String(b.karya || ''), status = String(b.status || '');
+        if (!KARYA_KANVAS.test(karya) || !STATUS_KANVAS.includes(status)) return tolak('masukan');
+        const kurir = teks(b.kurir, 60), resi = teks(b.resi, 80), tautan = teks(b.tautan, 300);
+        if (tautan && !/^https:\/\/[^\s"'<>]+$/i.test(tautan)) return tolak('tautan');
+        const d = await perbarui(B, kunciKanvas(karya), (x) => {
+          if (x.status === status && (x.kurir ?? '') === kurir && (x.resi ?? '') === resi && (x.tautan ?? '') === tautan) return null;
+          const riwayat = x.status === status ? x.riwayat ?? [] : [...(x.riwayat ?? []), { status, waktu: Date.now(), oleh: s.i }];
+          return { ...x, status, kurir, resi, tautan, riwayat, diubah: Date.now() };
+        }, metaKanvas);
+        return d ? jawabJson({ ok: true, kanvas: d }) : tolak('tidak-ada', 404);
+      }
+      if (jalur === 'admin/kanvas/unduh' && request.method === 'GET') {
+        const karya = String(url.searchParams.get('karya') || '');
+        if (!KARYA_KANVAS.test(karya)) return tolak('masukan');
+        const c = (await baca(B, kunciKanvas(karya)))?.data;
+        if (!c || !/^\/media\/salon\/[0-9a-z-]+\.webp$/.test(c.besar || '')) return tolak('tidak-ada', 404);
+        const sumber = () => env.ASSETS.fetch(new Request(`${url.origin}${c.besar}`));
+        const nama = `axto-${karya.replace(/[^a-z0-9]+/gi, '-')}`;
+        const kepala = (jenis, berkas, cara) => ({ 'content-type': jenis, 'content-disposition': `attachment; filename="${berkas}"`, 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'x-cetak': cara });
+        // the print file: enlarged by the print Worker (ops/cetak) while it is downloaded; the stored picture stays small
+        if (url.searchParams.get('ringan') !== '1' && env.CETAK) {
+          try {
+            const asli = await sumber();
+            if (asli.ok) {
+              const r = await env.CETAK.fetch(new Request('https://cetak.axto/?panjang=9600', { method: 'POST', body: await asli.arrayBuffer(), headers: { 'content-type': 'image/webp' } }));
+              if (r.ok && r.body) return new Response(r.body, { headers: kepala('image/jpeg', `${nama}-cetak.jpg`, r.headers.get('x-cetak') || 'besar') });
+            }
+          } catch {}
+        }
+        const asli = await sumber();
+        if (!asli.ok) return tolak('tidak-ada', 404);
+        return new Response(asli.body, { headers: kepala('image/webp', `${nama}.webp`, 'asli') });
       }
       if (jalur === 'admin/voucher' && request.method === 'GET') {
         const l = await B.list({ prefix: 'voucher/', limit: 500, include: ['customMetadata'] });

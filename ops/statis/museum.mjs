@@ -230,6 +230,23 @@ const esbuild = createRequire(join(AKAR, 'worker', 'package.json'))('esbuild');
 await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'surat-klien.mjs')], bundle: true, format: 'esm', platform: 'browser', minify: true, legalComments: 'none', nodePaths: [join(AKAR, 'worker', 'node_modules')], outfile: join(KELUAR, 'surat.js'), logLevel: 'warning' });
 await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'suara-karya.mjs')], bundle: true, format: 'iife', platform: 'browser', minify: true, legalComments: 'none', outfile: join(KELUAR, 'suara-karya.js'), logLevel: 'warning' });
 await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'penampil.mjs')], bundle: true, format: 'esm', platform: 'browser', minify: true, legalComments: 'none', outfile: join(KELUAR, 'penampil.js'), logLevel: 'warning' });
+// /aktivasi/: the owner switches on the Kas v3 from her own wallets (noindex; contract addresses only)
+mkdirSync(join(KELUAR, 'aktivasi'), { recursive: true });
+cpSync(join(AKAR, 'ops', 'statis', 'aktivasi', 'index.html'), join(KELUAR, 'aktivasi', 'index.html'));
+{
+  const nft = JSON.parse(readFileSync(join(AKAR, 'contracts', 'terbit', 'nft.json'), 'utf8'));
+  writeFileSync(join(KELUAR, 'aktivasi', 'kontrak.json'), JSON.stringify({ kas: nft.kas, kontrak: [...Object.entries(nft.galeri), ...Object.entries(nft.mitra).map(([n, a]) => [`NFT Partner ${n}`, a])] }));
+}
+await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'aktivasi-klien.mjs')], bundle: true, format: 'esm', platform: 'browser', minify: true, legalComments: 'none', outfile: join(KELUAR, 'aktivasi', 'aktivasi.js'), logLevel: 'warning' });
+{
+  // a visible version and a cache-busting script address, so a wallet browser that kept the old page loads the new one
+  const js = readFileSync(join(KELUAR, 'aktivasi', 'aktivasi.js'));
+  const hash = createHash('sha256').update(js).digest('hex').slice(0, 8);
+  const versi = `${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC · ${hash}`;
+  const f = join(KELUAR, 'aktivasi', 'index.html');
+  writeFileSync(f, readFileSync(f, 'utf8').replaceAll('__HASH__', hash).replaceAll('__VERSI__', versi));
+}
+await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'qr-klien.mjs')], bundle: true, format: 'iife', platform: 'browser', minify: true, legalComments: 'none', nodePaths: [join(AKAR, 'worker', 'node_modules')], outfile: join(KELUAR, 'qr.js'), logLevel: 'warning' });
 await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'klien.mjs')], bundle: true, format: 'esm', platform: 'browser', minify: true, legalComments: 'none', nodePaths: [join(AKAR, 'worker', 'node_modules')], outfile: join(KELUAR, 'axto.js'), logLevel: 'warning' });
 // token metadata, images and players of the on-chain collections: the only paths that run code (_routes.json)
 await esbuild.build({ entryPoints: [join(AKAR, 'ops', 'statis', 'fungsi.mjs')], bundle: true, format: 'esm', platform: 'neutral', mainFields: ['module', 'main'], minify: true, legalComments: 'none', nodePaths: [join(AKAR, 'worker', 'node_modules')], outfile: join(KELUAR, '_worker.js'), logLevel: 'warning' });
@@ -373,6 +390,25 @@ try { atelier = await (await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'a
 // the AXTO Salon: one-of-one works in three halls (empty halls still get their pages)
 let salon = { aula: [] };
 try { salon = await (await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'salon.mjs')).href)).siapkanSalon({ KELUAR, SIMPAN, tulisBerkas }); } catch (e) { console.log(`::warning::salon: ${String(e?.message || e).slice(0, 120)}`); }
+// the Pavilion of Nine Worlds (ops/statis/dunia.mjs), read before the Kas catalogue, which sells its works
+const { muatDunia } = await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'dunia.mjs')).href);
+const dunia = await muatDunia({ KELUAR, SIMPAN, SITUS }).catch((e) => { console.log(`::warning::Paviliun Sembilan Dunia: ${String(e.message).slice(0, 120)}`); return null; });
+// the Kas catalogue: every work the site can quote (Salon, Atelier, Hadith Masterpieces, Sacred Instruments) in kas-jual.json,
+// with the token metadata of the Atelier and Hadith halls (ops/statis/kas-katalog.mjs); the Salon's own part survives any error
+{
+  const kasJson = JSON.parse(readFileSync(join(AKAR, 'ops', 'statis', 'kas.json'), 'utf8'));
+  let jual = { kas: kasJson.kas, karya: salon.jual || {} };
+  try {
+    const { katalogKas } = await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'kas-katalog.mjs')).href);
+    const kk = katalogKas({ salonJual: salon.jual, atelier, kitabHadits, dunia: dunia?.dunia ?? [], kas: kasJson.kas, situs: SITUS });
+    for (const [rel, isi] of kk.berkas) tulisBerkas(rel, JSON.stringify(isi));
+    jual = kk.jual;
+    const h = kk.hitung;
+    console.log(`kas: ${Object.keys(jual.karya).length} work(s) buyable — salon ${h.salon}, atelier ${h.atelier}, pavilion ${h.paviliun}, hadith volumes ${h.hadits}, instrument styles ${h.instrumen} · ${kk.berkas.length} metadata file(s)`);
+    if (h.tanpaNomor.length) console.log(`::warning::kas: not sold until they have a token block in ops/statis/kas-nomor.mjs: ${h.tanpaNomor.join(', ')}`);
+  } catch (e) { console.log(`::warning::kas catalogue: ${String(e?.message || e).slice(0, 120)}`); }
+  tulisBerkas('kas-jual.json', JSON.stringify(jual));
+}
 // the living galleries' contracts, read on chain: name, first and last token, where token 1's metadata lives
 const kontrak = {};
 await paralel(KONTRAK, 3, async (k) => {
@@ -387,7 +423,8 @@ await paralel(KONTRAK, 3, async (k) => {
 const { periksaJaringan } = await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'jaringan.mjs')).href);
 const jaringan = process.env.JARINGAN_LEWATI ? {} : await periksaJaringan();
 console.log(`network: ${Object.values(jaringan).filter(Boolean).length} of ${Object.keys(jaringan).length} branch websites live`);
-const hasil = await bangun({ katalog, gen: daftar(), GALERI, KELUAR, SITUS, tulisBerkas, meta, harga, CSS, pasar, mushaf, kitabHadits, atelier, salon, kontrak, jaringan });
+// the Pavilion of Nine Worlds: the works of the former th websites (ops/statis/dunia.mjs)
+const hasil = await bangun({ katalog, gen: daftar(), GALERI, KELUAR, SITUS, tulisBerkas, meta, harga, CSS, pasar, mushaf, kitabHadits, atelier, salon, kontrak, jaringan, dunia });
 // the museum emblem: the round badge in the sizes the pages use, the favicon and the app icons
 try {
   const { buatIkon } = await import(pathToFileURL(join(AKAR, 'ops', 'statis', 'lambang.mjs')).href);
