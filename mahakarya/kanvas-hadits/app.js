@@ -9,8 +9,8 @@
   const q = new URLSearchParams(location.search);
   const ID = /^(id|ms)/i.test(q.get('ui') || navigator.language || '');
   const T = ID
-    ? { tampil: ['Arab', 'Terjemah', 'Keduanya'], bahasa: 'Terjemah', baca: 'Dibacakan', bacaPil: ['Teks Arab', 'Terjemah', 'Keduanya'], namaBahasa: { id: 'Indonesia', en: 'Inggris' }, cari: 'Cari hadits', cariBab: 'Cari judul kitab…', pilihBab: 'Pilih…', ketuk: 'Ketuk tombol putar untuk melanjutkan.', pergi: 'Pergi', bab: 'Kitab', babAr: 'كتاب', rentang: (a, b) => `Nomor ${a}–${b} ada di jilid ini.`, luar: (n) => `Hadits nomor ${n} tidak ada di jilid ini.`, diJilid: (n, j) => `Hadits nomor ${n} ada di jilid ${j} — membuka…`, akhir: 'Akhir jilid', tanpaAr: 'Perangkat ini belum memiliki suara bahasa Arab — terjemahnya tetap dibacakan.', tanpaSuara: (b) => `Perangkat ini belum memiliki suara bahasa ${b}.`, tanpaTts: 'Peramban ini tidak dapat membacakan teks.', trKosong: 'Terjemah bahasa ini belum tersedia untuk hadits ini.', gagal: 'Teks belum dapat dimuat — periksa sambungan, lalu coba lagi.', no: 'No.', jilid: 'Jilid', maju: 'Halaman berikutnya', mundur: 'Halaman sebelumnya', hMaju: 'Hadits berikutnya', hMundur: 'Hadits sebelumnya', putar: 'Bacakan', layar: 'Layar penuh', tutup: 'Tutup' }
-    : { tampil: ['Arabic', 'Translation', 'Both'], bahasa: 'Translation', baca: 'Read aloud', bacaPil: ['Arabic text', 'Translation', 'Both'], namaBahasa: { id: 'Indonesian', en: 'English' }, cari: 'Find a hadith', cariBab: 'Search book titles…', pilihBab: 'Choose…', ketuk: 'Tap play to continue.', pergi: 'Go', bab: 'Book', babAr: 'كتاب', rentang: (a, b) => `Numbers ${a}–${b} are in this volume.`, luar: (n) => `Hadith number ${n} is not in this volume.`, diJilid: (n, j) => `Hadith number ${n} is in volume ${j} — opening…`, akhir: 'End of the volume', tanpaAr: 'This device has no Arabic voice — the translation is still read aloud.', tanpaSuara: (b) => `This device has no ${b} voice.`, tanpaTts: 'This browser cannot read text aloud.', trKosong: 'No translation in this language for this hadith yet.', gagal: 'The text could not be loaded — check the connection and try again.', no: 'No.', jilid: 'Volume', maju: 'Next page', mundur: 'Previous page', hMaju: 'Next hadith', hMundur: 'Previous hadith', putar: 'Read aloud', layar: 'Full screen', tutup: 'Close' };
+    ? { tampil: ['Arab', 'Terjemah', 'Keduanya'], bahasa: 'Terjemah', baca: 'Dibacakan', bacaPil: ['Teks Arab', 'Terjemah', 'Keduanya'], namaBahasa: { id: 'Indonesia', en: 'Inggris' }, cari: 'Cari hadits', cariBab: 'Cari judul kitab…', pilihBab: 'Pilih…', ketuk: 'Ketuk tombol putar untuk melanjutkan.', pergi: 'Pergi', bab: 'Kitab', babAr: 'كتاب', rentang: (a, b) => `Nomor ${a}–${b} ada di jilid ini.`, luar: (n) => `Hadits nomor ${n} tidak ada di jilid ini.`, diJilid: (n, j) => `Hadits nomor ${n} ada di jilid ${j} — membuka…`, akhir: 'Akhir jilid', tanpaAr: 'Perangkat ini belum memiliki suara bahasa Arab — terjemahnya tetap dibacakan.', bantuJudul: 'Pasang suara Arab di perangkat ini', bantuAndroid: ['Buka Setelan → Bahasa → Text-to-speech (nama menu berbeda di tiap merek).', 'Pilih mesin “Layanan Ucapan oleh Google”; bila belum ada, pasang dulu dari Play Store.', 'Ketuk ikon roda gigi → Instal data suara → Arab.', 'Muat ulang halaman ini, lalu ketuk Bacakan.'], bantuIos: ['Buka Setelan → Aksesibilitas → Konten Terucap → Suara → Arab.', 'Pilih satu suara lalu unduh.', 'Muat ulang halaman ini, lalu ketuk Bacakan.'], bantuLain: ['Peramban ini belum punya suara Arab. Pasang suara Arab di sistem (Windows: Setelan → Waktu & Bahasa → Ucapan → Tambah suara; macOS: Setelan → Aksesibilitas → Konten Terucap) atau buka halaman ini di Chrome.', 'Muat ulang halaman ini, lalu ketuk Bacakan.'], bantuToko: 'Buka Layanan Ucapan Google di Play Store', tanpaSuara: (b) => `Perangkat ini belum memiliki suara bahasa ${b}.`, tanpaTts: 'Peramban ini tidak dapat membacakan teks.', trKosong: 'Terjemah bahasa ini belum tersedia untuk hadits ini.', gagal: 'Teks belum dapat dimuat — periksa sambungan, lalu coba lagi.', no: 'No.', jilid: 'Jilid', maju: 'Halaman berikutnya', mundur: 'Halaman sebelumnya', hMaju: 'Hadits berikutnya', hMundur: 'Hadits sebelumnya', putar: 'Bacakan', layar: 'Layar penuh', tutup: 'Tutup' }
+    : { tampil: ['Arabic', 'Translation', 'Both'], bahasa: 'Translation', baca: 'Read aloud', bacaPil: ['Arabic text', 'Translation', 'Both'], namaBahasa: { id: 'Indonesian', en: 'English' }, cari: 'Find a hadith', cariBab: 'Search book titles…', pilihBab: 'Choose…', ketuk: 'Tap play to continue.', pergi: 'Go', bab: 'Book', babAr: 'كتاب', rentang: (a, b) => `Numbers ${a}–${b} are in this volume.`, luar: (n) => `Hadith number ${n} is not in this volume.`, diJilid: (n, j) => `Hadith number ${n} is in volume ${j} — opening…`, akhir: 'End of the volume', tanpaAr: 'This device has no Arabic voice — the translation is still read aloud.', bantuJudul: 'Install an Arabic voice on this device', bantuAndroid: ['Open Settings → Language → Text-to-speech output (the menu name differs by brand).', 'Choose “Speech Services by Google”; install it from Play Store if it is missing.', 'Tap the gear icon → Install voice data → Arabic.', 'Reload this page, then tap Read aloud.'], bantuIos: ['Open Settings → Accessibility → Spoken Content → Voices → Arabic.', 'Pick a voice and download it.', 'Reload this page, then tap Read aloud.'], bantuLain: ['This browser has no Arabic voice. Install one in your system (Windows: Settings → Time & language → Speech → Add voices; macOS: Settings → Accessibility → Spoken Content) or open this page in Chrome.', 'Reload this page, then tap Read aloud.'], bantuToko: 'Open Speech Services by Google in Play Store', tanpaSuara: (b) => `This device has no ${b} voice.`, tanpaTts: 'This browser cannot read text aloud.', trKosong: 'No translation in this language for this hadith yet.', gagal: 'The text could not be loaded — check the connection and try again.', no: 'No.', jilid: 'Volume', maju: 'Next page', mundur: 'Previous page', hMaju: 'Next hadith', hMundur: 'Previous hadith', putar: 'Read aloud', layar: 'Full screen', tutup: 'Close' };
   const simpan = (k, v) => { try { localStorage.setItem(`axh:${k}`, v); } catch { /* inside a frame without storage */ } };
   const muat = (k, d) => { try { return localStorage.getItem(`axh:${k}`) ?? d; } catch { return d; } };
   const angkaAr = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
@@ -396,14 +396,22 @@
   const LOGAT = { ar: 'ar-SA', id: 'id-ID', en: 'en-US' };
   const U = { giliran: 0, jaga: 0, u: null };
   const adaTts = () => typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance === 'function';
-  function suaraUntuk(lang) {
-    const semua = adaTts() ? speechSynthesis.getVoices() : [];
-    const norm = (v) => String(v.lang || '').replace('_', '-').toLowerCase();
+  // <suara-arab>
+  // some Android engines (Samsung, eSpeak …) write three-letter codes (ara, ind, eng); Malay stays out on purpose (Indonesian only)
+  const ISO3 = { ara: 'ar', ind: 'id', eng: 'en' };
+  const normLang = (v) => String(v.lang || '').replace('_', '-').toLowerCase();
+  const dasarLang = (v) => { const c = normLang(v).split('-')[0]; return ISO3[c] ?? c; };
+  function pilihSuara(semua, lang) {
     const awal = lang.slice(0, 2).toLowerCase();
     const kode = awal === 'id' ? ['id', 'in'] : [awal];
-    const calon = semua.filter((v) => kode.includes(norm(v).split('-')[0]));
-    const nilai = (v) => (norm(v) === lang.toLowerCase() ? 4 : 0) + (/natural|neural|premium|enhanced|online|google/i.test(v.name) ? 2 : 0) + (v.localService ? 1 : 0);
-    return { daftar: semua.length > 0, suara: calon.sort((a, b) => nilai(b) - nilai(a))[0] ?? null };
+    const nilai = (v) => (normLang(v) === lang.toLowerCase() ? 4 : 0) + (/natural|neural|premium|enhanced|online|google/i.test(v.name) ? 2 : 0) + (v.localService ? 1 : 0);
+    return semua.filter((v) => kode.includes(dasarLang(v))).sort((a, b) => nilai(b) - nilai(a))[0] ?? null;
+  }
+  const jenisPerangkat = (ua) => (/android/i.test(ua) ? 'android' : /iphone|ipad|ipod/i.test(ua) ? 'ios' : 'lain');
+  // </suara-arab>
+  function suaraUntuk(lang) {
+    const semua = adaTts() ? speechSynthesis.getVoices() : [];
+    return { daftar: semua.length > 0, suara: pilihSuara(semua, lang) };
   }
   function tungguSuara() {
     return new Promise((r) => {
@@ -501,7 +509,21 @@
   function tanpaSuara(kunci, lang) {
     S.ttsMati.add(kunci);
     kabar(!adaTts() ? T.tanpaTts : lang === 'ar' ? T.tanpaAr : T.tanpaSuara(T.namaBahasa[lang] ?? lang), 8000);
+    if (lang === 'ar' && adaTts()) bantuanSuaraArab();
     S.fase += 1; bacaHadits();
+  }
+  // the Arabic voice lives on the device: when it is missing, say how to get one (once per page, easy to close)
+  function bantuanSuaraArab() {
+    if ($('#bantu')) return;
+    const jenis = jenisPerangkat(navigator.userAgent);
+    const langkah = jenis === 'android' ? T.bantuAndroid : jenis === 'ios' ? T.bantuIos : T.bantuLain;
+    const el = document.createElement('aside');
+    el.id = 'bantu'; el.className = 'bantu'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', T.bantuJudul);
+    el.innerHTML = `<b>${esc(T.bantuJudul)}</b><ol>${langkah.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>`
+      + (jenis === 'android' ? `<a href="https://play.google.com/store/apps/details?id=com.google.android.tts" target="_blank" rel="noopener">${esc(T.bantuToko)}</a>` : '')
+      + `<button type="button">${esc(T.tutup)}</button>`;
+    el.querySelector('button').addEventListener('click', () => el.remove());
+    document.body.appendChild(el);
   }
   // no voice for anything chosen: stay on each hadith about as long as reading it takes, then move on
   function diam() {

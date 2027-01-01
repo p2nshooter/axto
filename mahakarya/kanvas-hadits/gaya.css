@@ -128,6 +128,11 @@ body.main .dok .i-jeda{display:block}
 /* ── note ── */
 .kabar{position:fixed;left:50%;top:calc(var(--atas) + 10px);transform:translate(-50%,-8px);z-index:9;margin:0;max-width:min(92vw,560px);padding:10px 16px;border-radius:12px;background:rgba(10,14,22,.9);border:1px solid rgba(226,194,110,.45);font-family:'Inter',sans-serif;font-size:13px;line-height:1.45;text-align:center;opacity:0;pointer-events:none;transition:opacity .35s,transform .35s}
 .kabar.tampil{opacity:1;transform:translate(-50%,0)}
+.bantu{position:fixed;left:50%;top:calc(var(--atas) + 62px);transform:translateX(-50%);z-index:10;box-sizing:border-box;width:min(92vw,520px);max-height:calc(100dvh - var(--atas) - var(--bawah) - 80px);overflow:auto;padding:14px 16px 12px;border-radius:14px;background:rgba(10,14,22,.95);border:1px solid rgba(226,194,110,.45);color:var(--kertas);font-family:'Inter',sans-serif;font-size:13px;line-height:1.5;text-align:start}
+.bantu b{display:block;margin-bottom:6px;font-size:14px;color:var(--emas)}
+.bantu ol{margin:0 0 10px;padding-inline-start:20px}
+.bantu a{color:var(--emas);margin-inline-end:14px}
+.bantu button{font:inherit;color:inherit;background:transparent;border:1px solid rgba(226,194,110,.45);border-radius:8px;padding:5px 14px;cursor:pointer}
 
 @media (max-height:560px){:root{--atas:64px;--bawah:70px}.sub{display:none}}
 @media (prefers-reduced-motion:reduce){.girih{animation:none}*{transition:none!important;animation:none!important}}
